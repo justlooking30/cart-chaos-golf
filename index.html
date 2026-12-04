@@ -77,6 +77,20 @@ table.sc td:first-child, table.sc th:first-child { text-align: left; }
 .voiceRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .voiceRow select { font: 15px var(--body); max-width: 100%; min-width: 0; flex: 1 1 200px; padding: 6px; border-radius: 8px; }
 .voiceRow button { font: 700 14px var(--display); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.12); color: var(--ink); cursor: pointer; }
+#driveHud { display: none; position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, 92vw); text-align: center; }
+body.driving #driveHud { display: block; }
+body.driving #tl, body.driving #tr, body.driving #meterWrap, body.driving #ballMark { display: none !important; }
+.dRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dRow b { display: block; font: 700 26px/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.dRow span { font-size: 12px; color: var(--dim); }
+.dKeys { font-size: 12px; margin-top: 6px; color: var(--dim); }
+#dBoost { display: inline-block; font: 700 11px var(--display); padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.1); color: var(--dim); }
+#dBoost.on { background: var(--pink); color: #fff; }
+.dBtns { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.dBtns button { pointer-events: auto; font: 700 14px var(--display); padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.12); color: var(--ink); cursor: pointer; }
+.goRow { display: flex; flex-wrap: wrap; gap: 10px; }
+button.go.alt { background: var(--pink); color: #fff; box-shadow: 0 4px 0 #b03a70; }
+@media (pointer: coarse) { .dKeys { display: none; } body.driving #driveHud { bottom: auto; top: max(10px, env(safe-area-inset-top)); } }
 #joyKnob { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid #fff; display: none; }
 </style>
 </head>
@@ -98,6 +112,11 @@ table.sc td:first-child, table.sc th:first-child { text-align: left; }
   <div id="meterWrap" class="hidden">
     <div id="meter"><div id="meterHook"></div><div id="meterZone"></div><div id="meterPow"></div><div id="meterNeedle"></div></div>
     <div id="meterHelp"></div>
+  </div>
+  <div id="driveHud" class="card">
+    <div class="dRow"><div><b id="dSpeed">0</b><span>mph</span></div><div><b id="dAir">–</b><span>air</span></div><div><b id="dBest">–</b><span>best air</span></div><div><b id="dJumps">0</b><span>jumps</span></div></div>
+    <div class="dKeys"><span id="dBoost">BOOST</span> <kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Shift</kbd> boost · <kbd>C</kbd> camera</div>
+    <div class="dBtns"><button id="dCam" type="button">Camera</button><button id="dMenu" type="button">Menu</button></div>
   </div>
   <div id="chaseHud" class="card hidden">
     <div class="big" id="chaseTitle">RUN!</div>
@@ -134,7 +153,8 @@ table.sc td:first-child, table.sc th:first-child { text-align: left; }
     </ul>
     <div class="voiceRow"><label for="voiceSel">Daisy's voice</label> <select id="voiceSel"></select> <button id="voiceTest" type="button">Test</button></div>
     <p class="sub" style="margin-top:2px">Voices come from your browser. Microsoft Edge's "Natural" voices (★) sound the most human.</p>
-    <button class="go" id="startBtn">Tee off</button>
+    <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn">Free drive</button></div>
+    <p class="sub">Free drive: take Daisy's cart over the hills and catch some air. No golf, no getting run over.</p>
   </div>
 </div>
 <div id="card" class="overlay hidden"><div class="panel" id="cardBody"></div></div>
@@ -336,9 +356,24 @@ function vnoise(x, z) {
   return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
 }
 const fbm = (x, z) => vnoise(x, z) * .6 + vnoise(x * 2.1 + 5.3, z * 2.1 - 1.7) * .28 + vnoise(x * 4.3 - 2.1, z * 4.3 + 8.2) * .12;
+function makeHills() { // free-drive only: big rolling hills everywhere, plus a line of jump ramps down the fairway
+  if (!H.drive) return [];
+  const r = rng(H.seed * 13 + 5), out = [], b = H.b;
+  const clearOf = (x, z, rad) => Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
+  for (let n = 0, tries = 0; n < 26 && tries < 400; tries++) {
+    const x = b.minX + 40 + r() * (b.W - 80), z = b.minZ + 40 + r() * (b.Hh - 80), rad = 16 + r() * 18, h = 4 + r() * 8;
+    if (clearOf(x, z, rad * .6)) { out.push([x, z, rad, h]); n++; }
+  }
+  for (let k = 0; k < H.fairway.length - 1; k++) { // ramps: short, steep humps you can jump off at speed
+    const [ax, az] = H.fairway[k], [bx, bz] = H.fairway[k + 1], L = Math.hypot(bx - ax, bz - az);
+    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) out.push([x, z, 6 + r() * 2.5, 2.4 + r() * 1.1]); }
+  }
+  return out;
+}
 function rawHeight(x, z) {
   const rw = sstep(-4, 24, distToPolyline(x, z, H.fairway) - H.fw); // 0 on the fairway, 1 deep in the rough
-  return fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * (.45 + .75 * rw) + rw * fbm(x / 10 - 3, z / 10 + 9) * .75;
+  let hl = 0; for (const [hx, hz, hr, hh] of H.hills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (hr * hr); if (q < 9) hl += hh * Math.exp(-q); }
+  return hl + fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * (.45 + .75 * rw) + rw * fbm(x / 10 - 3, z / 10 + 9) * .75;
 }
 function landHeight(x, z) {
   let h = rawHeight(x, z);
@@ -555,36 +590,51 @@ grassMat.onBeforeCompile = sh => {
   transformed.x += sw * bendK; transformed.z += sw * .6 * bendK;
 #endif`);
 };
-const CLUMPS = LOWQ ? 14000 : 30000, GRASS_R = LOWQ ? 26 : 36;
+const GRASS_R = LOWQ ? 26 : 36, GCELL = LOWQ ? .62 : .42, GN = Math.ceil(GRASS_R * 2 / GCELL), CLUMPS = GN * GN;
 const grass = new THREE.InstancedMesh(bladeGeo, grassMat, CLUMPS);
 grass.receiveShadow = true; grass.frustumCulled = false; scene.add(grass);
-{ const c0 = new THREE.Color(.3, .42, .14); for (let i = 0; i < CLUMPS; i++) grass.setColorAt(i, c0); grass.count = 0; }
-const grassCenter = new V3(1e9, 0, 1e9);
-function scatterGrass(center) {
-  if (!H) return; grassCenter.copy(center);
-  const r = rng((center.x * 7 + center.z * 13) | 0), dummy = new THREE.Object3D(), col = new THREE.Color(), T = H.texData;
-  let n = 0;
-  for (let i = 0; i < CLUMPS * 1.7 && n < CLUMPS; i++) {
-    const a = r() * 6.28, d = Math.pow(r(), .7) * GRASS_R, x = center.x + Math.cos(a) * d, z = center.z + Math.sin(a) * d, s = surfAt(x, z);
-    let h;
-    if (s === 'rough' || s === 'ob') h = .12 + r() * .22;
-    else if (s === 'fairway' || s === 'tee') h = .035 + r() * .025;
-    else if (s === 'fringe') h = .05 + r() * .02;
-    else if (s === 'green') { if (r() < .6) continue; h = .015 + r() * .008; }
-    else continue;
-    const fade = 1 - sstep(GRASS_R * .65, GRASS_R, d), wsc = .8 + r() * .7;
-    dummy.position.set(x, heightAt(x, z) - .01, z); dummy.rotation.set(0, r() * 6.28, 0); const hh = h * (.2 + .8 * fade); dummy.scale.set(hh * 1.5 * wsc, hh, hh * 1.5 * wsc); dummy.updateMatrix();
-    grass.setMatrixAt(n, dummy.matrix);
-    const px = clamp(Math.floor((x - H.b.minX) * T.s), 0, T.w - 1), pz = clamp(Math.floor((z - H.b.minZ) * T.s), 0, T.h - 1), k = (pz * T.w + px) * 4, v = .85 + r() * .35;
-    col.setRGB(T.data[k] / 255 * v, T.data[k + 1] / 255 * v, T.data[k + 2] / 255 * v).convertSRGBToLinear(); grass.setColorAt(n, col); n++;
-  }
-  grass.count = n; grass.instanceMatrix.needsUpdate = true; grass.instanceColor.needsUpdate = true;
+const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
+{ const c0 = new THREE.Color(.3, .42, .14); for (let i = 0; i < CLUMPS; i++) { grass.setColorAt(i, c0); grass.setMatrixAt(i, ZERO_M); } }
+// Each clump belongs to a fixed world cell, so re-filling a slot for the same cell draws exactly the same blades:
+// the patch of grass can follow you around without anything shimmering or popping.
+function ghash(i, j, k) { let h = (i * 73856093 ^ j * 19349663 ^ k * 83492791 ^ H.seed * 2654435761) | 0; h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+let gCursor = 0;
+const gDummy = new THREE.Object3D(), gCol = new THREE.Color();
+function grassSlot(slot, ci, cj, cx, cz) {
+  const a = slot % GN, b = (slot / GN) | 0, i0 = ci - (GN >> 1), j0 = cj - (GN >> 1);
+  const i = i0 + ((a - i0) % GN + GN) % GN, j = j0 + ((b - j0) % GN + GN) % GN;
+  const x = (i + ghash(i, j, 1)) * GCELL, z = (j + ghash(i, j, 2)) * GCELL, d = Math.hypot(x - cx, z - cz);
+  if (d > GRASS_R || x < H.b.minX || x > H.b.maxX || z < H.b.minZ || z > H.b.maxZ) { grass.setMatrixAt(slot, ZERO_M); return; }
+  const s = surfAt(x, z), q = ghash(i, j, 3);
+  let h;
+  if (s === 'rough' || s === 'ob') h = .12 + q * .22;
+  else if (s === 'fairway' || s === 'tee') h = .035 + q * .025;
+  else if (s === 'fringe') h = .05 + q * .02;
+  else if (s === 'green' && q > .6) h = .015 + q * .008;
+  else { grass.setMatrixAt(slot, ZERO_M); return; }
+  const fade = 1 - sstep(GRASS_R * .65, GRASS_R, d), wsc = .8 + ghash(i, j, 4) * .7, hh = h * (.2 + .8 * fade);
+  gDummy.position.set(x, heightAt(x, z) - .01, z); gDummy.rotation.set(0, ghash(i, j, 5) * 6.28, 0); gDummy.scale.set(hh * 1.5 * wsc, hh, hh * 1.5 * wsc); gDummy.updateMatrix();
+  grass.setMatrixAt(slot, gDummy.matrix);
+  const T = H.texData, px = clamp(Math.floor((x - H.b.minX) * T.s), 0, T.w - 1), pz = clamp(Math.floor((z - H.b.minZ) * T.s), 0, T.h - 1), k = (pz * T.w + px) * 4, v = .85 + ghash(i, j, 6) * .35;
+  gCol.setRGB(T.data[k] / 255 * v, T.data[k + 1] / 255 * v, T.data[k + 2] / 255 * v).convertSRGBToLinear(); grass.setColorAt(slot, gCol);
 }
+function streamGrass(center, budget) { // refresh the next slice of slots around the current centre
+  if (!H || !H.texData) return;
+  const ci = Math.floor(center.x / GCELL), cj = Math.floor(center.z / GCELL);
+  const start = gCursor, n = Math.min(budget, CLUMPS - gCursor);
+  for (let k = 0; k < n; k++) grassSlot(start + k, ci, cj, center.x, center.z);
+  gCursor = (gCursor + n) % CLUMPS;
+  const im = grass.instanceMatrix, ic = grass.instanceColor;
+  if (n === CLUMPS) { im.updateRange.count = -1; ic.updateRange.count = -1; }
+  else { im.updateRange.offset = start * 16; im.updateRange.count = n * 16; ic.updateRange.offset = start * 3; ic.updateRange.count = n * 3; }
+  im.needsUpdate = true; ic.needsUpdate = true;
+}
+function scatterGrass(center) { gCursor = 0; streamGrass(center, CLUMPS); }
 
-function loadHole(i) {
+function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
   holeGroup = new THREE.Group(); scene.add(holeGroup);
-  H = Object.assign({}, HOLES[i]);
+  H = Object.assign({}, HOLES[i]); H.drive = !!opts.drive;
   H.bunkerBlobs = blobs(H.bunkers, H.seed);
   H.waterBlobs = blobs(H.water, H.seed + 1);
   const xs = [0, ...H.fairway.map(p => p[0]), H.green[0]], zs = [0, ...H.fairway.map(p => p[1]), H.green[1]];
@@ -593,6 +643,7 @@ function loadHole(i) {
   H.ob = { minX: minX + 22, maxX: maxX - 22, minZ: minZ + 18, maxZ: maxZ - 14 };
   H.length = Math.round(Math.hypot(H.pin[0], H.pin[1]));
   H.cartPath = cartPathPoints();
+  H.hills = makeHills();
   prepTerrain();
   H.pinV = new V3(H.pin[0], heightAt(H.pin[0], H.pin[1]), H.pin[1]);
 
@@ -963,6 +1014,7 @@ function autoClub() {
 }
 
 function startGame() {
+  document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
   audioInit(); G.hole = 0; G.scores = []; startHole();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
 }
@@ -1201,7 +1253,6 @@ function updateChase(dt) {
   const e = G.enc; e.t += dt;
   const driving = e.phase === 'steal';
   if (e.phase !== 'splat' && e.phase !== 'done') movePlayer(dt, driving);
-  if (d2(player.pos, grassCenter) > GRASS_R * .55) scatterGrass(player.pos);
   const eye = playerEye();
   if (e.phase === 'arrive') {
     cartDrive(dt, { arrive: true }); girlHeadLookAt(eye); poseGirl(cart.girl, 'sit', e.t);
@@ -1289,6 +1340,127 @@ function lookAtSmooth(target, dt, rate) {
   cam.yaw = lerpAngle(cam.yaw, yaw, dt * rate); cam.pitch = lerp(cam.pitch, clamp(pitch, -1, 1), dt * rate);
 }
 
+
+/* ---------------- Free drive: Daisy's cart, real suspension-free arcade physics with airtime ---------------- */
+const DRV = { camMode: 'chase', air: 0, best: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0 };
+const RIDE_LINES = {
+  air: ['Wheee!', 'Do that again!', 'Hold onto your visor!', "I'm NOT paid enough for this!", 'Best. Shift. Ever.', 'We have LIFT-OFF!'],
+  big: ['That was HUGE!', 'Okay, I screamed. Do it again!', 'We were flying!!'],
+  bonk: ['Watch the trees!!', 'My poor cart!', 'Ow! Tree!'],
+  fast: ['Easy, speed racer!', 'This thing has a speed limit, you know!'],
+  wet: ['My shoes are soaked!', 'Not the pond!!'],
+  idle: ['Nice day for a ride, huh?', "Drinks are in the back if you want one.", 'Try the big hills out past the rough!', 'Hit the humps on the fairway fast to catch air!', 'Floor it, I dare you.'],
+};
+function startDrive() {
+  audioInit(); G.state = 'drive'; G.enc = null;
+  $('title').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.add('driving');
+  $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
+  loadHole(2, { drive: true }); G.ballHidden = true;
+  seatGirl(); cart.girl.position.set(-.3, 0, -.12); // Daisy rides shotgun
+  cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
+  cart.pos.y = heightAt(0, 10); Object.assign(DRV, { air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0 });
+  try { DRV.best = +localStorage.getItem('ccg-best-air') || 0; } catch (e) {}
+  cam.pos.set(0, cart.pos.y + 4, 2); cam.roll = 0;
+  scatterGrass(cart.pos); touchMode('drive');
+  showMsg('Free Drive', 'W / S drive · A / D steer · Shift boost · C camera · Esc menu', 4);
+  setTimeout(() => { if (G.state === 'drive') say("Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
+}
+function exitDrive() {
+  G.state = 'title'; document.body.classList.remove('driving'); cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl();
+  $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); touchMode('none'); bubble.until = 0;
+  loadHole(0); G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
+}
+function cartGround(x, z) { // ground under the four wheels
+  const f = cartFwd(), lx = f.z, lz = -f.x;
+  const hF = heightAt(x + f.x * .9, z + f.z * .9), hB = heightAt(x - f.x * .9, z - f.z * .9), hL = heightAt(x + lx * .65, z + lz * .65), hR = heightAt(x - lx * .65, z - lz * .65);
+  return { y: (hF + hB + hL + hR) / 4, pitch: -Math.atan2(hF - hB, 1.8), roll: Math.atan2(hL - hR, 1.3) };
+}
+function updateDrive(dt) {
+  const k = keys, thr = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - joy.y;
+  const steer = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + joy.x;
+  const boost = (k.ShiftLeft || k.ShiftRight) && thr > 0, top = boost ? 21 : 14;
+  const wasAir = DRV.air > 0, steps = 4, h = dt / steps;
+  for (let n = 0; n < steps; n++) {
+    const onGround = DRV.air === 0, f = cartFwd();
+    if (onGround) {
+      if (thr > .1) cart.v += (cart.v < top ? (boost ? 9 : 6.5) : -4) * thr * h;
+      else if (thr < -.1) cart.v += (cart.v > .5 ? -15 : -5) * -thr * h;
+      else cart.v -= Math.sign(cart.v) * Math.min(Math.abs(cart.v), 2.2 * h);
+      cart.v = clamp(cart.v, -7, 23);
+      const slope = (heightAt(cart.pos.x + f.x, cart.pos.z + f.z) - heightAt(cart.pos.x - f.x, cart.pos.z - f.z)) / 2;
+      cart.v -= GRAV * slope * .85 * h; // gravity along the slope: hills slow you down going up, speed you up coming down
+      const grip = clamp(Math.abs(cart.v) / 4, 0, 1) * Math.sign(cart.v || 1);
+      cart.h = wrap(cart.h - steer * (1.7 - Math.min(.8, Math.abs(cart.v) / 30)) * grip * h);
+    } else cart.h = wrap(cart.h - steer * .25 * h); // a little air control
+    cart.pos.addScaledVector(cartFwd(), cart.v * h);
+    // vertical: the cart only follows the ground while the ground can hold it; over a crest it flies
+    const g = cartGround(cart.pos.x, cart.pos.z);
+    cart.vy -= GRAV * 1.15 * h;
+    const yNext = cart.pos.y + cart.vy * h;
+    if (yNext <= g.y) {
+      if (DRV.air > 0) landed(DRV.air, cart.vy);
+      cart.vy = clamp((g.y - cart.pos.y) / h, -40, 40); cart.pos.y = g.y; DRV.air = 0;
+      DRV.pitch = lerp(DRV.pitch, g.pitch, Math.min(1, h * 14)); DRV.roll = lerp(DRV.roll, g.roll, Math.min(1, h * 14));
+    } else {
+      cart.pos.y = yNext; DRV.air += h;
+      DRV.pitch = lerp(DRV.pitch, clamp(-Math.atan2(cart.vy, Math.max(4, Math.abs(cart.v))) * .7, -.5, .5), Math.min(1, h * 2.5));
+    }
+  }
+  if (!wasAir && DRV.air > 0) DRV.airStart = cart.pos.y;
+  DRV.dist += Math.abs(cart.v) * dt;
+  // trees and the course boundary
+  for (const t of trees) {
+    const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.15;
+    if (d < min && cart.pos.y - t.y < t.h * .5) {
+      cart.pos.x = t.x + dx / d * min; cart.pos.z = t.z + dz / d * min;
+      if (Math.abs(cart.v) > 4) { sfx.bonk(); camShake = .5; if (Math.random() < .7) say(pick(RIDE_LINES.bonk), 1.8, true); }
+      cart.v *= -.25;
+    }
+  }
+  const bx = clamp(cart.pos.x, H.ob.minX + 3, H.ob.maxX - 3), bz = clamp(cart.pos.z, H.ob.minZ + 3, H.ob.maxZ - 3);
+  if (bx !== cart.pos.x || bz !== cart.pos.z) { cart.pos.x = bx; cart.pos.z = bz; cart.v *= .4; }
+  // ponds: wading slows you right down
+  const s = surfAt(cart.pos.x, cart.pos.z);
+  if (s === 'water' && DRV.air === 0) { cart.v *= Math.pow(.25, dt); if (DRV.wet <= 0) { sfx.splash(); DRV.wet = 2.5; say(pick(RIDE_LINES.wet), 2, true); } }
+  DRV.wet -= dt;
+  cart.group.position.copy(cart.pos); cart.group.rotation.set(DRV.pitch, cart.h, DRV.roll);
+  cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
+  poseGirl(cart.girl, DRV.air > .25 ? 'wave' : 'sit', performance.now() / 1000);
+  cart.girl.userData.head.rotation.y = DRV.air > 0 ? 0 : Math.sin(performance.now() / 1300) * .5;
+  // Daisy's commentary
+  DRV.fast = Math.abs(cart.v) > 19 ? DRV.fast + dt : 0;
+  if (DRV.fast > 3) { DRV.fast = -6; say(pick(RIDE_LINES.fast), 2); }
+  DRV.talkT -= dt; if (DRV.talkT < 0) { DRV.talkT = 14 + Math.random() * 10; if (bubble.until < performance.now() / 1000) say(pick(RIDE_LINES.idle), 2.8); }
+  // camera
+  const f = cartFwd();
+  if (DRV.camMode === 'chase') {
+    const want = cart.pos.clone().addScaledVector(f, -7.5); want.y = Math.max(cart.pos.y + 3.2, heightAt(want.x, want.z) + 1.6);
+    cam.pos.lerp(want, Math.min(1, dt * 5));
+    const look = cart.pos.clone().addScaledVector(f, 4); look.y += 1.2;
+    const dx = look.x - cam.pos.x, dy = look.y - cam.pos.y, dz = look.z - cam.pos.z;
+    cam.yaw = lerpAngle(cam.yaw, yawTo(dx, dz), dt * 8); cam.pitch = Math.atan2(dy, Math.hypot(dx, dz)); cam.roll = 0;
+  } else {
+    const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos);
+    cam.pos.copy(seat); cam.yaw = cart.h + Math.PI; cam.pitch = DRV.pitch * -1 - .06; cam.roll = -DRV.roll * .8;
+  }
+  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4; cam.pos.x += (Math.random() - .5) * camShake * .3; camShake = Math.max(0, camShake - dt * 1.6); }
+  // HUD
+  $('dSpeed').textContent = Math.round(Math.abs(cart.v) * 2.045);
+  $('dAir').textContent = DRV.air > .15 ? DRV.air.toFixed(1) + 's' : '–';
+  $('dBest').textContent = DRV.best ? DRV.best.toFixed(1) + 's' : '–';
+  $('dJumps').textContent = DRV.jumps;
+  $('dBoost').classList.toggle('on', boost);
+}
+let camShake = 0;
+function landed(air, vy) {
+  if (air < .25) return;
+  sfx.thud(); if (vy < -7) { sfx.bonk(); camShake = Math.min(1, -vy / 14); }
+  DRV.jumps++;
+  if (air > DRV.best) { DRV.best = air; try { localStorage.setItem('ccg-best-air', String(air)); } catch (e) {} if (air > .6) showMsg(`New best: ${air.toFixed(1)}s of air!`, '', 2); }
+  else if (air > .9) showMsg(`BIG AIR! ${air.toFixed(1)}s`, '', 1.6);
+  if (air > 1.1) say(pick(RIDE_LINES.big), 2.2); else if (air > .45 && Math.random() < .6) say(pick(RIDE_LINES.air), 1.8);
+}
+
 /* ---------------- Scorecard ---------------- */
 function holeDone() {
   G.scores[G.hole] = Math.min(G.strokes, HOLES[G.hole].par + 6);
@@ -1316,6 +1488,7 @@ addEventListener('keydown', e => {
   if (e.repeat && e.code === 'Space') { e.preventDefault(); return; }
   keys[e.code] = true; audioInit();
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (G.state === 'title' && e.target && e.target.id === 'driveBtn') return;
   if (G.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
   if (G.state === 'card' && (e.code === 'Space' || e.code === 'Enter')) { $('cardBtn').click(); return; }
   if (e.code === 'Space') { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; }
@@ -1324,6 +1497,7 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowDown' || e.code === 'KeyS') G.club = (G.club + 1) % CLUBS.length;
   }
   if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); }
+  if (G.state === 'drive') { if (e.code === 'KeyC') DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; if (e.code === 'Escape') exitDrive(); }
   if (e.code === 'KeyV') { voiceOn = !voiceOn; if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); showMsg(voiceOn ? "Daisy's voice on" : "Daisy's voice off", '', 1.2); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1342,6 +1516,8 @@ addEventListener('pointerup', e => {
   if (drag && e.pointerId === drag.id) drag = null;
 });
 $('startBtn').onclick = startGame;
+$('driveBtn').onclick = startDrive;
+$('dMenu').onclick = exitDrive; $('dCam').onclick = () => { DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; };
 $('voiceSel').addEventListener('change', e => { voice = voices.find(v => v.name === e.target.value) || voice; try { localStorage.setItem('ccg-voice', voice.name); } catch (err) {} speak(pick(LINES.good)); });
 $('voiceTest').onclick = () => { voiceOn = true; speak(pick(LINES.good)); };
 addEventListener('keydown', e => { if (e.target && e.target.id === 'voiceSel') e.stopPropagation(); }, true);
@@ -1366,7 +1542,9 @@ function touchMode(mode) {
   if (!isTouch) return; $('touch').classList.toggle('hidden', mode === 'none');
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   ['tAimL', 'tAimR', 'tClub', 'tSwing'].forEach(id => show(id, mode === 'aim'));
-  ['joyZone', 'tSprint', 'tSteal'].forEach(id => show(id, mode === 'chase'));
+  ['joyZone', 'tSprint'].forEach(id => show(id, mode === 'chase' || mode === 'drive'));
+  show('tSteal', mode === 'chase');
+  $('tSprint').textContent = mode === 'drive' ? 'BOOST' : 'SPRINT';
 }
 
 /* ---------------- HUD ---------------- */
@@ -1447,10 +1625,14 @@ function frame() {
     if (k >= 1) enterAim();
   } else if (G.state === 'wait') {
     G.waitT -= dt; lookAtSmooth(H.pinV.clone().setY(H.pinV.y + 1), dt, 2); if (G.waitT <= 0) { G.state = 'idle'; G.afterWait(); }
+  } else if (G.state === 'drive') {
+    updateDrive(dt);
   } else if (G.state === 'title') {
     cam.pos.set(Math.sin(t * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(t * .05) * .3; cam.pitch = -.12;
   }
 
+  // keep the grass patch centred on whoever is moving
+  if (H && G.state !== 'title') streamGrass(G.state === 'drive' ? cart.pos : G.state === 'chase' ? player.pos : cam.pos, Math.ceil(CLUMPS / 8));
   // a cart that is driving off after an encounter
   if (cart.active === 'leaving') {
     cartDrive(dt); poseGirl(cart.girl, 'sit', t); cart.leaveT -= dt;
@@ -1459,7 +1641,7 @@ function frame() {
   // engine sound
   if (engGain && AC) {
     const vis = cart.group.visible; const dist = vis ? cam.pos.distanceTo(cart.pos) : 999;
-    const vol = vis ? clamp(.12 - dist / 400, 0, .12) * (.4 + Math.abs(cart.v) / 12) : 0;
+    const vol = vis ? clamp(.12 - dist / 400, 0, .12) * (.4 + Math.abs(cart.v) / 12) * (G.state === 'drive' && DRV.air > 0 ? 1.3 : 1) : 0;
     engGain.gain.setTargetAtTime(vol, AC.currentTime, .1); engOsc.frequency.setTargetAtTime(55 + Math.abs(cart.v) * 9, AC.currentTime, .1);
   }
 
