@@ -356,10 +356,88 @@ function vnoise(x, z) {
   return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
 }
 const fbm = (x, z) => vnoise(x, z) * .6 + vnoise(x * 2.1 + 5.3, z * 2.1 - 1.7) * .28 + vnoise(x * 4.3 - 2.1, z * 4.3 + 8.2) * .12;
+/* Bridges (free drive). Each site: centre x, z, heading, total length, deck height above the ground, kind */
+const BRIDGE_SITES = [
+  [45, 262, Math.atan2(55, 100), 88, 3.2, 'pond'],   // broken bridge across the pond: jump the gap
+  [-50, 150, 0, 46, 5, 'nowhere'],                   // bridges to nowhere: ramp up, fly off the end
+  [160, 290, -2.6, 44, 4.5, 'nowhere'],
+  [-40, 400, .35, 96, 8, 'viaduct'],                 // long, high viaduct that ends in mid-air
+];
+function makeBridges() {
+  if (!H.drive) return [];
+  const spans = [];
+  for (const [cx, cz, ang, len, hgt, kind] of BRIDGE_SITES) {
+    const sa = Math.sin(ang), ca = Math.cos(ang), at = u => heightAt(cx + sa * u, cz + ca * u);
+    let top = -1e9; for (let u = -len / 2; u <= len / 2; u += 2) top = Math.max(top, at(u));
+    const yA = at(-len / 2), yB = at(len / 2);
+    if (kind === 'pond') {
+      const yD = Math.max(top, H.waterLevels[0] || 0) + hgt;
+      spans.push({ cx, cz, ang, u0: -len / 2, u1: -7, w: 4.2, yA, yD, rampIn: 13, kick: 5 });
+      spans.push({ cx, cz, ang, u0: 7, u1: len / 2, w: 4.2, yB, yD, rampOut: 13 });
+    } else {
+      const yD = Math.max(top - 1, yA) + hgt;
+      spans.push({ cx, cz, ang, u0: -len / 2, u1: len / 2, w: kind === 'viaduct' ? 4.6 : 4, yA, yD, rampIn: kind === 'viaduct' ? 26 : 15, kick: 5 });
+    }
+  }
+  return spans;
+}
+function spanY(sp, u) { // deck height along a span
+  if (sp.rampIn && u < sp.u0 + sp.rampIn) return lerp(sp.yA, sp.yD, sstep(0, 1, (u - sp.u0) / sp.rampIn) * .3 + (u - sp.u0) / sp.rampIn * .7);
+  if (sp.rampOut && u > sp.u1 - sp.rampOut) return lerp(sp.yD, sp.yB, (u - (sp.u1 - sp.rampOut)) / sp.rampOut);
+  if (sp.kick && u > sp.u1 - sp.kick) return sp.yD + 1.4 * ((u - (sp.u1 - sp.kick)) / sp.kick) ** 1.6;
+  return sp.yD;
+}
+function bridgeY(x, z) {
+  let best = -1e9;
+  for (const sp of H.bridges || []) {
+    const dx = x - sp.cx, dz = z - sp.cz, sa = Math.sin(sp.ang), ca = Math.cos(sp.ang), u = dx * sa + dz * ca, v = dx * ca - dz * sa;
+    if (u >= sp.u0 && u <= sp.u1 && Math.abs(v) <= sp.w / 2) best = Math.max(best, spanY(sp, u));
+  }
+  return best;
+}
+function surfaceY(x, z, refY) { // the cart drives on a deck if it is on (or dropping onto) it, otherwise on the ground
+  const t = heightAt(x, z), b = bridgeY(x, z);
+  return b > t && b <= refY + .8 ? b : t;
+}
+const plankTex = canvasTex(256, (x, S) => {
+  x.fillStyle = '#7a5a3c'; x.fillRect(0, 0, S, S); const r = rng(61);
+  for (let k = 0; k < 8; k++) { const y = k * S / 8, v = 95 + r() * 40 | 0; x.fillStyle = `rgb(${v + 30},${v},${v * .65 | 0})`; x.fillRect(0, y + 1, S, S / 8 - 3);
+    for (let g = 0; g < 30; g++) { x.fillStyle = 'rgba(60,40,25,.25)'; x.fillRect(r() * S, y + 2 + r() * (S / 8 - 6), 20 + r() * 60, 1); } }
+  x.fillStyle = 'rgba(30,20,10,.8)'; for (let k = 0; k < 8; k++) x.fillRect(0, k * S / 8, S, 2);
+});
+plankTex.encoding = THREE.sRGBEncoding;
+const deckMat = new THREE.MeshStandardMaterial({ map: plankTex, roughness: .85, color: 0xd8c8b0 });
+const beamMat = M(0x5b4632, { roughness: .9 }), stoneMat = M(0x8d8a82, { roughness: .95 });
+function buildBridges() {
+  for (const sp of H.bridges || []) {
+    const g = new THREE.Group(); g.position.set(sp.cx, 0, sp.cz); g.rotation.y = sp.ang; holeGroup.add(g);
+    const step = 2;
+    for (let u = sp.u0; u < sp.u1 - .01; u += step) { // the deck, as short tilted plank sections following the profile
+      const ub = Math.min(sp.u1, u + step), ya = spanY(sp, u), yb = spanY(sp, ub), du = ub - u, dy = yb - ya, L = Math.hypot(du, dy);
+      const geo = new THREE.BoxGeometry(sp.w, .3, L + .05); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * L / 1.2);
+      const d = new THREE.Mesh(geo, deckMat); d.position.set(0, (ya + yb) / 2 - .15, (u + ub) / 2); d.rotation.x = -Math.atan2(dy, du); g.add(d);
+      // rails and posts where the deck is up off the ground
+      const ground = heightAt(sp.cx + Math.sin(sp.ang) * u, sp.cz + Math.cos(sp.ang) * u);
+      if (ya - ground > 1.2) for (const side of [-1, 1]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(.14, 1.1, .14), beamMat); post.position.set(side * (sp.w / 2 - .1), ya + .55, u); g.add(post);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(.1, .12, L + .1), beamMat); rail.position.set(side * (sp.w / 2 - .1), (ya + yb) / 2 + 1.05, (u + ub) / 2); rail.rotation.x = -Math.atan2(dy, du); g.add(rail);
+      }
+      // stone piers down to the ground (or the pond bed) every few yards
+      if (Math.round(u - sp.u0) % 8 === 0 && ya - ground > 1.5) for (const side of [-1, 1]) {
+        const hgt = ya - ground + .5; const pier = new THREE.Mesh(new THREE.BoxGeometry(.55, hgt, .55), stoneMat); pier.position.set(side * (sp.w / 2 - .5), ground - .5 + hgt / 2 - .3, u); g.add(pier);
+      }
+    }
+    for (const side of [-1, 1]) { // long beams under the deck
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(.25, .45, 1), beamMat); beam.visible = false; g.add(beam);
+    }
+    shadowy(g);
+  }
+}
+
 function makeHills() { // free-drive only: big rolling hills everywhere, plus a line of jump ramps down the fairway
   if (!H.drive) return [];
   const r = rng(H.seed * 13 + 5), out = [], b = H.b;
-  const clearOf = (x, z, rad) => Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
+  const clearOf = (x, z, rad) => BRIDGE_SITES.every(([bx, bz, , len]) => Math.hypot(x - bx, z - bz) > rad + len / 2 + 8) && Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
   for (let n = 0, tries = 0; n < 26 && tries < 400; tries++) {
     const x = b.minX + 40 + r() * (b.W - 80), z = b.minZ + 40 + r() * (b.Hh - 80), rad = 16 + r() * 18, h = 4 + r() * 8;
     if (clearOf(x, z, rad * .6)) { out.push([x, z, rad, h]); n++; }
@@ -645,6 +723,7 @@ function loadHole(i, opts = {}) {
   H.cartPath = cartPathPoints();
   H.hills = makeHills();
   prepTerrain();
+  H.bridges = makeBridges();
   H.pinV = new V3(H.pin[0], heightAt(H.pin[0], H.pin[1]), H.pin[1]);
 
   // texture + id map
@@ -688,6 +767,7 @@ function loadHole(i, opts = {}) {
   const r = rng(H.seed * 31);
   const okSpot = (x, z, clearance) => {
     if (x < H.ob.minX + 3 || x > H.ob.maxX - 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) return false;
+    for (const sp of H.bridges) { const dx = x - sp.cx, dz = z - sp.cz, u = dx * Math.sin(sp.ang) + dz * Math.cos(sp.ang), v = dx * Math.cos(sp.ang) - dz * Math.sin(sp.ang); if (u > sp.u0 - 12 && u < sp.u1 + 25 && Math.abs(v) < sp.w / 2 + 6) return false; }
     if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + clearance) return false;
     if (Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 9) return false;
     for (const [wx, wz, wr] of H.waterBlobs) if (Math.hypot(x - wx, z - wz) < wr + 3) return false;
@@ -716,6 +796,7 @@ function loadHole(i, opts = {}) {
     const pine = r() < .35; H.farTrees.push({ x, z, y: 0, tr: .7, cr: pine ? 4 + r() * 2 : 6 + r() * 4, h: pine ? 18 + r() * 8 : 15 + r() * 9, pine, tint: r(), far: true });
   }
   buildTrees();
+  buildBridges();
 
   // pin, cup, tee markers, OB stakes
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.6, 6), M(0xffffff)); pole.position.set(H.pin[0], H.pinV.y + 1.3, H.pin[1]); holeGroup.add(pole);
@@ -731,7 +812,7 @@ function loadHole(i, opts = {}) {
 }
 let flag = null;
 rippleTex.repeat.set(6, 6);
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d3c3a, roughness: .04, metalness: .15, normalMap: rippleTex, normalScale: new THREE.Vector2(.35, .35), envMapIntensity: 1.2 });
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d3c3a, roughness: .08, metalness: .1, normalMap: rippleTex, normalScale: new THREE.Vector2(.12, .12), envMapIntensity: 1.2 });
 
 function surfAt(x, z) {
   if (x < H.ob.minX || x > H.ob.maxX || z < H.ob.minZ || z > H.ob.maxZ) return 'ob';
@@ -1349,7 +1430,7 @@ const RIDE_LINES = {
   bonk: ['Watch the trees!!', 'My poor cart!', 'Ow! Tree!'],
   fast: ['Easy, speed racer!', 'This thing has a speed limit, you know!'],
   wet: ['My shoes are soaked!', 'Not the pond!!'],
-  idle: ['Nice day for a ride, huh?', "Drinks are in the back if you want one.", 'Try the big hills out past the rough!', 'Hit the humps on the fairway fast to catch air!', 'Floor it, I dare you.'],
+  idle: ['Jump the gap on the broken bridge over the pond!', 'That high bridge out west just... ends. Want to try it?', 'Nice day for a ride, huh?', "Drinks are in the back if you want one.", 'Try the big hills out past the rough!', 'Hit the humps on the fairway fast to catch air!', 'Floor it, I dare you.'],
 };
 function startDrive() {
   audioInit(); G.state = 'drive'; G.enc = null;
@@ -1370,9 +1451,9 @@ function exitDrive() {
   $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); touchMode('none'); bubble.until = 0;
   loadHole(0); G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
 }
-function cartGround(x, z) { // ground under the four wheels
-  const f = cartFwd(), lx = f.z, lz = -f.x;
-  const hF = heightAt(x + f.x * .9, z + f.z * .9), hB = heightAt(x - f.x * .9, z - f.z * .9), hL = heightAt(x + lx * .65, z + lz * .65), hR = heightAt(x - lx * .65, z - lz * .65);
+function cartGround(x, z) { // ground (or bridge deck) under the four wheels
+  const f = cartFwd(), lx = f.z, lz = -f.x, ry = cart.pos.y, hs = (a, b) => surfaceY(a, b, ry);
+  const hF = hs(x + f.x * .9, z + f.z * .9), hB = hs(x - f.x * .9, z - f.z * .9), hL = hs(x + lx * .65, z + lz * .65), hR = hs(x - lx * .65, z - lz * .65);
   return { y: (hF + hB + hL + hR) / 4, pitch: -Math.atan2(hF - hB, 1.8), roll: Math.atan2(hL - hR, 1.3) };
 }
 function updateDrive(dt) {
@@ -1387,7 +1468,7 @@ function updateDrive(dt) {
       else if (thr < -.1) cart.v += (cart.v > .5 ? -15 : -5) * -thr * h;
       else cart.v -= Math.sign(cart.v) * Math.min(Math.abs(cart.v), 2.2 * h);
       cart.v = clamp(cart.v, -7, 23);
-      const slope = (heightAt(cart.pos.x + f.x, cart.pos.z + f.z) - heightAt(cart.pos.x - f.x, cart.pos.z - f.z)) / 2;
+      const slope = (surfaceY(cart.pos.x + f.x, cart.pos.z + f.z, cart.pos.y) - surfaceY(cart.pos.x - f.x, cart.pos.z - f.z, cart.pos.y)) / 2;
       cart.v -= GRAV * slope * .85 * h; // gravity along the slope: hills slow you down going up, speed you up coming down
       const grip = clamp(Math.abs(cart.v) / 4, 0, 1) * Math.sign(cart.v || 1);
       cart.h = wrap(cart.h - steer * (1.7 - Math.min(.8, Math.abs(cart.v) / 30)) * grip * h);
@@ -1421,7 +1502,7 @@ function updateDrive(dt) {
   if (bx !== cart.pos.x || bz !== cart.pos.z) { cart.pos.x = bx; cart.pos.z = bz; cart.v *= .4; }
   // ponds: wading slows you right down
   const s = surfAt(cart.pos.x, cart.pos.z);
-  if (s === 'water' && DRV.air === 0) { cart.v *= Math.pow(.25, dt); if (DRV.wet <= 0) { sfx.splash(); DRV.wet = 2.5; say(pick(RIDE_LINES.wet), 2, true); } }
+  if (s === 'water' && DRV.air === 0 && cart.pos.y < heightAt(cart.pos.x, cart.pos.z) + .5) { cart.v *= Math.pow(.25, dt); if (DRV.wet <= 0) { sfx.splash(); DRV.wet = 2.5; say(pick(RIDE_LINES.wet), 2, true); } }
   DRV.wet -= dt;
   cart.group.position.copy(cart.pos); cart.group.rotation.set(DRV.pitch, cart.h, DRV.roll);
   cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
