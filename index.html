@@ -80,7 +80,12 @@ table.sc td:first-child, table.sc th:first-child { text-align: left; }
 #driveHud { display: none; position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, 92vw); text-align: center; }
 body.driving #driveHud { display: block; }
 body.driving #tl, body.driving #tr, body.driving #meterWrap, body.driving #ballMark { display: none !important; }
-.dRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dRow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#fishHud { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+#fishTitle { font-size: 18px; }
+.bar.tension { background: linear-gradient(90deg, rgba(124,240,164,.35) 0 70%, rgba(255,97,89,.45) 70% 100%); }
+#tenFill { background: var(--gold); }
+#reelFill { background: #6cf; }
 .dRow b { display: block; font: 700 26px/1 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
 .dRow span { font-size: 12px; color: var(--dim); }
 .dKeys { font-size: 12px; margin-top: 6px; color: var(--dim); }
@@ -100,6 +105,12 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
 .drinkList b { font-family: var(--display); }
 .drinkList .price { float: right; color: var(--gold); font-family: var(--display); }
 .drinkList .eff { display: block; font-size: 12.5px; color: var(--dim); }
+
+.courseRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; margin: 12px 0 4px; }
+.courseBtn { text-align: left; font: 15px var(--body); color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; cursor: pointer; }
+.courseBtn b { display: block; font-family: var(--display); font-size: 17px; }
+.courseBtn span { font-size: 12.5px; color: var(--dim); }
+.courseBtn.on { border-color: var(--gold); background: rgba(255,210,74,.14); box-shadow: inset 0 0 0 1px var(--gold); }
 #joyKnob { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid #fff; display: none; }
 </style>
 </head>
@@ -125,8 +136,9 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
     <div id="meterHelp"></div>
   </div>
   <div id="driveHud" class="card">
-    <div class="dRow"><div><b id="dSpeed">0</b><span>mph</span></div><div><b id="dAir">–</b><span>air</span></div><div><b id="dBest">–</b><span>best air</span></div><div><b id="dJumps">0</b><span>jumps</span></div></div>
-    <div class="dKeys"><span id="dBoost">BOOST</span> <kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Shift</kbd> boost · <kbd>C</kbd> camera</div>
+    <div class="dRow"><div><b id="dSpeed">0</b><span>mph</span></div><div><b id="dAir">–</b><span>air</span></div><div><b id="dBest">–</b><span>best air</span></div><div><b id="dJumps">0</b><span>jumps</span></div><div><b id="dFish">0</b><span>fish</span></div></div>
+    <div id="fishHud" class="hidden"><div id="fishTitle" class="big">Waiting for a bite...</div><div class="sub" id="fishHelp"></div><div class="bar tension"><div id="tenFill"></div></div><div class="bar"><div id="reelFill"></div></div></div>
+    <div class="dKeys"><span id="dBoost">BOOST</span> <kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Shift</kbd> boost · <kbd>C</kbd> camera · <kbd>F</kbd> fish (in a boat)</div>
     <div class="dBtns"><button id="dCam" type="button">Camera</button><button id="dMenu" type="button">Menu</button></div>
   </div>
   <div id="chaseHud" class="card hidden">
@@ -147,6 +159,7 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
   <div class="tbtn" id="tClub" data-key="KeyQ" style="left:54px;bottom:24px;width:56px;height:56px">CLUB</div>
   <div class="tbtn" id="tSwing" data-key="Space" style="right:22px;bottom:40px;width:86px;height:86px;font-size:18px">SWING</div>
   <div class="tbtn" id="tSprint" data-key="ShiftLeft" style="right:22px;bottom:40px;width:76px;height:76px">SPRINT</div>
+  <div class="tbtn" id="tFish" data-key="KeyF" style="right:110px;bottom:46px">FISH</div>
   <div class="tbtn" id="tSteal" data-key="KeyE" style="right:28px;bottom:140px">STEAL</div>
 </div>
 
@@ -164,6 +177,10 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
     </ul>
     <div class="voiceRow"><label for="voiceSel">Daisy's voice</label> <select id="voiceSel"></select> <button id="voiceTest" type="button">Test</button></div>
     <p class="sub" style="margin-top:2px">Voices come from your browser. Microsoft Edge's "Natural" voices (★) sound the most human.</p>
+    <div class="courseRow" role="radiogroup" aria-label="Course">
+      <button type="button" class="courseBtn on" data-course="parkland"><b>Parkland</b><span>Tree-lined holes, a pond and a dogleg</span></button>
+      <button type="button" class="courseBtn" data-course="coast"><b>Cliffside Links</b><span>Clifftop holes over the ocean, cypress and surf</span></button>
+    </div>
     <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn">Free drive</button></div>
     <p class="sub">Free drive: take Daisy's cart over the hills and catch some air. No golf, no getting run over.</p>
   </div>
@@ -191,6 +208,18 @@ const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /* ---------------- Course data (1 unit = 1 yard; holes run toward +z) ---------------- */
+/* An original clifftop links course. The ocean lies east (+x) of each hole's coastline. */
+const COAST_HOLES = [
+  { name: "Gull's Rest", par: 4, pin: [-3, 376], green: [-4, 374, 14], fw: 19,
+    fairway: [[0, 30], [6, 150], [1, 260], [-4, 350]], coast: [[48, -80], [52, 90], [38, 250], [34, 430]],
+    bunkers: [[-24, 240, 8], [12, 360, 5], [-20, 382, 6]], water: [], seed: 21 },
+  { name: 'Sea Spray', par: 3, pin: [21, 151], green: [20, 150, 13], fw: 12, teeLift: 3.5,
+    fairway: [[0, 10], [2, 32]], coast: [[30, -80], [26, 18], [-14, 58], [-22, 92], [6, 124], [46, 148], [46, 260]],
+    bunkers: [[2, 156, 5], [36, 162, 5], [14, 134, 4]], water: [], seed: 23 },
+  { name: 'Long Shore', par: 5, pin: [73, 516], green: [72, 514, 15], fw: 21,
+    fairway: [[0, 30], [0, 200], [25, 330], [58, 440], [70, 494]], coast: [[42, -80], [46, 150], [78, 300], [112, 420], [122, 600]],
+    bunkers: [[-20, 215, 8], [48, 345, 7], [52, 520, 6], [90, 500, 5]], water: [], seed: 27 },
+];
 const HOLES = [
   { name: 'The Welcome Mat', par: 4, pin: [12, 352], green: [10, 350, 15], fw: 20,
     fairway: [[0, 30], [0, 130], [14, 240], [10, 330]],
@@ -330,12 +359,13 @@ const hairTex = canvasTex(128, (x, S) => {
 
 // Distant wooded hills, softened by the fog
 const farMat = M(0x4d6b2b, { roughness: 1 });
+const hillMeshes = [];
 {
   const r = rng(99);
   for (let i = 0; i < 22; i++) {
     const a = r() * Math.PI * 2, dist = 700 + r() * 500;
     const hill = new THREE.Mesh(new THREE.SphereGeometry(110 + r() * 120, 48, 24), M(r() < .5 ? 0x2c4a22 : 0x34532a, { roughness: 1 }));
-    hill.scale.y = .25 + r() * .25; hill.position.set(Math.cos(a) * dist + 60, -15, Math.sin(a) * dist + 250); scene.add(hill);
+    hill.scale.y = .25 + r() * .25; hill.position.set(Math.cos(a) * dist + 60, -15, Math.sin(a) * dist + 250); scene.add(hill); hillMeshes.push(hill);
   }
 }
 
@@ -453,7 +483,7 @@ function buildBridges() {
 function makeHills() { // free-drive only: big rolling hills everywhere, plus a line of jump ramps down the fairway
   if (!H.drive) return [];
   const r = rng(H.seed * 13 + 5), out = [], b = H.b;
-  const clearOf = (x, z, rad) => BRIDGE_SITES.every(([bx, bz, , len]) => Math.hypot(x - bx, z - bz) > rad + len / 2 + 8) && Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
+  const clearOf = (x, z, rad) => (!H.coast || coastX(z) - x > rad + 30) && BRIDGE_SITES.every(([bx, bz, , len]) => Math.hypot(x - bx, z - bz) > rad + len / 2 + 8) && Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
   for (let n = 0, tries = 0; n < 26 && tries < 400; tries++) {
     const x = b.minX + 40 + r() * (b.W - 80), z = b.minZ + 40 + r() * (b.Hh - 80), rad = 16 + r() * 18, h = 4 + r() * 8;
     if (clearOf(x, z, rad * .6)) { out.push([x, z, rad, h]); n++; }
@@ -477,8 +507,20 @@ function landHeight(x, z) {
   const e = Math.min(x - H.b.minX, H.b.maxX - x, z - H.b.minZ, H.b.maxZ - z);
   return h * sstep(0, 35, e);
 }
+function coastX(z) { // x of the cliff edge at this z (ocean is beyond it)
+  const c = H.coast; if (z <= c[0][1]) return c[0][0];
+  for (let k = 0; k < c.length - 1; k++) if (z <= c[k + 1][1]) { const t = (z - c[k][1]) / (c[k + 1][1] - c[k][1]); return c[k][0] + (c[k + 1][0] - c[k][0]) * t; }
+  return c[c.length - 1][0];
+}
+const SEA_Y = -7;
 function heightAt(x, z) {
   let h = landHeight(x, z);
+  if (H.beach) { // a sandy beach that slopes gently into the sea, so the cart can drive straight in
+    const d = coastX(z) - x; if (d < 25) { const t = sstep(25, -40, d); h += (H.seaY - 3 - h) * t; }
+  } else if (H.coastal) { // headlands rise a little toward the edge, then a sheer rocky cliff drops to the sea
+    const d = coastX(z) - x;
+    if (d < 50) { h -= 1.6 * (1 - sstep(3, 50, d)); if (d < 2) { const t = sstep(2, -6, d); h += (SEA_Y - 2.5 + fbm(x / 6, z / 6) * 1.2 - h) * t; } } // land falls gently toward the edge, then the cliff
+  }
   // ponds: keep the land around a pond above its water line, then scoop out the hollow
   for (let p = 0; p < H.water.length; p++) {
     const [px, pz, pr] = H.water[p]; const R = pr * 1.35 + 2, d0 = Math.hypot(x - px, z - pz); if (d0 > R + 6) continue;
@@ -494,7 +536,7 @@ function heightAt(x, z) {
 function prepTerrain() {
   const r = rng(H.seed + 77);
   H.teeH = 0; H.greenH = 0; H.gTilt = [0, 0]; H.waterLevels = [];
-  H.teeH = rawHeight(0, 0) + .3;
+  H.teeH = rawHeight(0, 0) + .3 + (H.teeLift || 0);
   H.greenH = rawHeight(H.green[0], H.green[1]) + .15;
   const a = r() * 6.28, m = .016 + r() * .012; H.gTilt = [Math.cos(a) * m, Math.sin(a) * m];
   H.water.forEach(([x, z, rad], p) => {
@@ -573,6 +615,15 @@ function paintCourse(ctx, s, mode) {
     for (const [x, z, rad] of H.bunkerBlobs) circle(x, z, rad - .5, '#e6d9b8');
     for (const [x, z, rad] of H.bunkerBlobs) for (let k = 0; k < rad * 40; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * (rad - .6); const [px, pz] = P(x + Math.cos(a) * d, z + Math.sin(a) * d); ctx.fillStyle = r() < .5 ? 'rgba(150,130,95,.2)' : 'rgba(255,250,235,.25)'; ctx.fillRect(px, pz, 1.5, 1.5); }
   }
+  if (H.coastal) {
+    const sea = (shift, fill) => { ctx.fillStyle = fill; ctx.beginPath(); H.coast.forEach(([x, z], k) => { const [px, pz] = P(x + shift, z); k ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz); }); const [ex, ez] = P(minX + W + 50, H.coast[H.coast.length - 1][1]), [sx2, sz2] = P(minX + W + 50, H.coast[0][1]); ctx.lineTo(ex, ez); ctx.lineTo(sx2, sz2); ctx.closePath(); ctx.fill(); };
+    if (tex) {
+      ctx.lineWidth = 16 * s; ctx.strokeStyle = 'rgba(120,115,60,.35)'; ctx.lineJoin = 'round'; ctx.beginPath(); H.coast.forEach(([x, z], k) => { const [px, pz] = P(x - 6, z); k ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz); }); ctx.stroke(); // wind-burnt grass on the cliff top
+      if (H.beach) { sea(-16, '#cdbd93'); sea(-9, '#dccda5'); sea(-3, '#b9a67c'); sea(2, '#7f9f93'); sea(10, '#3f6a6e'); sea(26, '#1f3a44'); } // dry sand, wet sand, shallows, deep water
+      else { sea(0, '#6e6556'); sea(1.5, '#5d5446'); sea(4, '#4d463b'); sea(7.5, '#a89a76'); sea(10, '#3f5a58'); sea(16, '#1f3a44'); } // rock face, ledges, beach, shallows
+      for (let i = 0; i < 900; i++) { const zz = H.coast[0][1] + r() * (H.coast[H.coast.length - 1][1] - H.coast[0][1]), xx = coastX(zz) + r() * 7; const [px, pz] = P(xx, zz); ctx.fillStyle = r() < .5 ? 'rgba(40,35,30,.35)' : 'rgba(170,160,140,.3)'; ctx.fillRect(px, pz, 2 + r() * 5, 1 + r() * 3); }
+    } else sea(0, idc(250));
+  }
   for (const [x, z, rad] of H.waterBlobs) circle(x, z, rad + (tex ? 1.5 : 0), tex ? '#4a4a2c' : idc(250));
   for (const [x, z, rad] of H.waterBlobs) if (!tex) circle(x, z, rad, idc(250));
 }
@@ -596,7 +647,7 @@ function buildTrees() {
   };
   const card = (pos, out, size, shade, kind, tint) => leaves.push({ pos, out, size, shade, kind, tint, spin: r() * 6.28 });
   for (const t of [...trees, ...H.farTrees]) {
-    const far = !!t.far, base = new V3(t.x, t.y, t.z), lean = new V3((r() - .5) * .25, 1, (r() - .5) * .25).normalize();
+    const far = !!t.far, base = new V3(t.x, t.y, t.z), lean = t.cypress ? new V3(-.45 - r() * .25, 1, (r() - .5) * .3).normalize() : new V3((r() - .5) * .25, 1, (r() - .5) * .25).normalize();
     if (t.pine) {
       const trunkTop = base.clone().addScaledVector(lean, t.h * .95);
       trunks.push({ p: base.clone().setY(t.y - .3), q: new THREE.Quaternion().setFromUnitVectors(up, lean), s: [t.tr, t.h * .95 + .3, t.tr] });
@@ -619,10 +670,10 @@ function buildTrees() {
     const crownC = base.clone().add(new V3(lean.x * t.h * .6, t.h - t.cr * .95, lean.z * t.h * .6));
     const nl = far ? 3 : 5 + Math.floor(r() * 4), lobes = [];
     for (let k = 0; k < nl; k++) {
-      const a = r() * 6.28, hr = t.cr * (.25 + r() * .4), vy = (r() - .35) * t.cr * .55;
-      const lr = t.cr * (.42 + r() * .3); lobes.push({ c: crownC.clone().add(new V3(Math.cos(a) * hr, vy, Math.sin(a) * hr)), r: lr });
+      const a = r() * 6.28, hr = t.cr * (.25 + r() * .4) * (t.cypress ? 1.5 : 1), vy = (r() - .35) * t.cr * (t.cypress ? .3 : .55);
+      const lr = t.cr * (.42 + r() * .3); lobes.push({ c: crownC.clone().add(new V3(Math.cos(a) * hr + (t.cypress ? -t.cr * .4 : 0), vy, Math.sin(a) * hr)), r: lr, flat: t.cypress ? .32 : 1 });
     }
-    lobes.push({ c: crownC.clone().add(new V3(0, t.cr * .3, 0)), r: t.cr * .55 }); // a crown top
+    lobes.push({ c: crownC.clone().add(new V3(t.cypress ? -t.cr * .5 : 0, t.cr * (t.cypress ? .1 : .3), 0)), r: t.cr * .55, flat: t.cypress ? .3 : 1 }); // a crown top (flat-topped pads for a windswept cypress)
     if (!far) for (const L of lobes) limb(fork, L.c.clone().lerp(fork, .25), t.tr * (.3 + r() * .15));
     const total = far ? 60 : 260, sumR = lobes.reduce((a, L) => a + L.r * L.r, 0);
     for (const L of lobes) {
@@ -632,10 +683,11 @@ function buildTrees() {
         if (out.y < -.6 && r() < .6) out.y = -out.y * .5; // fewer leaves on the underside
         out.normalize();
         const inner = r() < .25, d = L.r * (inner ? .35 + r() * .4 : .8 + r() * .3);
-        const pos = L.c.clone().addScaledVector(out, d);
+        const pos = L.c.clone().add(new V3(out.x * d, out.y * d * L.flat, out.z * d));
+        if (L.flat < 1) { out.y = out.y * .5 + .5; out.normalize(); }
         const height = clamp((pos.y - t.y) / t.h, 0, 1);
         const shade = inner ? .38 + r() * .12 : .55 + .35 * (out.y * .5 + .5) * (.7 + .3 * height);
-        card(pos, out, (far ? 5.5 : 3.0) * (.75 + r() * .5), shade, 0, t.tint);
+        card(pos, out, (far ? 5.5 : 3.0) * (.75 + r() * .5), t.cypress ? shade * .8 : shade, t.cypress ? 2 : 0, t.tint);
       }
     }
   }
@@ -648,7 +700,7 @@ function buildTrees() {
     // each leaf spray faces outward from its lobe, so the canopy shades like a solid, sunlit mass
     dummy.position.copy(o.pos); dummy.scale.setScalar(o.size); dummy.lookAt(tmp.copy(o.pos).add(o.out)); dummy.rotateZ(o.spin); dummy.updateMatrix(); lm.setMatrixAt(i, dummy.matrix);
     const sh = o.shade;
-    if (o.kind === 1) col.setRGB(.6 * sh, .78 * sh, .62 * sh); else col.setRGB(sh * (.82 + o.tint * .3), sh * (1 + o.tint * .06), sh * (.62 + o.tint * .2));
+    if (o.kind === 1) col.setRGB(.6 * sh, .78 * sh, .62 * sh); else if (o.kind === 2) col.setRGB(.5 * sh, .7 * sh, .55 * sh); else col.setRGB(sh * (.82 + o.tint * .3), sh * (1 + o.tint * .06), sh * (.62 + o.tint * .2));
     lm.setColorAt(i, col);
   });
   lm.castShadow = !LOWQ; lm.receiveShadow = true; holeGroup.add(lm);
@@ -728,11 +780,15 @@ function scatterGrass(center) { gCursor = 0; streamGrass(center, CLUMPS); }
 function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
   holeGroup = new THREE.Group(); scene.add(holeGroup);
-  H = Object.assign({}, HOLES[i]); H.drive = !!opts.drive;
+  H = Object.assign({}, opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
+  if (H.drive) { H.coast = [[188, -260], [192, 140], [204, 360], [222, 760]]; H.beach = true; H.seaY = -1.5; }
+  H.coastal = !!H.coast; H.seaY = H.seaY ?? SEA_Y; ocean.position.y = H.seaY;
+  hillMeshes.forEach(m => m.visible = !H.coastal || m.position.x < 80); scene.fog.density = H.coastal ? .0005 : .0009;
+  ocean.visible = H.coastal; setSurf(H.coastal);
   H.bunkerBlobs = blobs(H.bunkers, H.seed);
   H.waterBlobs = blobs(H.water, H.seed + 1);
   const xs = [0, ...H.fairway.map(p => p[0]), H.green[0]], zs = [0, ...H.fairway.map(p => p[1]), H.green[1]];
-  const minX = Math.min(...xs) - 110, maxX = Math.max(...xs) + 110, minZ = -60, maxZ = Math.max(...zs) + 70;
+  const minX = Math.min(...xs) - 110, maxX = Math.max(...xs) + (H.drive ? 300 : 110), minZ = -60, maxZ = Math.max(...zs) + 70; // free drive gets open sea to boat around
   H.b = { minX, maxX, minZ, maxZ, W: maxX - minX, Hh: maxZ - minZ };
   H.ob = { minX: minX + 22, maxX: maxX - 22, minZ: minZ + 18, maxZ: maxZ - 14 };
   H.length = Math.round(Math.hypot(H.pin[0], H.pin[1]));
@@ -771,7 +827,8 @@ function loadHole(i, opts = {}) {
   gg.rotateX(-Math.PI / 2); gg.translate(minX + H.b.W / 2, 0, minZ + H.b.Hh / 2);
   { const pa = gg.attributes.position; for (let k = 0; k < pa.count; k++) pa.setY(k, heightAt(pa.getX(k), pa.getZ(k))); gg.computeVertexNormals(); }
   const ground = new THREE.Mesh(gg, groundMat); ground.receiveShadow = true; holeGroup.add(ground);
-  { const ext = 3000; [[minX - ext, minZ - ext, maxX + ext, minZ], [minX - ext, maxZ, maxX + ext, maxZ + ext], [minX - ext, minZ, minX, maxZ], [maxX, minZ, maxX + ext, maxZ]].forEach(([x0, z0, x1, z1]) => {
+  { const ext = 3000, cx0 = H.coastal ? coastX(minZ) : maxX + ext, cx1 = H.coastal ? coastX(maxZ) : maxX + ext;
+    [[minX - ext, minZ - ext, H.coastal ? cx0 : maxX + ext, minZ], [minX - ext, maxZ, H.coastal ? cx1 : maxX + ext, maxZ + ext], [minX - ext, minZ, minX, maxZ], ...(H.coastal ? [] : [[maxX, minZ, maxX + ext, maxZ]])].forEach(([x0, z0, x1, z1]) => {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), farMat); p.rotation.x = -Math.PI / 2; p.position.set((x0 + x1) / 2, -.01, (z0 + z1) / 2); p.receiveShadow = true; holeGroup.add(p); }); }
   // reflective water surfaces
   H.water.forEach(([x, z, rad], p) => { // one flat sheet per pond: the shoreline is wherever the ground rises through it
@@ -783,6 +840,7 @@ function loadHole(i, opts = {}) {
   const r = rng(H.seed * 31);
   const okSpot = (x, z, clearance) => {
     if (x < H.ob.minX + 3 || x > H.ob.maxX - 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) return false;
+    if (H.coastal && coastX(z) - x < 45) return false; // the strip by the sea is left open (cypresses only)
     for (const sp of H.bridges) { const dx = x - sp.cx, dz = z - sp.cz, u = dx * Math.sin(sp.ang) + dz * Math.cos(sp.ang), v = dx * Math.cos(sp.ang) - dz * Math.sin(sp.ang); if (u > sp.u0 - 12 && u < sp.u1 + 25 && Math.abs(v) < sp.w / 2 + 6) return false; }
     if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + clearance) return false;
     if (Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 9) return false;
@@ -804,15 +862,27 @@ function loadHole(i, opts = {}) {
   }
   for (let n = 0; n < 260; n++) { const x = H.ob.minX + r() * (H.ob.maxX - H.ob.minX), z = H.ob.minZ + r() * (H.ob.maxZ - H.ob.minZ); if (okSpot(x, z, 14)) addTree(x, z); }
   for (const [x, z] of [[-13, 4], [13, -2], [-17, -12], [18, 12]]) if (okSpot(x, z, -10)) addTree(x, z); // shelter near the tee
+  if (H.coastal && !H.beach) { // windswept cypresses on the clifftops, leaning inland away from the sea wind
+    const c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
+    for (let zz = c0 + 20; zz < c1 - 10; zz += 9 + r() * 14) {
+      const x = coastX(zz) - 4 - r() * 12, z = zz;
+      if (x < H.ob.minX + 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) continue;
+      if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + 4 || Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 6 || Math.hypot(x, z) < 14) continue;
+      if (trees.some(t => Math.hypot(x - t.x, z - t.z) < 6)) continue;
+      trees.push({ x, z, y: heightAt(x, z), tr: .6 + r() * .25, cr: 5 + r() * 3.5, h: 9 + r() * 6, cypress: true, tint: r() });
+    }
+  }
   H.farTrees = []; // a forest out to the horizon (scenery only)
   for (let n = 0; n < (LOWQ ? 160 : 340); n++) {
     const side = Math.floor(r() * 4), u = r(), depth = 10 + r() * 140; let x, z;
     if (side === 0) { x = minX - depth; z = minZ - 150 + u * (H.b.Hh + 300); } else if (side === 1) { x = maxX + depth; z = minZ - 150 + u * (H.b.Hh + 300); }
     else if (side === 2) { z = maxZ + depth; x = minX + u * H.b.W; } else { z = minZ - depth; x = minX + u * H.b.W; }
+    if (H.coastal && (side === 1 || x > coastX(clamp(z, minZ, maxZ)) - 15)) continue;
     const pine = r() < .35; H.farTrees.push({ x, z, y: 0, tr: .7, cr: pine ? 4 + r() * 2 : 6 + r() * 4, h: pine ? 18 + r() * 8 : 15 + r() * 9, pine, tint: r(), far: true });
   }
   buildTrees();
   buildBridges();
+  buildRocks();
 
   // pin, cup, tee markers, OB stakes
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.6, 6), M(0xffffff)); pole.position.set(H.pin[0], H.pinV.y + 1.3, H.pin[1]); holeGroup.add(pole);
@@ -827,6 +897,30 @@ function loadHole(i, opts = {}) {
   for (let z = oz0; z <= oz1; z += 12) { stake(ox0, z); stake(ox1, z); }
 }
 let flag = null;
+const oceanTex = rippleTex.clone(); oceanTex.needsUpdate = true; oceanTex.repeat.set(160, 160);
+const ocean = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x0e3a52).convertSRGBToLinear(), roughness: .22, metalness: .05, normalMap: oceanTex, normalScale: new THREE.Vector2(.16, .16), transparent: true, opacity: .94, envMapIntensity: .55 }));
+ocean.rotation.x = -Math.PI / 2; ocean.position.set(2500, -7, 250); ocean.visible = false; ocean.receiveShadow = true; scene.add(ocean);
+const rockMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5e564c).convertSRGBToLinear(), roughness: .95 });
+function buildRocks() { // boulders along the foot of the cliffs and sea stacks offshore
+  if (!H.coastal) return;
+  const r = rng(H.seed * 3), list = [], c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
+  if (!H.beach) for (let i = 0; i < 160; i++) { const z = c0 + r() * (c1 - c0), x = coastX(z) + 3 + r() * 14; list.push([x, H.seaY - 1 + r() * 1.5, z, .8 + r() * 2.6]); }
+  for (let i = 0; i < 7; i++) { const z = c0 + 40 + r() * (c1 - c0 - 80), x = coastX(z) + 40 + r() * 120; list.push([x, H.seaY - 2, z, 5 + r() * 6, 1.6 + r()]); }
+  const geo = new THREE.DodecahedronGeometry(1, 1); const im = new THREE.InstancedMesh(geo, rockMat, list.length); const d = new THREE.Object3D();
+  list.forEach(([x, y, z, sc, tall], i) => { d.position.set(x, y, z); d.rotation.set(r() * 3, r() * 3, r() * 3); d.scale.set(sc, sc * (tall || (.6 + r() * .5)), sc * (.8 + r() * .4)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+  im.castShadow = im.receiveShadow = true; holeGroup.add(im);
+}
+let surfNodes = null;
+function setSurf(on) { // waves on the rocks below and the odd gull
+  if (!AC) { G.wantSurf = on; return; }
+  if (on && !surfNodes) {
+    const n = AC.sampleRate * 2, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    const g = AC.createGain(); g.gain.value = .05; const lfo = AC.createOscillator(); lfo.frequency.value = .09; const lg = AC.createGain(); lg.gain.value = .045; lfo.connect(lg); lg.connect(g.gain);
+    src.connect(lp); lp.connect(g); g.connect(master); src.start(); lfo.start(); surfNodes = { src, lfo, g };
+  } else if (!on && surfNodes) { surfNodes.src.stop(); surfNodes.lfo.stop(); surfNodes = null; }
+}
+function gull() { if (!AC) return; const t0 = AC.currentTime; for (let k = 0; k < 2 + (Math.random() * 3 | 0); k++) tone(1900 - Math.random() * 300, .22, 'triangle', .035, -700, k * .28); void t0; }
 rippleTex.repeat.set(6, 6);
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d3c3a, roughness: .08, metalness: .1, normalMap: rippleTex, normalScale: new THREE.Vector2(.12, .12), envMapIntensity: 1.2 });
 
@@ -1035,7 +1129,8 @@ function cartDrive(dt, opts = {}) {
     if (opts.arrive) tv = Math.min(tv, Math.max(0, (dist - .3) * 1.4));
     cart.v += clamp(tv - cart.v, -14 * dt, 7 * dt);
   }
-  const f = cartFwd(); cart.pos.addScaledVector(f, cart.v * dt);
+  const f = cartFwd(), prevC = cart.pos.clone(); cart.pos.addScaledVector(f, cart.v * dt);
+  if (!H.drive && surfAt(cart.pos.x, cart.pos.z) === 'water') { cart.pos.copy(prevC); cart.v *= .3; if (opts.onBonk && Math.abs(cart.v) > 3) cart.stall = .8; }
   // tree collisions
   for (const t of [...trees, ...H.farTrees]) {
     const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.1;
@@ -1130,11 +1225,12 @@ function speak(text, mood = 'happy') {
     speechSynthesis.speak(u);
   });
 }
+const curHoles = () => G.course === 'coast' ? COAST_HOLES : HOLES;
 /* ---------------- Game state ---------------- */
 const G = {
   state: 'title', hole: 0, strokes: 0, scores: [], club: 0, aimYaw: Math.PI,
   ball: new V3(), shotFrom: new V3(), sim: null, meter: { phase: 0, v: 0, dir: 1, power: 0 },
-  enc: null, tween: null, msgT: 0, pendingPenalty: 0, tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
+  enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'parkland', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
 };
 const cam = { pos: new V3(), yaw: Math.PI, pitch: -.15, roll: 0 };
 const player = { pos: new V3(), yaw: 0, stamina: 2.5 };
@@ -1143,7 +1239,7 @@ const bubble = { text: '', until: 0, angry: false };
 function showMsg(text, sub = '', secs = 2.6) { $('msg').innerHTML = text + (sub ? `<small>${sub}</small>` : ''); $('msg').style.opacity = 1; G.msgT = secs; }
 function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry; speak(text, angry ? 'angry' : 'happy'); }
 function relName(n) { if (n === 0) return 'E'; return n > 0 ? '+' + n : String(n); }
-function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - HOLES[i].par); return s; }
+function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles()[i].par); return s; }
 
 function aimCamFor(ballPos, yaw) {
   const f = fwdOf(yaw), p = ballPos.clone().addScaledVector(f, -3); p.y = Math.max(heightAt(p.x, p.z), ballPos.y - BALL_R) + 1.8;
@@ -1312,10 +1408,13 @@ function inBounds(p) { p.x = clamp(p.x, H.ob.minX + 4, H.ob.maxX - 4); p.z = cla
 function startEncounter(type, line) {
   const f = fwdOf(cam.yaw), r = rightOf(cam.yaw), side = Math.random() < .5 ? 1 : -1;
   const base = cam.pos.clone().setY(0);
-  const spawn = inBounds(base.clone().addScaledVector(r, side * 48).addScaledVector(f, 10));
+  let spawn = inBounds(base.clone().addScaledVector(r, side * 48).addScaledVector(f, 10));
+  if (surfAt(spawn.x, spawn.z) === 'water' || surfAt(spawn.x, spawn.z) === 'ob') spawn = inBounds(base.clone().addScaledVector(r, -side * 48).addScaledVector(f, 10));
   seatGirl(); cart.pos.copy(spawn); cart.h = Math.atan2(base.x - spawn.x, base.z - spawn.z); cart.v = 0; cart.stall = 0;
   cart.group.visible = true; cart.active = true;
-  const stop = inBounds(base.clone().addScaledVector(r, side * (type !== 'bad' ? 4.5 : 22)).addScaledVector(f, type !== 'bad' ? 3 : 8));
+  const sideS = Math.sign((spawn.x - base.x) * r.x + (spawn.z - base.z) * r.z) || side;
+  let stop = inBounds(base.clone().addScaledVector(r, sideS * (type !== 'bad' ? 4.5 : 22)).addScaledVector(f, type !== 'bad' ? 3 : 8));
+  if (surfAt(stop.x, stop.z) === 'water') stop = inBounds(base.clone().addScaledVector(f, type !== 'bad' ? -6 : -20));
   cart.target.copy(stop); cart.vmax = 10;
   G.enc = { type, phase: 'arrive', t: 0, line, stop, hide: 0, taunt: 4, lastKnown: new V3(), sees: true, searchA: 0 };
   if (type !== 'bad') { G.state = 'cart'; }
@@ -1396,7 +1495,8 @@ function movePlayer(dt, driving) {
   if (sprint) player.stamina = Math.max(0, player.stamina - dt); else player.stamina = Math.min(player.staminaMax || 2.5, player.stamina + dt * .45);
   const f = fwdOf(player.yaw), r = rightOf(player.yaw);
   const mv = new V3().addScaledVector(f, fw).addScaledVector(r, st); if (mv.lengthSq() > 1) mv.normalize();
-  player.pos.addScaledVector(mv, speed * dt); inBounds(player.pos);
+  const prevP = player.pos.clone(); player.pos.addScaledVector(mv, speed * dt); inBounds(player.pos);
+  if (surfAt(player.pos.x, player.pos.z) === 'water') player.pos.copy(prevP);
   for (const t of trees) { const dx = player.pos.x - t.x, dz = player.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + .45; if (d < min) { player.pos.x = t.x + dx / d * min; player.pos.z = t.z + dz / d * min; } }
   player.bob = (player.bob || 0) + mv.length() * speed * dt;
 }
@@ -1494,14 +1594,22 @@ function lookAtSmooth(target, dt, rate) {
 
 
 /* ---------------- Free drive: Daisy's cart, real suspension-free arcade physics with airtime ---------------- */
-const DRV = { camMode: 'chase', air: 0, best: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0 };
+const DRV = { camMode: 'chase', air: 0, best: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, boatCount: 0, catches: 0, bestFish: null, fish: { phase: 'idle', t: 0 } };
 const RIDE_LINES = {
   air: ['Wheee!', 'Do that again!', 'Hold onto your visor!', "I'm NOT paid enough for this!", 'Best. Shift. Ever.', 'We have LIFT-OFF!'],
   big: ['That was HUGE!', 'Okay, I screamed. Do it again!', 'We were flying!!'],
   bonk: ['Watch the trees!!', 'My poor cart!', 'Ow! Tree!'],
-  fast: ['Easy, speed racer!', 'This thing has a speed limit, you know!'],
+  fast: ['Easy, speed racer!', 'Who took the speed limit off this thing?!', "I can't feel my face!", 'We are going WAY too fast!'],
+  boat: ['Wait... the cart FLOATS?!', 'I did NOT know it could do that!', 'Anchors aweigh!', 'Ahoy, captain!'],
+  land: ['Back on dry land!', 'Wheels down!'],
+  bite: ["Ooh! Something's biting!", 'Bite! Bite! Get it!'],
+  catchBig: ["Now THAT's a fish!", "We're eating good tonight!", "I'm telling everyone at the clubhouse!"],
+  catchSmall: ['Aww, he is tiny. Cute though!', 'A fish is a fish!'],
+  junk: ["Another one of your golf balls, huh?", 'Gross. Toss it back.'],
+  snap: ['Aww, you yanked too hard!', 'Snap! There goes the line.'],
+  escape: ['The one that got away...', 'Darn, he spat the hook!'],
   wet: ['My shoes are soaked!', 'Not the pond!!'],
-  idle: ['Jump the gap on the broken bridge over the pond!', 'That high bridge out west just... ends. Want to try it?', 'Nice day for a ride, huh?', "Drinks are in the back if you want one.", 'Try the big hills out past the rough!', 'Hit the humps on the fairway fast to catch air!', 'Floor it, I dare you.'],
+  idle: ['The ocean is just past the beach. Drive in, I dare you!', 'Jump the gap on the broken bridge over the pond!', 'That high bridge out west just... ends. Want to try it?', 'Nice day for a ride, huh?', "Drinks are in the back if you want one.", 'Try the big hills out past the rough!', 'Hit the humps on the fairway fast to catch air!', 'Floor it, I dare you.'],
 };
 function startDrive() {
   audioInit(); G.state = 'drive'; G.enc = null;
@@ -1510,7 +1618,8 @@ function startDrive() {
   loadHole(2, { drive: true }); G.ballHidden = true;
   seatGirl(); cart.girl.position.set(-.3, 0, -.12); // Daisy rides shotgun
   cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
-  cart.pos.y = heightAt(0, 10); Object.assign(DRV, { air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0 });
+  cart.pos.y = heightAt(0, 10); Object.assign(DRV, { air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
+  try { DRV.bestFish = JSON.parse(localStorage.getItem('ccg-best-fish') || 'null'); } catch (e) {}
   try { DRV.best = +localStorage.getItem('ccg-best-air') || 0; } catch (e) {}
   cam.pos.set(0, cart.pos.y + 4, 2); cam.roll = 0;
   scatterGrass(cart.pos); touchMode('drive');
@@ -1518,6 +1627,7 @@ function startDrive() {
   setTimeout(() => { if (G.state === 'drive') say("Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
 }
 function exitDrive() {
+  endFishing(); DRV.boat = false; DRV.boatK = 0; updateBoatLook(0);
   G.state = 'title'; document.body.classList.remove('driving'); cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl();
   $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); touchMode('none'); bubble.until = 0;
   loadHole(0); G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
@@ -1530,15 +1640,35 @@ function cartGround(x, z) { // ground (or bridge deck) under the four wheels
 function updateDrive(dt) {
   const k = keys, thr = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - joy.y;
   const steer = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + joy.x;
-  const boost = (k.ShiftLeft || k.ShiftRight) && thr > 0, top = boost ? 21 : 14;
-  const wasAir = DRV.air > 0, steps = 4, h = dt / steps; DRV.hPrev = cart.h;
+  const boost = (k.ShiftLeft || k.ShiftRight) && thr > 0;
+  const fishing = DRV.fish.phase !== 'idle';
+  if (fishing && (Math.abs(thr) > .1 || Math.abs(steer) > .1) && DRV.fish.phase !== 'reel') endFishing('Reeled in.');
+  const wasAir = DRV.air > 0, steps = clamp(Math.ceil(Math.abs(cart.v) * dt / .6), 4, 24), h = dt / steps; DRV.hPrev = cart.h;
+  const nowB = performance.now() / 1000;
   for (let n = 0; n < steps; n++) {
     const onGround = DRV.air === 0, f = cartFwd();
+    if (DRV.boat) { // ---- boat: thrust, water drag, a rudder, riding the swell ----
+      if (fishing) cart.v *= Math.pow(.2, h);
+      else if (thr > .1) cart.v += (boost ? 8 : 5.5) * thr * h; else if (thr < -.1) cart.v -= 6 * -thr * h;
+      cart.v -= (cart.v * Math.abs(cart.v) * .004 + cart.v * (Math.abs(thr) > .1 ? .2 : .75)) * h; // the boat slows quickly when you cut the motor
+      cart.h = wrap(cart.h - steer * 1.25 * clamp(Math.abs(cart.v) / 3, .35, 1) * Math.sign(cart.v || 1) * h);
+      if (n === steps - 1) trackTurn(DRV.hPrev ?? cart.h, dt);
+      const px = cart.pos.x, pz = cart.pos.z;
+      cart.pos.addScaledVector(cartFwd(), cart.v * h);
+      const lvl = waterLevelAt(cart.pos.x, cart.pos.z);
+      if (lvl === null || heightAt(cart.pos.x, cart.pos.z) > lvl - .25) { leaveBoat(); continue; } // beached: back to a cart
+      const swell = lvl + .3 + Math.sin(nowB * 1.3 + cart.pos.x * .08) * .12 + Math.sin(nowB * 2.1 + cart.pos.z * .11) * .07;
+      cart.pos.y = lerp(cart.pos.y, swell, Math.min(1, h * 6)); cart.vy = 0; DRV.air = 0;
+      DRV.pitch = lerp(DRV.pitch, Math.sin(nowB * 1.7 + px * .05) * .035 - clamp(cart.v / 70, -.05, .14), Math.min(1, h * 4));
+      DRV.roll = lerp(DRV.roll, Math.sin(nowB * 1.3 + pz * .05) * .05 + steer * clamp(cart.v, 0, 30) * .004, Math.min(1, h * 4));
+      continue;
+    }
     if (onGround) {
-      if (thr > .1) cart.v += (cart.v < top ? (boost ? 9 : 6.5) : -4) * thr * h;
+      // no speed limit: the engine keeps pulling, only air drag holds you back
+      if (thr > .1) cart.v += (boost ? 9 : 6.5) * thr * h;
       else if (thr < -.1) cart.v += (cart.v > .5 ? -15 : -5) * -thr * h;
       else cart.v -= Math.sign(cart.v) * Math.min(Math.abs(cart.v), 2.2 * h);
-      cart.v = clamp(cart.v, -7, 23);
+      cart.v = Math.max(cart.v, -9); cart.v -= cart.v * Math.abs(cart.v) * .0015 * h;
       const slope = (surfaceY(cart.pos.x + f.x, cart.pos.z + f.z, cart.pos.y) - surfaceY(cart.pos.x - f.x, cart.pos.z - f.z, cart.pos.y)) / 2;
       cart.v -= GRAV * slope * .85 * h; // gravity along the slope: hills slow you down going up, speed you up coming down
       const grip = clamp(Math.abs(cart.v) / 4, 0, 1) * Math.sign(cart.v || 1);
@@ -1550,6 +1680,8 @@ function updateDrive(dt) {
     const g = cartGround(cart.pos.x, cart.pos.z);
     cart.vy -= GRAV * 1.15 * h;
     const yNext = cart.pos.y + cart.vy * h;
+    const lvl = waterLevelAt(cart.pos.x, cart.pos.z);
+    if (lvl !== null && g.y < lvl - .35 && yNext <= lvl + .3) { enterBoat(DRV.air > .2 ? cart.vy : 0); continue; } // into deep water: it floats!
     if (yNext <= g.y) {
       if (DRV.air > 0) landed(DRV.air, cart.vy);
       cart.vy = clamp((g.y - cart.pos.y) / h, -40, 40); cart.pos.y = g.y; DRV.air = 0;
@@ -1572,10 +1704,10 @@ function updateDrive(dt) {
   }
   const bx = clamp(cart.pos.x, H.ob.minX + 3, H.ob.maxX - 3), bz = clamp(cart.pos.z, H.ob.minZ + 3, H.ob.maxZ - 3);
   if (bx !== cart.pos.x || bz !== cart.pos.z) { cart.pos.x = bx; cart.pos.z = bz; cart.v *= .4; }
-  // ponds: wading slows you right down
+  // shallows: wading slows you down until it's deep enough to float
   const s = surfAt(cart.pos.x, cart.pos.z);
-  if (s === 'water' && DRV.air === 0 && cart.pos.y < heightAt(cart.pos.x, cart.pos.z) + .5) { cart.v *= Math.pow(.25, dt); if (DRV.wet <= 0) { sfx.splash(); DRV.wet = 2.5; say(pick(RIDE_LINES.wet), 2, true); } }
-  DRV.wet -= dt;
+  if (!DRV.boat && s === 'water' && DRV.air === 0) cart.v *= Math.pow(.5, dt);
+  updateBoatLook(dt); updateFishing(dt);
   cart.group.position.copy(cart.pos); cart.group.rotation.set(DRV.pitch, cart.h, DRV.roll);
   cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
   const nowS = performance.now() / 1000; DRV.bump = Math.max(0, (DRV.bump || 0) - dt * 2.5);
@@ -1583,7 +1715,7 @@ function updateDrive(dt) {
   DRV.serveT = (DRV.serveT || 0) - dt;
   poseGirl(cart.girl, 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
   // Daisy's commentary
-  DRV.fast = Math.abs(cart.v) > 19 ? DRV.fast + dt : 0;
+  DRV.fast = Math.abs(cart.v) > 30 ? DRV.fast + dt : 0;
   if (DRV.fast > 3) { DRV.fast = -6; say(pick(RIDE_LINES.fast), 2); }
   DRV.talkT -= dt; if (DRV.talkT < 0) { DRV.talkT = 14 + Math.random() * 10; if (bubble.until < performance.now() / 1000) say(pick(RIDE_LINES.idle), 2.8); }
   // camera
@@ -1603,7 +1735,7 @@ function updateDrive(dt) {
   $('dSpeed').textContent = Math.round(Math.abs(cart.v) * 2.045);
   $('dAir').textContent = DRV.air > .15 ? DRV.air.toFixed(1) + 's' : '–';
   $('dBest').textContent = DRV.best ? DRV.best.toFixed(1) + 's' : '–';
-  $('dJumps').textContent = DRV.jumps;
+  $('dJumps').textContent = DRV.jumps; $('dFish').textContent = DRV.catches;
   $('dBoost').classList.toggle('on', boost);
 }
 let camShake = 0;
@@ -1657,13 +1789,145 @@ function cancelDrinks() {
   if (G.enc && G.enc.type === 'order') { G.enc.phase = 'serve'; G.enc.t = 2.2; }
 }
 
+
+/* ---------------- Amphibious cart: pontoons, outboard, wake ---------------- */
+const boatParts = new THREE.Group(); cart.group.add(boatParts); boatParts.scale.set(1, .001, 1); boatParts.visible = false;
+{
+  const hullM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xf2f2ee).convertSRGBToLinear(), roughness: .3, clearcoat: .8 }), stripeM = M(0xff5fa2, { roughness: .5 });
+  for (const sx of [-.72, .72]) {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, 2.6, 24), hullM); tube.rotation.x = Math.PI / 2; tube.position.set(sx, .22, 0); boatParts.add(tube);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(.26, .7, 24), hullM); nose.rotation.x = Math.PI / 2; nose.position.set(sx, .22, 1.65); boatParts.add(nose);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.265, .265, .12, 24), stripeM); band.rotation.x = Math.PI / 2; band.position.set(sx, .22, .9); boatParts.add(band);
+  }
+  const motor = new THREE.Group(); motor.position.set(0, .55, -1.45); boatParts.add(motor);
+  const cowl = new THREE.Mesh(new THREE.BoxGeometry(.34, .42, .4), M(0x222222, { roughness: .4, metalness: .3 })); cowl.position.y = .2; motor.add(cowl);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .7, 12), M(0x555555, { metalness: .6, roughness: .4 })); shaft.position.y = -.3; motor.add(shaft);
+  const prop = new THREE.Mesh(new THREE.BoxGeometry(.28, .04, .06), M(0x888888, { metalness: .8, roughness: .3 })); prop.position.set(0, -.62, -.04); motor.add(prop);
+  boatParts.userData.prop = prop;
+  shadowy(boatParts);
+}
+const wakeGeo = new THREE.CircleGeometry(1, 20); wakeGeo.rotateX(-Math.PI / 2);
+const wakes = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(wakeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return { m, t: 9 }; });
+let wakeI = 0, wakeT = 0;
+function waterLevelAt(x, z) { // the water surface here, or null on dry land
+  if (H.coastal && coastX(z) - x < 3) return H.seaY;
+  for (let p = 0; p < H.water.length; p++) { const [px, pz, pr] = H.water[p]; if (Math.hypot(x - px, z - pz) < pr * 1.35 && surfAt(x, z) === 'water') return H.waterLevels[p]; }
+  return null;
+}
+function enterBoat(vy) {
+  DRV.boat = true; DRV.air = 0; cart.vy = 0; cart.v *= .65; sfx.splash(); if (vy < -6) { camShake = .6; sfx.splash(); }
+  say(DRV.boatCount++ < 1 ? RIDE_LINES.boat[0] : pick(RIDE_LINES.boat), 2.4);
+  showMsg('Boat mode!', 'F to fish · drive back onto land to roll out', 2.2);
+}
+function leaveBoat() {
+  DRV.boat = false; endFishing(); cart.pos.y = heightAt(cart.pos.x, cart.pos.z); say(pick(RIDE_LINES.land), 1.6);
+}
+function updateBoatLook(dt) {
+  DRV.boatK = clamp((DRV.boatK || 0) + (DRV.boat ? dt : -dt) * 2.2, 0, 1);
+  const k = sstep(0, 1, DRV.boatK);
+  boatParts.visible = k > .01; boatParts.scale.set(1, Math.max(.001, k), 1);
+  boatParts.userData.prop.rotation.z += cart.v * dt * 3;
+  cart.wheels.forEach((w, i) => { w.position.y = .3 + k * .32; w.scale.setScalar(1 - k * .3); });
+  // white foam behind the boat
+  wakeT -= dt;
+  if (DRV.boat && Math.abs(cart.v) > 2 && wakeT <= 0) {
+    wakeT = .07; const w = wakes[wakeI++ % wakes.length], back = cart.pos.clone().addScaledVector(cartFwd(), -1.8);
+    w.m.position.set(back.x, H ? waterLevelAt(back.x, back.z) ?? cart.pos.y : 0, back.z); w.m.position.y += .04; w.t = 0; w.m.visible = true;
+  }
+  for (const w of wakes) if (w.m.visible) { w.t += dt; const a = w.t / 1.8; if (a >= 1) { w.m.visible = false; continue; } w.m.scale.setScalar(.5 + a * 2.2); w.m.material.opacity = .55 * (1 - a); }
+}
+
+/* ---------------- Fishing from the boat ---------------- */
+const FISH_OCEAN = [['Mackerel', .5, 2.5, .2, 5], ['Rockfish', 1, 6, .35, 5], ['Striped bass', 4, 30, .6, 3], ['Lingcod', 5, 40, .7, 2], ['Halibut', 8, 60, .8, 1.2], ['Leopard shark', 10, 40, .85, .8], ['Old boot', 1, 3, .05, 1, 'junk'], ['Lost golf ball', .1, .1, .02, 1.2, 'junk']];
+const FISH_POND = [['Bluegill', .3, 1.2, .15, 5], ['Largemouth bass', 1, 8, .5, 3], ['Channel catfish', 2, 15, .6, 2], ['Carp', 3, 25, .65, 1.5], ['Lost golf ball', .1, .1, .02, 3, 'junk']];
+const rod = new THREE.Group(); rod.position.set(.62, 1.05, .1); rod.rotation.set(-.9, 0, -.55); rod.visible = false; cart.group.add(rod);
+{ const pole = new THREE.Mesh(new THREE.CylinderGeometry(.012, .025, 2.6, 8), M(0x2b2b2b, { roughness: .4 })); pole.position.y = 1.3; rod.add(pole);
+  const reel = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .06, 16), M(0xaaaaaa, { metalness: .7, roughness: .3 })); reel.rotation.z = Math.PI / 2; reel.position.y = .35; rod.add(reel); }
+const rodTip = new THREE.Object3D(); rodTip.position.y = 2.6; rod.add(rodTip);
+const bobber = new THREE.Group(); bobber.visible = false; scene.add(bobber);
+{ const top = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(0xe8262e, { roughness: .4 })); bobber.add(top);
+  const bot = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0xf8f8f8, { roughness: .4 })); bobber.add(bot); }
+const lineGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12 * 3), 3));
+const fishLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xeeeeee, transparent: true, opacity: .8 })); fishLine.frustumCulled = false; fishLine.visible = false; scene.add(fishLine);
+const caughtFish = new THREE.Group(); caughtFish.visible = false; scene.add(caughtFish);
+{ const body = new THREE.Mesh(new THREE.SphereGeometry(.18, 20, 12), M(0x8a9aa0, { roughness: .35, metalness: .3 })); body.scale.set(.45, .8, 2); caughtFish.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(.16, .25, 3), M(0x6f7f86, { roughness: .4 })); tail.rotation.x = -Math.PI / 2; tail.position.z = -.42; tail.scale.set(.3, 1, 1); caughtFish.add(tail); caughtFish.userData.body = body; }
+function fishPress() {
+  const F = DRV.fish;
+  if (!DRV.boat) { showMsg('Drive into the water first', 'Deep water turns the cart into a boat', 1.6); return; }
+  if (F.phase === 'idle') {
+    if (Math.abs(cart.v) > 7) { showMsg('Slow down to cast', 'Let off the throttle for a moment', 1.4); return; }
+    const side = new V3(Math.cos(cart.h), 0, -Math.sin(cart.h)); // cart's left, the driver's side
+    const tgt = cart.pos.clone().addScaledVector(cartFwd(), 7 + Math.random() * 6).addScaledVector(side, 4 + Math.random() * 4);
+    Object.assign(F, { phase: 'cast', t: 0, target: tgt, inOcean: H.coastal && coastX(cart.pos.z) - cart.pos.x < 3 }); rod.visible = true; tone(500, .25, 'triangle', .08, 700);
+  } else if (F.phase === 'wait' || F.phase === 'cast') endFishing('Reeled in.');
+  else if (F.phase === 'bite') {
+    const pool = F.inOcean ? FISH_OCEAN : FISH_POND, tot = pool.reduce((a, f) => a + f[4], 0); let q = Math.random() * tot, sp = pool[0];
+    for (const f of pool) { q -= f[4]; if (q <= 0) { sp = f; break; } }
+    const wt = sp[1] + (sp[2] - sp[1]) * Math.random() ** 3;
+    Object.assign(F, { phase: 'reel', t: 0, fish: { name: sp[0], wt, power: sp[3], junk: sp[5] === 'junk' }, dist: 10 + wt * .6, ten: .35, slack: 0 });
+    sfx.thwack(); showMsg('Fish on!', 'Hold F to reel. Let go before the line gets too tight!', 2);
+  }
+}
+function endFishing(msg) {
+  const F = DRV.fish; if (F.phase === 'idle') return;
+  F.phase = 'idle'; rod.visible = false; bobber.visible = false; fishLine.visible = false; $('fishHud').classList.add('hidden');
+  if (msg) showMsg(msg, '', 1.2);
+}
+function updateFishing(dt) {
+  const F = DRV.fish, now = performance.now() / 1000;
+  if (F.showT > 0) { F.showT -= dt; const tip = new V3(); rodTip.getWorldPosition(tip); caughtFish.position.copy(tip).add(new V3(0, -.6, 0)); caughtFish.rotation.set(0, now * 2, Math.sin(now * 14) * .4); if (F.showT <= 0) { caughtFish.visible = false; rod.visible = false; } }
+  if (F.phase === 'idle') return;
+  F.t += dt;
+  const tip = new V3(); rodTip.getWorldPosition(tip);
+  const lvl = waterLevelAt(F.target.x, F.target.z) ?? cart.pos.y;
+  let bob = F.target.clone(); bob.y = lvl + .05 + Math.sin(now * 2.4) * .03;
+  if (F.phase === 'cast') { // the bobber flies out in an arc
+    const a = clamp(F.t / .7, 0, 1); bob = tip.clone().lerp(bob, a); bob.y += Math.sin(a * Math.PI) * 3;
+    if (a >= 1) { F.phase = 'wait'; F.t = 0; F.waitFor = 2.5 + Math.random() * 5.5; sfx.putt(); }
+  } else if (F.phase === 'wait') {
+    if (F.t > F.waitFor) { F.phase = 'bite'; F.t = 0; tone(300, .15, 'square', .12); tone(240, .2, 'square', .12, 0, .15); say(pick(RIDE_LINES.bite), 1.6); }
+  } else if (F.phase === 'bite') {
+    bob.y -= .2 + Math.abs(Math.sin(now * 18)) * .1; // the bobber dunks under
+    if (F.t > 1.3) { endFishing(); say(pick(RIDE_LINES.escape), 2); showMsg('Too slow!', 'It stole the bait.', 1.6); }
+  } else if (F.phase === 'reel') { // keep the line tight but not too tight
+    const reeling = keys.KeyF, p = F.fish.power, surge = Math.sin(now * (2 + p * 3)) > .85 ? p * 1.4 : 0;
+    F.ten += ((reeling ? .5 + p * .55 : -.7) + surge) * dt; F.ten = Math.max(0, F.ten);
+    F.dist += (reeling ? -(2.6 - p * 1.1) : p * .9) * dt;
+    F.slack = F.ten < .08 ? F.slack + dt : 0;
+    bob = cart.pos.clone().lerp(F.target, clamp(F.dist / (10 + F.fish.wt * .6), .05, 1.2)); bob.y = lvl - .05 + Math.sin(now * 9) * .06 * p;
+    if (F.ten >= 1) { endFishing(); sfx.bonk(); say(pick(RIDE_LINES.snap), 2); showMsg('SNAP!', 'The line broke. Ease off when it turns red.', 2); }
+    else if (F.slack > 2.2 || F.dist > 30) { endFishing(); say(pick(RIDE_LINES.escape), 2); showMsg('It got away!', 'Keep some tension on the line.', 2); }
+    else if (F.dist <= 0) caught(F.fish);
+    $('tenFill').style.width = clamp(F.ten, 0, 1) * 100 + '%'; $('reelFill').style.width = clamp(1 - F.dist / (10 + F.fish.wt * .6), 0, 1) * 100 + '%';
+  }
+  if (F.phase === 'idle') return;
+  bobber.visible = true; bobber.position.copy(bob);
+  // the line, with a little sag
+  const pa = lineGeo.attributes.position; for (let i = 0; i < 12; i++) { const a = i / 11, p = tip.clone().lerp(bob, a); p.y -= Math.sin(a * Math.PI) * (F.phase === 'reel' ? .3 * (1 - F.ten) : .8); pa.setXYZ(i, p.x, p.y, p.z); }
+  pa.needsUpdate = true; fishLine.visible = true;
+  $('fishHud').classList.remove('hidden');
+  $('fishTitle').textContent = F.phase === 'reel' ? `Reeling... ${F.fish.junk ? 'feels light' : F.fish.power > .6 ? 'it is a big one!' : 'fighting!'}` : F.phase === 'bite' ? 'BITE! Press F!' : 'Waiting for a bite...';
+  $('fishHelp').textContent = F.phase === 'reel' ? 'Hold F to reel in · let go when tension (yellow) gets into the red' : F.phase === 'bite' ? '' : 'Press F to reel in';
+}
+function caught(fish) {
+  endFishing(); DRV.catches++; sfx.cheer();
+  const lb = fish.junk ? '' : `${fish.wt.toFixed(1)} lb `;
+  if (!fish.junk && fish.wt > (DRV.bestFish ? DRV.bestFish.wt : 0)) { DRV.bestFish = { name: fish.name, wt: fish.wt }; try { localStorage.setItem('ccg-best-fish', JSON.stringify(DRV.bestFish)); } catch (e) {} }
+  showMsg(`You caught a ${lb}${fish.name}!`, DRV.bestFish ? `Biggest so far: ${DRV.bestFish.wt.toFixed(1)} lb ${DRV.bestFish.name}` : '', 3);
+  say(pick(fish.junk ? RIDE_LINES.junk : fish.wt > 8 ? RIDE_LINES.catchBig : RIDE_LINES.catchSmall), 2.4);
+  rod.visible = true; caughtFish.visible = true; const sz = fish.junk ? .5 : clamp(.6 + fish.wt / 25, .6, 2.6); caughtFish.scale.setScalar(sz);
+  caughtFish.userData.body.material.color.set(fish.junk ? 0x5a4a3a : fish.name.includes('shark') ? 0x9aa3a8 : fish.name.includes('bass') ? 0x7f8f6a : 0x8a9aa0);
+  DRV.fish.showT = 2.4;
+}
+
 /* ---------------- Scorecard ---------------- */
 function holeDone() {
-  G.scores[G.hole] = Math.min(G.strokes, HOLES[G.hole].par + 6);
+  G.scores[G.hole] = Math.min(G.strokes, curHoles()[G.hole].par + 6);
   G.state = 'card'; touchMode('none');
-  const last = G.hole === HOLES.length - 1;
+  const last = G.hole === curHoles().length - 1;
   let rows = '', tp = 0, ts = 0;
-  HOLES.forEach((h, i) => { const sc = G.scores[i]; tp += h.par; if (sc != null) ts += sc; const rel = sc != null ? sc - h.par : null;
+  curHoles().forEach((h, i) => { const sc = G.scores[i]; tp += h.par; if (sc != null) ts += sc; const rel = sc != null ? sc - h.par : null;
     rows += `<tr><td>${i + 1}. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td></tr>`; });
   const rel = totalRel();
   let verdict = '';
@@ -1696,7 +1960,7 @@ addEventListener('keydown', e => {
   if (G.drinksMenu) { const n = parseInt(e.key, 10); if (n >= 1 && n <= DRINKS.length) chooseDrink(DRINKS[n - 1]); if (e.code === 'Escape') cancelDrinks(); return; }
   if (e.code === 'KeyO') openDrinks();
   if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); }
-  if (G.state === 'drive') { if (e.code === 'KeyC') DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; if (e.code === 'Escape') exitDrive(); }
+  if (G.state === 'drive') { if (e.code === 'KeyF' && !e.repeat) fishPress(); if (e.code === 'KeyC') DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; if (e.code === 'Escape') exitDrive(); }
   if (e.code === 'KeyV') { voiceOn = !voiceOn; if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); showMsg(voiceOn ? "Daisy's voice on" : "Daisy's voice off", '', 1.2); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1715,6 +1979,7 @@ addEventListener('pointerup', e => {
   if (drag && e.pointerId === drag.id) drag = null;
 });
 $('startBtn').onclick = startGame;
+document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => { G.course = b.dataset.course; document.querySelectorAll('.courseBtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b); }); });
 $('driveBtn').onclick = startDrive;
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
 $('dMenu').onclick = exitDrive; $('dCam').onclick = () => { DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; };
@@ -1730,6 +1995,7 @@ document.querySelectorAll('.tbtn').forEach(b => {
     e.preventDefault(); e.stopPropagation(); audioInit(); keys[k] = true;
     if (k === 'Space') { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc) G.enc.skip = true; }
     if (k === 'KeyQ' && G.state === 'aim' && G.meter.phase === 0) G.club = (G.club + 1) % CLUBS.length;
+    if (k === 'KeyF' && G.state === 'drive') fishPress();
   });
   const up = () => { keys[k] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
 });
@@ -1743,7 +2009,7 @@ function touchMode(mode) {
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   ['tAimL', 'tAimR', 'tClub', 'tSwing'].forEach(id => show(id, mode === 'aim'));
   ['joyZone', 'tSprint'].forEach(id => show(id, mode === 'chase' || mode === 'drive'));
-  show('tSteal', mode === 'chase');
+  show('tSteal', mode === 'chase'); show('tFish', mode === 'drive');
   $('tSprint').textContent = mode === 'drive' ? 'BOOST' : 'SPRINT';
 }
 
@@ -1802,7 +2068,8 @@ function frame() {
   const dt = Math.min(clock.getDelta(), .1);
   const t = clock.elapsedTime;
   if (flag) flag.rotation.y = Math.sin(t * 2) * .35;
-  rippleTex.offset.set(t * .012, t * .007); grassWind.value = t;
+  rippleTex.offset.set(t * .012, t * .007); oceanTex.offset.set(t * .004, t * .0025);
+  if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); } grassWind.value = t;
   { // keep the sun's shadow box centred just ahead of the viewer
     const f = fwdOf(cam.yaw), cx = Math.round(cam.pos.x + f.x * 35), cz = Math.round(cam.pos.z + f.z * 35);
     sun.target.position.set(cx, 0, cz); sun.position.set(cx + SUN_DIR.x * 300, SUN_DIR.y * 300, cz + SUN_DIR.z * 300);
