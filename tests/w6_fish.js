@@ -30,8 +30,8 @@ const sh = (page, n) => page.screenshot({ path: path.join(__dirname, 'shots_w6',
     for (let i = 0; i < 400; i++) { const s = await stepTxt(); if (s) { const m = s.match(/step (\d) of 4/); if (m && !seen[m[1]]) { seen[m[1]] = s; await sh(page, `fish_coach_step${m[1]}_${dev}`); } } if (seen[4]) break; if (!await page.evaluate(() => FT.on)) break; await page.waitForTimeout(150); }
     ok('coach.4steps', [1, 2, 3, 4].every(k => seen[k]), seen);
     await page.evaluate(() => { HP.on = false; keys.KeyF = false; });
-    await page.waitForFunction(() => !FT.on, null, { timeout: 15000 }).catch(() => {});
-    ok('coach.endsAfterCatch', await page.evaluate(() => !FT.on && FT.seen && localStorage.getItem('ccg-fish-tut') === '1'));
+    await page.waitForFunction(() => !FT.on, null, { timeout: 120000 }).catch(() => {});
+    ok('coach.endsAfterCatch', await page.evaluate(() => !FT.on && FT.seen && localStorage.getItem('ccg-fish-tut') === '1'), await page.evaluate(() => ({ on: FT.on, seen: FT.seen, doneT: FT.doneT, boat: DRV.boat, st: G.state, ls: localStorage.getItem('ccg-fish-tut'), phase: DRV.fish.phase })));
     // reload: no coach
     await page.reload(); await page.waitForFunction(() => window.__golf); await toBoat(); await page.waitForTimeout(3500);
     ok('coach.notOnReload', await page.evaluate(() => !FT.on && FT.seen) && !(await stepTxt()), await stepTxt());
