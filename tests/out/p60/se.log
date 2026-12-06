@@ -1,0 +1,2 @@
+se.range.cardClear FAIL {"card":{"t":0,"b":0,"l":0,"r":0,"vis":false},"meter":{"t":60,"b":114,"l":178,"r":489,"vis":true},"msg":{"t":124,"b":164,"l":27,"r":640,"vis":true},"bar":null,"ro":null,"vw":667,"vh":375}
+noJsErrors PASS {"e":[],"f":[]}
