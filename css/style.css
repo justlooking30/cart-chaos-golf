@@ -308,3 +308,5 @@ body.touch .card { box-sizing: border-box; }
   body.touch #chaseHud .bar { margin: 0; height: 8px; }
 }
 @keyframes hintGone { to { opacity: 0; max-height: 0; margin: 0; } }
+/* small phones (iPhone SE width): nudge the aim-screen drink button clear of CLUB */
+@media (max-width: 380px) { body.touch:not(.driving) #drinkBtn { bottom: calc(var(--iy) + 80px); } }
