@@ -1,0 +1,3 @@
+pixel7-portrait drive {"hud":{"x":8,"y":138,"w":237,"h":98},"repair":{"x":175,"y":147,"w":60,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+pixel7-portrait golf {"hud":{"x":8,"y":138,"w":237,"h":98},"repair":{"x":175,"y":147,"w":60,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+pixel7-portrait range {"hud":{"x":8,"y":138,"w":237,"h":98},"repair":{"x":175,"y":147,"w":60,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}

@@ -350,5 +350,109 @@
  {
   "t": "Room for one more? Let's roll.",
   "angry": false
+ },
+ {
+  "t": "Ow. That was rather more than I bargained for.",
+  "angry": true
+ },
+ {
+  "t": "Right. Remind me to wear a helmet.",
+  "angry": true
+ },
+ {
+  "t": "I am quite alright. I think. Ow.",
+  "angry": true
+ },
+ {
+  "t": "Terribly sorry. I'll be right with you.",
+  "angry": false
+ },
+ {
+  "t": "Dignity. Where did I leave my dignity?",
+  "angry": false
+ },
+ {
+  "t": "Quite alright. Quite alright.",
+  "angry": false
+ },
+ {
+  "t": "Just taking the scenic route.",
+  "angry": false
+ },
+ {
+  "t": "I say, this is rather splendid.",
+  "angry": false
+ },
+ {
+  "t": "Steady on! Oh, this is marvellous.",
+  "angry": false
+ },
+ {
+  "t": "Remarkable. Positively remarkable.",
+  "angry": false
+ },
+ {
+  "t": "Do mind the pigeons.",
+  "angry": false
+ },
+ {
+  "t": "Smooth landing, old chap.",
+  "angry": false
+ },
+ {
+  "t": "Splendid. Absolutely splendid.",
+  "angry": false
+ },
+ {
+  "t": "Daisy, wait!",
+  "angry": false
+ },
+ {
+  "t": "Ow! Fair enough.",
+  "angry": false
+ },
+ {
+  "t": "Ow. I walked into that one.",
+  "angry": false
+ },
+ {
+  "t": "Thanks, Daisy. I think.",
+  "angry": false
+ },
+ {
+  "t": "Cheers. Ow.",
+  "angry": false
+ },
+ {
+  "t": "Ha! Not today.",
+  "angry": false
+ },
+ {
+  "t": "Phew. That was close.",
+  "angry": false
+ },
+ {
+  "t": "Beep beep!",
+  "angry": false
+ },
+ {
+  "t": "Move it, pigeons!",
+  "angry": false
+ },
+ {
+  "t": "Honk honk!",
+  "angry": false
+ },
+ {
+  "t": "AAAAAH!",
+  "angry": true
+ },
+ {
+  "t": "WHOOOA!",
+  "angry": true
+ },
+ {
+  "t": "Aaaaaaaah!",
+  "angry": true
  }
 ]

@@ -170,7 +170,7 @@ function hcTick(dt) {
   const b = document.body, now = hcNow(), drive = G.state === 'drive';
   if (drive && HC.prevState !== 'drive') hcEnter();
   if (!drive && HC.prevState === 'drive') { $('hcNote').classList.remove('on'); $('hcBar').classList.remove('open'); $('hcHint').classList.remove('on'); $('hcLegend').classList.remove('on'); HC.legendOn = false; }
-  HC.prevState = G.state; const dmg = document.getElementById('dmgHud'); if (dmg && dmg.parentNode !== $('hcSlot')) $('hcSlot').append(dmg); // the damage card joins the slot once it exists
+  HC.prevState = G.state;
   if (!drive) return;
   const mph = hcMph(), air = DRV.air > .15, tt = !!TT.run, boosting = DRV.boostVis > 0 || CH.nitroOn > 0;
   b.classList.toggle('hcAir', air); b.classList.toggle('hcTT', tt); b.classList.toggle('hcNoDrink', tt || mph > 15);
