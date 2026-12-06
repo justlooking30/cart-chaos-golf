@@ -12,6 +12,7 @@ const aimDots = [];
 for (let i = 0; i < 14; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(.35, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, depthWrite: false })); d.rotation.x = -Math.PI / 2; scene.add(d); aimDots.push(d); }
 
 /* ---------------- The cart and Daisy ---------------- */
+const DAISY = { H: 1.52, S: 1, seat: 0, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
 function makeGirl() {
   const g = new THREE.Group();
   const skin = M(0xd9a487, { roughness: .55 }), shirt = M(0xd8586e, { roughness: .95 }), skort = M(0xf2f2ee, { roughness: .9 });
@@ -65,7 +66,9 @@ function makeGirl() {
     const foot = sph(.05, shoe, .85, .6, 1.9); foot.position.set(0, -.45, .05); knee.add(foot);
     legs.push({ hip, knee });
   }
-  g.userData = { head, arms, legs, pony, pelvis, spine, cur: null, lookYaw: 0, lookPitch: 0, lookT: -9, lastT: 0, serveSide: 1, holdArm: 1, ik: [] };
+  const raw = new THREE.Box3().setFromObject(g).getSize(new V3()).y; DAISY.S = DAISY.H / raw; pelvis.scale.setScalar(DAISY.S); DAISY.seat = .9 * (1 - DAISY.S); // the stand-in was 1.87 m tall: bring her to 5 ft, keep her hips at seat height
+  const body = []; g.traverse(o => { if (o.isMesh && !arms.some(a => a.cup.getObjectById(o.id))) body.push(o); }); // hidden when the GLB loads (the drink cups stay)
+  g.userData = { head, arms, legs, pony, pelvis, spine, body, cur: null, lookYaw: 0, lookPitch: 0, lookT: -9, lastT: 0, serveSide: 1, holdArm: 1, ik: [] };
   return shadowy(g);
 }
 /* Small props for the drinks station and Daisy's hands. Each is built around the point where it is held. */
@@ -125,7 +128,7 @@ function armFK(p, out) { // hand position in shoulder space for [ax, az, ex, ez]
 function ikArm(girl, T, i, P) {
   const u = girl.userData;
   _ikQ.setFromAxisAngle(_ikY, T.ry); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
-  _ikP.set(girl.position.x, girl.position.y + T.py + .92, girl.position.z);
+  _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + .92 * DAISY.S, girl.position.z);
   _ikM.compose(_ikP, _ikQ, _ikS).invert();
   const q = P.clone().applyMatrix4(_ikM); q.x -= (i ? .19 : -.19); q.y -= .52;
   const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.6, .6]];
@@ -198,6 +201,26 @@ function poseGirl(girl, mode, t, ctx = {}) {
     if (talking) T.hz += Math.sin(now * 2.4) * .06;
     if (ctx.front) ikArm(girl, T, fa, ctx.front);
     if (ctx.back) ikArm(girl, T, 1 - fa, ctx.back);
+  } else if (mode === 'stand' || mode === 'walk' || mode === 'reachdown' || mode === 'pullup' || mode === 'beckon') { // on her feet, helping you up
+    T.l0h = 0; T.l0k = 0; T.l1h = 0; T.l1k = 0; // legs straight (the defaults above are the seated legs)
+    const k = ctx.k || 0, s = Math.sin(now * 6.8);
+    if (mode === 'stand') { T.sx = ctx.lean || 0; }
+    else if (mode === 'walk') { // a calm, relaxed stroll
+      T.l0h = s * .5; T.l1h = -s * .5; T.l0k = .12 + Math.max(0, -s) * .75; T.l1k = .12 + Math.max(0, s) * .75;
+      T.a0x = -s * .38; T.a1x = s * .38; T.e0x = -.25 - Math.max(0, s) * .3; T.e1x = -.25 - Math.max(0, -s) * .3;
+      T.sx = .06; T.sy += s * .07; T.sz = s * .025; T.py = -.012; T.ponyX = .35 + Math.cos(now * 6.8) * .12;
+    } else if (mode === 'reachdown') { // knees bent, bent at the waist, right hand held out to the person on the ground
+      T.l0h = -.55; T.l0k = 1.0; T.l1h = -.55; T.l1k = 1.0; T.py = -.11; T.sx = 1.0;
+      T.a0x = -1.5; T.a0z = .12; T.e0x = -.2 + Math.sin(now * 2.2) * .05; T.a1x = -1.0; T.a1z = .1; T.e1x = -.1;
+      T.hx = -.4; T.hy = 0; T.sy = 0;
+    } else if (mode === 'pullup') { // k 0..1: straightens up, leaning back a touch as she hauls you to your feet
+      const kk = 1 - k, lb = Math.sin(k * Math.PI) * .12;
+      T.l0h = -.55 * kk; T.l0k = kk; T.l1h = -.55 * kk; T.l1k = kk; T.py = -.11 * kk; T.sx = kk - .1 * k - lb;
+      T.a0x = -1.5 * kk - .35 * k; T.a0z = .12; T.e0x = -.2; T.a1x = -1.0 * kk + .05 * k; T.a1z = .1 * kk + .08 * k; T.e1x = -.1 * kk - .2 * k;
+      T.hx = -.4 * kk; T.hy = 0; T.sy = 0;
+    } else { // beckon: waves you toward the cart
+      T.a1x = -.6; T.a1z = 1.2; T.e1x = -1.1 + Math.sin(now * 7) * .35; T.sz = .05; T.hz = .1;
+    }
   }
   // always: breathing, a little life in the head, and talking nods
   T.sx += Math.sin(now * 1.65) * .015; T.a0x += Math.sin(now * 1.65) * .015; T.a1x += Math.sin(now * 1.65) * .015;
@@ -206,11 +229,11 @@ function poseGirl(girl, mode, t, ctx = {}) {
   dmgPose(girl, T, mode, now);
   // ease every joint toward its target (faster for running so the stride keeps its swing)
   if (!u.cur) u.cur = Object.assign({}, T);
-  const kk = 1 - Math.exp(-dt * (mode === 'run' ? 26 : MIX_MODES.has(mode) ? 14 : 11));
+  const kk = 1 - Math.exp(-dt * (mode === 'run' ? 26 : mode === 'walk' ? 18 : MIX_MODES.has(mode) ? 14 : 11));
   for (const key of POSE_KEYS) u.cur[key] += (T[key] - u.cur[key]) * kk;
   const c = u.cur, [A0, A1] = u.arms, [L0, L1] = u.legs;
   if (inCart) girl.rotation.y = c.ry;
-  u.pelvis.position.y = c.py; u.spine.rotation.set(c.sx, c.sy, c.sz); u.head.rotation.set(c.hx, c.hy, c.hz);
+  u.pelvis.position.y = c.py + (inCart ? DAISY.seat : 0); u.spine.rotation.set(c.sx, c.sy, c.sz); u.head.rotation.set(c.hx, c.hy, c.hz);
   A0.sh.rotation.set(c.a0x, 0, c.a0z); A0.elbow.rotation.set(c.e0x, 0, c.e0z);
   A1.sh.rotation.set(c.a1x, 0, c.a1z); A1.elbow.rotation.set(c.e1x, 0, c.e1z);
   L0.hip.rotation.x = c.l0h; L0.knee.rotation.x = c.l0k; L1.hip.rotation.x = c.l1h; L1.knee.rotation.x = c.l1k;
