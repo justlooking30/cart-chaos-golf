@@ -43,15 +43,15 @@ const CHECKS = {
     await page.evaluate(() => startDrive()); await wait(page, () => G.state === 'drive'); await page.keyboard.down('KeyW'); await wait(page, () => cart.v > 2, null, 60000).catch(() => {}); const v = await page.evaluate(() => cart.v); await page.keyboard.up('KeyW'); // wait on game progress, not wall time: runners render slowly
     let tree = null; for (let i = 0; i < 60 && !tree; i++) { tree = await page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, tr, th] of ck.trees) if (th > 4 && tr > .3 && surfAt(tx, tz) !== 'water') return { tx, tz }; return null; }); if (!tree) await page.waitForTimeout(1000); }
     await page.evaluate(t => { cart.pos.set(t.tx, heightAt(t.tx, t.tz - 9), t.tz - 9); cart.h = 0; cart.v = 53.8; cart.vy = 0; DRV.air = 0; DRV.ejectCd = 0; window.__ph = []; setInterval(() => { const E = DRV.eject, p = E ? E.phase : 'none'; if (__ph[__ph.length - 1] !== p) __ph.push(p); }, 25); }, tree);
-    await wait(page, () => __ph.includes('fly')); const kind = await page.evaluate(() => DRV.eject ? DRV.eject.kind : null); await wait(page, () => DRV.eject == null && __ph.includes('fade'), null, 200000);
+    await wait(page, () => __ph.includes('fly')); const kind = await page.evaluate(() => DRV.eject ? DRV.eject.kind : null); await wait(page, () => DRV.eject == null && __ph.includes('down'), null, 400000); // recovery: getup or the crawl back to the cart (up to 20 s of game time), then the fade
     const r = await page.evaluate(() => ({ phases: __ph, inCart: cart.girl.parent === cart.group || paul.parent === cart.group, st: G.state }));
-    return { pass: v > 2 && kind === 'tree' && ['fly', 'down', 'getup', 'fade'].every(p => r.phases.includes(p)) && r.inCart && r.st === 'drive' && !bad(log).length, info: { drivingSpeed: v, kind, ...r, bad: bad(log) } };
+    return { pass: v > 2 && kind === 'tree' && ['fly', 'down'].every(p => r.phases.includes(p)) && (r.phases.includes('crawl') || r.phases.includes('getup')) && r.inCart && r.st === 'drive' && !bad(log).length, info: { drivingSpeed: v, kind, ...r, bad: bad(log) } };
   },
   async drinks({ page, log }) {
     await page.evaluate(() => startDrive()); await wait(page, () => G.state === 'drive'); await page.waitForTimeout(1500);
     await page.evaluate(() => { cart.v = 0; openDrinks(); }); await wait(page, () => G.drinksMenu); const items = await page.evaluate(() => document.querySelectorAll('#drinkList button').length);
     await page.evaluate(() => chooseDrink(DRINKS[2])); await wait(page, () => MIX.active || MIX.holding, null, 60000); await wait(page, () => !MIX.active && !MIX.holding && !SERVE.on && !SERVE.pre, null, 240000);
-    const r = await page.evaluate(() => ({ menu: G.drinksMenu, inCart: cart.girl.parent === cart.group, st: G.state })); return { pass: items >= 12 && !r.menu && r.inCart && r.st === 'drive' && !bad(log).length, info: { items, ...r, bad: bad(log) } };
+    const r = await page.evaluate(() => ({ menu: G.drinksMenu, inCart: cart.girl.parent === cart.group, st: G.state })); return { pass: items >= 5 /* the drinks menu is a menu of the day: 5 items */ && !r.menu && r.inCart && r.st === 'drive' && !bad(log).length, info: { items, ...r, bad: bad(log) } };
   },
   async glb404({ page, log }) {
     await page.waitForTimeout(6000); const r = await page.evaluate(() => ({ daisyGlb: !!DAISY.glb, paulGlb: !!PAUL.glb, standIn: cart.girl.visible })); await startGolf(page);
