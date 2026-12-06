@@ -1,13 +1,14 @@
 // claude/mobile-controls checks. DEVICE=<playwright device name> (or 'desktop'), FLOWS=title,aim,chase,drive,card,range,dmg,help,eject,desktop
 const { launch, shot } = require('./lib');
 (async () => {
-  const dn = process.env.DEVICE || 'iPhone 14', flows = (process.env.FLOWS || 'title').split(','), desktop = dn === 'desktop', tag = dn.replace(/\W+/g, '');
+  const dn = process.env.DEVICE || 'iPhone 14', flows = (process.env.FLOWS || 'title').split(','), desktop = dn === 'desktop', tag = dn.replace(/\W+/g, '') + (process.env.LAND === '1' ? '_land' : '');
   const { browser, page, log } = await launch(desktop ? {} : { deviceName: dn }), R = { device: dn, checks: {} }, ok = (k, v, info) => { R.checks[k] = { pass: !!v, info }; };
   const sh = n => shot(page, `20_${tag}_${n}`);
   const info = id => page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return { exists: false }; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); const vis = !e.closest('.hidden') && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > .05 && r.width > 0 && r.height > 0; const cx = r.x + r.width / 2, cy = r.y + r.height / 2, top = document.elementFromPoint(Math.min(Math.max(cx, 0), innerWidth - 1), Math.min(Math.max(cy, 0), innerHeight - 1)); return { exists: true, vis, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), cx, cy, inView: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, tappable: !!top && (e === top || e.contains(top) || top.contains(e)), cls: e.className }; }, id);
   const tap = async sel => { const i = await info(sel); if (!i.exists || !i.vis) return { ok: false, i }; await page.touchscreen.tap(i.cx, i.cy); return { ok: true, i }; };
   const cdp = desktop ? null : await page.context().newCDPSession(page);
   const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(p => ({ x: p.x, y: p.y, id: p.id })) });
+  if (process.env.LAND === '1' && !desktop) { const v0 = page.viewportSize(); await page.setViewportSize({ width: Math.max(v0.width, v0.height), height: Math.min(v0.width, v0.height) }); await page.waitForTimeout(500); }
   const vp = await page.evaluate(() => ({ w: innerWidth, h: innerHeight, touch: matchMedia('(pointer: coarse)').matches, bodyTouch: document.body.classList.contains('touch') })); R.viewport = vp;
   const overlaps = async sels => { const rs = []; for (const s of sels) { const i = await info(s); if (i.exists && i.vis) rs.push({ s, ...i }); } const o = []; for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) { const A = rs[a], B = rs[b]; const ix = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x), iy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y); if (ix > 2 && iy > 2) o.push([A.s, B.s, ix, iy]); } return { shown: rs.map(r => r.s), notInView: rs.filter(r => !r.inView).map(r => r.s), notTappable: rs.filter(r => !r.tappable && /^#t[A-Z]|Btn|joy/.test(r.s)).map(r => r.s), overlaps: o }; };
   const fresh = async () => { await page.reload(); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(600); };
