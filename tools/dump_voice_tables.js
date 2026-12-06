@@ -1,0 +1,19 @@
+const { chromium } = require('playwright'); const fs = require('fs'), http = require('http'), path = require('path');
+const root = process.argv[2], out = process.argv[3];
+const T = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAWL','RIDE_CHAT','HELP_LINES','FISH_COACH_LINES','FLY_LINES','PAUL_LINES','PAUL_RIDE','RO_LINES','RANGE_LINES','DRINK_POOL','FOOTLONG','CIGARS'];
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
+  const p = await b.newPage();
+  const mime = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' };
+  await p.route('**/*', r => {
+    const u = new URL(r.request().url());
+    if (/three\.min\.js|r128/.test(u.href)) return r.fulfill({ path: '/opt/ccg/three128/package/build/three.min.js', contentType: 'text/javascript' });
+    if (/GLTFLoader/.test(u.href)) return r.fulfill({ path: '/opt/ccg/three128/package/examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' });
+    if (u.protocol === 'file:') return r.continue();
+    return r.abort();
+  });
+  p.on('pageerror', e => console.error('pageerror', e.message));
+  await p.goto('file://' + path.resolve(root) + '/index.html'); await p.waitForTimeout(3000);
+  const res = await p.evaluate(T => { const o = {}; for (const n of T) { try { o[n] = (0, eval)(n); } catch (e) { o[n] = 'ERR ' + e.message; } } return JSON.parse(JSON.stringify(o)); }, T);
+  fs.writeFileSync(out, JSON.stringify(res, null, 1)); await b.close();
+})();

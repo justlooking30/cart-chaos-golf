@@ -12,7 +12,7 @@ const player = { pos: new V3(), yaw: 0, stamina: 2.5 };
 const bubble = { text: '', until: 0, angry: false };
 
 function showMsg(text, sub = '', secs = 2.6) { $('msg').innerHTML = text + (sub ? `<small>${sub}</small>` : ''); $('msg').style.opacity = 1; G.msgT = secs; }
-function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry; if (G.state === 'drive' && G.pax === 'paul') speakPaul(text); else speak(text, angry ? 'angry' : 'happy'); }
+function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry; if (G.state === 'drive' && G.pax === 'paul' && (typeof paulOwnsLine !== 'function' || paulOwnsLine(text))) speakPaul(text); else speak(text, angry ? 'angry' : 'happy'); }
 function relName(n) { if (n === 0) return 'E'; return n > 0 ? '+' + n : String(n); }
 function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles()[i].par); return s; }
 
