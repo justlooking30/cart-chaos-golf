@@ -5,16 +5,18 @@ const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..');
 const LIB = process.env.THREE_DIR || path.join(__dirname, 'vendor');
 exports.ROOT = ROOT;
 exports.shot = async (page, name) => { await page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
-exports.launch = async () => {
+exports.launch = async (opt = {}) => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: +(process.env.VW||640), height: +(process.env.VH||360) }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(); page.setDefaultTimeout(300000);
-  const log = { errors: [], console: [], aborted: [] };
+  const log = { errors: [], console: [], aborted: [], failed: [] };
+  page.on('response', r => { if (r.status() >= 400) log.failed.push(r.status() + ' ' + r.url().split('/').slice(-2).join('/')); });
   page.on('pageerror', e => log.errors.push(String(e.stack || e)));
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') log.console.push(m.type() + ': ' + m.text()); });
   await page.route('**/*', r => {
     const u = r.request().url();
     if (/fonts\.(googleapis|gstatic)/.test(u)) { log.aborted.push(u); return r.abort(); }
+    if (opt.block404 && /\/models\/[^/]*\.glb(\.js)?$/.test(u)) return r.fulfill({ status: 404, body: 'nf' });
     if (/three\.min\.js/.test(u)) return r.fulfill({ path: path.join(LIB, 'three.min.js'), contentType: 'text/javascript' });
     if (/GLTFLoader\.js/.test(u)) return r.fulfill({ path: path.join(LIB, 'GLTFLoader.js'), contentType: 'text/javascript' });
     return r.continue();

@@ -32,4 +32,4 @@ async function run(dmg) {
   console.log(JSON.stringify({ dmg, before, after: res.strokes, delta: res.strokes - before, seq: res.seq, inOrder, errors: log.errors, consoleErr: log.console.filter(c => c.startsWith('error')) }, null, 1));
   await browser.close();
 }
-(async () => { await run(false); await run(true); })();
+(async () => { const m = process.env.DMG; if (m) await run(m === '1'); else { await run(false); await run(true); } })();
