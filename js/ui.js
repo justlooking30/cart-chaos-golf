@@ -102,7 +102,7 @@ addEventListener('keydown', e => {
   if (MIX.asking && (e.code === 'KeyY' || e.code === 'KeyN')) { answerCigar(e.code === 'KeyY'); return; }
   if (e.code === 'KeyO') openDrinks();
   if (e.code === 'KeyM') toggleMute();
-  if (G.state === 'drive') { if (e.code === 'KeyF' && !e.repeat) fishPress(); if (e.code === 'KeyC') DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; if (e.code === 'Escape') exitDrive(); }
+  if (G.state === 'drive') { if (e.code === 'KeyF' && !e.repeat) fishPress(); if (e.code === 'KeyC') DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; if (e.code === 'Escape' && !e.repeat) $('driveHud').classList.toggle('open'); } // Esc opens or closes the Menu; leaving Free Drive is only ever the Menu's Exit to title
   if (G.range && e.code === 'Escape') exitRange();
   if (e.code === 'KeyV') { voiceOn = !voiceOn; if (!voiceOn) stopClip(); if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); showMsg(voiceOn ? "Daisy's voice on" : "Daisy's voice off", '', 1.2); }
 });
@@ -188,6 +188,8 @@ if (isTouch) {
   addEventListener('gesturestart', e => e.preventDefault());
   addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest || !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault());
+  // a clicked HUD button keeps keyboard focus, so a later Space or Enter would press it again: drop the focus after each click
+  addEventListener('click', e => { const bt = e.target && e.target.closest && e.target.closest('#hud button'); if (bt) bt.blur(); });
   $('drinkBtn').textContent = '🍹'; $('drinkBtn').setAttribute('aria-label', 'Order a drink');
   // free drive: Camera / Passenger / Menu sit in a popover behind the dots button
   const dh = $('driveHud'); $('dMore').onclick = e => { e.stopPropagation(); dh.classList.toggle('open'); };
