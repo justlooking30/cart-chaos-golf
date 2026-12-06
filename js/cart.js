@@ -127,7 +127,7 @@ function makeLighter() { // stands on its base, flame on top
    using the pose's target body angles, so the eased joints glide the hand to where it needs to be. */
 const _ikM = new THREE.Matrix4(), _ikQ = new THREE.Quaternion(), _ikQ2 = new THREE.Quaternion(), _ikE = new THREE.Euler(), _ikP = new V3(), _ikS = new V3(1, 1, 1), _ikY = new V3(0, 1, 0), _ikH = new V3();
 const _ikZero = new V3();
-const IK = { L1: .28, L2: .28, useBias: true, off: [null, null], bias: [new V3(), new V3()] };  // bias: how far the model's wrist sits from the stand-in's wrist, fed back each frame so the model's wrist lands on the target
+const IK = { L1: .28, L2: .28, useBias: false, off: [null, null], bias: [new V3(), new V3()] };  // bias: how far the model's wrist sits from the stand-in's wrist, fed back each frame so the model's wrist lands on the target
  // upper-arm and forearm length and shoulder offset in spine space (unscaled units); glbAttach measures the model's own
 function armFK(p, out) { // hand position in shoulder space for [ax, az, ex, ez]
   const [ax, az, ex, ez] = p, L = IK.L2;
@@ -392,8 +392,8 @@ function cartAttach(root) {
   // cups and garnish to the free rear-right corner, the cigar box back a little, the lighter forward in its place; the ice scoop sits in the rear of the bin
   const mv = (n, dx, dz) => { if (by[n]) { by[n].position.x += dx; by[n].position.z += dz; } };
   mv('cup_stack', .47, -.51); mv('garnish_tray', .09, -.59); mv('cigar_box', 0, -.2); mv('cigar_box_lid', 0, -.2);
-  st.cigars.forEach(c => { c.position.z -= .2; }); st.lighter.position.z = -.86; st.scoop.position.z = -1.05;
-  st.cups.set(.47, 1.235, -1.2); st.tray.set(.46, 1.105, -1.335); st.box.set(-.38, 1.105, -1.04); st.lighterAt.set(-.38, 1.085, -.86); st.bin.set(-.1, 1.245, -1.05); st.bottles.set(.4, 1.25, -1.12);
+  st.cigars.forEach(c => { c.position.z -= .2; }); st.lighter.position.set(-.5, st.lighter.position.y, -1.18); st.scoop.position.z = -1.05;
+  st.cups.set(.47, 1.235, -1.2); st.tray.set(.46, 1.105, -1.335); st.box.set(-.38, 1.105, -1.04); st.lighterAt.set(-.5, 1.085, -1.18); st.bin.set(-.1, 1.245, -1.05); st.bottles.set(.4, 1.25, -1.12);
   cart.group.add(root);
   CART_GLB.root = root; CART_GLB.wheels = ['wheel_fr', 'wheel_fl', 'wheel_rr', 'wheel_rl'].map(n => by[n]); CART_GLB.steer = by.steering_wheel;
   CART_GLB.wheelY = CART_GLB.wheels.map(w => w.position.y);

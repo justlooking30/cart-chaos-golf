@@ -122,13 +122,13 @@ sfx.lighter = () => { tone(2300, .02, 'square', .05); noise(.45, .06, 700); };
 function mixFacing() { const a = MIX.dir * (MIX_TURN.ry + MIX_TURN.sy); return new V3(Math.sin(a), 0, Math.cos(a)); }
 function mixSide(arm) { const a = MIX.dir * (MIX_TURN.ry + MIX_TURN.sy), sx = arm ? 1 : -1; return new V3(sx * Math.cos(a), 0, -sx * Math.sin(a)); }
 function mixPoint(key) {
-  const st = cart.station, gp = cart.girl.position, f = mixFacing(), hold = gp.clone().addScaledVector(f, MIX.stand ? .42 : .4).setY(1.36); // shoulder height, clear of the sign on the back of the cabinet
+  const st = cart.station, gp = cart.girl.position, f = mixFacing(), hold = gp.clone().addScaledVector(f, MIX.stand ? .42 : .4).setY(MIX.stand ? 1.32 : 1.36); // shoulder height, clear of the sign on the back of the cabinet (the cup hangs .075 below the wrist)
   const bs = mixSide(MIX.back);
   switch (key) {
     case 'hold': return hold;
     case 'handoff': return hold.clone().addScaledVector(bs, .05).add(new V3(0, .03, 0));
-    case 'overCup': return hold.clone().addScaledVector(bs, .1).add(new V3(0, .13, 0));
-    case 'pourAt': return hold.clone().addScaledVector(bs, .17).add(new V3(0, .28, 0));
+    case 'overCup': return hold.clone().addScaledVector(bs, .1).add(new V3(0, MIX.stand ? .1 : .13, 0));
+    case 'pourAt': return hold.clone().addScaledVector(bs, .17).add(new V3(0, MIX.stand ? .17 : .28, 0));
     case 'rim': return hold.clone().addScaledVector(bs, .05).add(new V3(0, .12, 0));
     case 'flame': return hold.clone().addScaledVector(bs, .075).add(new V3(0, -.06, 0)); // under the cigar's foot
     case 'cups': return st.cups.clone();
