@@ -1,0 +1,24 @@
+'use strict';
+// Family / Classic golf: swaps Daisy's lines, text and outfit when the game mode changes (the mode itself lives in js/adult.js; the flags it flips are ADULT.*, famOn()).
+// What Family mode turns off elsewhere: the bad-shot chase (golf.js ballStop, paul.js paulBallStop), ejections and crash gags (ADULT.crashes), alcohol and cigars (ADULT.alcohol).
+
+const FAM_KEEP = {}; // the Full chaos values, remembered the first time Family swaps them out
+function famSwap(obj, key, famVal) { if (!(key in FAM_KEEP)) FAM_KEEP[key] = obj[key]; obj[key] = FAM_KEEP[key]; if (famOn() && famVal !== undefined) obj[key] = famVal; }
+function famApply() {
+  document.body.classList.toggle('family', famOn());
+  for (const k of Object.keys(FAMILY_LINES)) famSwap(LINES, k, FAMILY_LINES[k]);
+  famSwap(FOOTLONG, 'desc', FAMILY_FOOTLONG.desc); famSwap(FOOTLONG, 'line', FAMILY_FOOTLONG.line);
+  famSwap(MIX_LINES, 'greet', FAMILY_MIX.greet);
+  const sp = DRINK_POOL.find(d => d.name === 'Sports drink'); if (sp) { famSwap(sp, 'desc', FAMILY_SPORTS); famSwap(sp, 'line', 'Sports drink! Cold and fruity.'); }
+  const pt = $('premiseText'); if (pt) pt.textContent = pt.dataset[famOn() ? 'family' : 'chaos'];
+  const hf = $('helpFam'); if (hf) hf.hidden = !famOn();
+  if (famOn() && typeof ensureFamilyModel === 'function') ensureFamilyModel();
+  if (typeof daisyOutfit === 'function') daisyOutfit();
+}
+// first launch: nothing stored yet, so ask before the first game
+{
+  const pick = m => { setMode(m, true); $('modePick').classList.add('hidden'); try { const b = $('quickBtn'); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) {} };
+  $('pickChaos').onclick = () => pick('chaos'); $('pickFamily').onclick = () => pick('family');
+  if (FAMILY.chosen) $('modePick').classList.add('hidden'); else $('modePick').classList.remove('hidden');
+}
+famApply();

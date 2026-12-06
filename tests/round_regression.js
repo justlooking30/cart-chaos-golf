@@ -10,6 +10,7 @@ async function open(browser, phone) {
   const page = await ctx.newPage(); page.setDefaultTimeout(120000); const errs = [];
   page.on('pageerror', e => errs.push(String(e.stack || e))); page.on('console', m => { if (m.type() === 'error' && /^(frame|scorecard)/.test(m.text())) errs.push(m.text()); });
   await page.route('**/*', r => /^https?:/.test(r.request().url()) ? r.abort() : r.continue());
+  await page.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await page.goto('file://' + ROOT + '/index.html'); await page.waitForFunction(() => window.__golf);
   await page.evaluate(dt => { __golf.renderer.render = () => {}; window.__q = []; window.requestAnimationFrame = cb => { __q.push(cb); return 0; }; clock.getDelta = function () { this.elapsedTime += dt; return dt; }; }, DT);
   await page.evaluate(() => { requestAnimationFrame(() => {}); }); // keep the pump primed

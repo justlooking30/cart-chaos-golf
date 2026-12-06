@@ -2,13 +2,14 @@
 // Run: node tests/leaderboard-filter.test.js   (uses file://; three.js is vendored, so no routing; THREE128=<unpacked three@0.128.0 package> is an optional override)
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128 || '/opt/ccg/three128/package';
+const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128;
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 1100, height: 700 } })).newPage(); page.setDefaultTimeout(60000);
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::/.test(m.text())) errors.push(m.text()); });
   if (process.env.THREE128) await page.route(/three\.min\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(T3, 'build/three.min.js')) }));
   if (process.env.THREE128) await page.route(/GLTFLoader\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(T3, 'examples/js/loaders/GLTFLoader.js')) }));
+  await page.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction(() => typeof NameFilter !== 'undefined' && typeof chFinishOpen === 'function' && window.__golf);
   await page.evaluate(() => { __golf.renderer.render = () => {}; }); // skip WebGL draws so the page stays responsive under software GL
 
@@ -23,7 +24,11 @@ const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128 || '/opt/c
   await page.evaluate(() => chFinishClose());
 
   // (a2) entry: menu panel name box
-  await page.evaluate(() => chPanelOpen()); await page.fill('#chPName', 'Cassidy'); await page.click('#chPNameSave');
+  await page.evaluate(() => chPanelOpen());
+  // the name box lives on the Trials tab of the goals panel (js/hudclean.js): open it through the real tab button, as a player would
+  { const tab = page.locator('.hcTabs button', { hasText: 'Trials' }); if (await tab.count()) await tab.click(); }
+  assert(await page.isVisible('#chPName'), 'name box is visible to the player on the Trials tab');
+  await page.fill('#chPName', 'Cassidy'); await page.click('#chPNameSave');
   assert.strictEqual(await page.evaluate(() => CHS.name), 'Cassidy', 'innocent name accepted');
   await page.fill('#chPName', 'b1tch'); await page.click('#chPNameSave');
   assert(/Pick another name/.test(await page.textContent('[data-shnote]')), 'bad name rejected in menu'); assert.strictEqual(await page.evaluate(() => CHS.name), 'Cassidy');
