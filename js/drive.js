@@ -97,7 +97,7 @@ function updateDrive(dt) {
       if (!fast && Math.abs(cart.v) > DRV_CAP) cart.v -= Math.sign(cart.v) * (Math.abs(cart.v) - DRV_CAP) * Math.min(1, h * 2.2); // ease back to the limit, never a snap
       const grip = clamp(Math.abs(cart.v) / 4, 0, 1) * Math.sign(cart.v || 1);
       cart.h = wrap(cart.h - steer * (1.7 - Math.min(.8, Math.abs(cart.v) / 30)) * grip * h);
-    } else cart.h = wrap(cart.h - steer * .25 * h); // a little air control
+    } else { cart.h = wrap(cart.h - steer * .25 * h); if (boost && thr > .1 && cart.v > 0) cart.v += 7 * thr * h; } // a little air control; boost keeps pushing in the air, so ramps do not cost the run to 120 mph
     if (n === steps - 1) trackTurn(DRV.hPrev ?? cart.h, dt);
     cart.pos.addScaledVector(cartFwd(), cart.v * h);
     // vertical: the cart only follows the ground while the ground can hold it; over a crest it flies
@@ -160,7 +160,7 @@ function updateDrive(dt) {
     const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos);
     cam.pos.copy(seat); cam.yaw = cart.h + Math.PI; cam.pitch = DRV.pitch * -1 - .06; cam.roll = -DRV.roll * .8;
   }
-  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4; cam.pos.x += (Math.random() - .5) * camShake * .3; camShake = Math.max(0, camShake - dt * 1.6); }
+  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4 * shakeK(); cam.pos.x += (Math.random() - .5) * camShake * .3 * shakeK(); camShake = Math.max(0, camShake - dt * 1.6); }
   // HUD
   $('dSpeed').textContent = Math.round(Math.abs(cart.v) * 2.045);
   $('dAir').textContent = DRV.air > .15 ? DRV.air.toFixed(1) + 's' : '–';

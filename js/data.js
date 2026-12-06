@@ -32,14 +32,18 @@ const HOLES = [
     fairway: [[0, 30], [0, 230], [55, 330], [105, 430], [118, 478]],
     bunkers: [[-21, 225, 9], [84, 352, 8], [139, 506, 7], [100, 488, 6]], water: [[45, 262, 24]], seed: 11 },
 ];
-const CLUBS = [
-  { name: 'Driver', carry: 245, loft: 12 },
-  { name: '3 Wood', carry: 220, loft: 14 },
-  { name: '5 Iron', carry: 185, loft: 18 },
-  { name: '7 Iron', carry: 160, loft: 24 },
-  { name: '9 Iron', carry: 130, loft: 32 },
-  { name: 'Pitching Wedge', carry: 105, loft: 38 },
-  { name: 'Sand Wedge', carry: 70, loft: 50 },
+const CLUBS = [ // carry = nominal full-swing yards on Normal (see clubCarry() for the difficulty scale); a mid-handicap bag
+  { name: 'Driver', carry: 225, loft: 12 },
+  { name: '3 Wood', carry: 205, loft: 14 },
+  { name: 'Hybrid', carry: 190, loft: 16 },
+  { name: '5 Iron', carry: 175, loft: 19 },
+  { name: '6 Iron', carry: 165, loft: 21 },
+  { name: '7 Iron', carry: 155, loft: 24 },
+  { name: '8 Iron', carry: 145, loft: 28 },
+  { name: '9 Iron', carry: 135, loft: 32 },
+  { name: 'Pitching Wedge', carry: 120, loft: 38 },
+  { name: 'Gap Wedge', carry: 105, loft: 44 },
+  { name: 'Sand Wedge', carry: 85, loft: 50 },
   { name: 'Putter', carry: 40, loft: 0 },
 ];
 const PUTTER = CLUBS.length - 1;

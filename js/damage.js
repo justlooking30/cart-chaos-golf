@@ -234,6 +234,8 @@ html body.touch:not(.driving) #dmgHud #dmgRepair { right: auto; left: calc(100% 
 #dmgHud button[hidden] { display: none; } #dmgCartFill { background: #ffb347; } #dmgHud.dmgBroke #dmgCartFill { background: #ff5a4d; } #dmgYouFill, #dmgDaisyFill { background: #c58bff; }
 #dmgDizzy { position: fixed; left: 0; right: 0; top: 0; height: 30vh; pointer-events: none; z-index: 5; } #dmgDizzy span { position: absolute; font-size: clamp(22px, 4vw, 38px); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
 #dmgTint { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(255,240,150,0) 35%, rgba(255,225,90,.5) 100%); z-index: 4; }
+/* phone landscape range: the swing meter and the per-shot readout fill the top, so the card sits lower, clear of both */
+@media (orientation: landscape) and (max-height: 520px) { html body.touch.ranging #dmgHud { top: 56%; } }
 #dmgToggle.dmgOn { background: var(--gold); color: #2b1300; border-color: var(--gold); }`;
   document.head.appendChild(css);
   const hud = document.createElement('div'); hud.id = 'dmgHud'; hud.className = 'card hidden';

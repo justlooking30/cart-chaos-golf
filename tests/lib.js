@@ -1,11 +1,7 @@
-// Shared harness: headless Chromium, three.js is vendored (vendor/three); all http(s) requests are aborted and logged in log.aborted.
+// Shared harness: headless Chromium. three.js is vendored (vendor/three), so nothing is routed or downloaded: every http(s) request is aborted and logged in log.aborted.
 const { chromium, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..');
-const LIBDIR = process.env.THREE_DIR; // optional override: three.js is vendored in ../vendor/three, so no routing is needed by default
-const pick = (...c) => c.find(f => fs.existsSync(f)) || c[0]; // vendor/ copies, or an npm install of three@0.128.0 (node_modules/three)
-const THREE_JS = LIBDIR && pick(path.join(LIBDIR, 'three.min.js'), path.join(LIBDIR, 'build', 'three.min.js'));
-const GLTF_JS = LIBDIR && pick(path.join(LIBDIR, 'GLTFLoader.js'), path.join(LIBDIR, 'examples', 'js', 'loaders', 'GLTFLoader.js'));
 exports.ROOT = ROOT;
 exports.shot = async (page, name) => { fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
 exports.launch = async (opt = {}) => {
@@ -27,8 +23,6 @@ exports.launch = async (opt = {}) => {
     const u = r.request().url();
     if (/^https?:/.test(u)) { log.aborted.push(u); return r.abort(); } // the game must not need the network
     if ((opt.blockRe ? opt.blockRe.test(u) : (opt.block404 && /\/models\/[^/]*\.glb(\.js)?$/.test(u)))) return r.fulfill({ status: 404, body: 'nf' });
-    if (THREE_JS && /three\.min\.js/.test(u)) return r.fulfill({ path: THREE_JS, contentType: 'text/javascript' });
-    if (GLTF_JS && /GLTFLoader\.js/.test(u)) return r.fulfill({ path: GLTF_JS, contentType: 'text/javascript' });
     return r.continue();
   });
   await page.goto('file://' + ROOT + '/index.html', { waitUntil: 'load' });
@@ -37,3 +31,6 @@ exports.launch = async (opt = {}) => {
   return { browser, page, log };
 };
 exports.waitState = (page, st, timeout = 120000) => page.waitForFunction(s => window.__golf.G.state === s, st, { timeout });
+// Skip rendering: the game logic keeps running but no frame is drawn, so game time follows wall time even on a CI runner that renders in
+// software (about 1 fps). Use it for checks that only read game state; turn it off (on = false) before taking a screenshot.
+exports.noRender = (page, on = true) => page.evaluate(on => { const r = __golf.renderer; if (!r.__orig) r.__orig = r.render.bind(r); r.render = on ? () => {} : r.__orig; }, on);

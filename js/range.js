@@ -9,11 +9,12 @@
    you must be to grab her cart; stealV = the fastest she may be going for that; slowR/slowV = she eases down to slowV inside slowR
    (a window to steal the cart); tree = how near a trunk counts as cover; glow = softly light up the nearest tree as a hint. */
 const DIFFS = {
-  easy:   { meter: .65, zone: .09,  err: .6, curve: .7,  shank: .85, roughDecel: .75, chase: { warn: 5,   speed: 8.5,  lost: 4,   fill: 2.4, see: 3,   steal: 5,   stealV: 6.5, slowR: 9, slowV: 3.7, tree: 4.5, glow: true } },
-  normal: { meter: 1,   zone: .035, err: 1,  curve: 1,   shank: .75, roughDecel: 1,   chase: { warn: 3.6, speed: 10.5, lost: 4.5, fill: 1.5, see: 3.5, steal: 3.8, stealV: 5.4, slowR: 7, slowV: 4.4, tree: 4,   glow: false } },
-  pro:    { meter: 1.3, zone: .02,  err: 1,  curve: 1.35, shank: .75, roughDecel: 1,  chase: { warn: 2.2, speed: 12.5, lost: 5,   fill: 1,   see: 3.5, steal: 2.8, stealV: 4.5, slowR: 0, slowV: 0,   tree: 3.5, glow: false } },
+  easy:   { dist: 1.07, meter: .65, zone: .09,  err: .6, curve: .7,  shank: .85, roughDecel: .75, chase: { warn: 5,   speed: 8.5,  lost: 4,   fill: 2.4, see: 3,   steal: 5,   stealV: 6.5, slowR: 9, slowV: 3.7, tree: 4.5, glow: true } },
+  normal: { dist: 1, meter: 1,   zone: .035, err: 1,  curve: 1,   shank: .75, roughDecel: 1,   chase: { warn: 3.6, speed: 10.5, lost: 4.5, fill: 1.5, see: 3.5, steal: 3.8, stealV: 5.4, slowR: 7, slowV: 4.4, tree: 4,   glow: false } },
+  pro:    { dist: .95, meter: 1.3, zone: .02,  err: 1,  curve: 1.35, shank: .75, roughDecel: 1,  chase: { warn: 2.2, speed: 12.5, lost: 5,   fill: 1,   see: 3.5, steal: 2.8, stealV: 4.5, slowR: 0, slowV: 0,   tree: 3.5, glow: false } },
 };
 const dset = () => DIFFS[G.diff] || DIFFS.easy;
+const clubCarry = i => CLUBS[i].carry * (i === PUTTER ? 1 : dset().dist); // full-swing carry in yards at this difficulty (Easy a bit longer, Pro a bit shorter)
 G.diff = 'easy'; G.tracer = true;
 try { const d = localStorage.getItem('ccg-diff'); if (DIFFS[d]) G.diff = d; } catch (e) {}
 try { if (localStorage.getItem('ccg-tracer') === 'off') G.tracer = false; } catch (e) {}
