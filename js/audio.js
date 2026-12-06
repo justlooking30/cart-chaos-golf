@@ -139,4 +139,4 @@ function speak(text, mood = 'happy', force = false) {
     speechSynthesis.speak(u);
   });
 }
-const curHoles = () => G.course === 'coast' ? COAST_HOLES : HOLES;
+const curHoles = () => G.course === 'secret' ? SECRET_HOLES : G.course === 'coast' ? COAST_HOLES : HOLES;

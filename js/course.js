@@ -42,7 +42,7 @@ const BRIDGE_SITES = [
   [-40, 400, .35, 96, 8, 'viaduct'],                 // long, high viaduct that ends in mid-air
 ];
 function makeBridges() {
-  if (!H.drive) return [];
+  if (!H.drive || H.isle) return [];
   const spans = [];
   for (const [cx, cz, ang, len, hgt, kind] of BRIDGE_SITES) {
     const sa = Math.sin(ang), ca = Math.cos(ang), at = u => heightAt(cx + sa * u, cz + ca * u);
@@ -113,7 +113,7 @@ function buildBridges() {
 }
 
 function makeHills() { // free-drive only: big rolling hills everywhere, plus a line of jump ramps down the fairway
-  if (!H.drive) return [];
+  if (!H.drive || H.isle) return [];
   const r = rng(H.seed * 13 + 5), out = [], b = H.b;
   const clearOf = (x, z, rad) => (!H.coast || coastX(z) - x > rad + 30) && BRIDGE_SITES.every(([bx, bz, , len]) => Math.hypot(x - bx, z - bz) > rad + len / 2 + 8) && Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
   for (let n = 0, tries = 0; n < 26 && tries < 400; tries++) {
@@ -155,7 +155,8 @@ function coastX(z) { // x of the cliff edge at this z (ocean is beyond it)
 const SEA_Y = -7;
 function heightAt(x, z) {
   let h = landHeight(x, z);
-  if (H.beach) { // a sandy beach that slopes gently into the sea, so the cart can drive straight in
+  if (H.isle) h = isleShape(x, z, h); // the secret island (island.js): a lagoon island in open sea
+  else if (H.beach) { // a sandy beach that slopes gently into the sea, so the cart can drive straight in
     const d = coastX(z) - x; if (d < 25) { const t = sstep(25, -40, d); h += (H.seaY - 3 - h) * t; }
   } else if (H.coastal) { // headlands rise a little toward the edge, then a sheer rocky cliff drops to the sea
     const d = coastX(z) - x;
@@ -223,7 +224,8 @@ function paintCourse(ctx, s, mode) {
   }
   // rough: mottled, with straw-coloured and dark patches
   ctx.fillStyle = tex ? '#2f4a1b' : idc(0); ctx.fillRect(0, 0, W * s, Hh * s);
-  if (tex) { // real turf is never one colour: damp dark patches, lush green, dry yellow-brown spots, then a fine speckle of individual blades
+  if (tex && H.isle) islePaintBase(ctx, s); // sand, lagoon and tropical turf from the island's own height field
+  else if (tex) { // real turf is never one colour: damp dark patches, lush green, dry yellow-brown spots, then a fine speckle of individual blades
     for (let i = 0; i < W * Hh / 14; i++) { const q = r(); soft(ctx, minX + r() * W, minZ + r() * Hh, 1.5 + r() * r() * 16, q < .3 ? '24,42,12' : q < .5 ? '58,86,30' : q < .72 ? '92,112,44' : q < .88 ? '128,120,56' : '150,128,64', .06 + r() * .12); }
     for (let i = 0; i < W * Hh * (LOWQ ? .25 : .5); i++) { const q = r(); ctx.fillStyle = q < .4 ? 'rgba(25,45,14,.45)' : q < .7 ? 'rgba(110,135,55,.4)' : q < .9 ? 'rgba(150,135,70,.35)' : 'rgba(190,175,110,.3)'; const [px, pz] = P(minX + r() * W, minZ + r() * Hh); ctx.fillRect(px, pz, 1 + r() * 1.5, 1 + r() * 2); }
   }
@@ -264,7 +266,7 @@ function paintCourse(ctx, s, mode) {
     for (const [x, z, rad] of H.bunkerBlobs) circle(x, z, rad - .5, '#e6d9b8');
     for (const [x, z, rad] of H.bunkerBlobs) for (let k = 0; k < rad * 40; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * (rad - .6); const [px, pz] = P(x + Math.cos(a) * d, z + Math.sin(a) * d); ctx.fillStyle = r() < .5 ? 'rgba(150,130,95,.2)' : 'rgba(255,250,235,.25)'; ctx.fillRect(px, pz, 1.5, 1.5); }
   }
-  if (H.coastal) {
+  if (H.coastal && !H.isle) {
     const sea = (shift, fill) => { ctx.fillStyle = fill; ctx.beginPath(); H.coast.forEach(([x, z], k) => { const [px, pz] = P(x + shift, z); k ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz); }); const [ex, ez] = P(minX + W + 50, H.coast[H.coast.length - 1][1]), [sx2, sz2] = P(minX + W + 50, H.coast[0][1]); ctx.lineTo(ex, ez); ctx.lineTo(sx2, sz2); ctx.closePath(); ctx.fill(); };
     if (tex) {
       ctx.lineWidth = 16 * s; ctx.strokeStyle = 'rgba(120,115,60,.35)'; ctx.lineJoin = 'round'; ctx.beginPath(); H.coast.forEach(([x, z], k) => { const [px, pz] = P(x - 6, z); k ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz); }); ctx.stroke(); // wind-burnt grass on the cliff top
@@ -446,19 +448,21 @@ function scatterGrass(center) { GL_FAR.cursor = GL_NEAR.cursor = 0; streamGrass(
 function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
   holeGroup = new THREE.Group(); scene.add(holeGroup);
-  H = Object.assign({}, opts.range ? RANGE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
-  if (H.drive) { H.coast = [[188, -260], [192, 140], [204, 360], [222, 760]]; H.beach = true; H.seaY = -1.5; }
+  H = Object.assign({}, opts.range ? RANGE_HOLE : opts.isle ? ISLE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
+  if (H.isle) { H.coast = [[9999, -9999], [9999, 9999]]; H.beach = true; } // secret island (island.js): open sea on every side, so the coast code stays out of the way (the coast is far off)
+  else if (H.drive) { H.coast = [[188, -260], [192, 140], [204, 360], [222, 760]]; H.beach = true; H.seaY = -1.5; }
   H.coastal = !!H.coast; H.seaY = H.seaY ?? SEA_Y; ocean.position.y = H.seaY;
   hillMeshes.forEach(m => m.visible = false); scene.fog.density = H.coastal ? .0005 : .0009;
   ocean.visible = H.coastal; setSurf(H.coastal);
   H.bunkerBlobs = blobs(H.bunkers, H.seed);
   H.waterBlobs = blobs(H.water, H.seed + 1);
   const xs = [0, ...H.fairway.map(p => p[0]), H.green[0]], zs = [0, ...H.fairway.map(p => p[1]), H.green[1]];
-  const minX = Math.min(...xs) - 110, maxX = Math.max(...xs) + (H.drive ? 300 : 110), minZ = -60, maxZ = Math.max(...zs) + 70; // free drive gets open sea to boat around
+  let minX = Math.min(...xs) - 110, maxX = Math.max(...xs) + (H.drive ? 300 : 110), minZ = -60, maxZ = Math.max(...zs) + 70; // free drive gets open sea to boat around
+  if (H.isle) { minX = ISLE.cx - ISLE.ax - 14; maxX = ISLE.cx + ISLE.ax + 14; minZ = ISLE.cz - ISLE.az - 14; maxZ = ISLE.cz + ISLE.az + 14; } // the whole island and its beach
   H.b = { minX, maxX, minZ, maxZ, W: maxX - minX, Hh: maxZ - minZ };
   H.ob = { minX: minX + 22, maxX: maxX - 22, minZ: minZ + 18, maxZ: maxZ - 14 };
   H.length = Math.round(Math.hypot(H.pin[0], H.pin[1]));
-  H.cartPath = cartPathPoints();
+  H.cartPath = H.isle ? [] : cartPathPoints();
   H.hills = makeHills();
   prepTerrain();
   H.bridges = makeBridges();
@@ -511,6 +515,7 @@ function loadHole(i, opts = {}) {
 
   // trees
   trees = [];
+  if (H.isle) { H.farTrees = []; isleBuildScenery(); } else {
   const r = rng(H.seed * 31);
   const okSpot = (x, z, clearance) => {
     if (x < H.ob.minX + 3 || x > H.ob.maxX - 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) return false;
@@ -556,6 +561,7 @@ function loadHole(i, opts = {}) {
     const pine = r() < .35; H.farTrees.push({ x, z, y: 0, tr: .7, cr: pine ? 4 + r() * 2 : 6 + r() * 4, h: pine ? 18 + r() * 8 : 15 + r() * 9, pine, tint: r(), far: true }); H.farTrees[H.farTrees.length - 1].y = heightAt(x, z);
   }
   buildTrees();
+  }
   buildBridges();
   buildRocks(); gullsPlace();
 
@@ -660,6 +666,7 @@ rippleTex.repeat.set(6, 6);
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d3c3a, roughness: .08, metalness: .1, normalMap: rippleTex, normalScale: new THREE.Vector2(.12, .12), envMapIntensity: 1.2 });
 
 function surfAt(x, z) {
+  if (H.isle) { const s = isleSurf(x, z); if (s) return s; }
   if (H.drive && (x < H.b.minX || x > H.b.maxX || z < H.b.minZ || z > H.b.maxZ)) return farSurf(x, z); // free drive has no out of bounds
   if (!H.drive && x < H.ob.minX || x > H.ob.maxX || z < H.ob.minZ || z > H.ob.maxZ) return 'ob';
   const m = H.idMap; const px = Math.floor((x - H.b.minX) * m.s), pz = Math.floor((z - H.b.minZ) * m.s);

@@ -454,5 +454,37 @@
  {
   "t": "Aaaaaaaah!",
   "angry": true
+ },
+ {
+  "t": "Aloha. Yes, it is me. No, I do not know how I got here either.",
+  "angry": false
+ },
+ {
+  "t": "Splendid landing. Though I do prefer runways without coconuts.",
+  "angry": false
+ },
+ {
+  "t": "Flo made me wear this shirt. I find it rather liberating.",
+  "angry": false
+ },
+ {
+  "t": "A par three over a lagoon. Positively civilised.",
+  "angry": false
+ },
+ {
+  "t": "Lovely lei. It suits you better than it suits me.",
+  "angry": false
+ },
+ {
+  "t": "Marvellous! I would clap, but I am holding a coconut.",
+  "angry": false
+ },
+ {
+  "t": "Bravo! I shall write a postcard to the Queen.",
+  "angry": false
+ },
+ {
+  "t": "Safe travels, old chap. Mind the pigeons.",
+  "angry": false
  }
 ]
