@@ -262,6 +262,77 @@ def finalize_body(body):
     bones = {b.name for b in rig.data.bones}
     for g in [g for g in body.vertex_groups if g.name not in bones]: body.vertex_groups.remove(g)
     print('BODY verts after masks', len(body.data.vertices))
+def make_swimsuit(body, rig):
+    """A red high-cut lifeguard one-piece cut from the body's own skin. A signed outline function (scoop neckline, straps, armholes, high leg
+    openings) is evaluated at every body vertex and the triangles are clipped exactly along its zero line, so the edges are smooth. The piece
+    is pushed out a few mm along the normals and copies the body's rig weights, so it follows her like the other clothes."""
+    mw = body.matrix_world; me = body.data; me.calc_loop_triangles()
+    gname = {g.index: g.name for g in body.vertex_groups}
+    bones = {b.name for b in rig.data.bones}; bi = body.vertex_groups['body'].index
+    isbody = [any(g.group == bi and g.weight > .5 for g in v.groups) for v in me.vertices]   # skin only: no joint helpers
+    P = [mw @ v.co for v in me.vertices]; N = [(mw.to_3x3() @ v.normal).normalized() for v in me.vertices]
+    W = [{gname[g.group]: g.weight for g in v.groups if g.weight > 1e-4 and gname[g.group] in bones} for v in me.vertices]
+    sm = lambda t: max(0.0, min(1.0, t))
+    def f(p):  # > 0 outside the suit
+        x, y, z = abs(p.x), p.y, p.z
+        blend = sm((y + .03) / .06)                                             # 0 in front .. 1 at the back
+        top = (1.07 + .16 * sm(x / .075)) * (1 - blend) + (1.15 + .12 * sm(x / .075)) * blend   # scoop neck in front, higher in back
+        leg = (.66 + 1.6 * max(0.0, x - .02)) - z                               # high-cut leg openings
+        arm = min(z - 1.05, x - .105)                                           # armholes
+        return max(z - top, leg, arm, x - .19)
+    F = [f(p) if isbody[i] else 1.0 for i, p in enumerate(P)]
+    verts, vmap, weights, faces, cut = [], {}, [], [], {}
+    def add_old(i):
+        if i not in vmap:
+            vmap[i] = len(verts); verts.append((P[i] + N[i] * float(os.environ.get('SUIT_GAP', '.005'))).to_tuple()); weights.append(W[i])
+        return vmap[i]
+    def add_cut(i, j):
+        key = (min(i, j), max(i, j))
+        if key not in cut:
+            lo, hi = key; t = F[lo] / (F[lo] - F[hi]); q = P[lo].lerp(P[hi], t); n = (N[lo].lerp(N[hi], t)).normalized()
+            w = {g: W[lo].get(g, 0) * (1 - t) + W[hi].get(g, 0) * t for g in set(W[lo]) | set(W[hi])}
+            cut[key] = len(verts); verts.append((q + n * float(os.environ.get('SUIT_GAP', '.005'))).to_tuple()); weights.append(w)
+        return cut[key]
+    for tri in me.loop_triangles:
+        ids = list(tri.vertices); poly = []
+        for k in range(3):
+            i, j = ids[k], ids[(k + 1) % 3]; ii, ij = F[i] <= 0, F[j] <= 0
+            if ii: poly.append(add_old(i))
+            if ii != ij: poly.append(add_cut(i, j))
+        for k in range(1, len(poly) - 1): faces.append((poly[0], poly[k], poly[k + 1]))
+    # fabric does not follow every skin bump: a few relaxation passes soften the bust, the cut edge stays put
+    from mathutils import Vector
+    nb = [set() for _ in verts]
+    for fa in faces:
+        for k in range(3): nb[fa[k]].update((fa[(k + 1) % 3], fa[(k + 2) % 3]))
+    fixed = set(cut.values()); pos = [Vector(v) for v in verts]
+    for _ in range(int(os.environ.get('SUIT_SMOOTH', '10'))):
+        new = [q.copy() for q in pos]
+        for i, ns in enumerate(nb):
+            if i in fixed or not ns or not (pos[i].z > .98 and pos[i].y < 0): continue  # only the bust: smoothing elsewhere sinks the edges into the skin
+            new[i] = pos[i].lerp(sum((pos[j] for j in ns), Vector()) / len(ns), .5)
+        pos = new
+    verts = [q.to_tuple() for q in pos]
+    sme = bpy.data.meshes.new('swimsuit'); sme.from_pydata(verts, [], faces); sme.update()
+    for pl in sme.polygons: pl.use_smooth = True
+    obj = bpy.data.objects.new('swimsuit', sme); bpy.context.collection.objects.link(obj)
+    obj.matrix_world = mw.copy()
+    inv = mw.inverted()
+    for v in sme.vertices: v.co = inv @ v.co                                    # the verts were built in world space
+    for g in body.vertex_groups:
+        if g.name in bones: obj.vertex_groups.new(name=g.name)
+    for vi, w in enumerate(weights):
+        for g, val in w.items(): obj.vertex_groups[g].add([vi], val, 'REPLACE')
+    mat = bpy.data.materials.new('swimsuit_red'); mat.use_nodes = True
+    bs = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    bs.inputs['Base Color'].default_value = (0.78, 0.03, 0.05, 1); bs.inputs['Roughness'].default_value = .38
+    sme.materials.append(mat)
+    obj.parent = rig; obj.matrix_parent_inverse = body.matrix_parent_inverse.copy()
+    mod = obj.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
+    print('SWIMSUIT verts', len(sme.vertices), 'faces', len(sme.polygons))
+    return obj
+# built BEFORE finalize_body: the clothes' masks cut holes in the skin (under the tank top), and the suit needs the complete torso
+parts['swimsuit'] = make_swimsuit(basemesh, rig)
 finalize_body(basemesh)
 # the sunglasses and the tank top come from the pack with far more vertices than a browser needs: collapse-decimate them
 def decimate(obj, ratio):
