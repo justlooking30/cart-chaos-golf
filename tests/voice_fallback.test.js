@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'); const path = require('path');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const { threePath } = require('./three_path');
-const TABLES = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAWL','RIDE_CHAT','HELP_LINES','FISH_COACH_LINES','FLY_LINES','PAUL_LINES','PAUL_RIDE','RO_LINES','RANGE_LINES'];
+const TABLES = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAWL','RIDE_CHAT','HELP_LINES','FISH_COACH_LINES','FLY_LINES','PAUL_LINES','PAUL_RIDE','RO_LINES','RANGE_LINES','FAMILY_LINES','FAMILY_MIX'];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(), errors = [];
@@ -15,6 +15,7 @@ const TABLES = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAW
     return u.startsWith('file:') ? r.continue() : r.abort();
   });
   p.on('crash', () => console.log('PAGE CRASH')); p.on('pageerror', e => errors.push(e.message));
+  await p.addInitScript(m => { try { localStorage.setItem('ccg-mode', m); } catch (e) {} }, process.env.CCG_MODE === 'family' ? 'family' : 'chaos'); // CCG_MODE=family runs the whole check in Family mode
   await p.addInitScript(() => { window.__fallbacks = []; const o = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { window.__fallbacks.push(u.text); return o.apply(this, arguments); }; });
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
   const ev = (f, a) => p.evaluate(f, a);
