@@ -85,6 +85,7 @@ function frameStep() {
     const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62);
     if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
   }
+  chTick(dt);
   paulFrame(dt);
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
   chaseGuideUpdate(dt);
