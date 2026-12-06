@@ -131,9 +131,12 @@ function rawHeight(x, z) {
   let hl = 0; for (const [hx, hz, hr, hh] of H.hills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (hr * hr); if (q < 9) hl += hh * Math.exp(-q); }
   return (H.range ? .3 : 1) * (hl + fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * (.45 + .75 * rw) + rw * fbm(x / 10 - 3, z / 10 + 9) * .75);
 }
+function knollAt(x, z) { // a rounded headland raised under the tee (hole option knoll: [x, z, radius, height])
+  const k = H.knoll; if (!k) return 0; return k[3] * (1 - sstep(0, 1, Math.hypot(x - k[0], z - k[1]) / k[2]));
+}
 function landHeight(x, z) {
   if (x <= H.b.minX || x >= H.b.maxX || z <= H.b.minZ || z >= H.b.maxZ) return endlessLand(x, z); // the endless country beyond the course (world chunks)
-  let h = rawHeight(x, z);
+  let h = rawHeight(x, z) + knollAt(x, z);
   const [gx, gz, gr] = H.green, gw = 1 - sstep(gr + 1, gr + 13, Math.hypot(x - gx, z - gz));
   if (gw > 0) { const gh = H.greenH + (x - gx) * H.gTilt[0] + (z - gz) * H.gTilt[1] + Math.sin((x - gx) / 5.5 + H.seed) * Math.cos((z - gz) / 6.5) * .16; h += (gh - h) * gw; }
   const tw = 1 - sstep(0, 7, Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
@@ -170,7 +173,7 @@ function heightAt(x, z) {
 function prepTerrain() {
   const r = rng(H.seed + 77);
   H.teeH = 0; H.greenH = 0; H.gTilt = [0, 0]; H.waterLevels = [];
-  H.teeH = rawHeight(0, 0) + .3 + (H.teeLift || 0);
+  H.teeH = rawHeight(0, 0) + knollAt(0, 0) + .3 + (H.teeLift || 0);
   H.greenH = rawHeight(H.green[0], H.green[1]) + .15;
   const a = r() * 6.28, m = .016 + r() * .012; H.gTilt = [Math.cos(a) * m, Math.sin(a) * m];
   H.water.forEach(([x, z, rad], p) => {

@@ -349,7 +349,7 @@ function paulHoleInit() {
 }
 function paulPlan() { // pick a club, aim and swing for Paul's ball (call with his state swapped in). Good, not perfect.
   G.club = autoClub();
-  const club = CLUBS[G.club], d = d2(G.ball, H.pinV), lieS = surfAt(G.ball.x, G.ball.z), lie = (SURF[lieS] && SURF[lieS].lie) || 1;
+  const club = CLUBS[G.club], d = Math.max(20, d2(G.ball, H.pinV) - dropK()), lieS = surfAt(G.ball.x, G.ball.z), lie = (SURF[lieS] && SURF[lieS].lie) || 1;
   G.aimYaw = G.club === PUTTER ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes > 0 || H.aim ? smartAim() : yawTo(H.fairway[0][0] - G.ball.x, H.fairway[0][1] - G.ball.z);
   if (G.club !== PUTTER) G.aimYaw += gauss() * .012;
   let power, acc;

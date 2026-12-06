@@ -22,8 +22,9 @@ function aimCamFor(ballPos, yaw) {
   const lift = H && H.camLift && Math.hypot(ballPos.x, ballPos.z) < 20 ? H.camLift : 0; // a tee shot over a view: raise the camera's gaze to show it
   return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) + lift };
 }
+const dropK = () => Math.max(0, G.ball.y - H.pinV.y) * 1.1; // shooting down to the green carries farther: play it shorter by about the drop
 function autoClub() {
-  const d = d2(G.ball, H.pinV); const s = surfAt(G.ball.x, G.ball.z);
+  const d = Math.max(20, d2(G.ball, H.pinV) - dropK()); const s = surfAt(G.ball.x, G.ball.z);
   if (s === 'green' || (s === 'fringe' && d < 30)) return PUTTER;
   const lie = SURF[s] ? SURF[s].lie || 1 : 1;
   let best = 0; for (let i = 0; i < PUTTER; i++) if (CLUBS[i].carry * lie >= d * .92) best = i;

@@ -11,7 +11,7 @@ const COAST_HOLES = [
      cliffs between them. Short or right is the ocean; the safe miss is wide left on the cliff top, round the head of the inlet.
      opts: sparse = keep the headlands open to the view; aim = where the default aim points; route = a land path round the head of the inlet for
      Daisy's cart (west side first); carry = how risky Paul finds the carry; stacks = [x, z, radius, tallness] rocks standing in the water. */
-  { name: 'The Leap', par: 3, pin: [24, 149], green: [23, 150, 12], fw: 13, teeLift: 6, seaY: -17, camLift: .2, seed: 31, sparse: true, aim: [23, 150], carry: 1,
+  { name: 'The Leap', par: 3, pin: [24, 149], green: [23, 150, 12], fw: 13, knoll: [0, -8, 50, 11], seaY: -17, camLift: 0, seed: 31, sparse: true, aim: [23, 150], carry: 1,
     tag: 'Carry the inlet. The safe miss is left, round the cliff.',
     fairway: [[0, 8], [1, 22]], coast: [[42, -80], [44, -10], [40, 20], [26, 36], [4, 46], [-20, 58], [-36, 74], [-34, 96], [-14, 114], [18, 126], [44, 136], [48, 260]],
     route: [[-46, 40], [-52, 86], [-40, 128]],
