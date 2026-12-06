@@ -1,3 +1,21 @@
 
 == iphone390
 PASS iphone390: first-launch badge visible
+PASS iphone390: Quick round entry on title
+PASS iphone390: title fits one screen, no overlap/scroll ({"inside":true,"overlap":"","noScroll":true,"badgeInside":true,"badgeVsHead":false,"panelH":474,"vh":844})
+PASS iphone390: premise card appears
+PASS iphone390: premise text
+PASS iphone390: premise card on screen
+PASS iphone390: premise gone, hole 1, easy, solo {"s":"aim","hole":0,"diff":"easy","paul":false,"quick":true,"name":"Gull's Rest","hudHidden":false}
+PASS iphone390: Daisy encounter happened ({"shotsTaken":6,"sawEnc":true,"sawChase":true})
+PASS iphone390: quick scorecard shown
+PASS iphone390: both scorecard buttons
+PASS iphone390: completion remembered
+PASS iphone390: Back to title works
+PASS iphone390: badge gone after first completed quick round
+PASS iphone390: title still fits without the badge
+PASS iphone390: second quick round skips premise
+PASS iphone390: Play full round starts the normal round {"s":"aim","quick":false,"hole":0,"diff":"easy"}
+PASS iphone390: no JS errors 
+
+ALL PASSED

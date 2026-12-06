@@ -1,2 +1,21 @@
 
 == desktop
+PASS desktop: first-launch badge visible
+PASS desktop: Quick round entry on title
+PASS desktop: title fits one screen, no overlap/scroll ({"inside":true,"overlap":"","noScroll":true,"badgeInside":true,"badgeVsHead":false,"panelH":484,"vh":720})
+PASS desktop: premise card appears
+PASS desktop: premise text
+PASS desktop: premise card on screen
+PASS desktop: premise gone, hole 1, easy, solo {"s":"aim","hole":0,"diff":"easy","paul":false,"quick":true,"name":"Gull's Rest","hudHidden":false}
+PASS desktop: Daisy encounter happened ({"shotsTaken":6,"sawEnc":true,"sawChase":true})
+PASS desktop: quick scorecard shown
+PASS desktop: both scorecard buttons
+PASS desktop: completion remembered
+PASS desktop: Back to title works
+PASS desktop: badge gone after first completed quick round
+PASS desktop: title still fits without the badge
+PASS desktop: second quick round skips premise
+PASS desktop: Play full round starts the normal round {"s":"aim","quick":false,"hole":0,"diff":"easy"}
+PASS desktop: no JS errors 
+
+ALL PASSED

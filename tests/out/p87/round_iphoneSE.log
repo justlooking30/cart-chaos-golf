@@ -2,3 +2,18 @@
 == iphoneSE
 PASS iphoneSE: first-launch badge visible
 PASS iphoneSE: Quick round entry on title
+PASS iphoneSE: title fits one screen, no overlap/scroll ({"inside":true,"overlap":"","noScroll":true,"badgeInside":true,"badgeVsHead":false,"panelH":474,"vh":667})
+PASS iphoneSE: premise card appears
+PASS iphoneSE: premise text
+PASS iphoneSE: premise card on screen
+PASS iphoneSE: premise gone, hole 1, easy, solo {"s":"aim","hole":0,"diff":"easy","paul":false,"quick":true,"name":"Gull's Rest","hudHidden":false}
+PASS iphoneSE: Daisy encounter happened ({"shotsTaken":6,"sawEnc":true,"sawChase":true})
+PASS iphoneSE: quick scorecard shown
+PASS iphoneSE: both scorecard buttons
+PASS iphoneSE: completion remembered
+PASS iphoneSE: Back to title works
+PASS iphoneSE: badge gone after first completed quick round
+PASS iphoneSE: title still fits without the badge
+PASS iphoneSE: no JS errors 
+
+ALL PASSED
