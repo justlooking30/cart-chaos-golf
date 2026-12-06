@@ -3,7 +3,9 @@
 const { launch, shot } = require('./lib'); const fs = require('fs'), path = require('path');
 process.env.VW = process.env.VW || '480'; process.env.VH = process.env.VH || '270';
 const LOGS = path.join(__dirname, 'logs'); fs.mkdirSync(LOGS, { recursive: true });
-const wait = (page, fn, arg, ms = 240000) => page.waitForFunction(fn, arg, { timeout: ms });
+// SCALE multiplies every wait: GitHub's runners render in software, several times slower than a dev machine (CI sets SCALE=4)
+const SCALE = +(process.env.SCALE || 1);
+const wait = (page, fn, arg, ms = 240000) => page.waitForFunction(fn, arg, { timeout: ms * SCALE });
 const fontsOnly = c => /ERR_FAILED/.test(c) || /fonts\.g/.test(c);
 const bad = log => [...log.errors, ...log.frame, ...log.console.filter(c => c.startsWith('error') && !fontsOnly(c) && !/404/.test(c)), ...log.console.filter(c => /stuck in/.test(c))];
 const startGolf = async page => { await page.evaluate(() => document.getElementById('startBtn').click()); await wait(page, () => G.state === 'aim'); };

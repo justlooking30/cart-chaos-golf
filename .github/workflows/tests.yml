@@ -8,8 +8,20 @@ concurrency:
   cancel-in-progress: true
 jobs:
   smoke:
+    name: smoke (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      # the game renders in software on CI runners, so each heavy check gets its own runner; they run in parallel
+      matrix:
+        include:
+          - { name: quick,      checks: 'load glb404 titleIphone14 titlePixel7' }
+          - { name: aim-swing,  checks: 'aimSwing' }
+          - { name: help-up,    checks: 'helpUp' }
+          - { name: vs-paul,    checks: 'vsPaul' }
+          - { name: drive-eject, checks: 'driveEject' }
+          - { name: drinks,     checks: 'drinks' }
     defaults:
       run:
         working-directory: tests
@@ -26,13 +38,14 @@ jobs:
       - name: Smoke tests
         env:
           THREE_DIR: ${{ github.workspace }}/tests/node_modules/three
-          CONC: 3
-        run: node smoke.js
+          CONC: 2
+          SCALE: 4
+        run: node smoke.js ${{ matrix.checks }}
       - name: Upload screenshots and logs on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-output
+          name: test-output-${{ matrix.name }}
           path: |
             tests/shots
             tests/logs
