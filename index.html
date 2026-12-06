@@ -105,6 +105,8 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
 .drinkList button:hover, .drinkList button:focus-visible { background: rgba(255,255,255,.18); outline: none; }
 .drinkList b { font-family: var(--display); }
 .drinkList .price { float: right; color: var(--gold); font-family: var(--display); }
+#cigarAsk { position: fixed; left: 50%; bottom: max(120px, calc(env(safe-area-inset-bottom) + 120px)); transform: translateX(-50%); pointer-events: auto; text-align: center; z-index: 6; max-width: calc(100vw - 32px); box-sizing: border-box; }
+#cigarAsk b { font-family: var(--display); }
 .drinkList .eff { display: block; font-size: 12.5px; color: var(--dim); }
 
 .courseRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; margin: 12px 0 4px; }
@@ -194,6 +196,8 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
   <div id="drinkList" class="drinkList"></div>
   <button id="drinkCancel" class="go alt" type="button">Never mind</button>
 </div></div>
+<div id="cigarAsk" class="card hidden" role="dialog" aria-label="Light the cigar?"><b>Want me to light it for you?</b>
+  <div class="dBtns"><button id="cigYes" type="button">Yes <kbd>Y</kbd></button><button id="cigNo" type="button">No thanks <kbd>N</kbd></button></div></div>
 <div id="card" class="overlay hidden"><div class="panel" id="cardBody"></div></div>
 
 <script>
@@ -1248,16 +1252,91 @@ function makeGirl() {
     const foot = sph(.05, shoe, .85, .6, 1.9); foot.position.set(0, -.45, .05); knee.add(foot);
     legs.push({ hip, knee });
   }
-  g.userData = { head, arms, legs, pony, pelvis, spine, cur: null, lookYaw: 0, lookPitch: 0, lookT: -9, lastT: 0, serveSide: 1 };
+  g.userData = { head, arms, legs, pony, pelvis, spine, cur: null, lookYaw: 0, lookPitch: 0, lookT: -9, lastT: 0, serveSide: 1, holdArm: 1, ik: [] };
   return shadowy(g);
 }
+/* Small props for the drinks station and Daisy's hands. Each is built around the point where it is held. */
+function makeScoop() { // grip at the origin, bowl out along +z, opening up
+  const g = new THREE.Group(), steel = M(0xd8dde2, { roughness: .25, metalness: .9 });
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(.009, .011, .08, 8), steel); handle.rotation.x = Math.PI / 2; handle.position.z = .02; g.add(handle);
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(.042, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd8dde2, roughness: .25, metalness: .9, side: THREE.DoubleSide }));
+  bowl.scale.set(1, .75, 1.25); bowl.position.set(0, .02, .1); g.add(bowl);
+  const load = new THREE.Group(); load.position.set(0, .015, .1); g.add(load);
+  const iceM = new THREE.MeshPhysicalMaterial({ color: 0xeaf7ff, roughness: .06, transparent: true, opacity: .8, clearcoat: 1 });
+  for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(.024, .024, .024), iceM); c.position.set((k % 3 - 1) * .02, (k > 2 ? .018 : 0), (k % 2 - .5) * .03); c.rotation.set(k, k * 2, k * .5); load.add(c); }
+  load.visible = false; g.userData = { bowl, load };
+  return g;
+}
+function makeGarnish(type) {
+  if (type === 'lime' || type === 'lemon') {
+    const wedge = type === 'lime';
+    const geo = wedge ? new THREE.CylinderGeometry(.024, .024, .018, 10, 1, false, 0, Math.PI) : new THREE.CylinderGeometry(.026, .026, .006, 14);
+    const m = new THREE.Mesh(geo, M(wedge ? 0x6fbf3a : 0xf5d63a, { roughness: .45 }));
+    if (wedge) m.rotation.x = Math.PI / 2;
+    const g = new THREE.Group(); g.add(m); return g;
+  }
+  const g = new THREE.Group(), leaf = M(0x2f9a45, { roughness: .6 }); // mint sprig
+  for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.014, 8, 6), leaf); l.scale.set(1, .35, 1.7); l.position.set(Math.sin(k * 1.7) * .012, k * .012, Math.cos(k * 1.7) * .012); l.rotation.y = k * 1.7; g.add(l); }
+  return g;
+}
+function makeCigar() { // lies along +z, the foot (the end that is lit) at +z
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .14, 12), M(0x6b4423, { roughness: .8 })); body.rotation.x = Math.PI / 2; g.add(body);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(.0118, .0118, .014, 12), M(0xd9b44a, { roughness: .35, metalness: .4 })); band.rotation.x = Math.PI / 2; band.position.z = -.045; g.add(band);
+  const ember = new THREE.Mesh(new THREE.CircleGeometry(.0105, 12), new THREE.MeshStandardMaterial({ color: 0x4a3426, roughness: .9, emissive: 0xff5a10, emissiveIntensity: 0 }));
+  ember.position.z = .0702; g.add(ember);
+  g.userData = { ember, tip: new V3(0, 0, .072) };
+  return g;
+}
+function makeLighter() { // stands on its base, flame on top
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(.026, .05, .012), M(0xd8323a, { roughness: .35 })); body.position.y = .025; g.add(body);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(.026, .012, .012), M(0xcfd3d6, { roughness: .2, metalness: .9 })); top.position.y = .056; g.add(top);
+  const flame = new THREE.Group(); flame.position.y = .062; flame.visible = false; g.add(flame);
+  const outer = new THREE.Mesh(new THREE.ConeGeometry(.008, .034, 10), new THREE.MeshBasicMaterial({ color: 0xffa531, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  outer.position.y = .017; flame.add(outer);
+  const core = new THREE.Mesh(new THREE.ConeGeometry(.004, .016, 8), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  core.position.y = .008; flame.add(core);
+  g.userData = { flame };
+  return g;
+}
+/* Two-bone reach: find shoulder and elbow angles that put a hand (its wrist) on a point given in cart space,
+   using the pose's target body angles, so the eased joints glide the hand to where it needs to be. */
+const _ikM = new THREE.Matrix4(), _ikQ = new THREE.Quaternion(), _ikQ2 = new THREE.Quaternion(), _ikE = new THREE.Euler(), _ikP = new V3(), _ikS = new V3(1, 1, 1), _ikY = new V3(0, 1, 0), _ikH = new V3();
+function armFK(p, out) { // hand position in shoulder space for [ax, az, ex, ez]
+  const [ax, az, ex, ez] = p, L = .28;
+  const fx = L * Math.sin(ez), fy0 = -L * Math.cos(ez), x = fx, y = fy0 * Math.cos(ex) - L, z = fy0 * Math.sin(ex);
+  const x1 = x * Math.cos(az) - y * Math.sin(az), y1 = x * Math.sin(az) + y * Math.cos(az);
+  out.set(x1, y1 * Math.cos(ax) - z * Math.sin(ax), y1 * Math.sin(ax) + z * Math.cos(ax)); return out;
+}
+function ikArm(girl, T, i, P) {
+  const u = girl.userData;
+  _ikQ.setFromAxisAngle(_ikY, T.ry); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
+  _ikP.set(girl.position.x, girl.position.y + T.py + .92, girl.position.z);
+  _ikM.compose(_ikP, _ikQ, _ikS).invert();
+  const q = P.clone().applyMatrix4(_ikM); q.x -= (i ? .19 : -.19); q.y -= .52;
+  const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.6, .6]];
+  let st = u.ik[i] ? u.ik[i].slice() : [T[`a${i}x`], T[`a${i}z`], -.8, 0];
+  const cost = p => armFK(p, _ikH).distanceToSquared(q) + .003 * p[3] * p[3];
+  let best = cost(st), step = .35;
+  for (let it = 0; it < 70 && step > .003; it++) {
+    let better = false;
+    for (let k = 0; k < 4; k++) for (const s of [1, -1]) {
+      const p = st.slice(); p[k] = clamp(p[k] + s * step, lim[k][0], lim[k][1]); const c = cost(p);
+      if (c < best) { best = c; st = p; better = true; }
+    }
+    if (!better) step *= .5;
+  }
+  u.ik[i] = st; T[`a${i}x`] = st[0]; T[`a${i}z`] = st[1]; T[`e${i}x`] = st[2]; T[`e${i}z`] = st[3];
+}
+const MIX_TURN = { ry: 1.15, sy: .75 }; // how far Daisy swivels on the seat and twists to face the drinks station
 /* Daisy's body language: every frame we work out where each joint wants to be for what she is doing,
    layer on breathing, glances, talking gestures and reactions, then ease every joint toward it. */
-const POSE_KEYS = ['py', 'sx', 'sy', 'sz', 'hx', 'hy', 'hz', 'a0x', 'a0z', 'e0x', 'e0z', 'a1x', 'a1z', 'e1x', 'e1z', 'l0h', 'l0k', 'l1h', 'l1k', 'ponyX', 'ponyZ'];
+const POSE_KEYS = ['ry', 'py', 'sx', 'sy', 'sz', 'hx', 'hy', 'hz', 'a0x', 'a0z', 'e0x', 'e0z', 'a1x', 'a1z', 'e1x', 'e1z', 'l0h', 'l0k', 'l1h', 'l1k', 'ponyX', 'ponyZ'];
 function poseGirl(girl, mode, t, ctx = {}) {
   const u = girl.userData, now = performance.now() / 1000, dt = clamp(now - (u.lastT || now), 0, .1); u.lastT = now;
   if (mode === 'sit') mode = 'drive';
-  const T = { py: 0, sx: 0, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0, a0x: .05, a0z: -.08, e0x: -.2, e0z: 0, a1x: .05, a1z: .08, e1x: -.2, e1z: 0, l0h: -1.48, l0k: 1.45, l1h: -1.4, l1k: 1.55, ponyX: .35, ponyZ: 0 };
+  const T = { ry: 0, py: 0, sx: 0, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0, a0x: .05, a0z: -.08, e0x: -.2, e0z: 0, a1x: .05, a1z: .08, e1x: -.2, e1z: 0, l0h: -1.48, l0k: 1.45, l1h: -1.4, l1k: 1.55, ponyX: .35, ponyZ: 0 };
   const inCart = girl.parent === cart.group, talking = bubble.until > now && (inCart || girl === cart.girl);
   const steer = ctx.steer != null ? ctx.steer : inCart ? clamp((cart.turnRate || 0) / 1.6, -1, 1) : 0;
   const wheel = () => { // both hands on the wheel, turning it with the steering
@@ -1294,6 +1373,18 @@ function poseGirl(girl, mode, t, ctx = {}) {
     T.l0h = s * .85 - .1; T.l1h = -s * .85 - .1; T.l0k = .25 + Math.max(0, -s) * 1.5; T.l1k = .25 + Math.max(0, s) * 1.5;
     T.a0x = -s * .85; T.a1x = s * .85; T.a0z = -.12; T.a1z = .12; T.e0x = -1.5; T.e1x = -1.5;
     T.sx = .22; T.sy += s * .16; T.hy -= s * .08; T.py = Math.abs(Math.cos(ph)) * .06 - .03; T.ponyX = .35 + Math.cos(ph) * .25;
+  } else if (MIX_MODES.has(mode)) { // making a drink: swivel on the seat toward the station and work with both hands
+    // ctx: dir (+1 turns toward +x, -1 toward -x), frontArm, front/back (cart-space points for each hand), lookYaw (look at the customer)
+    const dir = ctx.dir || -1, fa = ctx.frontArm != null ? ctx.frontArm : dir < 0 ? 1 : 0;
+    T.ry = dir * MIX_TURN.ry; T.sy = dir * MIX_TURN.sy; T.sz = 0; T.sx = mode === 'reach' ? .3 : .12;
+    T.hy = 0; T.hx = mode === 'reach' ? .2 : .42; T.hz = 0;
+    if (mode === 'scoop') { T.sx += .05; T.hz = -dir * .08; }
+    if (mode === 'pour') { T.sz = -dir * .05; T.hx = .36; T.hz = dir * .1; }
+    if (mode === 'light') { T.hx = .3; T.sx += .04; }
+    if (ctx.lookYaw != null) { T.hy = clamp(wrap(ctx.lookYaw - T.ry - T.sy), -1.1, 1.1); T.hx = .05; }
+    if (talking) T.hz += Math.sin(now * 2.4) * .06;
+    if (ctx.front) ikArm(girl, T, fa, ctx.front);
+    if (ctx.back) ikArm(girl, T, 1 - fa, ctx.back);
   }
   // always: breathing, a little life in the head, and talking nods
   T.sx += Math.sin(now * 1.65) * .015; T.a0x += Math.sin(now * 1.65) * .015; T.a1x += Math.sin(now * 1.65) * .015;
@@ -1302,9 +1393,10 @@ function poseGirl(girl, mode, t, ctx = {}) {
   dmgPose(girl, T, mode, now);
   // ease every joint toward its target (faster for running so the stride keeps its swing)
   if (!u.cur) u.cur = Object.assign({}, T);
-  const kk = 1 - Math.exp(-dt * (mode === 'run' ? 26 : 11));
+  const kk = 1 - Math.exp(-dt * (mode === 'run' ? 26 : MIX_MODES.has(mode) ? 14 : 11));
   for (const key of POSE_KEYS) u.cur[key] += (T[key] - u.cur[key]) * kk;
   const c = u.cur, [A0, A1] = u.arms, [L0, L1] = u.legs;
+  if (inCart) girl.rotation.y = c.ry;
   u.pelvis.position.y = c.py; u.spine.rotation.set(c.sx, c.sy, c.sz); u.head.rotation.set(c.hx, c.hy, c.hz);
   A0.sh.rotation.set(c.a0x, 0, c.a0z); A0.elbow.rotation.set(c.e0x, 0, c.e0z);
   A1.sh.rotation.set(c.a1x, 0, c.a1z); A1.elbow.rotation.set(c.e1x, 0, c.e1z);
@@ -1312,7 +1404,10 @@ function poseGirl(girl, mode, t, ctx = {}) {
   u.pony.rotation.set(c.ponyX, 0, c.ponyZ);
   const holding = mode === 'serve' || ctx.serving;
   A0.cup.visible = holding && (mode === 'serve' ? u.serveSide < 0 : false); A1.cup.visible = holding && (mode === 'serve' ? u.serveSide > 0 : true);
+  u.holdArm = mode === 'serve' ? (u.serveSide < 0 ? 0 : 1) : 1;
+  if (MIX.active || MIX.holding) A0.cup.visible = A1.cup.visible = false; // she is holding the drink she made instead
 }
+const MIX_MODES = new Set(['reach', 'scoop', 'pour', 'mix', 'light']);
 const cart = { group: new THREE.Group(), pos: new V3(), h: 0, v: 0, target: new V3(), vmax: 0, active: false, stall: 0, wheels: [], girl: null, honk: 0 };
 {
   const g = cart.group;
@@ -1327,9 +1422,57 @@ const cart = { group: new THREE.Group(), pos: new V3(), h: 0, v: 0, target: new 
   g.add(new THREE.Mesh(bodyGeo, paint));
   const seat = new THREE.Mesh(new THREE.BoxGeometry(1.15, .16, .52), leather); seat.position.set(0, .74, -.12); g.add(seat);
   const backr = new THREE.Mesh(new THREE.BoxGeometry(1.15, .5, .12), leather); backr.position.set(0, 1.05, -.42); backr.rotation.x = -.12; g.add(backr);
-  // drinks cooler on the back
-  const cooler = new THREE.Mesh(new THREE.BoxGeometry(.9, .42, .55), M(0xf6f6f6, { roughness: .4 })); cooler.position.set(0, .92, -.95); g.add(cooler);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(.92, .06, .57), M(0x2357a8, { roughness: .4 })); lid.position.set(0, 1.16, -.95); g.add(lid);
+  // the drinks station on the back: a cabinet with an open ice bin, bottles and cans on ice, a stack of cups,
+  // a garnish tray, a cedar cigar box and a lighter. Everything is in cart space (+z forward, top of the cabinet at y 1.06).
+  const st = cart.station = { y: 1.06 };
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(.98, .36, .56), M(0xf6f6f6, { roughness: .4 })); cab.position.set(0, .88, -.92); g.add(cab);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(1.0, .04, .58), M(0x2357a8, { roughness: .4 })); trim.position.set(0, 1.04, -.92); g.add(trim);
+  const binM = M(0x2a62b8, { roughness: .35 });
+  for (const [w, d, x, z] of [[.56, .03, 0, -.785], [.56, .03, 0, -1.115], [.03, .33, -.265, -.95], [.03, .33, .265, -.95]]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, .22, d), binM); wall.position.set(x, 1.17, z); g.add(wall);
+  }
+  const iceM = new THREE.MeshPhysicalMaterial({ color: 0xeaf7ff, roughness: .06, metalness: 0, transparent: true, opacity: .78, clearcoat: 1 });
+  const iceGeo = new THREE.BoxGeometry(.045, .045, .045);
+  const ice = new THREE.InstancedMesh(iceGeo, iceM, 44), dm = new THREE.Object3D();
+  for (let i = 0; i < 44; i++) {
+    dm.position.set(-.22 + (i % 11) * .044 + (Math.random() - .5) * .012, 1.2 + Math.random() * .05 + (i % 3) * .008, -.81 - Math.floor(i / 11) * .075 - Math.random() * .02);
+    dm.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3); dm.updateMatrix(); ice.setMatrixAt(i, dm.matrix);
+  }
+  g.add(ice);
+  // bottles stand in the ice, cans lean in it
+  const bottleProf = [[0, 0], [.034, 0], [.036, .012], [.036, .17], [.03, .2], [.012, .245], [.012, .29], [.015, .3], [0, .3]].map(([x, y]) => new THREE.Vector2(x, y));
+  st.bottleGeo = new THREE.LatheGeometry(bottleProf, 16);
+  const glassM = (c, o = .55) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .08, metalness: 0, transparent: true, opacity: o, clearcoat: 1 });
+  for (const [c, o, x, z] of [[0xeef6ff, .45, -.17, -1.05], [0x5a2468, .85, -.06, -1.06], [0x7a4a12, .8, .06, -1.05]]) {
+    const b = new THREE.Mesh(st.bottleGeo, glassM(c, o)); b.position.set(x, 1.12, z); g.add(b);
+  }
+  for (const [c, x, z, r] of [[0x3c8a4a, .19, -1.03, .12], [0xc6e37a, .2, -.87, -.15]]) {
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(.033, .033, .12, 16), M(c, { roughness: .25, metalness: .7 })); can.position.set(x, 1.24, z); can.rotation.z = r; g.add(can);
+  }
+  // the ice scoop rests in the bin until she uses it
+  st.scoop = makeScoop(); st.scoop.position.set(-.13, 1.27, -.86); st.scoop.rotation.set(.35, .4, 0); g.add(st.scoop);
+  // a stack of clear cups, nested
+  const cupM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, metalness: 0, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false });
+  const stack = new THREE.Mesh(new THREE.CylinderGeometry(.05, .037, .22, 20, 1, true), cupM); stack.position.set(0, 1.17, -.69); g.add(stack);
+  for (let k = 0; k < 4; k++) { const rim = new THREE.Mesh(new THREE.TorusGeometry(.046 + k * .0012, .004, 6, 20), cupM); rim.rotation.x = Math.PI / 2; rim.position.set(0, 1.13 + k * .046, -.69); g.add(rim); }
+  st.cups = new V3(0, 1.29, -.69);
+  // garnish tray: lime wedges and a lemon wheel
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(.18, .03, .13), M(0x2e2e2e, { roughness: .6 })); tray.position.set(.37, 1.075, -.75); g.add(tray);
+  for (let k = 0; k < 3; k++) { const w = makeGarnish('lime'); w.position.set(.32 + k * .05, 1.1, -.73); w.rotation.y = k; g.add(w); }
+  const lw = makeGarnish('lemon'); lw.position.set(.38, 1.1, -.79); lw.rotation.set(Math.PI / 2, 0, 0); g.add(lw);
+  st.tray = new V3(.37, 1.16, -.75);
+  // cedar cigar box with its lid open, three cigars inside, and a lighter beside it
+  const cedar = M(0x9a6236, { roughness: .6 });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .14), cedar); box.position.set(-.38, 1.085, -.86); g.add(box);
+  const hinge = new THREE.Group(); hinge.position.set(-.38, 1.11, -.93); hinge.rotation.x = -1.9; g.add(hinge);
+  const boxLid = new THREE.Mesh(new THREE.BoxGeometry(.2, .012, .14), cedar); boxLid.position.z = .07; hinge.add(boxLid);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(.1, .05), M(0xe8c766, { roughness: .5 })); label.position.set(0, -.007, .07); label.rotation.x = Math.PI / 2; hinge.add(label);
+  st.cigars = [];
+  for (let k = 0; k < 3; k++) { const c = makeCigar(); c.rotation.y = Math.PI / 2; c.position.set(-.38, 1.122, -.82 - k * .03); g.add(c); st.cigars.push(c); }
+  st.box = new V3(-.38, 1.16, -.84);
+  st.lighter = makeLighter(); st.lighter.position.set(-.38, 1.08, -1.0); st.lighter.rotation.z = Math.PI / 2; g.add(st.lighter);
+  st.lighterAt = new V3(-.38, 1.14, -1.0);
+  st.bin = new V3(-.1, 1.3, -.9); st.bottles = new V3(-.06, 1.42, -1.0);
   // roof and supports
   const roofShape = new THREE.Shape(); const rw = .7, rl = .95, rr = .12;
   roofShape.moveTo(-rw + rr, -rl); roofShape.lineTo(rw - rr, -rl); roofShape.quadraticCurveTo(rw, -rl, rw, -rl + rr); roofShape.lineTo(rw, rl - rr); roofShape.quadraticCurveTo(rw, rl, rw - rr, rl); roofShape.lineTo(-rw + rr, rl); roofShape.quadraticCurveTo(-rw, rl, -rw, rl - rr); roofShape.lineTo(-rw, -rl + rr); roofShape.quadraticCurveTo(-rw, -rl, -rw + rr, -rl);
@@ -1361,7 +1504,7 @@ function placeCart() { // sit the cart on the ground, pitched and rolled to the 
   cart.group.position.copy(cart.pos); cart.group.rotation.set(-Math.atan2(hF - hB, 1.8), cart.h, Math.atan2(hL - hR, 1.3));
 }
 const cartFwd = () => new V3(Math.sin(cart.h), 0, Math.cos(cart.h)); // cart model faces +z
-function seatGirl() { if (cart.girl.parent !== cart.group) { scene.remove(cart.girl); cart.group.add(cart.girl); } cart.girl.position.set(.3, 0, -.12); cart.girl.rotation.set(0, 0, 0); poseGirl(cart.girl, 'sit', 0); }
+function seatGirl() { if (typeof resetMix === 'function') resetMix(); if (cart.girl.parent !== cart.group) { scene.remove(cart.girl); cart.group.add(cart.girl); } cart.girl.position.set(.3, 0, -.12); cart.girl.rotation.set(0, 0, 0); poseGirl(cart.girl, 'sit', 0); }
 
 function cartDrive(dt, opts = {}) {
   const h0 = cart.h;
@@ -1707,7 +1850,7 @@ function endEncounter(afterMsg) {
   const leaveTo = cart.pos.clone().addScaledVector(cartFwd(), 80);
   cart.target.copy(inBounds(leaveTo)); cart.vmax = 11; cart.active = 'leaving'; cart.leaveT = 6;
   $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
-  const wasOrder = G.enc && G.enc.type === 'order'; G.enc = null; void afterMsg;
+  const wasOrder = G.enc && G.enc.type === 'order'; G.enc = null; void afterMsg; resetMix();
   if (wasOrder) { G.state = 'aim'; G.meter.phase = 0; if (G.savedAim) { G.aimYaw = G.savedAim.yaw; G.club = G.savedAim.club; } touchMode('aim'); return; }
   afterShot();
 }
@@ -1733,14 +1876,25 @@ function updateGoodEncounter(dt) {
     if (d2(cart.pos, e.stop) < 1 || e.t > 9) { e.phase = e.type === 'order' ? 'menu' : 'talk'; e.t = 0; say(e.line, e.type === 'order' ? 60 : 3.4); sfx.horn(); if (e.type === 'order') showDrinkMenu(); }
   } else if (e.phase === 'menu') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, 'drive', e.t);
+  } else if (e.phase === 'mix') { // Daisy makes it at the back of the cart
+    cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head);
+    updateMix(dt);
   } else if (e.phase === 'serve') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, e.t < 2.2 ? 'serve' : 'wave', e.t);
+    if (e.t >= 2.2 && MIX.holding) clearMix(); // handed over
     if (e.t > 3.2) { poseGirl(cart.girl, 'sit', 0); endEncounter(); }
   } else if (e.phase === 'talk') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, 'wave', e.t);
     if (e.t > 3.4 || e.skip) { poseGirl(cart.girl, 'sit', 0); endEncounter(); }
   }
-  lookAtSmooth(cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5);
+  if (e.phase === 'mix' && (MIX.props.cup.visible || MIX.props.cigar.visible)) { // keep her hands and the drink in view
+    const hp = new V3(); cart.girl.userData.head.getWorldPosition(hp);
+    const prop = MIX.props.cup.visible ? MIX.props.cup : MIX.props.cigar, pp = new V3(); prop.getWorldPosition(pp);
+    // step round to where she faces: beside the cart, looking at her hands and the station
+    const f = mixFacing().addScaledVector(mixSide(MIX.front), .55).normalize(), want = cart.girl.position.clone().addScaledVector(f, 2.9).add(new V3(0, 2.1, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos);
+    want.y = Math.max(want.y, heightAt(want.x, want.z) + 1.4); cam.pos.lerp(want, Math.min(1, dt * 1.4));
+    lookAtSmooth(pp.lerp(hp, .3), dt, 2.6);
+  } else lookAtSmooth(cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5);
 }
 
 function playerEye() { return G.state === 'chase' ? player.pos.clone().setY(heightAt(player.pos.x, player.pos.z) + 1.75) : cam.pos.clone(); }
@@ -1996,17 +2150,24 @@ function updateDrive(dt) {
   const nowS = performance.now() / 1000; DRV.bump = Math.max(0, (DRV.bump || 0) - dt * 2.5);
   if (bubble.until > nowS || DRV.serveT > 0) { const u = cart.girl.userData; u.lookYaw = .85; u.lookPitch = .05; u.lookT = nowS; } // she turns to you when she talks
   DRV.serveT = (DRV.serveT || 0) - dt;
-  poseGirl(cart.girl, 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
+  if (MIX.active) updateMix(dt, { lookYaw: .85 }); // she makes your drink from the passenger seat, reaching back to the station
+  else poseGirl(cart.girl, 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
+  if (MIX.holding && !MIX.active && DRV.serveT <= 0) clearMix();
   // Daisy's commentary
   DRV.fast = Math.abs(cart.v) > 30 ? DRV.fast + dt : 0;
   if (DRV.fast > 3) { DRV.fast = -6; say(pick(RIDE_LINES.fast), 2); }
   DRV.talkT -= dt; if (DRV.talkT < 0) { DRV.talkT = 14 + Math.random() * 10; if (bubble.until < performance.now() / 1000) say(pick(RIDE_LINES.idle), 2.8); }
   // camera
   const f = cartFwd();
+  // while Daisy mixes and the cart is slow, the chase camera swings round to her side for a closer look
+  DRV.mixCam = lerp(DRV.mixCam || 0, (MIX.active || MIX.holding) && Math.abs(cart.v) < 4 && DRV.air === 0 ? 1 : 0, Math.min(1, dt * 1.6));
   if (DRV.camMode === 'chase') {
-    const want = cart.pos.clone().addScaledVector(f, -7.5); want.y = Math.max(cart.pos.y + 3.2, heightAt(want.x, want.z) + 1.6);
+    const mc = DRV.mixCam, ang = -mc * 1.05, bk = 7.5 - mc * 4.2; // swing toward the driver's side, where she faces while she works
+    const back = new V3(-Math.sin(ang), 0, -Math.cos(ang)).applyAxisAngle(_ikY, cart.h);
+    const want = cart.pos.clone().addScaledVector(back, bk); want.y = Math.max(cart.pos.y + 3.2 - mc * 1.4, heightAt(want.x, want.z) + 1.6);
     cam.pos.lerp(want, Math.min(1, dt * 5));
     const look = cart.pos.clone().addScaledVector(f, 4); look.y += 1.2;
+    if (mc > .01) { const pp = new V3(), pr = MIX.props.cup.visible ? MIX.props.cup : MIX.props.cigar.visible ? MIX.props.cigar : cart.girl.userData.head; pr.getWorldPosition(pp); look.lerp(pp, mc); }
     const dx = look.x - cam.pos.x, dy = look.y - cam.pos.y, dz = look.z - cam.pos.z;
     cam.yaw = lerpAngle(cam.yaw, yawTo(dx, dz), dt * 8); cam.pitch = Math.atan2(dy, Math.hypot(dx, dz)); cam.roll = 0;
   } else {
@@ -2035,21 +2196,38 @@ function landed(air, vy) {
 
 /* ---------------- Drinks on demand ---------------- */
 const DRINKS = [
-  { name: 'Ice water', price: 0, desc: 'On the house.', line: "Ice water, coming right up. Hydration first, hon!" },
-  { name: 'Fresh lemonade', price: 4, desc: 'Squeezed this morning.', line: 'One lemonade! Fresh squeezed, just for you.' },
-  { name: 'Iced tea', price: 4, desc: 'Sweet or unsweet, your call.', line: "Iced tea! I made it sweet. You're welcome." },
-  { name: 'Half & half', price: 5, desc: 'Half iced tea, half lemonade.', line: 'Half tea, half lemonade. A classic choice.' },
-  { name: 'Sports drink', price: 4, desc: 'Your sprint lasts twice as long in your next chase.', perk: 'sprint', line: "Sports drink! You'll need it if you keep hitting it into the trees." },
-  { name: 'Cold brew', price: 5, desc: 'Steady hands: the swing meter moves slower on your next shot.', perk: 'steady', line: 'Cold brew, extra strong. Steady hands now!' },
-  { name: 'Beer', price: 7, desc: 'Ice cold, from the bottom of the cooler.', line: 'One cold beer. Pace yourself, champ!' },
-  { name: 'Hard seltzer', price: 7, desc: 'Lime, naturally.', line: 'Lime seltzer! Ooh, fancy.' },
+  { name: 'Ice water', price: 0, desc: 'On the house.', line: "Ice water, coming right up. Hydration first, hon!", mix: { liquid: 0xcfe9ff, clear: true, ice: true, garnish: 'lemon' } },
+  { name: 'Fresh lemonade', price: 4, desc: 'Squeezed this morning.', line: 'One lemonade! Fresh squeezed, just for you.', mix: { liquid: 0xfff07a, ice: true, garnish: 'lemon' } },
+  { name: 'Iced tea', price: 4, desc: 'Sweet or unsweet, your call.', line: "Iced tea! I made it sweet. You're welcome.", mix: { liquid: 0x9a5220, ice: true, garnish: 'lemon' } },
+  { name: 'Half & half', price: 5, desc: 'Half iced tea, half lemonade.', line: 'Half tea, half lemonade. A classic choice.', mix: { liquid: 0xd39a3a, ice: true, garnish: 'lemon' } },
+  { name: 'Sports drink', price: 4, desc: 'Your sprint lasts twice as long in your next chase.', perk: 'sprint', line: "Sports drink! You'll need it if you keep hitting it into the trees.", mix: { liquid: 0x3fa9ff, ice: true } },
+  { name: 'Cold brew', price: 5, desc: 'Steady hands: the swing meter moves slower on your next shot.', perk: 'steady', line: 'Cold brew, extra strong. Steady hands now!', mix: { liquid: 0x3a2214, ice: true } },
+  { name: 'Beer', price: 7, desc: 'Ice cold, from the bottom of the cooler.', line: 'One cold beer. Pace yourself, champ!', mix: { liquid: 0xe3a52a, ice: false } },
+  { name: 'Hard seltzer', price: 7, desc: 'Lime, naturally.', line: 'Lime seltzer! Ooh, fancy.', mix: { liquid: 0xeef8dc, clear: true, ice: true, garnish: 'lime' } },
+  { name: "Daisy's Special: Cart Path Cooler", price: 10, desc: 'Her own recipe: watermelon, cucumber, honey-lime, a splash of gin and soda, with fresh mint.', line: "My Cart Path Cooler! Watermelon, cucumber and a little gin. I invented it myself.", mix: { liquid: 0xff6f8a, ice: true, garnish: 'mint' } },
+  { name: 'Transfusion', price: 9, desc: 'Vodka, grape juice, ginger ale and a squeeze of lime.', line: 'A Transfusion! Vodka, grape and ginger ale. The back nine favorite.', mix: { liquid: 0x8e3f86, ice: true, garnish: 'lime' } },
+  { name: 'Virgin Transfusion', price: 5, desc: 'Grape juice, ginger ale and lime. No vodka.', line: 'Virgin Transfusion! All the grape, none of the vodka.', mix: { liquid: 0x9a4a90, ice: true, garnish: 'lime' } },
   { name: 'Hot dog', price: 6, desc: "Not a drink, but she's got them.", line: "A hot dog! Mustard's already on it." },
+  { name: 'Cigar', price: 8, desc: 'A mild one from her cedar box. She can light it for you.', line: 'One cigar, from the cedar box.', cigar: true },
+  { name: 'Premium cigar', price: 15, desc: 'Hand-rolled, darker wrapper, in its own cedar sleeve.', line: 'The premium one! Straight from the cedar box.', cigar: true },
 ];
+const MIX_LINES = {
+  greet: ["Daisy's Special is on today. Want to try one?"],
+  greetDrive: ['I can mix you something from the back. What sounds good?'],
+  ice: ['Extra ice, coming up!', "Lots of ice. It's hot out here!", 'A big scoop of ice, just how you like it.'],
+  noIce: ['Pouring it nice and slow, so it is not all foam.'],
+  hand: ['Here you go, hon!', 'Fresh and cold. Enjoy!', "Cheers! Don't spill it on your scorecard."],
+  cigarOffer: 'Want me to light it for you?',
+  cigarYes: ['Okay, hold still. Mind the flame.', 'Sure thing. One second.'],
+  cigarNo: ['No problem. Save it for the nineteenth hole.', "Okay! It's all yours."],
+  cigarHand: ['There you go. Blow it away from my cart, please!', 'All lit. Enjoy the walk.'],
+  busy: ["Hang on, hon, I'm still making the last one!"],
+};
 function showDrinkMenu() {
   const list = $('drinkList'); list.textContent = '';
   DRINKS.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button';
-    const nm = document.createElement('b'); nm.textContent = `${i + 1}. ${d.name}`;
+    const nm = document.createElement('b'); nm.textContent = (i < 10 ? `${(i + 1) % 10}. ` : '') + d.name;
     const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = d.price ? '$' + d.price : 'free';
     const ef = document.createElement('span'); ef.className = 'eff'; ef.textContent = d.desc;
     b.append(pr, nm, ef); b.onclick = () => chooseDrink(d); list.appendChild(b);
@@ -2059,19 +2237,264 @@ function showDrinkMenu() {
 function hideDrinkMenu() { $('drinkMenu').classList.add('hidden'); G.drinksMenu = false; }
 function openDrinks() {
   if (G.drinksMenu) return;
-  if (G.state === 'drive') { say(pick(["Thirsty? I've got the cooler right here.", 'What can I get you, driver?']), 60); showDrinkMenu(); return; }
+  if (G.state === 'drive') {
+    if (MIX.active || MIX.holding) { say(MIX_LINES.busy[0], 2); return; }
+    say(pick(["Thirsty? I've got the cooler right here.", 'What can I get you, driver?', ...MIX_LINES.greetDrive]), 60); showDrinkMenu(); return;
+  }
   if (G.state !== 'aim' || G.meter.phase !== 0) return;
   G.savedAim = { yaw: G.aimYaw, club: G.club };
-  startEncounter('order', pick(['What can I get you, hon?', 'Somebody order a drink? What sounds good?', 'Cart girl at your service! What are we having?']));
+  startEncounter('order', pick(['What can I get you, hon?', 'Somebody order a drink? What sounds good?', 'Cart girl at your service! What are we having?', ...MIX_LINES.greet]));
 }
 function chooseDrink(d) {
   hideDrinkMenu(); dmgDrink(d); G.tab += d.price; if (d.perk) G.perks[d.perk] = true; sfx.cheer();
-  if (G.state === 'drive') { say(d.line, 3); DRV.serveT = 2.4; showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.4); return; }
-  if (G.enc && G.enc.type === 'order') { G.enc.phase = 'serve'; G.enc.t = 0; say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.6); }
+  const made = !!(d.mix || d.cigar);
+  if (G.state === 'drive') {
+    say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.4);
+    if (made) startMix(d, () => { DRV.serveT = 2.4; }); else DRV.serveT = 2.4;
+    return;
+  }
+  if (G.enc && G.enc.type === 'order') {
+    const e = G.enc; e.t = 0; say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.6);
+    if (made) { e.phase = 'mix'; startMix(d, () => { if (G.enc === e) { e.phase = 'serve'; e.t = 0; } }); } else e.phase = 'serve';
+  }
 }
 function cancelDrinks() {
   hideDrinkMenu(); say(pick(['No worries! Holler if you change your mind.', "Okay! I'll be around."]), 2.2);
   if (G.enc && G.enc.type === 'order') { G.enc.phase = 'serve'; G.enc.t = 2.2; }
+}
+
+/* ---------------- Daisy makes it: cup, ice, pour, garnish (or a cigar, lit if you like) ---------------- */
+const mixProps = new THREE.Group(); cart.group.add(mixProps);
+const MIX = { active: false, holding: false, asking: false, d: null, steps: [], i: 0, t: 0, dir: -1, front: 1, back: 0, onDone: null,
+  props: {}, cupArm: -1, cigArm: -1, scoopArm: -1, bottleArm: -1, lighterArm: -1, ice: 0, level: 0, tilt: 0, roll: 0, smoking: false, smokeT: 0, falling: [], puffs: [] };
+{
+  const P = MIX.props;
+  // the cup she builds the drink in: clear plastic, liquid that fills up, ice cubes, garnish and a straw
+  const cup = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.LatheGeometry([[.001, 0], [.036, 0], [.049, .14], [.052, .142], [.049, .143]].map(([x, y]) => new THREE.Vector2(x, y)), 22),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .04, metalness: 0, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }));
+  shell.renderOrder = 3; cup.add(shell);
+  const liqGeo = new THREE.CylinderGeometry(.047, .035, 1, 20); liqGeo.translate(0, .5, 0);
+  const liquid = new THREE.Mesh(liqGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .15, transparent: true, opacity: .85 })); liquid.position.y = .004; liquid.scale.y = .001; liquid.visible = false; liquid.renderOrder = 2; cup.add(liquid);
+  const iceM = new THREE.MeshPhysicalMaterial({ color: 0xbfe4ff, roughness: .05, transparent: true, opacity: .9, clearcoat: 1, emissive: 0x1d3442 });
+  const cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(.026, .026, .026), iceM, 6), dm = new THREE.Object3D();
+  [[-.012, .016, -.01], [.013, .017, .01], [-.004, .02, .016], [.01, .04, -.012], [-.014, .043, .008], [.003, .066, 0]].forEach(([x, y, z], k) => { dm.position.set(x, y, z); dm.rotation.set(k * .9, k * 1.3, k * .4); dm.updateMatrix(); cubes.setMatrixAt(k, dm.matrix); });
+  cubes.count = 0; cubes.renderOrder = 1; cup.add(cubes);
+  const garnish = new THREE.Group(); garnish.position.set(.04, .136, 0); cup.add(garnish);
+  const straw = new THREE.Mesh(new THREE.CylinderGeometry(.005, .005, .2, 8), M(0xff5fa2, { roughness: .5 })); straw.position.set(-.014, .12, .008); straw.rotation.z = .18; straw.visible = false; cup.add(straw);
+  cup.userData = { liquid, cubes, garnish, straw }; P.cup = cup;
+  P.scoop = makeScoop();
+  const bottle = new THREE.Group(), bMesh = new THREE.Mesh(cart.station.bottleGeo, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .08, transparent: true, opacity: .6, clearcoat: 1 }));
+  bMesh.position.y = -.12; bottle.add(bMesh); bottle.userData = { mesh: bMesh, mouth: new V3(0, .18, 0) }; P.bottle = bottle;
+  const sGeo = new THREE.CylinderGeometry(.005, .007, 1, 6); sGeo.translate(0, -.5, 0);
+  P.stream = new THREE.Mesh(sGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .1, transparent: true, opacity: .8 }));
+  P.cigar = makeCigar(); P.lighter = makeLighter();
+  for (const k of ['cup', 'scoop', 'bottle', 'stream', 'cigar', 'lighter']) { P[k].visible = false; mixProps.add(P[k]); }
+  // ice that drops from the scoop into the cup
+  for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.03, .03, .03), iceM); m.visible = false; mixProps.add(m); MIX.falling.push({ m, on: false, v: new V3() }); }
+  // a few soft smoke puffs off the cigar tip
+  const smokeTex = canvasTex(64, (x, S) => { const gr = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); gr.addColorStop(0, 'rgba(235,235,235,.9)'); gr.addColorStop(.5, 'rgba(220,220,220,.35)'); gr.addColorStop(1, 'rgba(220,220,220,0)'); x.fillStyle = gr; x.fillRect(0, 0, S, S); }, false);
+  for (let k = 0; k < 8; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; mixProps.add(sp); MIX.puffs.push({ sp, age: 9, v: new V3() }); }
+}
+sfx.clink = () => { const f = 2500 + Math.random() * 900; tone(f, .07, 'sine', .09); tone(f * 1.48, .05, 'triangle', .04, 0, .018); };
+sfx.rattle = () => { noise(.16, .12, 2600); for (let k = 0; k < 3; k++) tone(1900 + Math.random() * 1400, .04, 'sine', .05, 0, .03 + k * .05); };
+sfx.pour = () => { noise(1.0, .07, 900); tone(380, .9, 'sine', .03, 160); };
+sfx.lighter = () => { tone(2300, .02, 'square', .05); noise(.45, .06, 700); };
+
+// points in cart space the hands work at, for the seat she is in
+function mixFacing() { const a = MIX.dir * (MIX_TURN.ry + MIX_TURN.sy); return new V3(Math.sin(a), 0, Math.cos(a)); }
+function mixSide(arm) { const a = MIX.dir * (MIX_TURN.ry + MIX_TURN.sy), sx = arm ? 1 : -1; return new V3(sx * Math.cos(a), 0, -sx * Math.sin(a)); }
+function mixPoint(key) {
+  const st = cart.station, gp = cart.girl.position, f = mixFacing(), hold = gp.clone().addScaledVector(f, .4).setY(1.36);
+  const bs = mixSide(MIX.back);
+  switch (key) {
+    case 'hold': return hold;
+    case 'handoff': return hold.clone().addScaledVector(bs, .05).add(new V3(0, .03, 0));
+    case 'overCup': return hold.clone().addScaledVector(bs, .1).add(new V3(0, .13, 0));
+    case 'pourAt': return hold.clone().addScaledVector(bs, .17).add(new V3(0, .28, 0));
+    case 'rim': return hold.clone().addScaledVector(bs, .05).add(new V3(0, .12, 0));
+    case 'flame': return hold.clone().addScaledVector(bs, .075).add(new V3(0, -.06, 0)); // under the cigar's foot
+    case 'cups': return st.cups.clone();
+    case 'bin': return new V3(gp.x * .35, st.bin.y, st.bin.z);
+    case 'bottles': return new V3(gp.x * .25, st.bottles.y, st.bottles.z + .08);
+    case 'tray': return st.tray.clone();
+    case 'box': return st.box.clone();
+    case 'lighter': return st.lighterAt.clone();
+  }
+  return hold;
+}
+function resetMix() {
+  const P = MIX.props, st = cart.station;
+  MIX.active = MIX.holding = MIX.asking = false; MIX.onDone = null; MIX.smoking = false; MIX.d = null;
+  MIX.cupArm = MIX.cigArm = MIX.scoopArm = MIX.bottleArm = MIX.lighterArm = -1;
+  for (const k of ['cup', 'scoop', 'bottle', 'stream', 'cigar', 'lighter']) P[k].visible = false;
+  MIX.falling.forEach(f => { f.on = false; f.m.visible = false; });
+  MIX.puffs.forEach(p => { p.age = 9; p.sp.visible = false; });
+  st.scoop.visible = true; st.lighter.visible = true; st.cigars.forEach(c => c.visible = true);
+  $('cigarAsk').classList.add('hidden');
+}
+function startMix(d, onDone) {
+  resetMix();
+  const P = MIX.props, cu = P.cup.userData;
+  Object.assign(MIX, { active: true, d, onDone, i: 0, t: 0, ice: 0, level: 0, tilt: 0, roll: 0 });
+  MIX.dir = cart.girl.position.x > 0 ? -1 : 1; MIX.front = MIX.dir < 0 ? 1 : 0; MIX.back = 1 - MIX.front;
+  cu.cubes.count = 0; cu.liquid.visible = false; cu.liquid.scale.y = .001; cu.straw.visible = false; cu.garnish.clear();
+  P.cigar.userData.ember.material.emissiveIntensity = 0;
+  const S = MIX.steps = [];
+  if (d.cigar) {
+    S.push({ mode: 'reach', dur: .5, back: 'box' });
+    S.push({ mode: 'reach', dur: .4, back: 'box', end: () => { cart.station.cigars[0].visible = false; MIX.cigArm = MIX.back; snapProp(P.cigar); } });
+    S.push({ mode: 'mix', dur: .5, front: 'hold', back: 'handoff', end: () => { MIX.cigArm = MIX.front; } });
+    S.push({ mode: 'mix', dur: 0, front: 'hold', ask: true, on: () => { MIX.asking = true; say(MIX_LINES.cigarOffer, 30); $('cigarAsk').classList.remove('hidden'); } });
+  } else {
+    const m = d.mix;
+    cu.liquid.material.color.setHex(m.liquid); cu.liquid.material.opacity = m.clear ? .35 : .88;
+    P.stream.material.color.setHex(m.liquid); P.stream.material.opacity = m.clear ? .45 : .85;
+    P.bottle.userData.mesh.material.color.setHex(m.clear ? 0xeef6ff : m.liquid); P.bottle.userData.mesh.material.opacity = m.clear ? .45 : .75;
+    S.push({ mode: 'reach', dur: .45, back: 'cups' });
+    S.push({ mode: 'reach', dur: .35, back: 'cups', end: () => { MIX.cupArm = MIX.back; snapProp(P.cup); sfx.clink(); } });
+    S.push({ mode: 'mix', dur: .45, front: 'hold', back: 'handoff', end: () => { MIX.cupArm = MIX.front; } });
+    if (m.ice) {
+      S.push({ mode: 'scoop', dur: .5, front: 'hold', back: 'bin', end: () => { cart.station.scoop.visible = false; MIX.scoopArm = MIX.back; MIX.roll = 0; P.scoop.userData.load.visible = true; P.scoop.userData.load.children.forEach(c => c.visible = true); snapProp(P.scoop); sfx.rattle(); } });
+      S.push({ mode: 'scoop', dur: 1.05, front: 'hold', back: 'overCup', on: () => say(pick(MIX_LINES.ice), 2.2), tick: dumpIce });
+      S.push({ mode: 'pour', dur: .4, front: 'hold', back: 'bin', end: () => { MIX.scoopArm = -1; P.scoop.visible = false; cart.station.scoop.visible = true; MIX.bottleArm = MIX.back; MIX.tilt = 0; snapProp(P.bottle); } });
+    } else S.push({ mode: 'pour', dur: .45, front: 'hold', back: 'bottles', on: () => setTimeout(() => { if (MIX.d === d) say(MIX_LINES.noIce[0], 2.4); }, 1500), end: () => { MIX.bottleArm = MIX.back; MIX.tilt = 0; snapProp(P.bottle); } });
+    S.push({ mode: 'pour', dur: 1.15, front: 'hold', back: 'pourAt', on: () => sfx.pour(), tick: pourTick });
+    S.push({ mode: 'mix', dur: .35, front: 'hold', back: 'bottles', end: () => { MIX.bottleArm = -1; P.bottle.visible = false; P.stream.visible = false; } });
+    if (m.garnish) {
+      S.push({ mode: 'mix', dur: .4, front: 'hold', back: 'tray' });
+      S.push({ mode: 'mix', dur: .35, front: 'hold', back: 'rim', end: () => { const gn = makeGarnish(m.garnish); if (m.garnish === 'mint') gn.position.set(-.01, -.01, 0); cu.garnish.add(gn); cu.straw.visible = true; } });
+    } else S.push({ mode: 'mix', dur: .3, front: 'hold', back: 'rim', end: () => { cu.straw.visible = true; } });
+  }
+  if (S[0].on) S[0].on();
+}
+function answerCigar(yes) {
+  if (!MIX.asking) return;
+  MIX.asking = false; $('cigarAsk').classList.add('hidden');
+  const P = MIX.props, S = MIX.steps;
+  if (yes) {
+    say(pick(MIX_LINES.cigarYes), 2.2);
+    S.push({ mode: 'light', dur: .5, front: 'hold', back: 'lighter', end: () => { cart.station.lighter.visible = false; MIX.lighterArm = MIX.back; snapProp(P.lighter); } });
+    S.push({ mode: 'light', dur: 1.7, front: 'hold', back: 'flame', tick: lightTick });
+    S.push({ mode: 'mix', dur: .45, front: 'hold', back: 'lighter', end: () => { MIX.lighterArm = -1; P.lighter.visible = false; P.lighter.userData.flame.visible = false; cart.station.lighter.visible = true; } });
+    MIX.lit = true;
+  } else { say(pick(MIX_LINES.cigarNo), 2.4); MIX.lit = false; }
+  MIX.i++; MIX.t = 0; if (S[MIX.i] && S[MIX.i].on) S[MIX.i].on();
+}
+function dumpIce(k) {
+  const P = MIX.props, load = P.scoop.userData.load.children;
+  MIX.roll = k < .3 ? 0 : k < .8 ? MIX.dir * 1.9 : 0;
+  // cubes slide off the scoop one by one once it tips
+  const n = Math.floor(clamp((k - .36) / .38, 0, 1) * load.length + .001);
+  for (let j = 0; j < load.length; j++) if (j < n && load[j].visible) {
+    load[j].visible = false;
+    const f = MIX.falling.find(o => !o.on); if (!f) continue;
+    P.scoop.userData.bowl.getWorldPosition(f.m.position); cart.group.worldToLocal(f.m.position);
+    f.m.position.y += .02; f.v.set((Math.random() - .5) * .3, .2, (Math.random() - .5) * .3); f.on = true; f.m.visible = true; f.m.rotation.set(j, j * 2, 0);
+  }
+}
+function pourTick(k, dt) {
+  const P = MIX.props, cu = P.cup.userData;
+  MIX.tilt = k < .2 ? lerp(0, 2.05, k / .2) : k < .82 ? 2.05 : lerp(2.05, 0, (k - .82) / .18);
+  const flowing = MIX.tilt > 1.55;
+  P.stream.visible = flowing;
+  if (flowing) { cu.liquid.visible = true; MIX.level = Math.min(.9, MIX.level + dt * 1.25); }
+}
+function lightTick(k) {
+  const P = MIX.props, fl = P.lighter.userData.flame, on = k > .12 && k < .86;
+  if (on && !fl.visible) sfx.lighter();
+  fl.visible = on; if (on) { const fk = .85 + Math.random() * .3; fl.scale.set(fk, .9 + Math.random() * .25, fk); }
+  P.cigar.userData.ember.material.emissiveIntensity = clamp((k - .3) / .4, 0, 1) * 1.6;
+  if (k > .5) MIX.smoking = true;
+}
+function snapProp(o) { o.userData.snap = true; o.visible = true; }
+// runs the timeline and poses Daisy; returns true on the frame the drink is ready to hand over
+function updateMix(dt, ctx = {}) {
+  if (!MIX.active) return false;
+  const S = MIX.steps, s = S[MIX.i];
+  if (!s) return finishMix();
+  if (!s.ask) MIX.t += dt;
+  const k = s.dur ? clamp(MIX.t / s.dur, 0, 1) : 0;
+  if (s.tick) s.tick(k, dt);
+  const u = cart.girl.userData;
+  poseGirl(cart.girl, s.mode, MIX.t, { dir: MIX.dir, frontArm: MIX.front, front: s.front ? mixPoint(s.front) : null, back: s.back ? mixPoint(s.back) : null,
+    lookYaw: s.ask ? (ctx.lookYaw != null ? ctx.lookYaw : u.lookYaw) : null });
+  if (!s.ask && MIX.t >= s.dur) {
+    if (s.end) s.end();
+    MIX.i++; MIX.t = 0;
+    if (MIX.i >= S.length) return finishMix();
+    if (S[MIX.i].on) S[MIX.i].on();
+  }
+  return false;
+}
+function finishMix() { // ready: she turns to hand it over
+  MIX.active = false; MIX.holding = true;
+  const cb = MIX.onDone; MIX.onDone = null;
+  if (!MIX.d.cigar) say(pick(MIX_LINES.hand), 2.4); else if (MIX.lit) say(pick(MIX_LINES.cigarHand), 2.6);
+  if (cb) cb();
+  return true;
+}
+function clearMix() { resetMix(); }
+// every frame: keep the props in her hands, drop the ice, drift the smoke
+const _mv = new V3(), _mw = new V3();
+function mixFollow(dt) {
+  const P = MIX.props, u = cart.girl.userData;
+  const any = MIX.active || MIX.holding || MIX.falling.some(f => f.on) || MIX.puffs.some(p => p.age < 2);
+  if (!any) return;
+  cart.group.updateMatrixWorld(true);
+  const handAt = (i, out) => { u.arms[i].hand.getWorldPosition(out); return cart.group.worldToLocal(out); };
+  const reachDir = i => { const h = handAt(i, new V3()), s = u.arms[i].sh.getWorldPosition(new V3()); cart.group.worldToLocal(s); const d = h.sub(s).setY(0); return d.lengthSq() > 1e-6 ? d.normalize() : mixFacing(); };
+  const kf = 1 - Math.exp(-dt * 28);
+  const place = (o, target) => { if (o.userData.snap) { o.position.copy(target); o.userData.snap = false; } else o.position.lerp(target, kf); };
+  const holdArm = MIX.holding ? u.holdArm : -1;
+  const cupArm = MIX.holding && !MIX.d.cigar ? holdArm : MIX.cupArm, cigArm = MIX.holding && MIX.d.cigar ? holdArm : MIX.cigArm;
+  if (cupArm >= 0) {
+    P.cup.visible = true; const h = handAt(cupArm, _mv).addScaledVector(reachDir(cupArm), .045); h.y -= .075; place(P.cup, h);
+    const cu = P.cup.userData; cu.cubes.count = MIX.ice; cu.liquid.scale.y = Math.max(.001, MIX.level * .125);
+  }
+  const cupTop = P.cup.position.clone(); cupTop.y += .14;
+  if (MIX.scoopArm >= 0) {
+    const h = handAt(MIX.scoopArm, _mv); place(P.scoop, h);
+    const to = cupTop.clone().sub(P.scoop.position); P.scoop.rotation.set(0, Math.atan2(to.x, to.z), lerp(P.scoop.rotation.z, MIX.roll, 1 - Math.exp(-dt * 10)));
+  }
+  if (MIX.bottleArm >= 0) {
+    const h = handAt(MIX.bottleArm, _mv); place(P.bottle, h);
+    const to = cupTop.clone().sub(P.bottle.position).setY(0); if (to.lengthSq() < 1e-6) to.set(0, 0, 1); to.normalize();
+    const ax = new V3(Math.sin(MIX.tilt) * to.x, Math.cos(MIX.tilt), Math.sin(MIX.tilt) * to.z);
+    P.bottle.quaternion.setFromUnitVectors(_ikY, ax);
+    if (P.stream.visible) {
+      const mouth = P.bottle.userData.mouth.clone().applyQuaternion(P.bottle.quaternion).add(P.bottle.position);
+      const bottom = P.cup.position.clone(); bottom.y += .01 + MIX.level * .125;
+      const d = bottom.clone().sub(mouth), L = d.length();
+      P.stream.position.copy(mouth); P.stream.scale.set(1, Math.max(.01, L), 1); P.stream.quaternion.setFromUnitVectors(new V3(0, -1, 0), d.normalize());
+    }
+  }
+  if (cigArm >= 0) {
+    P.cigar.visible = true; const rd = reachDir(cigArm), h = handAt(cigArm, _mv).addScaledVector(rd, .01); place(P.cigar, h);
+    const f = MIX.holding ? rd : mixSide(MIX.back); P.cigar.rotation.set(0, Math.atan2(f.x, f.z), 0);
+  }
+  if (MIX.lighterArm >= 0) { const h = handAt(MIX.lighterArm, _mv); h.y -= .03; place(P.lighter, h); P.lighter.rotation.set(0, 0, 0); }
+  // falling ice: a short drop that homes in on the cup, then a clink
+  for (const f of MIX.falling) {
+    if (!f.on) continue;
+    f.v.y -= 9.8 * dt; f.m.position.addScaledVector(f.v, dt);
+    const c = P.cup.position, a = 1 - Math.exp(-dt * 9);
+    f.m.position.x += (c.x - f.m.position.x) * a; f.m.position.z += (c.z - f.m.position.z) * a; f.m.rotation.x += dt * 6;
+    if (f.m.position.y <= c.y + .02 + MIX.ice * .008) { f.on = false; f.m.visible = false; MIX.ice = Math.min(6, MIX.ice + 1); sfx.clink(); }
+  }
+  // smoke from a lit cigar
+  if (MIX.smoking && P.cigar.visible) {
+    MIX.smokeT -= dt;
+    if (MIX.smokeT <= 0) {
+      MIX.smokeT = .28; const p = MIX.puffs.find(q => q.age >= 1.8);
+      if (p) { p.age = 0; P.cigar.localToWorld(_mw.copy(P.cigar.userData.tip)); cart.group.worldToLocal(_mw); p.sp.position.copy(_mw); p.v.set((Math.random() - .5) * .05, .2 + Math.random() * .08, (Math.random() - .5) * .05); p.sp.visible = true; }
+    }
+  }
+  for (const p of MIX.puffs) {
+    if (p.age >= 1.8) { p.sp.visible = false; continue; }
+    p.age += dt; p.sp.position.addScaledVector(p.v, dt); const s = .025 + p.age * .07; p.sp.scale.set(s, s, s);
+    p.sp.material.opacity = Math.max(0, .45 * (1 - p.age / 1.8)) * Math.min(1, p.age * 6);
+  }
 }
 
 
@@ -2242,7 +2665,13 @@ addEventListener('keydown', e => {
     if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyQ') G.club = (G.club + CLUBS.length - 1) % CLUBS.length;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') G.club = (G.club + 1) % CLUBS.length;
   }
-  if (G.drinksMenu) { const n = parseInt(e.key, 10); if (n >= 1 && n <= DRINKS.length) chooseDrink(DRINKS[n - 1]); if (e.code === 'Escape') cancelDrinks(); return; }
+  if (G.drinksMenu) {
+    const n = parseInt(e.key, 10), idx = n === 0 ? 9 : n - 1; if (!isNaN(n) && idx < DRINKS.length) chooseDrink(DRINKS[idx]);
+    if (e.code === 'Escape') cancelDrinks();
+    if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { const bs = [...$('drinkList').querySelectorAll('button')], at = bs.indexOf(document.activeElement); bs[(at + (e.code === 'ArrowDown' ? 1 : bs.length - 1) + (at < 0 && e.code === 'ArrowUp' ? 1 : 0)) % bs.length].focus(); }
+    return;
+  }
+  if (MIX.asking && (e.code === 'KeyY' || e.code === 'KeyN')) { answerCigar(e.code === 'KeyY'); return; }
   if (e.code === 'KeyO') openDrinks();
   if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); }
   if (G.state === 'drive') { if (e.code === 'KeyF' && !e.repeat) fishPress(); if (e.code === 'KeyC') DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; if (e.code === 'Escape') exitDrive(); }
@@ -2267,6 +2696,7 @@ $('startBtn').onclick = startGame;
 document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => { G.course = b.dataset.course; document.querySelectorAll('.courseBtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b); }); });
 $('driveBtn').onclick = startDrive;
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
+$('cigYes').onclick = () => answerCigar(true); $('cigNo').onclick = () => answerCigar(false);
 $('dMenu').onclick = exitDrive; $('dCam').onclick = () => { DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; };
 $('voiceSel').addEventListener('change', e => { voice = voices.find(v => v.name === e.target.value) || voice; try { localStorage.setItem('ccg-voice', voice.name); } catch (err) {} speak(pick(LINES.good)); });
 $('voiceTest').onclick = () => setDaisyVoice(daisyVoice, true);
@@ -2704,6 +3134,11 @@ function frame() {
 
   if (H) worldUpdate(cam.pos, 6);
   skyU.time.value = t; skyDome.position.copy(cam.pos);
+  mixFollow(dt);
+  { // a gentle zoom while Daisy mixes a drink for you on the course
+    const fovT = G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62;
+    if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
+  }
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
   dmgFrame(dt);
   updateHud(dt);
