@@ -3,7 +3,7 @@
   "id": "pixel7_portrait_specific",
   "label": "Pixel 7 portrait · android-specific",
   "code": 0,
-  "secs": 65,
+  "secs": 62,
   "checks": {
    "android.touchUiOnThisDevice": true,
    "audio.startsOnFirstTapNotBefore": true,
@@ -16,218 +16,15 @@
    "drive.resizeReflowNoOverlaps": true,
    "drive.joystickWorksAfterResizes": true,
    "noPageErrors": true
-  },
-  "errors": []
- },
- {
-  "id": "pixel7_landscape_specific",
-  "label": "Pixel 7 landscape · android-specific",
-  "code": 0,
-  "secs": 79,
-  "checks": {
-   "android.touchUiOnThisDevice": true,
-   "audio.startsOnFirstTapNotBefore": true,
-   "aim.layoutClean": true,
-   "aim.controlsClearOfBackGestureEdges": true,
-   "aim.resizeReflowNoOverlaps": true,
-   "aim.respectsSafeAreaInsets": true,
-   "aim.resizeMidSwingKeepsSwing": true,
-   "drive.layoutCleanAndOffBackGestureEdges": true,
-   "drive.resizeReflowNoOverlaps": true,
-   "drive.joystickWorksAfterResizes": true,
-   "noPageErrors": true
-  },
-  "errors": []
- },
- {
-  "id": "s9plus_portrait_specific",
-  "label": "Galaxy S9+ portrait · android-specific",
-  "code": 0,
-  "secs": 59,
-  "checks": {
-   "android.touchUiOnThisDevice": true,
-   "audio.startsOnFirstTapNotBefore": true,
-   "aim.layoutClean": true,
-   "aim.controlsClearOfBackGestureEdges": true,
-   "aim.resizeReflowNoOverlaps": true,
-   "aim.respectsSafeAreaInsets": true,
-   "aim.resizeMidSwingKeepsSwing": true,
-   "drive.layoutCleanAndOffBackGestureEdges": true,
-   "drive.resizeReflowNoOverlaps": true,
-   "drive.joystickWorksAfterResizes": true,
-   "noPageErrors": true
-  },
-  "errors": []
- },
- {
-  "id": "pixel7_landscape_flows",
-  "label": "Pixel 7 landscape · flows (aim,drive,eject)",
-  "code": 0,
-  "secs": 196,
-  "checks": {
-   "aim.touchLayout": true,
-   "aim.clubButton": true,
-   "aim.holdArrowAims": true,
-   "aim.threeTapSwing": true,
-   "drive.touchLayout": true,
-   "drive.joystickDrives": true,
-   "drive.drinksMenu.tap": true,
-   "drive.menuButtonLeaves": true,
-   "eject.touchJoystickBoostTree100mph": true,
-   "eject.touch.recovers": true
-  },
-  "errors": []
- },
- {
-  "id": "s9plus_portrait_flows",
-  "label": "Galaxy S9+ portrait · flows (aim,drive,eject)",
-  "code": 0,
-  "secs": 143,
-  "checks": {
-   "aim.touchLayout": true,
-   "aim.clubButton": true,
-   "aim.holdArrowAims": true,
-   "aim.threeTapSwing": true,
-   "drive.touchLayout": true,
-   "drive.joystickDrives": true,
-   "drive.drinksMenu.tap": true,
-   "drive.menuButtonLeaves": true,
-   "eject.touchJoystickBoostTree100mph": true,
-   "eject.touch.recovers": true
   },
   "errors": []
  },
  {
   "id": "pixel7_portrait_flows",
-  "label": "Pixel 7 portrait · flows (aim,drive,eject)",
-  "code": 0,
-  "secs": 287,
-  "checks": {
-   "aim.touchLayout": true,
-   "aim.clubButton": true,
-   "aim.holdArrowAims": true,
-   "aim.threeTapSwing": true,
-   "drive.touchLayout": true,
-   "drive.joystickDrives": true,
-   "drive.drinksMenu.tap": true,
-   "drive.menuButtonLeaves": true,
-   "eject.touchJoystickBoostTree100mph": false,
-   "eject.touch.recovers": true
-  },
-  "errors": []
- },
- {
-  "id": "s9plus_landscape_specific",
-  "label": "Galaxy S9+ landscape · android-specific",
+  "label": "Pixel 7 portrait · flows (eject)",
   "code": 0,
   "secs": 65,
   "checks": {
-   "android.touchUiOnThisDevice": true,
-   "audio.startsOnFirstTapNotBefore": true,
-   "aim.layoutClean": true,
-   "aim.controlsClearOfBackGestureEdges": true,
-   "aim.resizeReflowNoOverlaps": true,
-   "aim.respectsSafeAreaInsets": true,
-   "aim.resizeMidSwingKeepsSwing": true,
-   "drive.layoutCleanAndOffBackGestureEdges": true,
-   "drive.resizeReflowNoOverlaps": true,
-   "drive.joystickWorksAfterResizes": true,
-   "noPageErrors": true
-  },
-  "errors": []
- },
- {
-  "id": "tabs4_portrait_specific",
-  "label": "Galaxy Tab S4 portrait · android-specific",
-  "code": 0,
-  "secs": 90,
-  "checks": {
-   "android.touchUiOnThisDevice": true,
-   "audio.startsOnFirstTapNotBefore": true,
-   "aim.layoutClean": true,
-   "aim.controlsClearOfBackGestureEdges": true,
-   "aim.resizeReflowNoOverlaps": true,
-   "aim.respectsSafeAreaInsets": true,
-   "aim.resizeMidSwingKeepsSwing": true,
-   "drive.layoutCleanAndOffBackGestureEdges": true,
-   "drive.resizeReflowNoOverlaps": true,
-   "drive.joystickWorksAfterResizes": true,
-   "noPageErrors": true
-  },
-  "errors": []
- },
- {
-  "id": "s9plus_landscape_flows",
-  "label": "Galaxy S9+ landscape · flows (aim,drive,eject)",
-  "code": 0,
-  "secs": 164,
-  "checks": {
-   "aim.touchLayout": true,
-   "aim.clubButton": true,
-   "aim.holdArrowAims": true,
-   "aim.threeTapSwing": true,
-   "drive.touchLayout": true,
-   "drive.joystickDrives": true,
-   "drive.drinksMenu.tap": true,
-   "drive.menuButtonLeaves": true,
-   "eject.touchJoystickBoostTree100mph": true,
-   "eject.touch.recovers": true
-  },
-  "errors": []
- },
- {
-  "id": "tabs4_landscape_specific",
-  "label": "Galaxy Tab S4 landscape · android-specific",
-  "code": 0,
-  "secs": 100,
-  "checks": {
-   "android.touchUiOnThisDevice": true,
-   "audio.startsOnFirstTapNotBefore": true,
-   "aim.layoutClean": true,
-   "aim.controlsClearOfBackGestureEdges": true,
-   "aim.resizeReflowNoOverlaps": true,
-   "aim.respectsSafeAreaInsets": true,
-   "aim.resizeMidSwingKeepsSwing": true,
-   "drive.layoutCleanAndOffBackGestureEdges": true,
-   "drive.resizeReflowNoOverlaps": true,
-   "drive.joystickWorksAfterResizes": true,
-   "noPageErrors": true
-  },
-  "errors": []
- },
- {
-  "id": "tabs4_portrait_flows",
-  "label": "Galaxy Tab S4 portrait · flows (aim,drive,eject)",
-  "code": 0,
-  "secs": 255,
-  "checks": {
-   "aim.touchLayout": true,
-   "aim.clubButton": true,
-   "aim.holdArrowAims": true,
-   "aim.threeTapSwing": true,
-   "drive.touchLayout": true,
-   "drive.joystickDrives": true,
-   "drive.drinksMenu.tap": true,
-   "drive.menuButtonLeaves": true,
-   "eject.touchJoystickBoostTree100mph": true,
-   "eject.touch.recovers": true
-  },
-  "errors": []
- },
- {
-  "id": "tabs4_landscape_flows",
-  "label": "Galaxy Tab S4 landscape · flows (aim,drive,eject)",
-  "code": 0,
-  "secs": 291,
-  "checks": {
-   "aim.touchLayout": true,
-   "aim.clubButton": true,
-   "aim.holdArrowAims": true,
-   "aim.threeTapSwing": true,
-   "drive.touchLayout": true,
-   "drive.joystickDrives": true,
-   "drive.drinksMenu.tap": true,
-   "drive.menuButtonLeaves": true,
    "eject.touchJoystickBoostTree100mph": true,
    "eject.touch.recovers": true
   },
