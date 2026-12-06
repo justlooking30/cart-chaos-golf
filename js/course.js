@@ -153,7 +153,7 @@ function heightAt(x, z) {
     const d = coastX(z) - x; if (d < 25) { const t = sstep(25, -40, d); h += (H.seaY - 3 - h) * t; }
   } else if (H.coastal) { // headlands rise a little toward the edge, then a sheer rocky cliff drops to the sea
     const d = coastX(z) - x;
-    if (d < 50) { h -= 1.6 * (1 - sstep(3, 50, d)); if (d < 2) { const t = sstep(2, -6, d); h += (SEA_Y - 2.5 + fbm(x / 6, z / 6) * 1.2 - h) * t; } } // land falls gently toward the edge, then the cliff
+    if (d < 50) { h -= 1.6 * (1 - sstep(3, 50, d)); if (d < 2) { const t = sstep(2, -6, d); h += ((H.seaY ?? SEA_Y) - 2.5 + fbm(x / 6, z / 6) * 1.2 - h) * t; } } // land falls gently toward the edge, then the cliff
   }
   // ponds: keep the land around a pond above its water line, then scoop out the hollow
   for (let p = 0; p < H.water.length; p++) {
@@ -485,21 +485,22 @@ function loadHole(i, opts = {}) {
   const addTree = (x, z) => { const pine = r() < .3; trees.push({ x, z, y: heightAt(x, z), tr: .55 + r() * .3, cr: pine ? 3.2 + r() * 1.6 : 4.8 + r() * 3, h: pine ? 16 + r() * 8 : 13 + r() * 8, pine, tint: r() }); };
   // lines of trees along both sides of the hole
   const path = [[0, -10], ...H.fairway, [H.green[0], H.green[1] + 20]];
-  for (let k = 0; k < path.length - 1; k++) {
+  for (let k = 0; k < path.length - 1 && !H.sparse; k++) { // (an open, view-first hole skips the lines of trees)
     const [ax, az] = path[k], [bx, bz] = path[k + 1]; const L = Math.hypot(bx - ax, bz - az); const nx = -(bz - az) / L, nz = (bx - ax) / L;
     for (let d = 0; d < L; d += 13) for (const side of [-1, 1]) {
       const off = H.fw + 8 + r() * 26; const x = ax + (bx - ax) * d / L + nx * off * side, z = az + (bz - az) * d / L + nz * off * side;
       if (okSpot(x, z, 6)) addTree(x, z);
     }
   }
-  for (let n = 0; n < 260; n++) { const x = H.ob.minX + r() * (H.ob.maxX - H.ob.minX), z = H.ob.minZ + r() * (H.ob.maxZ - H.ob.minZ); if (okSpot(x, z, 14)) addTree(x, z); }
-  for (const [x, z] of [[-13, 4], [13, -2], [-17, -12], [18, 12]]) if (okSpot(x, z, -10)) addTree(x, z); // shelter near the tee
+  for (let n = 0; n < (H.sparse ? 45 : 260); n++) { const x = H.ob.minX + r() * (H.ob.maxX - H.ob.minX), z = H.ob.minZ + r() * (H.ob.maxZ - H.ob.minZ); if (okSpot(x, z, 14)) addTree(x, z); }
+  if (!H.sparse) for (const [x, z] of [[-13, 4], [13, -2], [-17, -12], [18, 12]]) if (okSpot(x, z, -10)) addTree(x, z); // shelter near the tee
   if (H.coastal && !H.beach) { // windswept cypresses on the clifftops, leaning inland away from the sea wind
     const c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
     for (let zz = c0 + 20; zz < c1 - 10; zz += 9 + r() * 14) {
       const x = coastX(zz) - 4 - r() * 12, z = zz;
       if (x < H.ob.minX + 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) continue;
       if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + 4 || Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 6 || Math.hypot(x, z) < 14) continue;
+      if (H.sparse && distToPolyline(x, z, [[0, 0], [H.green[0], H.green[1]]]) < 22) continue; // keep the line of the shot clear so the whole carry can be seen
       if (trees.some(t => Math.hypot(x - t.x, z - t.z) < 6)) continue;
       trees.push({ x, z, y: heightAt(x, z), tr: .6 + r() * .25, cr: 5 + r() * 3.5, h: 9 + r() * 6, cypress: true, tint: r() });
     }
@@ -514,7 +515,7 @@ function loadHole(i, opts = {}) {
   }
   buildTrees();
   buildBridges();
-  buildRocks();
+  buildRocks(); gullsPlace();
 
   // pin, cup, tee markers, OB stakes
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.6, 6), M(0xffffff)); pole.position.set(H.pin[0], H.pinV.y + 1.3, H.pin[1]); holeGroup.add(pole);
@@ -539,9 +540,68 @@ function buildRocks() { // boulders along the foot of the cliffs and sea stacks 
   const r = rng(H.seed * 3), list = [], c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
   if (!H.beach) for (let i = 0; i < 160; i++) { const z = c0 + r() * (c1 - c0), x = coastX(z) + 3 + r() * 14; list.push([x, H.seaY - 1 + r() * 1.5, z, .8 + r() * 2.6]); }
   for (let i = 0; i < 7; i++) { const z = c0 + 40 + r() * (c1 - c0 - 80), x = coastX(z) + 40 + r() * 120; list.push([x, H.seaY - 2, z, 5 + r() * 6, 1.6 + r()]); }
+  for (const [x, z, rad, tall] of H.stacks || []) list.push([x, H.seaY - 2, z, rad, tall]); // sea stacks standing in the inlet
   const geo = new THREE.DodecahedronGeometry(1, 1); const im = new THREE.InstancedMesh(geo, rockMat, list.length); const d = new THREE.Object3D();
   list.forEach(([x, y, z, sc, tall], i) => { d.position.set(x, y, z); d.rotation.set(r() * 3, r() * 3, r() * 3); d.scale.set(sc, sc * (tall || (.6 + r() * .5)), sc * (.8 + r() * .4)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
   im.castShadow = im.receiveShadow = true; holeGroup.add(im);
+  buildSurf();
+}
+/* Surf: foam streaming along the foot of every cliff, plus a ring of white water round each sea stack. Both are flat strips just above the sea,
+   animated from main.js (surfUpdate) so the foam surges in and out. */
+const foamTex = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); const r = rng(9);
+  for (let i = 0; i < 520; i++) { const x = r() * 256, y = Math.pow(r(), 1.7) * 64, w = 4 + r() * 22, a = (1 - y / 64) * (.12 + r() * .4); g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.ellipse(x, y, w, 1 + r() * 3.5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x - 256, y, w, 1 + r() * 3.5, 0, 0, 7); g.fill(); }
+  const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.3, 'rgba(255,255,255,.5)'); gr.addColorStop(.6, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 64);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+})();
+const foamTexB = foamTex.clone(); foamTexB.needsUpdate = true;
+const foamMatA = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .85 });
+const foamMatB = new THREE.MeshBasicMaterial({ map: foamTexB, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .6 });
+const foamRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5 });
+let foamRings = [];
+function buildSurf() {
+  if (!H.coastal || H.beach) return;
+  const c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1], y = H.seaY + .09;
+  const strip = (w0, w1, mat, off) => { // a ribbon along the coast, from w0 to w1 yards out from the cliff foot, measured along the surface normal
+    const pos = [], uv = [], idx = []; let len = 0, prev = null;
+    for (let z = c0; z <= c1; z += 3) {
+      const x = coastX(z), s = (coastX(z + 1) - coastX(z - 1)) / 2, k = 1 / Math.hypot(1, s), nx = k, nz = -s * k; // outward (seaward) normal
+      if (prev) len += Math.hypot(x - prev[0], z - prev[1]); prev = [x, z];
+      pos.push(x + nx * w0, y, z + nz * w0, x + nx * w1, y, z + nz * w1); uv.push(len / 14, 1, len / 14, 0);
+      if (pos.length > 6) { const i = pos.length / 3 - 4; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.position.y = off; holeGroup.add(m);
+  };
+  strip(1, 12, foamMatA, 0); strip(3.5, 9, foamMatB, .02);
+  foamRings = (H.stacks || []).map(([x, z, rad]) => { const m = new THREE.Mesh(new THREE.RingGeometry(rad * .9, rad * 1.7, 36), foamRingMat); m.rotation.x = -Math.PI / 2; m.position.set(x, y + .02, z); m.userData.r = rad; holeGroup.add(m); return m; });
+}
+function surfUpdate(t) { // foam surges toward the cliffs and back, rings breathe around the stacks
+  foamTex.offset.x = t * .018; foamTexB.offset.x = -t * .011 + .3;
+  foamMatA.opacity = .8 + .2 * Math.sin(t * .9); foamMatB.opacity = .55 + .35 * Math.sin(t * .9 + 2);
+  foamRings.forEach((m, i) => { const s = 1 + .12 * Math.sin(t * 1.3 + i * 1.7); m.scale.set(s, s, 1); });
+  foamRingMat.opacity = .38 + .2 * Math.sin(t * 1.1);
+}
+/* A handful of gulls wheeling over the water (scenery only). */
+const gullGroup = new THREE.Group(); gullGroup.visible = false; scene.add(gullGroup);
+const gullList = [];
+{
+  const wingGeo = new THREE.BoxGeometry(1.5, .05, .32), bodyGeo = new THREE.SphereGeometry(.28, 8, 6), mat = new THREE.MeshBasicMaterial({ color: 0xf4f4f0 });
+  for (let i = 0; i < 7; i++) {
+    const g = new THREE.Group(), body = new THREE.Mesh(bodyGeo, mat); body.scale.set(1, .8, 2.2); g.add(body);
+    const wl = new THREE.Mesh(wingGeo, mat), wr = new THREE.Mesh(wingGeo, mat); wl.position.x = -.75; wr.position.x = .75;
+    const pl = new THREE.Group(), pr = new THREE.Group(); pl.add(wl); pr.add(wr); g.add(pl, pr); g.userData = { pl, pr, ph: i * 1.7, rad: 14 + i * 5, sp: .12 + (i % 3) * .05, h: 10 + (i * 5) % 17 }; gullGroup.add(g); gullList.push(g);
+  }
+}
+function gullsPlace() { // wheel over the inlet (or just off the cliffs on other coastal holes)
+  gullGroup.visible = !!H.coastal && !H.beach; if (!gullGroup.visible) return;
+  const st = H.stacks && H.stacks[0]; H.gullAt = st ? [st[0] - 4, st[1] + 4] : [coastX(60) + 40, 60];
+}
+function gullUpdate(t) {
+  if (!gullGroup.visible) return;
+  for (const g of gullList) { const u = g.userData, a = t * u.sp + u.ph;
+    g.position.set(H.gullAt[0] + Math.cos(a) * u.rad * 1.5, H.seaY + u.h + Math.sin(t * .7 + u.ph) * 1.5, H.gullAt[1] + Math.sin(a) * u.rad);
+    g.rotation.y = -a; g.rotation.z = .25; const f = Math.sin(t * 5 + u.ph * 3) * .55; u.pl.rotation.z = f; u.pr.rotation.z = -f; }
 }
 let surfNodes = null;
 function setSurf(on) { // waves on the rocks below and the odd gull

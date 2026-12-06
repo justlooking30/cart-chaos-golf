@@ -19,7 +19,8 @@ function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles(
 function aimCamFor(ballPos, yaw) {
   const f = fwdOf(yaw), p = ballPos.clone().addScaledVector(f, -3); p.y = Math.max(heightAt(p.x, p.z), ballPos.y - BALL_R) + 1.8;
   const ahead = ballPos.clone().addScaledVector(f, 11.5);
-  return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) };
+  const lift = H && H.camLift && Math.hypot(ballPos.x, ballPos.z) < 20 ? H.camLift : 0; // a tee shot over a view: raise the camera's gaze to show it
+  return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) + lift };
 }
 function autoClub() {
   const d = d2(G.ball, H.pinV); const s = surfAt(G.ball.x, G.ball.z);
@@ -37,10 +38,10 @@ function startGame() {
 function startHole() {
   dmgBetweenHoles();
   loadHole(G.hole); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0;
-  G.aimYaw = yawTo(H.fairway[0][0], H.fairway[0][1]);
+  G.aimYaw = yawTo((H.aim || H.fairway[0])[0], (H.aim || H.fairway[0])[1]);
   Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
   paulHoleInit();
-  showMsg(`Hole ${G.hole + 1}: ${H.name}`, `Par ${H.par} · ${H.length} yds`, 3);
+  showMsg(`Hole ${G.hole + 1}: ${H.name}`, `Par ${H.par} · ${H.length} yds` + (H.tag ? `<br>${H.tag}` : ''), H.tag ? 4.5 : 3);
   enterAim();
 }
 function canopyBlocks(a, bx, bz) { // does a tree crown sit across the straight line from a to (bx,bz)?
