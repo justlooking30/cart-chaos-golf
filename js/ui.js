@@ -187,6 +187,10 @@ $('voiceSel').addEventListener('change', e => { voice = voices.find(v => v.name 
 $('voiceTest').onclick = () => setDaisyVoice(daisyVoice, true);
 document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => setDaisyVoice(b.dataset.v, true));
 setDaisyVoice(daisyVoice, false);
+document.querySelectorAll('.qBtn').forEach(b => {
+  const on = b.dataset.q === QUALITY; b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+  b.onclick = () => { if (b.dataset.q === QUALITY) return; try { localStorage.setItem('ccg-quality', b.dataset.q); localStorage.removeItem('ccg-autolow'); } catch (e) {} location.reload(); };
+});
 addEventListener('keydown', e => { if (e.target && e.target.id === 'voiceSel') e.stopPropagation(); }, true);
 
 // touch controls
@@ -279,7 +283,7 @@ function updateHud(dt) {
   $('strokes').textContent = Math.min(G.strokes, H.par + 6); $('total').textContent = relName(totalRel()); // the scorecard counts at most par + 6 a hole: show the same number
   $('clubName').textContent = CLUBS[G.club].name + (G.club === PUTTER ? '' : ` · ${Math.round(clubCarry(G.club))}y`);
   $('toPin').textContent = Math.round(d2(G.ball, H.pinV));
-  const lie = surfAt(G.ball.x, G.ball.z); $('lie').textContent = 'Lie: ' + (SURF[lie] ? SURF[lie].label : lie); windHudUpdate(lie === 'green' && G.state === 'aim' && !G.range ? 'Putt ' + breakWord() : '');
+  const lie = surfAt(G.ball.x, G.ball.z); $('lie').textContent = 'Lie: ' + (SURF[lie] ? SURF[lie].label : lie); shotFeelUpdate(); windHudUpdate(lie === 'green' && G.state === 'aim' && !G.range ? 'Putt ' + breakWord() : '');
   // meter
   const showMeter = G.state === 'aim';
   $('meterWrap').classList.toggle('hidden', !showMeter);
