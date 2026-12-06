@@ -2,13 +2,12 @@
 // Cart flight: boost past 120 mph in Free Drive and the cart unfolds wings from its roof and flies.
 // Arcade flight (no stalls that kill you): up/down pitch, left/right bank, boost adds thrust and a little lift, no boost glides down slowly.
 // Landing folds the wings away; a fast nose-dive into the ground or a tree throws everyone out (eject.js). drive.js calls flightUpdate().
-// Takeoff needs throttle held forward (W / stick up) with boost, and forward is also "nose down" in the air. So the pitch input that is
-// held at the moment the wings come out is ignored until it is let go once (FL.latch); otherwise every takeoff became a dive into the
-// ground. Near the ground the cart flares by itself unless you are actively pushing the nose down, and the physics runs in small
+// Controls: forward (W / up arrow / stick up) climbs and back (S / down arrow / stick down) dives, like the throttle direction on the ground, so the
+// forward input held for takeoff simply climbs out. Near the ground the cart flares by itself unless you are actively pushing the nose down, and the physics runs in small
 // substeps so a slow phone frame rate (big dt) cannot change the outcome.
 
 const FLY_MPH = 120, FL_STEP = 1 / 60, FL = {
-  on: false, k: 0, s: 0, p: 0, r: 0, vy: 0, grace: 0, air: 0, hold: 0, latch: false, sayT: 4, edgeT: 0, t: 0, trailI: 0,
+  on: false, k: 0, s: 0, p: 0, r: 0, vy: 0, grace: 0, air: 0, hold: 0, sayT: 4, edgeT: 0, t: 0, trailI: 0,
   center: [110, 300], radius: 950, maxAlt: 120,
 };
 const FLY_LINES = {
@@ -41,6 +40,15 @@ const flWings = (() => {
   fin.userData = {};
   root.userData = { pivots, fin }; cart.group.add(root); return root;
 })();
+/* Depth precision and water shimmer from the air: the camera's near plane (0.05) leaves almost no depth resolution a few hundred metres out, so coplanar water layers
+   (ocean, foam, wet sand) z-fight as the cart moves, and the ocean's fine ripple normal map sparkles when seen from high up. While flying the near plane grows with the
+   altitude (so the depth buffer reaches further) and the ripples fade; both go back to normal on the ground. */
+const FL_NEAR0 = camera.near, FL_RIP0 = ocean.material.normalScale.x;
+function flAir(alt) { // alt: metres above the ground or the sea, or -1 for "not flying"
+  const seat = DRV.camMode !== 'chase', want = alt < 0 ? FL_NEAR0 : clamp(FL_NEAR0 + alt * .03, FL_NEAR0, seat ? .3 : 3), rip = alt < 0 ? 1 : lerp(1, .3, clamp((alt - 15) / 80, 0, 1));
+  if (Math.abs(camera.near - want) > .01 * want) { camera.near = want; camera.updateProjectionMatrix(); }
+  ocean.material.normalScale.setScalar(FL_RIP0 * rip);
+}
 function flWingAnim(dt) {
   const target = FL.on ? 1 : 0; FL.k += clamp(target - FL.k, -dt / .5, dt / .7); const k = FL.k; flWings.visible = k > .01; if (!flWings.visible) return;
   const eu = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), ef = k * k * (3 - 2 * k); // unfold overshoots a little; fold eases out
@@ -64,11 +72,12 @@ function flTrailTick(dt, emit) {
 }
 
 /* ---------------- Deploying, flying, landing ---------------- */
-function flightReset() { FL.on = false; FL.k = 0; FL.e = 0; FL.hold = 0; flWings.visible = false; flTrail.pts.visible = false; flTrail.life.fill(0); }
+function flightReset() { flAir(-1); FL.on = false; FL.k = 0; FL.e = 0; FL.hold = 0; flWings.visible = false; flTrail.pts.visible = false; flTrail.life.fill(0); }
 function flightActive() { return FL.on; }
 function flightUpdate(dt, boost) { // called from updateDrive each frame; true when flight ran this frame (the caller then returns)
   FL.t += dt; flWingAnim(dt);
   if (!FL.on) {
+    if (camera.near !== FL_NEAR0 || ocean.material.normalScale.x !== FL_RIP0) flAir(-1);
     flTrailTick(dt, false);
     if (!DRV.boat && !DRV.eject && boost && cart.v * 2.045 >= FLY_MPH && G.state === 'drive') { FL.hold += dt; if (FL.hold > .12) flightStart(); } else FL.hold = 0;
     return false;
@@ -79,15 +88,15 @@ function flightUpdate(dt, boost) { // called from updateDrive each frame; true w
   return true;
 }
 function flightStart() {
-  Object.assign(FL, { on: true, hold: 0, s: Math.abs(cart.v), p: .34, r: 0, grace: 2.2, air: 0, sayT: 2.2, edgeT: 0, latch: true }); FL.vy = Math.max(14, FL.s * Math.sin(FL.p)); // an immediate climb impulse
+  Object.assign(FL, { on: true, hold: 0, s: Math.abs(cart.v), p: .34, r: 0, grace: 2.2, air: 0, sayT: 2.2, edgeT: 0, }); FL.vy = Math.max(14, FL.s * Math.sin(FL.p)); // an immediate climb impulse
   cart.pos.y += 1.6; // and a lift, so the wheels are clear of the ground within a few frames
   endFishing(); DRV.air = 1; cart.vy = 0; camShake = Math.max(camShake, .5);
   noise(.9, .3, 2600); tone(260, .8, 'sawtooth', .05, 900); tone(520, .5, 'triangle', .06, 700, .1);
-  showMsg('WINGS! 🪽', isTouch ? 'Flying! Stick to steer · BOOST to climb' : 'Flying! Arrow keys steer · Shift to climb', 3);
+  showMsg('WINGS! 🪽', isTouch ? 'Flying! Stick forward to climb, back to dive · BOOST for speed' : 'Flying! W / ↑ climb · S / ↓ dive · A D steer · Shift boost', 3);
   setTimeout(() => { if (FL.on) say(pick(FLY_LINES[G.pax === 'paul' ? 'paul' : 'daisy']), 2.6); }, 700);
 }
 function flFold(how, vyHit) { // wings away: how = 'land' | 'water' | 'crash'
-  FL.on = false; DRV.air = 0; cart.vy = 0; flTrailTick(0, false);
+  FL.on = false; DRV.air = 0; cart.vy = 0; flTrailTick(0, false); flAir(-1);
   if (how === 'crash') { FL.k = 0; FL.e = 0; flWings.visible = false; } // thrown out: they are gone in a flash
   DRV.pitch = -FL.p * .8; DRV.roll = FL.r * .9; void vyHit;
 }
@@ -100,9 +109,8 @@ function flTreeHit() { // course trees, then the endless country's instanced one
 }
 function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frameDt (the whole frame, on its last substep) drives the camera, HUD and talk
   const k = keys, F = FL, now = performance.now() / 1000;
-  let pu = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0) + joy.y; // pull back = nose up, push forward = nose down
+  let pu = (k.ArrowUp || k.KeyW ? 1 : 0) - (k.ArrowDown || k.KeyS ? 1 : 0) - joy.y; // forward (W / up / stick up) = nose up, back (S / down / stick down) = nose down; joy.y is negative when pushed forward
   const br = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0) + joy.x;
-  if (F.latch) { if (Math.abs(pu) < .25) F.latch = false; else pu = 0; } // the throttle held for takeoff is not a dive command: wait for a release
   if (F.grace > 0) F.grace -= dt; F.air += dt;
   // attitude
   // the stick sets the nose angle (a light push is a shallow descent, a full push a steep dive); hands off trims to a gentle glide
@@ -158,11 +166,12 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
   DRV.boostVis = boost ? .25 : Math.max(0, (DRV.boostVis || 0) - dt);
   $('dSpeed').textContent = Math.round(F.s * 2.045); $('dSpeed').style.color = DRV.boostVis > 0 ? '#ffd24a' : ''; $('dAir').textContent = Math.round(cart.pos.y - gY) + ' m';
   $('dBoost').classList.toggle('on', DRV.boostVis > 0); $('tSprint').classList.toggle('on', !!keys.ShiftLeft);
+  flAir(Math.max(0, cart.pos.y - Math.max(gY, H.coastal ? H.seaY : -1e9)));
   // camera: behind and above, or the seat
   if (DRV.camMode === 'chase') {
     const back = 11 + F.s * .05, want = cart.pos.clone().addScaledVector(f, -back); want.y += 3.6 - F.p * 4; cam.pos.lerp(want, Math.min(1, dt * 3.5)); cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.5);
     const look = cart.pos.clone().addScaledVector(f, 7); look.y += F.p * 4 + .6; const dx = look.x - cam.pos.x, dy = look.y - cam.pos.y, dz = look.z - cam.pos.z;
     cam.yaw = lerpAngle(cam.yaw, yawTo(dx, dz), Math.min(1, dt * 6)); cam.pitch = lerp(cam.pitch, Math.atan2(dy, Math.hypot(dx, dz)), Math.min(1, dt * 6)); cam.roll = lerp(cam.roll, F.r * .3, Math.min(1, dt * 4));
   } else { const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos); cam.pos.copy(seat); cam.yaw = cart.h + Math.PI; cam.pitch = F.p * .7 - .06; cam.roll = -F.r * .5; }
-  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4; camShake = Math.max(0, camShake - dt * 1.6); }
+  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4 * shakeK(); camShake = Math.max(0, camShake - dt * 1.6); }
 }

@@ -6,6 +6,7 @@ function holeDone() {
   G.scores[G.hole] = Math.min(G.strokes, curHoles()[G.hole].par + 6);
   if (G.quick) return quickDone();
   if (G.vsPaul) G.pscores[G.hole] = Math.min(G.pstrokes, curHoles()[G.hole].par + 6);
+  if (G.hole === curHoles().length - 1) roundClear(); else roundSave({ hole: G.hole + 1, strokes: 0, ball: null }); // between holes: resume at the next tee
   G.state = 'card'; touchMode('none');
   const last = G.hole === curHoles().length - 1;
   let rows = '', tp = 0, ts = 0;
@@ -24,6 +25,46 @@ function holeDone() {
   $('card').classList.remove('hidden');
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); if (last) { G.hole = 0; G.scores = []; } else G.hole++; startHole(); };
 }
+
+/* ---------------- Resume a round: the state is saved at the start of each shot ---------------- */
+const ROUND_KEY = 'ccg-round';
+function roundSave(over) { // course, hole, strokes, scores, level, partner (+ ball, tab, Paul's card); never throws
+  try {
+    if (G.quick || G.range || G.pturn || G.state === 'title') return;
+    const o = Object.assign({ v: 1, course: G.course, hole: G.hole, strokes: G.strokes, scores: G.scores.slice(), diff: G.diff, vsPaul: !!G.vsPaul, tab: G.tab || 0,
+      ball: [G.ball.x, G.ball.z], pscores: G.pscores.slice(), pstrokes: G.pstrokes, pball: [G.pball.x, G.pball.z], pdone: !!G.pdone }, over || {});
+    localStorage.setItem(ROUND_KEY, JSON.stringify(o));
+  } catch (e) {}
+  syncResume();
+}
+function roundClear() { try { localStorage.removeItem(ROUND_KEY); } catch (e) {} syncResume(); }
+function roundLoad() { // a saved round that is still valid, else null
+  try {
+    const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
+    const hs = o.course === 'coast' ? COAST_HOLES : o.course === 'parkland' ? HOLES : null;
+    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= hs.length || !Array.isArray(o.scores) || !DIFFS[o.diff]) return null;
+    if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
+    return o;
+  } catch (e) { return null; }
+}
+function syncResume() {
+  const b = $('resumeBtn'); if (!b) return; const o = roundLoad();
+  b.hidden = !o; if (o) b.textContent = `Resume round (Hole ${o.hole + 1})`;
+}
+function resumeRound() {
+  const o = roundLoad(); if (!o) { syncResume(); return; }
+  G.quick = false; audioInit(); document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
+  G.course = o.course; document.querySelectorAll('.courseBtn').forEach(c => { c.classList.toggle('on', c.dataset.course === o.course); c.setAttribute('aria-checked', c.dataset.course === o.course); });
+  setDiff(o.diff); setPartner(o.vsPaul ? 'paul' : 'solo'); G.tab = Math.max(0, +o.tab || 0);
+  G.hole = o.hole; G.scores = o.scores.slice(); startHole();
+  if (o.vsPaul) { G.pscores = Array.isArray(o.pscores) ? o.pscores.slice() : []; G.pstrokes = o.pstrokes | 0; G.pdone = !!o.pdone; }
+  if (o.ball && Number.isFinite(o.ball[0]) && Number.isFinite(o.ball[1]) && (o.strokes > 0 || o.ball[0] || o.ball[1])) {
+    G.strokes = o.strokes; G.ball.set(o.ball[0], heightAt(o.ball[0], o.ball[1]) + BALL_R, o.ball[1]); enterAim(); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
+    if (o.vsPaul && o.pball && Number.isFinite(o.pball[0])) { G.pball.set(o.pball[0], heightAt(o.pball[0], o.pball[1]) + BALL_R, o.pball[1]); PAUL.spot.copy(G.pball); }
+  }
+  $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); roundSave();
+}
+$('resumeBtn').onclick = resumeRound; syncResume();
 
 /* ---------------- Quick round: one easy hole, solo, for new players ---------------- */
 const QUICK_KEY = 'ccg-quick-done';
@@ -51,7 +92,7 @@ function backToTitle() {
   G.state = 'title'; cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl(); bubble.until = 0;
   $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); touchMode('none');
   loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
-  syncQuickBadge();
+  syncQuickBadge(); syncResume();
 }
 function quickDone() {
   const h = curHoles()[G.hole], sc = G.scores[G.hole], rel = sc - h.par;
@@ -74,7 +115,7 @@ $('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQui
 function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
 function toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); syncMute(); }
 function openSheet(id) { $(id).classList.remove('hidden'); const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); }
-function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); }
+function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); if (typeof parentLock === 'function') parentLock(); }
 const sheetOpen = () => !!document.querySelector('#title .sheet:not(.hidden)');
 const keys = {};
 const joy = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
@@ -87,7 +128,7 @@ addEventListener('keydown', e => {
   if (!$('premise').classList.contains('hidden')) { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); quickBegin(); } return; }
   if (G.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
   if (G.state === 'card' && (e.code === 'Space' || e.code === 'Enter')) { $('cardBtn').click(); return; }
-  if (e.code === 'Space') { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; }
+  if (e.code === 'Space') { if (G.state === 'aim') swingPress(); else skipTap(); }
   if (G.state === 'chase' && (e.code === 'Space' || e.code === 'Escape')) helpUpPress(e.code);
   if (G.state === 'aim' && G.meter.phase === 0) {
     if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyQ') G.club = (G.club + CLUBS.length - 1) % CLUBS.length;
@@ -109,6 +150,16 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
+/* Space or a tap skips a wait: Daisy driving up or talking, the walk to the ball, Paul's turn, and (after 1 s) the ball's flight, which fast-forwards */
+function skipTap() {
+  const e = G.enc;
+  if (G.state === 'flight') { if (G.flightT >= 1) G.ff = true; }
+  else if (G.state === 'cart' && e && (e.phase === 'talk' || e.phase === 'arrive')) e.skip = true;
+  else if (G.state === 'walk' && G.tween) G.tween.t = G.tween.dur;
+  else if (G.state === 'wait') G.waitT = Math.min(G.waitT, .1);
+  else if (G.state === 'paul') paulSkip();
+  else if (SERVE.on) SERVE.skipReq = true;
+}
 let drag = null;
 renderer.domElement.addEventListener('pointerdown', e => { audioInit(); drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; });
 addEventListener('pointermove', e => {
@@ -118,7 +169,7 @@ addEventListener('pointermove', e => {
   else if (G.state === 'chase' && G.enc && G.enc.phase !== 'steal' && G.enc.phase !== 'splat') { player.yaw -= dx * .005; cam.pitch = clamp(cam.pitch - dy * .004, -1.1, 1.1); }
 });
 addEventListener('pointerup', e => {
-  if (drag && e.pointerId === drag.id && drag.moved < 8 && !isTouch) { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; else if (G.state === 'chase') helpUpPress('Tap'); }
+  if (drag && e.pointerId === drag.id && drag.moved < 8) { if (G.state === 'chase') { if (!isTouch) helpUpPress('Tap'); } else if (G.state === 'aim') { if (!isTouch) swingPress(); } else skipTap(); }
   if (drag && e.pointerId === drag.id) drag = null;
 });
 $('helpPrompt').onclick = () => helpUpPress('Tap'); $('helpSkip').onclick = () => helpUpPress('Escape');
@@ -148,7 +199,7 @@ document.querySelectorAll('.tbtn').forEach(b => {
   const k = b.dataset.key;
   b.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); audioInit(); keys[k] = true;
-    if (k === 'Space') { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc) G.enc.skip = true; }
+    if (k === 'Space') { if (G.state === 'aim') swingPress(); else skipTap(); }
     if (k === 'KeyQ' && G.state === 'aim' && G.meter.phase === 0) G.club = (G.club + 1) % CLUBS.length;
     if (k === 'KeyF' && G.state === 'drive') fishPress();
   });
@@ -182,7 +233,7 @@ function touchMode(mode) {
   ['tAimL', 'tAimR', 'tClub', 'tSwing'].forEach(id => show(id, mode === 'aim'));
   ['joyZone', 'tSprint'].forEach(id => show(id, mode === 'chase' || mode === 'drive'));
   show('tSteal', mode === 'chase'); show('tFish', false); // FISH is shown by updateHud only while the cart is a boat
-  $('tSprint').textContent = mode === 'drive' ? 'BOOST' : 'SPRINT';
+  $('tSprint').textContent = mode === 'drive' ? 'BOOST' : 'SPRINT'; $('tSprint').setAttribute('aria-label', mode === 'drive' ? 'Boost' : 'Sprint');
   if (mode !== 'chase' && mode !== 'drive') joyReset();
   for (const k of ['ArrowLeft', 'ArrowRight', 'KeyQ', 'Space', 'ShiftLeft', 'KeyF', 'KeyE']) keys[k] = false; // a button hidden mid-press never gets its pointerup
 }
@@ -223,8 +274,10 @@ function updateHud(dt) {
   document.body.classList.toggle('chasing', G.state === 'chase'); document.body.classList.toggle('boat', G.state === 'drive' && !!DRV.boat); if (G.range) $('rClub').textContent = $('clubName').textContent;
   if (isTouch) $('tFish').classList.toggle('hidden', !(G.state === 'drive' && DRV.boat));
   if (isTouch) $('tSteal').classList.toggle('ready', !$('stealPrompt').classList.contains('hidden'));
+  $('drinkBtn').classList.toggle('moving', isTouch && drinkMoving()); // dimmed while the cart moves: it opens only when stopped
   $('drinkBtn').classList.toggle('hidden', !((G.state === 'aim' && G.meter.phase === 0) || G.state === 'drive') || G.drinksMenu);
   $('tab').textContent = '$' + G.tab; $('perk').textContent = G.perks.steady ? ' · steady hands (coffee)' : G.perks.sprint ? ' · extra sprint (sports drink)' : '';
+  { const ff = G.state === 'flight' && G.flightT >= 1 && !G.ff; $('ffHint').classList.toggle('hidden', !ff); if (ff) $('ffHint').textContent = isTouch ? 'Tap to fast-forward' : 'Space or click to fast-forward'; }
   if (!H) return;
   $('holeTitle').textContent = `Hole ${G.hole + 1} · ${H.name}`;
   $('holeSub').textContent = `Par ${H.par} · ${H.length} yds`;

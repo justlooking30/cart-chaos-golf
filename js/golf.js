@@ -38,7 +38,7 @@ function autoClub() {
 function startGame() {
   G.quick = false;
   document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
-  audioInit(); G.hole = 0; G.scores = []; startHole();
+  audioInit(); roundClear(); G.hole = 0; G.scores = []; startHole();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
 }
 function startHole() {
@@ -69,6 +69,7 @@ function enterAim() {
   else if (G.strokes > 0) G.aimYaw = smartAim();
   bubble.until = 0;
   touchMode('aim');
+  roundSave(); // the start of a shot: a reload or a lost connection can resume from here
 }
 
 /* --- swing meter: needle goes up for power, then back down through the accuracy zone --- */
@@ -110,7 +111,7 @@ function hit(power, acc) {
     sim.side.copy(rightOf(yaw)).multiplyScalar(-err * 2 * .24 * D.curve * carry / (t * t));
     sfx.thwack();
   }
-  G.sim = sim; G.state = 'flight'; touchMode('none'); tracerBegin();
+  G.sim = sim; G.state = 'flight'; G.flightT = 0; G.ff = false; touchMode('none'); tracerBegin();
 }
 
 function stepBall(dt) {
@@ -190,5 +191,6 @@ function ballStop(res) {
   const tapIn = s.putt && good && !great && res !== 'holed'; // a putt that leaves a tap-in is no cause for a cart visit
   if (tapIn) { say(pick(['Nice lag!', 'Smooth roll, hon.', 'Tap it in!']), 2); afterShot(); }
   else if (good) { if (great) sfx.cheer(); startEncounter('good', pick(great ? LINES.great : LINES.good)); }
+  else if (famOn()) startEncounter('good', pick(LINES.bad)); // Family mode: a friendly pep talk and a ride to the ball, no chase
   else startEncounter('bad', pick(LINES.bad));
 }

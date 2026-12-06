@@ -176,7 +176,7 @@ function updateEject(dt) {
     } else { cam.pos.set(pl.p.x, pl.p.y + .1, pl.p.z); cam.roll = lerp(cam.roll % (Math.PI * 2), pl.lieSign * 1.0, dt * 3); cam.pitch = lerp(cam.pitch, tp + .12, dt * 2.5); }
     cam.yaw = lerpAngle(cam.yaw, ty, dt * 2.2); V.yaw = cam.yaw; V.roll = cam.roll;
   }
-  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4; cam.pos.x += (Math.random() - .5) * camShake * .3; camShake = Math.max(0, camShake - dt * 1.6); }
+  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4 * shakeK(); cam.pos.x += (Math.random() - .5) * camShake * .3 * shakeK(); camShake = Math.max(0, camShake - dt * 1.6); }
 }
 
 

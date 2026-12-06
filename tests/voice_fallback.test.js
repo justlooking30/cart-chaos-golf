@@ -1,19 +1,21 @@
 /* Loads the game headless and asserts that no scripted Daisy / Paul line falls back to the browser's robotic speechSynthesis voice.
    Run: node tests/voice_fallback.test.js [GAME_ROOT]   (GAME_ROOT defaults to the repo; point it at a checkout of claude/preview to test all open PRs)
-   Needs Playwright (require('playwright')) and, if the CDNs are blocked, local three r128 under $CCG_THREE (default /opt/ccg/three128/package). */
+   Needs Playwright (require('playwright')) and, if the CDNs are blocked, the repo's vendor/three (or $CCG_THREE for an old checkout). */
 const { chromium } = require('playwright'); const path = require('path');
-const root = path.resolve(process.argv[2] || path.join(__dirname, '..')), THREE = process.env.CCG_THREE || '/opt/ccg/three128/package';
-const TABLES = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAWL','RIDE_CHAT','HELP_LINES','FISH_COACH_LINES','FLY_LINES','PAUL_LINES','PAUL_RIDE','RO_LINES','RANGE_LINES'];
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+const { threePath } = require('./three_path');
+const TABLES = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAWL','RIDE_CHAT','HELP_LINES','FISH_COACH_LINES','FLY_LINES','PAUL_LINES','PAUL_RIDE','RO_LINES','RANGE_LINES','FAMILY_LINES','FAMILY_MIX'];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage(), errors = [];
   await p.route('**/*', r => {
     const u = r.request().url();
-    if (/three(\.min)?\.js/.test(u) && /r128|three@0\.128/.test(u) && !/GLTF/.test(u)) return r.fulfill({ path: THREE + '/build/three.min.js', contentType: 'text/javascript' });
-    if (/GLTFLoader/.test(u)) return r.fulfill({ path: THREE + '/examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' });
+    if (/three(\.min)?\.js/.test(u) && /r128|three@0\.128/.test(u) && !/GLTF/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
+    if (/GLTFLoader/.test(u)) return r.fulfill({ path: threePath(root, 'gltf'), contentType: 'text/javascript' });
     return u.startsWith('file:') ? r.continue() : r.abort();
   });
   p.on('crash', () => console.log('PAGE CRASH')); p.on('pageerror', e => errors.push(e.message));
+  await p.addInitScript(m => { try { localStorage.setItem('ccg-mode', m); } catch (e) {} }, process.env.CCG_MODE === 'family' ? 'family' : 'chaos'); // CCG_MODE=family runs the whole check in Family mode
   await p.addInitScript(() => { window.__fallbacks = []; const o = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { window.__fallbacks.push(u.text); return o.apply(this, arguments); }; });
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
   const ev = (f, a) => p.evaluate(f, a);

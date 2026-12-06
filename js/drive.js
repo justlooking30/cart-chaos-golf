@@ -160,7 +160,7 @@ function updateDrive(dt) {
     const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos);
     cam.pos.copy(seat); cam.yaw = cart.h + Math.PI; cam.pitch = DRV.pitch * -1 - .06; cam.roll = -DRV.roll * .8;
   }
-  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4; cam.pos.x += (Math.random() - .5) * camShake * .3; camShake = Math.max(0, camShake - dt * 1.6); }
+  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4 * shakeK(); cam.pos.x += (Math.random() - .5) * camShake * .3 * shakeK(); camShake = Math.max(0, camShake - dt * 1.6); }
   // HUD
   $('dSpeed').textContent = Math.round(Math.abs(cart.v) * 2.045);
   $('dAir').textContent = DRV.air > .15 ? DRV.air.toFixed(1) + 's' : '–';

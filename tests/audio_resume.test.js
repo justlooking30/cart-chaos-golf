@@ -1,7 +1,8 @@
 /* Headless check that audio recovers from interruptions (issue #42): hidden -> visible, context.suspend() -> next tap, on a phone and a desktop viewport.
-   Run: node tests/audio_resume.test.js [GAME_ROOT]   Needs Playwright and local three r128 (see tests/voice_fallback.test.js). */
+   Run: node tests/audio_resume.test.js [GAME_ROOT]   Needs Playwright (three.js comes from vendor/three). */
 const { chromium, devices } = require('playwright'); const path = require('path');
-const root = path.resolve(process.argv[2] || path.join(__dirname, '..')), THREE = process.env.CCG_THREE || '/opt/ccg/three128/package';
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+const { threePath } = require('./three_path');
 const fails = [];
 const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails.push(msg); };
 async function run(name, ctxOpts, tap) {
@@ -9,11 +10,12 @@ async function run(name, ctxOpts, tap) {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const c = await b.newContext(ctxOpts), p = await c.newPage(), errors = [];
   await p.route('**/*', r => { const u = r.request().url();
-    if (/three(\.min)?\.js/.test(u) && /r128|three@0\.128/.test(u) && !/GLTF/.test(u)) return r.fulfill({ path: THREE + '/build/three.min.js', contentType: 'text/javascript' });
-    if (/GLTFLoader/.test(u)) return r.fulfill({ path: THREE + '/examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' });
+    if (/three(\.min)?\.js/.test(u) && /r128|three@0\.128/.test(u) && !/GLTF/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
+    if (/GLTFLoader/.test(u)) return r.fulfill({ path: threePath(root, 'gltf'), contentType: 'text/javascript' });
     return u.startsWith('file:') ? r.continue() : r.abort(); });
   p.on('pageerror', e => errors.push(e.message));
   await p.addInitScript(() => { window.__vis = 'visible'; Object.defineProperty(document, 'visibilityState', { get: () => window.__vis }); Object.defineProperty(document, 'hidden', { get: () => window.__vis === 'hidden' }); });
+  await p.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
   const st = () => p.evaluate(() => AC ? AC.state : 'none'), setVis = v => p.evaluate(v => { window.__vis = v; document.dispatchEvent(new Event('visibilitychange')); }, v);
   await tap(p, '#startBtn'); await p.waitForTimeout(1500);
