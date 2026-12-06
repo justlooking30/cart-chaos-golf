@@ -148,7 +148,7 @@ function ikArm(girl, T, i, P) {
   const cost = p => {
     const c = armFK(p, _ikH).distanceToSquared(q) + .003 * p[3] * p[3];
     const ey = -IK.L1 * Math.cos(p[1]) * Math.cos(p[0]), ex = IK.L1 * Math.sin(p[1]) * sgn, ez = -IK.L1 * Math.cos(p[1]) * Math.sin(p[0]); // upper-arm end in shoulder space (outward is +ex)
-    return c + .35 * Math.pow(Math.max(0, ey + .3 * IK.L1), 2) + .25 * Math.pow(Math.max(0, .03 - ex), 2) + .15 * Math.pow(Math.max(0, ez - .06), 2);
+    return c + .15 * Math.pow(Math.max(0, ey + .3 * IK.L1), 2) + .1 * Math.pow(Math.max(0, .03 - ex), 2) + .03 * Math.pow(Math.max(0, ez - .06), 2); // light: the hand must still land on its target
   };
   let best = cost(st), step = .35;
   for (let it = 0; it < 70 && step > .003; it++) {
@@ -268,7 +268,7 @@ function poseGirl(girl, mode, t, ctx = {}) {
   u.pony.rotation.set(c.ponyX, 0, c.ponyZ);
   const holding = mode === 'serve' || ctx.serving;
   A0.cup.visible = holding && (mode === 'serve' ? u.serveSide < 0 : false); A1.cup.visible = holding && (mode === 'serve' ? u.serveSide > 0 : true);
-  u.holdArm = mode === 'serve' ? (u.serveSide < 0 ? 0 : 1) : 1;
+  if (mode !== 'carry' && mode !== 'present') u.holdArm = mode === 'serve' ? (u.serveSide < 0 ? 0 : 1) : 1; // carrying: the arm that holds the drink is set by the mode
   if (MIX.active || MIX.holding) A0.cup.visible = A1.cup.visible = false; // she is holding the drink she made instead
 }
 const MIX_MODES = new Set(['reach', 'scoop', 'pour', 'mix', 'light']);

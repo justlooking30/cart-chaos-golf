@@ -320,7 +320,7 @@ function serveBegin(dest, onDone) { // dest: where the customer is (world), for 
 function serveSeatWorld() { const l = new V3(SERVE.seatX, 0, -.12); cart.group.updateMatrixWorld(true); return cart.group.localToWorld(l); }
 function serveHand(g, reach) { // world point for the holding hand: the chest, in front and a little to the side of the holding arm; reach 0..1 holds it out
   const f = new V3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)), r = new V3(Math.cos(g.rotation.y), 0, -Math.sin(g.rotation.y)), sd = SERVE.arm ? 1 : -1;
-  return g.position.clone().addScaledVector(f, lerp(.3, .6, reach)).addScaledVector(r, .1 * sd).add(new V3(0, lerp(1.08, 1.14, reach), 0));
+  return g.position.clone().addScaledVector(f, lerp(.28, .43, reach)).addScaledVector(r, lerp(.1, .06, reach) * sd).add(new V3(0, lerp(1.06, 1.16, reach), 0)); // held out in front, elbow a little bent
 }
 function serveFinish() {
   const g = cart.girl; SERVE.on = false; SERVE.ph = '';
