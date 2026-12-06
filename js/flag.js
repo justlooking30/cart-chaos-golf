@@ -1,8 +1,8 @@
 'use strict';
 // Realistic flagstick, flag and cup (#78). Built by loadHole() through buildPin(); the flag waves from the game's wind (wind.js) each frame via flagUpdate().
 // Only free, local assets: the pole bands, the hole-number cloth and the cup are drawn on canvases. Low quality / phones get a simpler version.
-const FLAG_COLS = { coast: 0xf2b705, parkland: 0xd8222f }, FLAG_HOLE_COLS = { 'The Leap': 0xff6a13 }; // per course; named holes can override
-const POLE_H = 2.7, FLAG_W = 1.2, FLAG_HT = .74;
+const FLAG_COLS = { coast: 0xffc400, parkland: 0xff2a3a }, FLAG_HOLE_COLS = { 'The Leap': 0xff5200 }; // per course; named holes can override
+const POLE_H = 2.7, FLAG_W = 1.35, FLAG_HT = .84;
 const flagState = { cloth: null, geo: null, base: null, group: null, seg: [0, 0], phase: 0, yaw: 0 };
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function poleTex(col) { // alternating white / colour bands along the pole (v runs up the cylinder)
@@ -44,21 +44,21 @@ function buildPin(holeGroup, holeIdx) {
   // flag: cloth plane hung from the top of the pole; front and back share the vertices, the back has a mirrored texture so the number reads on both sides
   const sx = low ? 5 : 12, sy = low ? 2 : 5, geo = new THREE.PlaneGeometry(FLAG_W, FLAG_HT, sx, sy); geo.translate(FLAG_W / 2, -FLAG_HT / 2, 0);
   const num = H.range || H.drive ? 0 : holeIdx + 1, front = clothTex(col, num), back = front.clone(); back.needsUpdate = true; back.wrapS = THREE.RepeatWrapping; back.repeat.x = -1; back.offset.x = 1;
-  const mk = (map, side) => new THREE.MeshStandardMaterial({ map, side, roughness: .85, metalness: 0, emissive: col, emissiveIntensity: .1 });
+  const mk = (map, side) => new THREE.MeshStandardMaterial({ map, side, roughness: .85, metalness: 0, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .55 }); // lit by its own texture too: stays bright in shade
   const fr = new THREE.Mesh(geo, mk(front, THREE.FrontSide)), bk = new THREE.Mesh(geo, mk(back, THREE.BackSide)); fr.castShadow = bk.castShadow = !low;
   const cloth = new THREE.Group(); cloth.position.set(.035, POLE_H - .04, 0); cloth.add(fr, bk); g.add(cloth);
-  Object.assign(st, { cloth, geo, base: geo.attributes.position.array.slice(), group: g, seg: [sx, sy], phase: Math.random() * 6 });
+  Object.assign(st, { cloth, geo, base: geo.attributes.position.array.slice(), group: g, col, seg: [sx, sy], phase: Math.random() * 6 });
   flag = cloth; // legacy global: main.js only checks it exists
 }
 function flagUpdate(t) {
   const st = flagState; if (!flag || !st.geo) return;
-  if (cam.pos.distanceTo(st.group.position) > (LOWQ ? 260 : 600)) return; // too far to see the ripples: skip
-  const w = windOf(), s = clamp(w.mph / 12, 0, 1), k = .3 + s * .7;        // 0.3 = a calm day's breath, 1 = the strongest wind the game has
-  // the flag streams downwind (local +x points where the wind blows), but a flag seen edge-on from the tee is hard to spot, so keep it at least ~35 degrees off the line of play
-  const play = Math.atan2(-H.pin[1], H.pin[0]); let m = wrap((w.mph ? Math.atan2(-w.z, w.x) : play + 1.1) - play);
-  if (Math.abs(m) <= Math.PI / 2) m = (m < 0 ? -1 : 1) * Math.max(Math.abs(m), .6); else m = (m < 0 ? -1 : 1) * Math.min(Math.abs(m), Math.PI - .6);
-  const target = play + m;
-  st.yaw = lerpAngle(st.yaw, target, .08); st.cloth.rotation.y = st.yaw + Math.sin(t * .6 + st.phase) * .08 * (1 - s * .5);
+  const gp = st.group.position, dist = Math.hypot(cam.pos.x - gp.x, cam.pos.z - gp.z), w = windOf(), s = clamp(w.mph / 12, 0, 1), k = .3 + s * .7; // k: 0.3 = a calm day's breath, 1 = the strongest wind in the game
+  // The flag leans downwind (local +x points where the wind blows) but always shows its face to whoever is looking: it is kept at least ~55 degrees off the camera's line to the pin, never edge-on.
+  const view = Math.atan2(-(gp.z - cam.pos.z), gp.x - cam.pos.x); let m = wrap((w.mph ? Math.atan2(-w.z, w.x) : view + 1.2) - view);
+  if (Math.abs(m) <= Math.PI / 2) m = (m < 0 ? -1 : 1) * Math.max(Math.abs(m), .96); else m = (m < 0 ? -1 : 1) * Math.min(Math.abs(m), Math.PI - .96);
+  st.yaw = lerpAngle(st.yaw, view + m, .1); st.cloth.rotation.y = st.yaw + Math.sin(t * .6 + st.phase) * .06 * (1 - s * .5);
+  st.cloth.scale.setScalar(Math.min(2, 1 + Math.max(0, dist - 40) / 300));         // a little bigger at distance, so it still reads from the tee
+  if (dist > (LOWQ ? 260 : 600)) return;                                             // too far to see the ripples: skip the vertex wave
   const p = st.geo.attributes.position, b = st.base, n = p.count, W = FLAG_W, Hh = FLAG_HT, om = 2.4 + 6 * k, amp = .05 + .2 * k, drape = (1 - s) * .38 + .06;
   for (let i = 0; i < n; i++) {
     const bx = b[i * 3], by = b[i * 3 + 1], u = bx / W, v = -by / Hh;                 // u: 0 hoist .. 1 fly, v: 0 top .. 1 bottom
