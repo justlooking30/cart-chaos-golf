@@ -51,7 +51,7 @@ const CHECKS = {
     await page.evaluate(() => startDrive()); await wait(page, () => G.state === 'drive'); await page.waitForTimeout(1500);
     await page.evaluate(() => { cart.v = 0; openDrinks(); }); await wait(page, () => G.drinksMenu); const items = await page.evaluate(() => document.querySelectorAll('#drinkList button').length);
     await page.evaluate(() => chooseDrink(DRINKS[2])); await wait(page, () => MIX.active || MIX.holding, null, 60000); await wait(page, () => !MIX.active && !MIX.holding && !SERVE.on && !SERVE.pre, null, 240000);
-    const r = await page.evaluate(() => ({ menu: G.drinksMenu, inCart: cart.girl.parent === cart.group, st: G.state })); return { pass: items >= 5 && // the drinks menu is a menu of the day: 5 items !r.menu && r.inCart && r.st === 'drive' && !bad(log).length, info: { items, ...r, bad: bad(log) } };
+    const r = await page.evaluate(() => ({ menu: G.drinksMenu, inCart: cart.girl.parent === cart.group, st: G.state })); return { pass: items >= 5 /* the drinks menu is a menu of the day: 5 items */ && !r.menu && r.inCart && r.st === 'drive' && !bad(log).length, info: { items, ...r, bad: bad(log) } };
   },
   async glb404({ page, log }) {
     await page.waitForTimeout(6000); const r = await page.evaluate(() => ({ daisyGlb: !!DAISY.glb, paulGlb: !!PAUL.glb, standIn: cart.girl.visible })); await startGolf(page);
