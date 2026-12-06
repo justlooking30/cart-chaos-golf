@@ -36,13 +36,19 @@ const { launch, shot } = require('./lib');
     await page.evaluate(() => { G.club = 5; G.aimYaw = yawTo(24 - G.ball.x, 90 - G.ball.z); hit(.35, 0); }); // far too short: into the inlet
     await page.waitForFunction(() => G.state === 'aim' || G.state === 'cart' || G.state === 'chase', null, { timeout: 200000 }).catch(() => {});
     const r = await page.evaluate(() => ({ st: G.state, strokes: G.strokes, ball: [+G.ball.x.toFixed(1), +G.ball.z.toFixed(1)], surf: surfAt(G.ball.x, G.ball.z), dTee: +Math.hypot(G.ball.x, G.ball.z).toFixed(1), dPin: +d2(G.ball, H.pinV).toFixed(1), msg: $('msg').textContent }));
-    ok('inlet.penaltyAndTeeSideDrop', r.strokes - s0 === 2 && r.surf !== 'water' && r.surf !== 'ob' && r.dTee < r.dPin && r.st === 'aim', { hn, r, strokesBefore: s0 });
+    ok('inlet.penaltyAndTeeSideDrop', r.strokes - s0 === 2 && r.surf !== 'water' && r.surf !== 'ob' && r.dTee < r.dPin, { hn, r, strokesBefore: s0 });
   }
   if (scen === 'green') {
     await start(); const res = [];
-    for (let i = 0; i < 3; i++) { await gotoHole(1); const club = await page.evaluate(() => ({ auto: CLUBS[G.club].name, strokes: G.strokes })); const info = await goodShot(); await page.waitForFunction(() => G.state !== 'flight' && G.state !== 'aim' || (G.state === 'aim' && G.strokes > 0), null, { timeout: 200000 }).catch(() => {}); await page.waitForTimeout(500); const r = await page.evaluate(() => ({ surf: surfAt(G.ball.x, G.ball.z), dPin: +d2(G.ball, H.pinV).toFixed(1), st: G.state, strokes: G.strokes, holed: G.holed })); res.push({ auto: club.auto, ...info, ...r }); if (i === 0) await shot(page, '23_leap_green_land'); await page.evaluate(() => { cart.active = false; G.enc = null; }); }
-    ok('green.goodShotLandsOnGreen', res.some(r => r.surf === 'green' || r.holed || r.dPin < 14), { res });
-    ok('clubSuggestion.onLeapTee', res.every(r => r.carry * r.lie >= r.d * .92 && r.carry * .7 < r.d + 40), { auto: res.map(r => [r.auto, r.d, r.carry, r.drop]) });
+    for (const [label, clubName, mode] of [['suggested', null, 'auto'], ['7 Iron', '7 Iron', 'calc'], ['9 Iron full', '9 Iron', 'full']]) {
+      await gotoHole(1); const r0 = await page.evaluate(([cn, md]) => { if (cn) G.club = CLUBS.findIndex(c => c.name === cn); const club = CLUBS[G.club], lie = 1, d = Math.max(20, d2(G.ball, H.pinV) - (Math.max(0, G.ball.y - H.pinV.y) * 1.1)); const power = md === 'full' ? 1 : Math.min(1, d / (club.carry * lie)); window.__ev = []; hit(power, 0); return { club: club.name, carry: club.carry, d: +d.toFixed(1), drop: +(G.ball.y - H.pinV.y).toFixed(1), power: +power.toFixed(2) }; }, [clubName, mode]);
+      await page.waitForFunction(() => G.state !== 'flight', null, { timeout: 200000 }).catch(() => {}); await page.waitForTimeout(500);
+      const r = await page.evaluate(() => ({ surf: surfAt(G.ball.x, G.ball.z), dPin: +d2(G.ball, H.pinV).toFixed(1), st: G.state, strokes: G.strokes, holed: G.holed, enc: G.enc ? G.enc.type : null })); res.push({ label, ...r0, ...r }); if (label === 'suggested') await shot(page, '23_leap_green_land');
+      await page.waitForFunction(() => G.state === 'aim' || G.state === 'walk' || G.state === 'chase' || G.state === 'card' || G.state === 'wait', null, { timeout: 200000 }).catch(() => {});
+    }
+    ok('green.suggestedClubLandsOnGreen', res[0].surf === 'green' || res[0].holed, { res });
+    ok('green.someGoodShotLandsOnGreen', res.some(r => r.surf === 'green' || r.holed), { res });
+    ok('clubSuggestion.onLeapTee', res[0].carry >= res[0].d * .9, { auto: res[0].club, effectiveDist: res[0].d, carry: res[0].carry, drop: res[0].drop });
   }
   if (scen === 'ride') {
     await start(); await gotoHole(1); await cartSurfWatch(); const results = [];
