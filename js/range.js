@@ -85,7 +85,7 @@ aimLineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((
 aimLineGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array((AIM_SEG + 1) * 9), 3).setUsage(THREE.DynamicDrawUsage));
 { const idx = []; for (let i = 0; i < AIM_SEG; i++) { const a = i * 3, b = a + 3; idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); } aimLineGeo.setIndex(idx); }
 aimLineGeo.setDrawRange(0, 0);
-const aimLine = new THREE.Mesh(aimLineGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false }));
+const aimLine = new THREE.Mesh(aimLineGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false }));
 aimLine.renderOrder = 6; aimLine.frustumCulled = false; aimLine.visible = false; scene.add(aimLine);
 let aimLineKey = '';
 function aimLineBuild(ex, ez) {
@@ -94,7 +94,7 @@ function aimLineBuild(ex, ez) {
   for (let i = 0; i <= n; i++) {
     const t = i / n, d = t * L, x = bx + dx * d, z = bz + dz * d, w = putt ? .05 : Math.min(.13 + d * .0032, .7), // half-width: about .3 m across at the ball, widening with distance so it still reads far down the hole
        y = heightAt(x, z) + .1 + (putt ? 0 : Math.min(.25, d * .004)); // a little lift so hills and grass never swallow it
-    const k = .8 - .55 * t, cr = 1 * k, cg = .82 * k, cb = .32 * k; // warm gold, dimming toward the target
+    const k = 1.1 - .6 * t, cr = 1 * k, cg = .85 * k, cb = .4 * k; // warm gold, dimming toward the target
     for (const [side, glow] of [[-1, .25], [0, 1], [1, .25]]) { P[o] = x + nx * w * side; P[o + 1] = side ? heightAt(x + nx * w * side, z + nz * w * side) + .1 + (putt ? 0 : Math.min(.25, d * .004)) : y; P[o + 2] = z + nz * w * side; C[o] = cr * glow; C[o + 1] = cg * glow; C[o + 2] = cb * glow; o += 3; }
   }
   aimLineGeo.setDrawRange(0, n * 12); aimLineGeo.attributes.position.needsUpdate = true; aimLineGeo.attributes.color.needsUpdate = true;
