@@ -37,7 +37,7 @@ const { launch, shot } = require('./lib');
   if (isPR) {
     // wind: the flag must stream downwind (>= ~35 deg off the line of play), harder in stronger wind
     const wr = await page.evaluate(() => {
-      G.course = 'parkland'; G.hole = 0; startHole(); const out = { dirs: [], amp: {} }; const play = Math.atan2(-H.pin[1], H.pin[0]);
+      G.course = 'parkland'; G.hole = 0; startHole(); cam.pos.set(H.pin[0], 3, H.pin[1] - 30); /* Low quality skips flagUpdate beyond 260 yd, so measure from close to the pin */ const out = { dirs: [], amp: {} }; const play = Math.atan2(-H.pin[1], H.pin[0]);
       const settle = (w, n = 240) => { H.wind = w; for (let i = 0; i < n; i++) flagUpdate(500 + i * .05); return flagState.cloth.rotation.y; };
       const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
       for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4, w = { mph: 9, yaw: ang, x: Math.cos(ang), z: Math.sin(ang) }, yaw = settle(w), want = Math.atan2(-w.z, w.x), got = yaw; const off = wrap(want - play), got2 = wrap(got - play); out.dirs.push({ ang: +(ang * 57.3).toFixed(0), wantOff: +(off * 57.3).toFixed(0), gotOff: +(got2 * 57.3).toFixed(0), errDeg: +(Math.abs(wrap(got - want)) * 57.3).toFixed(0) }); }
@@ -50,7 +50,7 @@ const { launch, shot } = require('./lib');
     ok('wind.headTailWindStaysOffTheLineOfPlay', along.every(d => Math.abs(d.gotOff) >= 30 && Math.sign(d.gotOff || 1) !== 0), along);
     ok('wind.wavesHarderInStrongerWind', wr.amp.calm < wr.amp.light && wr.amp.light < wr.amp.mid && wr.amp.mid < wr.amp.strong, wr.amp);
     // the game's own wind on each hole: the flag follows it
-    const nat = await page.evaluate(() => { const o = []; const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }; for (const c of ['coast', 'parkland']) for (let h = 0; h < 3; h++) { G.course = c; G.hole = h; startHole(); const play = Math.atan2(-H.pin[1], H.pin[0]); for (let i = 0; i < 300; i++) flagUpdate(1200 + i * .05); const w = H.wind, want = w.mph ? wrap(Math.atan2(-w.z, w.x) - play) : null, got = wrap(flagState.cloth.rotation.y - play); o.push({ c, h, mph: w.mph, wantOffDeg: want == null ? null : Math.round(want * 57.3), gotOffDeg: Math.round(got * 57.3) }); } return o; });
+    const nat = await page.evaluate(() => { const o = []; const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }; for (const c of ['coast', 'parkland']) for (let h = 0; h < 3; h++) { G.course = c; G.hole = h; startHole(); cam.pos.set(H.pin[0], 3, H.pin[1] - 30); const play = Math.atan2(-H.pin[1], H.pin[0]); for (let i = 0; i < 300; i++) flagUpdate(1200 + i * .05); const w = H.wind, want = w.mph ? wrap(Math.atan2(-w.z, w.x) - play) : null, got = wrap(flagState.cloth.rotation.y - play); o.push({ c, h, mph: w.mph, wantOffDeg: want == null ? null : Math.round(want * 57.3), gotOffDeg: Math.round(got * 57.3) }); } return o; });
     R.natural = nat; ok('wind.followsEachHolesOwnWind', nat.every(n => n.wantOffDeg == null || Math.abs(n.wantOffDeg) < 36 || Math.abs(n.wantOffDeg) > 144 || Math.abs(n.gotOffDeg - n.wantOffDeg) <= 10), nat);
   }
   const small = R.holes.filter(h => !h.none).map(h => h.area);
