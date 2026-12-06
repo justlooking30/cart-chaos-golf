@@ -1,16 +1,16 @@
 [
  {
-  "id": "s9plus_portrait_specific",
-  "label": "Galaxy S9+ portrait · android-specific",
+  "id": "tabs4_portrait_specific",
+  "label": "Galaxy Tab S4 portrait · android-specific",
   "code": 0,
-  "secs": 55,
+  "secs": 82,
   "checks": {
    "android.touchUiOnThisDevice": true,
    "audio.startsOnFirstTapNotBefore": true,
-   "aim.layoutClean": false,
+   "aim.layoutClean": true,
    "aim.controlsClearOfBackGestureEdges": true,
-   "aim.resizeReflowNoOverlaps": false,
-   "aim.respectsSafeAreaInsets": false,
+   "aim.resizeReflowNoOverlaps": true,
+   "aim.respectsSafeAreaInsets": true,
    "aim.resizeMidSwingKeepsSwing": true,
    "drive.layoutCleanAndOffBackGestureEdges": true,
    "drive.resizeReflowNoOverlaps": true,
@@ -20,15 +20,48 @@
   "errors": []
  },
  {
-  "id": "s9plus_portrait_flows",
-  "label": "Galaxy S9+ portrait · flows (aim)",
+  "id": "tabs4_portrait_flows",
+  "label": "Galaxy Tab S4 portrait · flows (chase)",
   "code": 0,
-  "secs": 30,
+  "secs": 114,
   "checks": {
-   "aim.touchLayout": false,
-   "aim.clubButton": true,
-   "aim.holdArrowAims": true,
-   "aim.threeTapSwing": true
+   "chase.touchLayout": true,
+   "chase.joystickMoves": true,
+   "chase.sprintHeld": true,
+   "chase.stealTap": true
+  },
+  "errors": []
+ },
+ {
+  "id": "tabs4_landscape_specific",
+  "label": "Galaxy Tab S4 landscape · android-specific",
+  "code": 0,
+  "secs": 96,
+  "checks": {
+   "android.touchUiOnThisDevice": true,
+   "audio.startsOnFirstTapNotBefore": true,
+   "aim.layoutClean": true,
+   "aim.controlsClearOfBackGestureEdges": true,
+   "aim.resizeReflowNoOverlaps": true,
+   "aim.respectsSafeAreaInsets": true,
+   "aim.resizeMidSwingKeepsSwing": true,
+   "drive.layoutCleanAndOffBackGestureEdges": true,
+   "drive.resizeReflowNoOverlaps": true,
+   "drive.joystickWorksAfterResizes": true,
+   "noPageErrors": true
+  },
+  "errors": []
+ },
+ {
+  "id": "tabs4_landscape_flows",
+  "label": "Galaxy Tab S4 landscape · flows (chase)",
+  "code": 0,
+  "secs": 128,
+  "checks": {
+   "chase.touchLayout": true,
+   "chase.joystickMoves": true,
+   "chase.sprintHeld": true,
+   "chase.stealTap": true
   },
   "errors": []
  }
