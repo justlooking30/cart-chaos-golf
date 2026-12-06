@@ -4,3 +4,9 @@ desktop_chaos prompt: field, Submit, Skip all on screen and tappable; field in t
 desktop_chaos prompt: nothing from the HUD sits over the field or Submit PASS ["chPromptName","chPromptOk"]
 desktop_chaos rejected name blocked PASS "Pick another name"
 desktop_chaos valid name saved, results card opens PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":false}
+desktop_chaos saved name prefilled; one tap submits PASS 
+desktop_chaos one-tap submit PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":false}
+desktop_chaos Skip -> results card, name kept PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":false}
+desktop_chaos Esc skips PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":false}
+desktop_chaos Enter submits PASS {"prompt":false,"card":true,"name":"Dana","run":false,"state":"drive","family":false}
+desktop_chaos noJsErrors PASS {"e":[],"f":[]}
