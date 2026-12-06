@@ -1,0 +1,40 @@
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main, 'claude/**']
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # three.js r128 and Playwright come from npm; the harness routes the game's CDN URLs to node_modules/three
+      - name: Install
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Smoke tests
+        env:
+          THREE_DIR: ${{ github.workspace }}/tests/node_modules/three
+          CONC: 3
+        run: node smoke.js
+      - name: Upload screenshots and logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: |
+            tests/shots
+            tests/logs
+          if-no-files-found: ignore
+          retention-days: 7
