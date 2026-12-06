@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hudclean.css">
+<link rel="stylesheet" href="css/readability.css">
 </head>
 <body>
 <div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
@@ -93,6 +94,8 @@
       <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
       <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
     </div>
+    <div class="voiceRow" role="radiogroup" aria-label="Text size"><span>Text size</span>
+      <button type="button" class="tsBtn" data-ts="normal" role="radio" aria-checked="true">Normal</button><button type="button" class="tsBtn" data-ts="large" role="radio" aria-checked="false">Large</button><button type="button" class="tsBtn" data-ts="xl" role="radio" aria-checked="false">Extra large</button></div>
     <div class="voiceRow" role="radiogroup" aria-label="Graphics quality"><span>Graphics</span>
       <button type="button" class="qBtn" data-q="auto" role="radio">Auto</button><button type="button" class="qBtn" data-q="high" role="radio">High</button><button type="button" class="qBtn" data-q="low" role="radio">Low</button></div>
     <p class="sub" style="margin:2px 0 0">Low: standard pixel density, harder shadows, less grass and a shorter view. Auto picks Low on phones and small devices. Changing it reloads the game.</p>
@@ -202,6 +205,7 @@
 <script src="js/namefilter.js"></script>
 <script src="js/challenges.js"></script>
 <script src="js/hudclean.js"></script>
+<script src="js/textsize.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -21,9 +21,9 @@ html body.driving #hcTL #driveHud { position: static; display: flex; flex-direct
 html body.driving #hcTL #driveHud.hcDim { opacity: .4; }
 html body.driving #driveHud .dRow { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; overflow: visible; }
 html body.driving #driveHud .dRow > div { display: flex; align-items: baseline; gap: 3px; }
-html body.driving #driveHud .dRow b { display: inline; font: 700 14px/1 var(--display); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 9px rgba(0,0,0,.55); }
-html body.driving #driveHud .dRow span { font-size: 11px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.5); }
-html body.driving #driveHud .dRow > div:first-child b { font-size: 28px; color: var(--gold); }
+html body.driving #driveHud .dRow b { display: inline; font: 700 calc(14px * var(--ts, 1))/1 var(--display); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 9px rgba(0,0,0,.55); }
+html body.driving #driveHud .dRow span { font-size: calc(11px * var(--ts, 1)); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.5); }
+html body.driving #driveHud .dRow > div:first-child b { font-size: calc(28px * var(--ts, 1)); color: var(--gold); }
 html body.driving #driveHud .dRow > div:nth-child(n+2) { display: none; }
 html body.driving.hcAir #driveHud .dRow > div:nth-child(2) { display: flex; }
 html body.driving.boat #driveHud .dRow > div:nth-child(5) { display: flex; }
@@ -34,7 +34,7 @@ html body.driving #driveHud #fishHud { margin: 4px 0 0; padding: 6px 10px 8px; w
 html body.driving #driveHud #fishHud.hidden { display: none; }
 
 /* nitro: a thin bar under the mph (the old button is its tap target, at least 44px tall) */
-html body.driving #driveHud #chBtnNitro { pointer-events: auto; display: flex; align-items: center; gap: 6px; width: 130px; height: 44px; min-width: 44px; padding: 0; margin: -4px 0 -6px; border: 0; border-radius: 8px; background: none; color: #fff; font-size: 14px; touch-action: manipulation; opacity: 1; }
+html body.driving #driveHud #chBtnNitro { pointer-events: auto; display: flex; align-items: center; gap: 6px; width: 130px; height: 44px; min-width: 44px; padding: 0; margin: -4px 0 -6px; border: 0; border-radius: 8px; background: none; color: #fff; font-size: calc(14px * var(--ts, 1)); touch-action: manipulation; opacity: 1; }
 html body.driving #driveHud #chBtnNitro[hidden] { display: none; }
 html body.driving #chBtnNitro .hcIc { flex: none; text-shadow: 0 1px 3px #000; }
 html body.driving #chBtnNitro .hcTrack { position: relative; flex: 1; height: 8px; border-radius: 4px; background: rgba(0,0,0,.4); box-shadow: 0 0 0 1px rgba(255,255,255,.35); overflow: hidden; }
@@ -42,49 +42,49 @@ html body.driving #chBtnNitro .hcTrack .fill { position: absolute; left: 0; top:
 html body.driving #chBtnNitro.on .hcTrack .fill { background: #ff8a3a; }
 
 /* time trial: small text, no pill, no centred element. (The 3D arrow, beacon and edge arrow stay.) */
-html body.driving #hcTL #chTT { position: static; transform: none; display: none; gap: 8px; align-items: baseline; background: none; border-radius: 0; padding: 0; font: 700 13px var(--display, system-ui); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.55); }
+html body.driving #hcTL #chTT { position: static; transform: none; display: none; gap: 8px; align-items: baseline; background: none; border-radius: 0; padding: 0; font: 700 calc(13px * var(--ts, 1)) var(--display, system-ui); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.55); }
 html body.driving #hcTL #chTT.on { display: flex; }
 html body.driving #chTT .arr { display: none; }
-html body.driving #chTT .gt { font-size: 13px; opacity: 1; }
-html body.driving #chTT .tm { font-size: 16px; color: #fff; font-variant-numeric: tabular-nums; }
-html body.driving #chTT .sp { font-size: 12px; min-width: 0; }
+html body.driving #chTT .gt { font-size: calc(13px * var(--ts, 1)); opacity: 1; }
+html body.driving #chTT .tm { font-size: calc(16px * var(--ts, 1)); color: #fff; font-variant-numeric: tabular-nums; }
+html body.driving #chTT .sp { font-size: calc(12px * var(--ts, 1)); min-width: 0; }
 html body.driving #chMap, html body.driving #chMap.on { display: none; } /* the mini-map is gone */
-html body.driving #hcTL #chHint { position: static; transform: none; animation: none; display: none; font: 700 12px var(--display, system-ui); padding: 3px 9px; border-radius: 9px; white-space: normal; max-width: 100%; }
+html body.driving #hcTL #chHint { position: static; transform: none; animation: none; display: none; font: 700 calc(12px * var(--ts, 1)) var(--display, system-ui); padding: 3px 9px; border-radius: 9px; white-space: normal; max-width: 100%; }
 html body.driving #hcTL #chHint.on { display: block; }
 
 /* ---------- toasts: top-left under the strip, two short lines, never centred ---------- */
-html body.driving #hcSlot #chToast { position: relative; left: auto; top: auto; transform: translateY(-6px); opacity: 0; transition: opacity .25s, transform .25s; z-index: auto; box-sizing: border-box; max-width: 100%; padding: 6px 12px; border-radius: 12px; font: 800 14px/1.2 var(--display, system-ui); text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,.35); display: none; }
+html body.driving #hcSlot #chToast { position: relative; left: auto; top: auto; transform: translateY(-6px); opacity: 0; transition: opacity .25s, transform .25s; z-index: auto; box-sizing: border-box; max-width: 100%; padding: 6px 12px; border-radius: 12px; font: 800 calc(14px * var(--ts, 1))/1.2 var(--display, system-ui); text-align: left; box-shadow: 0 4px 14px rgba(0,0,0,.35); display: none; }
 html body.driving #hcSlot #chToast.show { display: block; transform: none; opacity: 1; }
-html body.driving #hcSlot #chToast small { margin: 1px 0 0; font-size: 11.5px; }
+html body.driving #hcSlot #chToast small { margin: 1px 0 0; font-size: calc(11.5px * var(--ts, 1)); }
 html body.driving #hcSlot #chToast, html body.driving #hcSlot #chToast small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Daisy's bubble: a fixed slot under the HUD, not over the cart or road ---------- */
-html body.driving #hcSlot #bubble { position: relative !important; left: auto !important; top: auto !important; transform: none !important; box-sizing: border-box; max-width: 100%; padding: 5px 10px; border-radius: 12px; font: 700 13.5px/1.25 var(--body); box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
+html body.driving #hcSlot #bubble { position: relative !important; left: auto !important; top: auto !important; transform: none !important; box-sizing: border-box; max-width: 100%; padding: 5px 10px; border-radius: 12px; font: 700 calc(13.5px * var(--ts, 1))/1.25 var(--body); box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
 html body.driving #hcSlot #bubble::after { display: none; }
-html body.driving #hcSlot #bubble .who { font-size: 9.5px; }
+html body.driving #hcSlot #bubble .who { font-size: calc(9.5px * var(--ts, 1)); }
 html body.driving #hcSlot #bubble.hidden { display: none !important; }
 html body.driving #hcSlot #pbubble { display: none !important; }
 
 
 /* ---------- one line near the bottom for short messages (EJECTED, BONK, best air...) ---------- */
-html body.driving #hcNote { display: block; position: fixed; z-index: 7; left: 50%; bottom: calc(max(14px, var(--sab)) + 6px); transform: translateX(-50%); max-width: min(440px, calc(100vw - 2 * 140px)); padding: 4px 12px; border-radius: 999px; background: rgba(10,30,20,.62); color: #fff; font: 700 13px/1.3 var(--display, system-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; pointer-events: none; opacity: 0; transition: opacity .25s; }
+html body.driving #hcNote { display: block; position: fixed; z-index: 7; left: 50%; bottom: calc(max(14px, var(--sab)) + 6px); transform: translateX(-50%); max-width: min(440px, calc(100vw - 2 * 140px)); padding: 4px 12px; border-radius: 999px; background: rgba(10,30,20,.62); color: #fff; font: 700 calc(13px * var(--ts, 1))/1.3 var(--display, system-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; pointer-events: none; opacity: 0; transition: opacity .25s; }
 html body.driving #hcNote.on { opacity: 1; }
 html body.driving #msg { display: none; }
 @media (max-width: 520px) and (orientation: portrait) { html body.driving #hcNote { max-width: calc(100vw - 2 * 16px); bottom: calc(max(20px, var(--sab)) + 150px); } }
 
 /* ---------- first-time hint (touch): one low line, not centred ---------- */
-html body.driving.touch #hcHint { display: none; position: fixed; z-index: 7; left: var(--il); bottom: calc(var(--iy) + 144px); max-width: min(300px, 62vw); padding: 4px 10px; border-radius: 10px; background: rgba(10,30,20,.62); color: #fff; font: 700 13px/1.3 var(--display, system-ui); text-shadow: 0 1px 2px #000; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .4s; }
+html body.driving.touch #hcHint { display: none; position: fixed; z-index: 7; left: var(--il); bottom: calc(var(--iy) + 144px); max-width: min(300px, 62vw); padding: 4px 10px; border-radius: 10px; background: rgba(10,30,20,.62); color: #fff; font: 700 calc(13px * var(--ts, 1))/1.3 var(--display, system-ui); text-shadow: 0 1px 2px #000; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .4s; }
 html body.driving.touch #hcHint.on { display: block; opacity: 1; }
 
 /* ---------- top-right: one "☰ Menu" button (+ the drink button beside it) ---------- */
 html body.driving #hcBar { display: flex; flex-direction: column; align-items: flex-end; position: fixed; z-index: 8; pointer-events: none; top: max(8px, var(--sat)); right: max(10px, var(--sar)); }
-html body.driving #hcBar #dMore { display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; pointer-events: auto; width: 104px; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 22px; border: 1px solid rgba(255,255,255,.4); background: rgba(18,44,30,.5); color: #fff; font: 700 15px var(--display, system-ui); text-shadow: 0 1px 2px #000; cursor: pointer; }
+html body.driving #hcBar #dMore { display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; pointer-events: auto; width: 104px; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 22px; border: 1px solid rgba(255,255,255,.4); background: rgba(18,44,30,.5); color: #fff; font: 700 calc(15px * var(--ts, 1)) var(--display, system-ui); text-shadow: 0 1px 2px #000; cursor: pointer; }
 html body.driving #hcBar #dMore:active, html body.driving #hcBar.open #dMore { background: rgba(18,44,30,.85); }
 .hcDot { position: absolute; top: 3px; right: 5px; width: 11px; height: 11px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 0 2px rgba(255,255,255,.9); display: none; }
 .hcDot.on { display: block; }
 html body.driving #hcBar .dBtns { display: none; position: absolute; top: calc(100% + 6px); right: 0; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; padding: 8px; width: 220px; box-sizing: border-box; background: rgba(18,44,30,.94); border: 1px solid var(--line); border-radius: 14px; pointer-events: auto; }
 html body.driving #hcBar.open .dBtns { display: flex; }
-html body.driving #hcBar .dBtns button, html body.driving #hcBar .dBtns #chBtnRadio, html body.driving #hcBar .dBtns #chBtnHorn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; position: relative; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.12); color: #fff; font: 700 14px var(--display, system-ui); white-space: nowrap; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+html body.driving #hcBar .dBtns button, html body.driving #hcBar .dBtns #chBtnRadio, html body.driving #hcBar .dBtns #chBtnHorn { display: flex; align-items: center; justify-content: flex-start; gap: 8px; position: relative; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.12); color: #fff; font: 700 calc(14px * var(--ts, 1)) var(--display, system-ui); white-space: nowrap; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 html body.driving #hcBar .dBtns button[hidden], html body.driving #hcBar .dBtns #chBtnRadio[hidden], html body.driving #hcBar .dBtns #chBtnHorn[hidden] { display: none; }
 html body.driving #hcBar .dBtns button.on { background: rgba(255,200,60,.9); color: #2b1300; }
 html body.driving #hcBar .dBtns .hcDot { top: 6px; right: 8px; }
@@ -97,7 +97,7 @@ html body.driving.hcNoDrink #drinkBtn { display: none !important; }
 html body.driving #drinkBtn.hidden { display: none !important; }
 
 /* crash replay: a 5 s pill under Menu, far from BOOST */
-html body.driving #hcBar #chBtnReplay { display: flex; align-items: center; gap: 6px; position: absolute; top: calc(100% + 8px); right: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,200,60,.95); color: #2b1300; font: 800 14px var(--display, system-ui); white-space: nowrap; pointer-events: auto; cursor: pointer; }
+html body.driving #hcBar #chBtnReplay { display: flex; align-items: center; gap: 6px; position: absolute; top: calc(100% + 8px); right: 0; height: 44px; min-width: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,200,60,.95); color: #2b1300; font: 800 calc(14px * var(--ts, 1)) var(--display, system-ui); white-space: nowrap; pointer-events: auto; cursor: pointer; }
 html body.driving #hcBar #chBtnReplay[hidden], html body.driving #hcBar.open #chBtnReplay { display: none; }
 html body.driving #hcBar #chBtnReplay.hcOff { display: none; }
 /* the old stack of round buttons above BOOST is gone (Goals / Radio / Horn live in Menu, Nitro under the speed, Replay is a pill) */
@@ -105,28 +105,28 @@ html body.driving #chQuick { display: none; }
 
 /* ---------- desktop: a small speed readout bottom-left, key legend for the first 10 s then behind "?" ---------- */
 html body.driving:not(.touch) #hcTL #driveHud { position: fixed; left: 12px; bottom: 12px; top: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 10px; width: auto; max-width: min(420px, 70vw); background: rgba(18,44,30,.45); border-radius: 14px; }
-html body.driving:not(.touch) #driveHud .dRow > div:first-child b { font-size: 30px; }
+html body.driving:not(.touch) #driveHud .dRow > div:first-child b { font-size: calc(30px * var(--ts, 1)); }
 html body.driving:not(.touch) #driveHud #chBtnNitro { margin: 0; width: 120px; }
 html body.driving:not(.touch) #driveHud #fishHud { flex: 0 0 100%; width: auto; }
-html body.driving:not(.touch) #hcLegendBtn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -4px -6px -4px 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(18,44,30,.5); color: #fff; font: 700 17px var(--display, system-ui); cursor: pointer; pointer-events: auto; }
-html body.driving:not(.touch) #hcLegend { display: none; position: fixed; z-index: 7; left: 12px; bottom: 78px; max-width: min(520px, 80vw); padding: 7px 12px; border-radius: 12px; background: rgba(10,30,20,.7); color: #fff; font: 13px/1.5 var(--body); text-shadow: 0 1px 2px #000; pointer-events: none; }
+html body.driving:not(.touch) #hcLegendBtn { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -4px -6px -4px 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(18,44,30,.5); color: #fff; font: 700 calc(17px * var(--ts, 1)) var(--display, system-ui); cursor: pointer; pointer-events: auto; }
+html body.driving:not(.touch) #hcLegend { display: none; position: fixed; z-index: 7; left: 12px; bottom: 78px; max-width: min(520px, 80vw); padding: 7px 12px; border-radius: 12px; background: rgba(10,30,20,.7); color: #fff; font: calc(13px * var(--ts, 1))/1.5 var(--body); text-shadow: 0 1px 2px #000; pointer-events: none; }
 html body.driving:not(.touch) #hcLegend.on { display: block; }
-#hcLegend kbd { display: inline-block; min-width: 18px; padding: 0 5px; margin: 0 1px; border-radius: 5px; background: rgba(255,255,255,.22); font: 700 12px var(--display, system-ui); text-align: center; }
+#hcLegend kbd { display: inline-block; min-width: 18px; padding: 0 5px; margin: 0 1px; border-radius: 5px; background: rgba(255,255,255,.22); font: 700 calc(12px * var(--ts, 1)) var(--display, system-ui); text-align: center; }
 html body.driving #hcBar .dBtns #chBtnRadio span, html body.driving #hcBar .dBtns #chBtnHorn span { display: inline; }
 
 /* ---------- drink menu while driving: pauses the game, fits landscape without scrolling, clear of joystick + BOOST ---------- */
 html body.driving #drinkMenu { background: rgba(10,30,20,.3); pointer-events: none; }
 html body.driving #drinkMenu .panel { pointer-events: auto; }
-html body.driving #drinkMenu #drinkCancel { min-height: 48px; font-size: 17px; }
+html body.driving #drinkMenu #drinkCancel { min-height: 48px; font-size: calc(17px * var(--ts, 1)); }
 @media (orientation: landscape) and (max-height: 520px) {
   html body.driving.touch #drinkMenu { padding: 6px calc(var(--ir) + 84px + 14px) 6px calc(var(--il) + 136px + 14px); }
   html body.driving.touch #drinkMenu .panel { max-width: none; width: 100%; padding: 8px 10px; max-height: none; overflow: hidden; display: block; }
-  html body.driving.touch #drinkMenu h2 { margin: 0 0 4px; font-size: 18px; }
+  html body.driving.touch #drinkMenu h2 { margin: 0 0 4px; font-size: calc(18px * var(--ts, 1)); }
   html body.driving.touch #drinkMenu .sub { display: none; }
   html body.driving.touch #drinkMenu .drinkList { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 0 0 6px; overflow: visible; }
   html body.driving.touch #drinkMenu .drinkList button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 3px 8px; }
-  html body.driving.touch #drinkMenu .drinkList button b { order: 1; flex: 1; text-align: left; font-size: 12.5px; line-height: 1.12; }
-  html body.driving.touch #drinkMenu .drinkList button .price { order: 2; float: none; font-size: 12.5px; }
+  html body.driving.touch #drinkMenu .drinkList button b { order: 1; flex: 1; text-align: left; font-size: calc(12.5px * var(--ts, 1)); line-height: 1.12; }
+  html body.driving.touch #drinkMenu .drinkList button .price { order: 2; float: none; font-size: calc(12.5px * var(--ts, 1)); }
   html body.driving.touch #drinkMenu .drinkList button .eff { display: none; }
   html body.driving.touch #drinkMenu #drinkCancel { width: 100%; margin: 0; min-height: 44px; }
 }
@@ -134,20 +134,20 @@ html body.driving #cigarAsk.hcWait { display: none; }
 
 /* ---------- Goals panel: compact one-line cards, details on tap ---------- */
 #chPanel .chBox { padding: 8px 12px 10px; }
-#chPanel .chBox > h2.hcHead { margin: 0 0 6px; flex-wrap: wrap; font-size: 19px; }
-#chPanel .hcHead #chClose { background: #ffd24a; color: #2b1300; border-color: #ffd24a; min-height: 44px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
+#chPanel .chBox > h2.hcHead { margin: 0 0 6px; flex-wrap: wrap; font-size: calc(19px * var(--ts, 1)); }
+#chPanel .hcHead #chClose { background: #ffd24a; color: #2b1300; border-color: #ffd24a; min-height: 44px; padding: 0 14px; font-size: calc(15px * var(--ts, 1)); white-space: nowrap; }
 #chPanel .hcTabs { display: flex; gap: 6px; flex: 1 1 auto; justify-content: center; }
-#chPanel .hcTabs button { min-height: 44px; padding: 0 14px; font-size: 14px; }
-#chPanel .hcStats { font-size: 12.5px; opacity: .85; margin: 0 0 6px; }
+#chPanel .hcTabs button { min-height: 44px; padding: 0 14px; font-size: calc(14px * var(--ts, 1)); }
+#chPanel .hcStats { font-size: calc(12.5px * var(--ts, 1)); opacity: .85; margin: 0 0 6px; }
 #chPanel .hcGoals { display: grid; grid-template-columns: 1fr; gap: 6px; }
 @media (min-width: 540px) { #chPanel .hcGoals { grid-template-columns: 1fr 1fr; } }
-#chPanel .hcGoal { display: block; padding: 0; min-height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: linear-gradient(90deg, rgba(255,210,74,.2) var(--p, 0%), rgba(255,255,255,.07) var(--p, 0%)); color: #fff; text-align: left; font: 700 15px var(--display, system-ui); cursor: pointer; touch-action: manipulation; overflow: hidden; }
+#chPanel .hcGoal { display: block; padding: 0; min-height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: linear-gradient(90deg, rgba(255,210,74,.2) var(--p, 0%), rgba(255,255,255,.07) var(--p, 0%)); color: #fff; text-align: left; font: 700 calc(15px * var(--ts, 1)) var(--display, system-ui); cursor: pointer; touch-action: manipulation; overflow: hidden; }
 #chPanel .hcGoal.ok { background: rgba(63,191,106,.28); border-color: rgba(63,191,106,.6); }
 #chPanel .hcGoal .hcLine { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 10px; }
-#chPanel .hcGoal .ic { font-size: 22px; width: 28px; text-align: center; flex: none; }
+#chPanel .hcGoal .ic { font-size: calc(22px * var(--ts, 1)); width: 28px; text-align: center; flex: none; }
 #chPanel .hcGoal .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#chPanel .hcGoal .pg { font-size: 13px; opacity: .92; white-space: nowrap; }
-#chPanel .hcGoal .hcDet { display: none; padding: 0 10px 8px 46px; font: 400 13px/1.35 var(--body, system-ui); opacity: .9; }
+#chPanel .hcGoal .pg { font-size: calc(13px * var(--ts, 1)); opacity: .92; white-space: nowrap; }
+#chPanel .hcGoal .hcDet { display: none; padding: 0 10px 8px 46px; font: 400 calc(13px * var(--ts, 1))/1.35 var(--body, system-ui); opacity: .9; }
 #chPanel .hcGoal.open .hcDet { display: block; }
 #chPanel .hcGoal.open { grid-column: 1 / -1; }
 #chPanel .hcPane[hidden] { display: none; }
@@ -160,12 +160,12 @@ html body.driving #cigarAsk.hcWait { display: none; }
 @media (orientation: portrait) {
   html body.driving.touch #drinkMenu { align-items: flex-start; padding: calc(max(8px, var(--sat)) + 52px) max(10px, var(--sar)) calc(var(--iy) + 136px + 14px) max(10px, var(--sal)); }
   html body.driving.touch #drinkMenu .panel { max-width: none; width: 100%; padding: 8px 10px; max-height: none; overflow: hidden; display: block; }
-  html body.driving.touch #drinkMenu h2 { margin: 0 0 2px; font-size: 18px; }
+  html body.driving.touch #drinkMenu h2 { margin: 0 0 2px; font-size: calc(18px * var(--ts, 1)); }
   html body.driving.touch #drinkMenu .sub { display: none; }
   html body.driving.touch #drinkMenu .drinkList { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0 0 6px; overflow: visible; }
   html body.driving.touch #drinkMenu .drinkList button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 3px 8px; }
-  html body.driving.touch #drinkMenu .drinkList button b { order: 1; flex: 1; text-align: left; font-size: 12.5px; line-height: 1.12; }
-  html body.driving.touch #drinkMenu .drinkList button .price { order: 2; float: none; font-size: 12.5px; }
+  html body.driving.touch #drinkMenu .drinkList button b { order: 1; flex: 1; text-align: left; font-size: calc(12.5px * var(--ts, 1)); line-height: 1.12; }
+  html body.driving.touch #drinkMenu .drinkList button .price { order: 2; float: none; font-size: calc(12.5px * var(--ts, 1)); }
   html body.driving.touch #drinkMenu .drinkList button .eff { display: none; }
   html body.driving.touch #drinkMenu #drinkCancel { width: 100%; margin: 0; min-height: 48px; }
 }
