@@ -33,9 +33,9 @@ const CHECKS = {
   async vsPaul({ page, log }) {
     await page.evaluate(() => { document.querySelector('.partnerBtn[data-partner=paul]').click(); document.getElementById('startBtn').click(); }); await wait(page, () => G.state === 'aim');
     await page.evaluate(() => { window.__ts = []; setInterval(() => { const t = G.pturn ? 'paul' : 'you'; if (['aim', 'flight', 'paul'].includes(G.state) && __ts[__ts.length - 1] !== t) __ts.push(t); }, 30); });
-    for (let turn = 0; turn < 2; turn++) {
+    for (let turn = 0; turn < 1; turn++) { // one full round (you, Paul, you again) is the turn-order check
       await wait(page, () => G.state === 'aim' && !G.pturn); await page.evaluate(() => { const c = CLUBS[G.club], d = d2(G.ball, H.pinV); G.aimYaw = smartAim(); hit(Math.min(1, d / c.carry), 0); });
-      const t0 = Date.now(); while (Date.now() - t0 < 200000) { const s = await page.evaluate(() => ({ st: G.state, ph: G.enc && G.enc.phase })); if (s.st === 'cart' && /^rd_/.test(s.ph || '')) await page.keyboard.press('Space'); if (s.st === 'chase') { await page.evaluate(() => { if (!window.__pk) window.__pk = setInterval(() => { const e = G.enc, { cart, player } = __golf; if (e && e.phase === 'hunt') { cart.pos.set(player.pos.x + 1, cart.pos.y, player.pos.z); cart.v = 6; } }, 10); }); } if (await page.evaluate(() => __ts.filter(x => x === 'paul').length > 0 && G.state === 'aim' && !G.pturn)) break; await page.waitForTimeout(200); }
+      const t0 = Date.now(); while (Date.now() - t0 < 200000 * SCALE) { const s = await page.evaluate(() => ({ st: G.state, ph: G.enc && G.enc.phase })); if (s.st === 'cart' && /^rd_/.test(s.ph || '')) await page.keyboard.press('Space'); if (s.st === 'chase') { await page.evaluate(() => { if (!window.__pk) window.__pk = setInterval(() => { const e = G.enc, { cart, player } = __golf; if (e && e.phase === 'hunt') { cart.pos.set(player.pos.x + 1, cart.pos.y, player.pos.z); cart.v = 6; } }, 10); }); } if (await page.evaluate(() => __ts.filter(x => x === 'paul').length > 0 && G.state === 'aim' && !G.pturn)) break; await page.waitForTimeout(200); }
     }
     const ts = await page.evaluate(() => __ts); return { pass: ts.length >= 3 && ts[0] === 'you' && ts[1] === 'paul' && ts[2] === 'you' && !bad(log).length, info: { turns: ts, bad: bad(log) } };
   },
