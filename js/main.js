@@ -90,7 +90,7 @@ function frameStep() {
   dmgFrame(dt);
   if (G.range) rangeTick(dt);
   tracerUpdate(dt);
-  updateHud(dt); paulHud();
+  updateHud(dt); rideHudUpdate(); paulHud();
   renderer.render(scene, camera);
 }
 

@@ -57,6 +57,7 @@ function openDrinks() {
     if (MIX.active || MIX.holding) { say(MIX_LINES.busy[0], 2); return; }
     say(pick(["Thirsty? I've got the cooler right here.", 'What can I get you, driver?', ...MIX_LINES.greetDrive]), 60); showDrinkMenu(); return;
   }
+  if (rideActive()) { rideOrder(); return; } // riding to the ball with Daisy: she pulls over
   if (G.state !== 'aim' || G.meter.phase !== 0) return;
   G.savedAim = { yaw: G.aimYaw, club: G.club };
   startEncounter('order', pick(['What can I get you, hon?', 'Somebody order a drink? What sounds good?', 'Cart girl at your service! What are we having?', ...MIX_LINES.greet]));
