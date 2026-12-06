@@ -74,55 +74,59 @@
 </div>
 
 <div id="title" class="overlay">
-  <div class="panel">
-    <h1>Cart Chaos Golf ⛳</h1>
-    <p class="sub">Three holes. One very opinionated cart girl.</p>
+  <div id="settingsSheet" class="overlay sheet hidden"><div class="panel">
+    <h2>Settings</h2>
+    <div class="voiceRow" role="radiogroup" aria-label="Daisy's voice"><span>Daisy's voice</span>
+      <button type="button" class="vbtn" data-v="heart" role="radio">Heart</button><button type="button" class="vbtn" data-v="nicole" role="radio">Nicole</button><button type="button" class="vbtn" data-v="browser" role="radio">Browser</button>
+      <button id="voiceTest" type="button">Test</button></div>
+    <div class="voiceRow" id="browserVoiceRow" hidden><label for="voiceSel">Browser voice</label> <select id="voiceSel"></select></div>
+    <p class="sub" style="margin:2px 0 0">Heart and Nicole are natural AI voices (Kokoro). Browser uses your device's own voices.</p>
+    <div class="courseRow" role="radiogroup" aria-label="Free drive passenger">
+      <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
+      <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
+    </div>
+    <div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="on" role="switch" aria-checked="true">On</button></div>
+    <div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" role="switch" aria-checked="true">On</button></div>
+    <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
+  </div></div>
+  <div id="helpSheet" class="overlay sheet hidden"><div class="panel">
+    <h2>How to play</h2>
     <p>Meet <b style="color:var(--pink)">Daisy</b>, who runs the drinks cart. Hit a good shot and she'll roll up to tell you how great you are. Hit a <i>bad</i> shot (water, sand, out of bounds, the rough, a shank, a tree) and she'll try to <b>run you over with her golf cart</b>.</p>
     <p>When she comes for you: <b>hide</b> behind a tree trunk until she loses track of you, or <b>steal her cart</b> while she's slowed down to turn. Get run over and you lose your turn (+1 stroke).</p>
     <ul class="kbHelp">
       <li><b>Aim:</b> <kbd>←</kbd> <kbd>→</kbd> or drag · <b>Club:</b> <kbd>↑</kbd> <kbd>↓</kbd></li>
       <li><b>Swing:</b> <kbd>Space</kbd> (or click) once to start, again to set power, again in the white zone for accuracy. Early hooks, late slices.</li>
       <li><b>Running:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>←</kbd> <kbd>→</kbd> or drag to look, <kbd>Shift</kbd> sprint, <kbd>E</kbd> steal the cart</li>
+      <li><kbd>O</kbd> order a drink from Daisy (while aiming or driving)</li>
+      <li><b>Free drive:</b> <kbd>W</kbd><kbd>S</kbd> gas / brake, <kbd>A</kbd><kbd>D</kbd> steer, <kbd>Shift</kbd> boost, <kbd>C</kbd> camera, <kbd>F</kbd> fish (in a boat), <kbd>Esc</kbd> menu. No golf, no getting run over.</li>
+      <li><b>Driving range:</b> unlimited balls, <kbd>↑</kbd> <kbd>↓</kbd> picks a club, <kbd>Esc</kbd> for the menu</li>
       <li><kbd>V</kbd> Daisy's voice on/off · <kbd>M</kbd> mute</li>
     </ul>
     <ul class="touchHelp">
       <li><b>Aim:</b> drag on the screen or hold <b>◀</b> <b>▶</b>. <b>CLUB</b> changes club.</li>
       <li><b>Swing:</b> tap <b>SWING</b> once to start, again to set power, and a third time in the white zone for accuracy. Early hooks, late slices.</li>
       <li><b>Running and driving:</b> use the <b>joystick</b> bottom left (up = forward or gas, down = back or brake, left / right = steer or turn). Drag the screen to look around. <b>SPRINT</b> / <b>BOOST</b> and <b>STEAL</b> are on the right.</li>
+      <li><b>Drinks:</b> tap <b>🍹 Drink</b> while aiming or driving. <b>Free drive:</b> stick to drive, <b>BOOST</b> for speed, <b>FISH</b> appears in a boat, <b>Menu</b> top right to leave. <b>Driving range:</b> unlimited balls, <b>CLUB</b> picks a club, <b>Menu</b> to leave.</li>
       <li>Rotate your phone to landscape if the controls feel cramped.</li>
     </ul>
-    <div class="voiceRow" role="radiogroup" aria-label="Daisy's voice"><span>Daisy's voice</span>
-      <button type="button" class="vbtn" data-v="heart" role="radio">Heart</button><button type="button" class="vbtn" data-v="nicole" role="radio">Nicole</button><button type="button" class="vbtn" data-v="browser" role="radio">Browser</button>
-      <button id="voiceTest" type="button">Test</button></div>
-    <div class="voiceRow" id="browserVoiceRow" hidden><label for="voiceSel">Browser voice</label> <select id="voiceSel"></select></div>
-    <p class="sub" style="margin-top:2px">Heart (warm) and Nicole (soft) are natural AI voices recorded with the free, open-source Kokoro model. Browser uses your device's built-in voices.</p>
-    <div class="voiceRow" id="popOptRow"><span>Pop star</span>
-      <button type="button" class="popOpt" id="popDanceBtn" aria-pressed="true">Dance break on putts: On</button><button type="button" class="popOpt" id="popCoachBtn" aria-pressed="false">Coach: Off</button></div>
-    <p class="sub" style="margin-top:2px">Nova Lux is an original pop star. Hole a putt and she may throw a dance break to her own tune (Space or the Skip button skips). Coach mode lets her give swing tips after each shot.</p>
-    <div class="courseRow" role="radiogroup" aria-label="Course">
-      <button type="button" class="courseBtn on" data-course="parkland"><b>Parkland</b><span>Tree-lined holes, a pond and a dogleg</span></button>
-      <button type="button" class="courseBtn" data-course="coast"><b>Cliffside Links</b><span>Clifftop holes over the ocean, cypress and surf</span></button>
+    <button class="go alt sheetClose" type="button" data-close="helpSheet">Got it</button>
+  </div></div>
+  <div class="panel tmain">
+    <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">Three holes. One very opinionated cart girl.</p></div>
+    <div class="tOpts">
+      <div class="segRow"><span class="segLabel">Course</span><div class="seg" role="radiogroup" aria-label="Course">
+        <button type="button" class="courseBtn on" data-course="parkland" title="Tree-lined holes, a pond and a dogleg">Parkland</button><button type="button" class="courseBtn" data-course="coast" title="Clifftop holes over the ocean, cypress and surf">Cliffside</button></div></div>
+      <div class="segRow"><span class="segLabel">Level</span><div class="seg" role="radiogroup" aria-label="Difficulty">
+        <button type="button" class="diffBtn on" data-diff="easy" role="radio" title="Slow meter, big white zone, gentle curves">Easy</button><button type="button" class="diffBtn" data-diff="normal" role="radio" title="The classic meter">Normal</button><button type="button" class="diffBtn" data-diff="pro" role="radio" title="Fast meter, tiny zone, big hooks and slices">Pro</button></div></div>
+      <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
+        <button type="button" class="partnerBtn on" data-partner="solo" role="radio" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
     </div>
-    <div class="courseRow" role="radiogroup" aria-label="Difficulty">
-      <button type="button" class="diffBtn on" data-diff="easy" role="radio"><b>Easy</b><span>Slow meter, big white zone, gentle curves</span></button>
-      <button type="button" class="diffBtn" data-diff="normal" role="radio"><b>Normal</b><span>The classic meter</span></button>
-      <button type="button" class="diffBtn" data-diff="pro" role="radio"><b>Pro</b><span>Fast meter, tiny zone, big hooks and slices</span></button>
-    </div>
-    <div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="on" role="switch" aria-checked="true">On</button></div>
-    <div class="rowLabel">Golf partner</div>
-    <div class="courseRow" role="radiogroup" aria-label="Golf partner">
-      <button type="button" class="partnerBtn on" data-partner="solo" role="radio"><b>Solo</b><span>Just you, the course and Daisy</span></button>
-      <button type="button" class="partnerBtn" data-partner="paul" role="radio"><b>Vs Paul</b><span>Match play: you and Paul alternate shots</span></button>
-    </div>
-    <div class="rowLabel">Free drive passenger</div>
-    <div class="courseRow" role="radiogroup" aria-label="Passenger">
-      <button type="button" class="paxBtn on" data-pax="daisy" role="radio"><b>Daisy</b><span>Rides shotgun, loves airtime</span></button>
-      <button type="button" class="paxBtn" data-pax="paul" role="radio"><b>Paul</b><span>Calm, dry, still holding on</span></button>
-    </div>
-    <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn">Free drive</button><button class="go alt" id="rangeBtn">Driving range</button></div>
-    <p class="sub">Free drive: take Daisy's cart over the hills and catch some air. No golf, no getting run over. Driving range: unlimited balls, any club, yardage targets and a readout for every shot.</p>
+    <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button><button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button></div>
+    <div class="tLinks"><button type="button" class="linkBtn" data-open="helpSheet">How to play</button><button type="button" class="linkBtn" data-open="settingsSheet">⚙ Settings</button></div>
   </div>
 </div>
+<!-- inert stand-ins so js/popstar.js can still bind its old title toggles; delete with popstar.js -->
+<div hidden><button id="popDanceBtn" type="button"></button><button id="popCoachBtn" type="button"></button></div>
 <div id="drinkMenu" class="overlay hidden"><div class="panel">
   <h2>Daisy's drinks cart</h2><p class="sub">Pick anything (or press its number). It all goes on your tab.</p>
   <div id="drinkList" class="drinkList"></div>

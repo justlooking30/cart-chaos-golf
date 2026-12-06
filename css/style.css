@@ -63,15 +63,7 @@ table.sc td:first-child, table.sc th:first-child { text-align: left; }
 #touch { position: fixed; inset: 0; pointer-events: none; }
 .tbtn { position: absolute; pointer-events: auto; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.6); color: #fff; border-radius: 50%; width: 64px; height: 64px; font: 700 15px var(--display); display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: none; }
 .tbtn.on { background: rgba(255,210,74,.6); }
-@media (max-height: 500px) { .panel { padding: 14px 18px; } .panel ul.kbHelp { display: none; } .panel p { margin: 5px 0; } }
-/* Nova Lux (original pop-star character): bubble, skip button, title toggles */
-#popBubble { position: fixed; z-index: 6; max-width: 280px; padding: 9px 13px; background: #fff; color: #231a3a; border-radius: 16px; font: 700 16px/1.25 var(--body); transform: translate(-50%, -100%); box-shadow: 0 4px 14px rgba(0,0,0,.35); border: 2px solid #b89cff; pointer-events: none; }
-#popBubble::after { content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -8px; border: 9px solid transparent; border-top-color: #b89cff; border-bottom: 0; }
-#popBubble.dock { transform: translate(-50%, 0); }
-#popBubble.dock::after { display: none; }
-#popBubble .who { display: block; font: 700 11px var(--display); color: #c0267f; letter-spacing: .6px; text-transform: uppercase; }
-#danceSkip { position: fixed; z-index: 7; right: 18px; bottom: 18px; font: 700 16px var(--display); color: #2b1300; background: var(--gold); border: 0; border-radius: 999px; padding: 9px 20px; cursor: pointer; box-shadow: 0 4px 0 #b8860b; }
-.popOpt.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
+@media (max-height: 500px) { .panel { padding: 14px 18px; }  .panel p { margin: 5px 0; } }
 #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.32) 100%); }
 .voiceRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .voiceRow select { font: 15px var(--body); max-width: 100%; min-width: 0; flex: 1 1 200px; padding: 6px; border-radius: 8px; }
@@ -177,7 +169,7 @@ body.touch #tl { left: max(8px, var(--sal)); } body.touch #tr { right: max(8px, 
 body.touch #drinkBtn { min-height: 44px; padding: 0 16px; right: max(8px, var(--sar)); }
 @media (max-width: 520px), (max-height: 520px) {
   body.touch .card { padding: 6px 9px; border-radius: 12px; }
-  body.touch #tl, body.touch #tr { top: max(8px, var(--sat)); max-width: 46vw; }
+  body.touch #tl, body.touch #tr { top: max(8px, var(--sat)); max-width: 46vw; box-sizing: border-box; }
   body.touch .big { font-size: 15px; line-height: 18px; }
   body.touch .sub { font-size: 11.5px; line-height: 15px; }
   body.touch .kv { font-size: 12px; line-height: 16px; }
@@ -185,18 +177,15 @@ body.touch #drinkBtn { min-height: 44px; padding: 0 16px; right: max(8px, var(--
   body.touch #tr .big, body.touch #tr .kv, body.touch #tr .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.touch #drinkBtn { top: calc(max(8px, var(--sat)) + 70px); font-size: 14px; }
 }
-@media (max-width: 520px) { body.touch #tl { width: calc(58vw - 12px); max-width: none; } body.touch #tr { width: calc(42vw - 12px); max-width: none; } }
+@media (max-width: 520px) { body.touch #tl { width: calc(56vw - 12px); max-width: none; } body.touch #tr { width: calc(44vw - 12px); max-width: none; } }
 body.touch.chasing #tl, body.touch.chasing #tr, body.touch.chasing #drinkBtn { display: none !important; }
 
 /* swing meter sits above the button row (portrait) or between the button clusters (landscape phone) */
 body.touch #meterWrap { bottom: calc(var(--iy) + 102px); width: min(420px, calc(100vw - var(--il) - var(--ir))); }
 body.touch #meterHelp { font-size: 12.5px; }
-@media (orientation: landscape) and (max-height: 520px) {
-  body.touch #meterWrap { bottom: calc(var(--iy) + 6px); width: min(420px, max(160px, calc(100vw - 2 * (max(var(--il), var(--ir)) + 176px)))); }
-}
 
 /* Free drive / range / chase HUD */
-body.touch #driveHud, body.touch.driving #driveHud { left: max(8px, var(--sal)); top: max(8px, var(--sat)); bottom: auto; transform: none; width: min(440px, calc(100vw - 130px - var(--sal) - var(--sar))); padding: 6px 9px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.touch #driveHud, body.touch.driving #driveHud { left: max(8px, var(--sal)); top: max(8px, var(--sat)); bottom: auto; transform: none; width: min(440px, calc(100vw - 175px - var(--sal) - var(--sar))); padding: 6px 9px; backdrop-filter: none; -webkit-backdrop-filter: none; }
 body.touch .dRow b { font-size: 20px; } body.touch .dRow span { font-size: 10px; } body.touch .dRow { gap: 3px; }
 body.touch .dTouchKeys { display: block; font-size: 11px; line-height: 14px; margin-top: 4px; color: var(--dim); overflow: hidden; animation: hintGone .6s 9s forwards; }
 @keyframes hintGone { to { opacity: 0; max-height: 0; margin: 0; } }
@@ -209,26 +198,23 @@ body.touch .dBtns button, body.touch #rangeHud .rBtns button { min-height: 44px;
 body.touch #chaseHud { bottom: auto; top: max(8px, var(--sat)); width: min(380px, calc(100vw - 2 * max(var(--il), var(--ir)))); }
 body.touch #stealPrompt { top: 40%; text-align: center; width: max-content; max-width: 90vw; }
 
-/* Daisy's dialogs and the dance skip button */
+/* Daisy's dialogs */
 body.touch #cigarAsk { bottom: calc(var(--iy) + 112px); }
 body.touch #cigarAsk .dBtns { margin-top: 10px; gap: 12px; }
 body.touch #cigarAsk .dBtns button { padding: 8px 20px; font-size: 16px; }
-body.touch #danceSkip { right: var(--ir); bottom: var(--iy); min-height: 48px; padding: 0 24px; font-size: 18px; }
-body.touch #popBubble { max-width: min(280px, calc(100vw - 24px)); }
 body.touch #helpPrompt { top: auto; bottom: calc(var(--iy) + 60px); min-height: 48px; width: max-content; max-width: 90vw; box-sizing: border-box; font-size: 22px; line-height: 1.2; }
 body.touch #helpSkip { right: var(--ir); bottom: var(--iy); min-height: 44px; display: flex; align-items: center; padding: 0 18px; }
 body.touch #pbubble { max-width: min(240px, calc(100vw - 24px)); }
-body.touch #dmgHud { min-width: 0; width: min(300px, calc(100vw - 150px)); }
+html body.touch #dmgHud { top: calc(max(8px, var(--sat)) + 130px); bottom: auto; left: max(8px, var(--sal)); transform: none; min-width: 0; width: min(300px, calc(100vw - 175px - var(--sal) - var(--sar))); box-sizing: border-box; opacity: 1; transition: opacity .6s; }
+html body.touch #dmgHud.dmgIdle { opacity: 0; pointer-events: none; }
+html body.touch #dmgHud .r { grid-template-columns: 44px 1fr auto; gap: 6px; }
+body.touch #tSteal { opacity: .45; } body.touch #tSteal.ready { opacity: 1; background: rgba(255,97,89,.75); animation: stealPulse .5s infinite alternate; }
+@keyframes stealPulse { to { transform: scale(1.1); } }
 
 /* overlays: title, drinks menu, scorecard */
 body.touch .overlay { padding: max(10px, var(--sat)) max(10px, var(--sar)) max(10px, var(--sab)) max(10px, var(--sal)); }
-body.touch .panel { max-height: calc(100dvh - 20px - var(--sat) - var(--sab)); padding: 18px 18px 20px; border-radius: 16px; }
+body.touch .panel { box-sizing: border-box; max-height: calc(100dvh - 20px - var(--sat) - var(--sab)); padding: 18px 18px 20px; border-radius: 16px; }
 body.touch .panel p { margin: 6px 0; }
-body.touch #title .panel { padding-bottom: 0; }
-body.touch #title .goRow { position: sticky; bottom: 0; z-index: 2; margin: 10px -18px 0; padding: 10px 18px calc(10px + 4px); background: #12301f; border-top: 1px solid var(--line); border-radius: 0 0 16px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-body.touch #title .goRow button.go { margin: 0; min-height: 50px; padding: 8px 10px; font-size: 18px; white-space: nowrap; }
-body.touch #title .goRow + p { margin-bottom: 0; padding-bottom: 14px; }
-@media (max-width: 520px) { body.touch #title .goRow { grid-template-columns: 1fr 1fr; } body.touch #title .goRow #startBtn { grid-column: 1 / -1; } }
 body.touch button.go { min-height: 48px; }
 body.touch #drinkMenu .panel { display: flex; flex-direction: column; overflow: hidden; }
 body.touch #drinkMenu .drinkList { overflow: auto; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
@@ -245,3 +231,40 @@ body.touch #cardBtn { position: sticky; bottom: 0; box-shadow: 0 4px 0 #b8860b, 
 #pbubble { position: absolute; max-width: 240px; padding: 9px 13px; background: #fff; color: #222; border-radius: 16px; font: 700 16px/1.25 var(--body); transform: translate(-50%, -100%); box-shadow: 0 4px 14px rgba(0,0,0,.3); }
 #pbubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -8px; border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
 #pbubble .who { display: block; font: 700 11px var(--display); color: #2a62c9; letter-spacing: .6px; text-transform: uppercase; }
+
+/* landscape phone: the power meter goes to the top between the two HUD cards so it never crosses the ball */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch #tl { width: 230px; max-width: none; } body.touch #tr { width: 180px; max-width: none; }
+  body.touch #meterWrap { top: max(8px, var(--sat)); bottom: auto; left: calc(max(8px, var(--sal)) + 240px); right: calc(max(8px, var(--sar)) + 190px); width: auto; transform: none; }
+  body.touch #meterHelp { text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+}
+
+/* title screen: one screen, no scrolling. Options are segmented pills; voice etc. live in the Settings sheet, instructions in How to play */
+#title .tmain { max-width: 560px; padding: 20px 24px 14px; overflow: visible; max-height: none; }
+#title .tHead h1 { margin: 0 0 2px; } #title .tHead .sub { margin: 0 0 12px; }
+.segRow { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.segLabel { flex: 0 0 66px; font: 700 12px var(--display); letter-spacing: .6px; text-transform: uppercase; color: var(--dim); }
+.seg { flex: 1; display: flex; gap: 6px; min-width: 0; }
+.seg button { flex: 1 1 0; min-width: 0; min-height: 40px; font: 700 15px var(--display); color: var(--ink); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; cursor: pointer; white-space: nowrap; }
+.seg button.on { background: var(--gold); color: #2b1300; border-color: var(--gold); }
+#title .goRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+#title .goRow button.go { margin: 0; padding: 10px 6px; font-size: 18px; white-space: nowrap; min-height: 50px; }
+.tLinks { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+.linkBtn { font: 700 14px var(--display); color: var(--ink); background: rgba(255,255,255,.1); border: 1px solid var(--line); border-radius: 999px; padding: 0 18px; min-height: 40px; cursor: pointer; }
+.sheet { z-index: 5; background: rgba(10, 30, 20, .7); }
+.sheet .panel { max-width: 520px; }
+.sheet .sheetClose { display: block; margin: 12px auto 0; }
+.sheet h2 { margin-top: 0; }
+@media (max-width: 520px) { #title .tmain { padding: 16px 14px 12px; } .segLabel { flex-basis: 56px; } #title .goRow { grid-template-columns: 1fr 1fr; } #title .goRow #startBtn { grid-column: 1 / -1; } .courseRow { grid-template-columns: 1fr 1fr; } }
+/* phone landscape: buttons and heading on the left, options on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #title .tmain { max-width: 640px; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "head opts" "go opts" "links opts"; column-gap: 20px; align-content: center; padding: 12px 18px; }
+  #title .tHead { grid-area: head; } #title .tOpts { grid-area: opts; align-self: center; } #title .goRow { grid-area: go; grid-template-columns: 1fr; margin-top: 4px; gap: 6px; } #title .goRow #startBtn { grid-column: auto; }
+  #title .goRow button.go { min-height: 44px; padding: 6px; } #title .tLinks { grid-area: links; margin-top: 8px; }
+  #title .tHead h1 { font-size: 30px; } #title .tHead .sub { margin-bottom: 6px; }
+  #title .tmain .segRow { margin: 10px 0; }
+}
+body.touch .seg button { min-height: 44px; } body.touch .linkBtn { min-height: 44px; }
+.seg button { text-align: center; }
+.sheet { background: rgba(10, 30, 20, .94); }
+#muteBtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }

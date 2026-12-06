@@ -108,7 +108,7 @@ function dmgBetweenHoles() { // fixed and healed between holes
   const had = DMG.cart > 0 || DMG.who.player.lvl > 0 || DMG.who.daisy.lvl > 0;
   dmgReset(); if (had && G.hole > 0) setTimeout(() => showMsg('Everyone patched up 🩹', 'The cart is repaired too', 2.2), 400);
 }
-function dmgReset() { DMG.cart = 0; DMG.broken = false; DMG.shown = -1; DMG.hitCd = 0; DMG.prevSpeed = 0; for (const k in DMG.who) Object.assign(DMG.who[k], { lvl: 0, stars: 0, ice: 0 }); if (DMG.parts) dmgApplyCart(true); }
+function dmgReset() { DMG.cart = 0; DMG.broken = false; DMG.shown = -1; DMG.hitCd = 0; DMG.sig = ''; DMG.prevSpeed = 0; for (const k in DMG.who) Object.assign(DMG.who[k], { lvl: 0, stars: 0, ice: 0 }); if (DMG.parts) dmgApplyCart(true); }
 const dmgSpeedK = () => 1 - .65 * DMG.cart / 100;
 const dmgLimpK = () => DMG.on && DMG.who.player.lvl >= 15 ? 1 - .4 * clamp(DMG.who.player.lvl / 100, 0, 1) : 1;
 
@@ -269,6 +269,9 @@ function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD
   // HUD
   U.hud.classList.toggle('hidden', !inGame || G.state === 'card');
   if (inGame) {
+    // touch: the meter only shows for ~4s after something changes (hit, run-over, crash, heal), then fades out
+    const sig = Math.round(d) + '|' + Math.round(W.player.lvl) + '|' + Math.round(W.daisy.lvl) + '|' + DMG.broken; if (sig !== DMG.sig) { DMG.sig = sig; DMG.hudAt = performance.now(); }
+    U.hud.classList.toggle('dmgIdle', isTouch && !DMG.broken && performance.now() - (DMG.hudAt || 0) > 4000);
     U.cartFill.style.width = d + '%'; U.cartTxt.textContent = DMG.broken ? 'BROKEN' : Math.round(d) + '%'; U.repair.hidden = d <= 0;
     const ic = w => (w.lvl >= 15 ? '🩹' : '') + (w.ice > 0 ? '🧊' : '') + (w.lvl >= 40 ? '🩼' : '') + (w.stars > 0 ? '💫' : '');
     U.youFill.style.width = W.player.lvl + '%'; U.youTxt.textContent = dmgLevel(W.player.lvl) + ' ' + ic(W.player);
