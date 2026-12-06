@@ -4,8 +4,14 @@
 /* ---------------- Main loop ---------------- */
 const clock = new THREE.Clock();
 function frame() {
+  // one bad frame must never end the loop: an exception here would freeze the game for good, so the next frame is always queued
+  try { frameStep(); } catch (e) { if (!frame.err) frame.err = 0; if (frame.err++ < 5) console.error('frame', e); }
+  requestAnimationFrame(frame);
+}
+function frameStep() {
   const dt = Math.min(clock.getDelta(), .1);
   const t = clock.elapsedTime;
+  stateWatchdog(dt);
   if (flag) flag.rotation.y = Math.sin(t * 2) * .35;
   rippleTex.offset.set(t * .012, t * .007); oceanTex.offset.set(t * .004, t * .0025);
   if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); } grassWind.value = t;
@@ -67,11 +73,11 @@ function frame() {
     const f = fwdOf(G.aimYaw);
     aimRing.position.copy(G.ball).addScaledVector(f, dist); aimRing.position.y = heightAt(aimRing.position.x, aimRing.position.z) + .08;
     const sc = G.club === PUTTER ? .15 : 1 + dist / 120; aimRing.scale.setScalar(sc);
-    aimDots.forEach((d, i) => { d.position.copy(G.ball).addScaledVector(f, dist * (i + 1) / (aimDots.length + 1)); d.position.y = heightAt(d.position.x, d.position.z) + .07; d.scale.setScalar(G.club === PUTTER ? .2 : .6 + dist * (i + 1) / (aimDots.length + 1) / 60); });
+    aimDots.forEach((d, i) => { d.position.copy(G.ball).addScaledVector(f, dist * Math.pow((i + 1) / (aimDots.length + 1), 1.5)); d.position.y = heightAt(d.position.x, d.position.z) + .07; d.scale.setScalar(G.club === PUTTER ? .2 : .6 + dist * (i + 1) / (aimDots.length + 1) / 60); });
   }
+  aimGuideUpdate(showAim && !!H);
 
   if (H) worldUpdate(cam.pos, 6);
-  popTick(dt, t);
   skyU.time.value = t; skyDome.position.copy(cam.pos);
   mixFollow(dt);
   { // a gentle zoom while Daisy mixes a drink for you on the course
@@ -80,12 +86,44 @@ function frame() {
   }
   paulFrame(dt);
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
+  chaseGuideUpdate(dt);
   dmgFrame(dt);
   if (G.range) rangeTick(dt);
   tracerUpdate(dt);
   updateHud(dt); paulHud();
   renderer.render(scene, camera);
-  requestAnimationFrame(frame);
+}
+
+/* ---------------- Safety net: no state may hold the game for ever ---------------- */
+/* Times are simulation seconds (dt is capped per frame), so a slow machine is not mistaken for a stuck game. A state that outlives its
+   limit is pushed on to where it was heading: back to aiming, or the end of the encounter. */
+const STUCK = { state: '', phase: '', t: 0 };
+function stateWatchdog(dt) {
+  const e = G.enc, phase = e ? e.phase : '';
+  if (G.state !== STUCK.state || phase !== STUCK.phase) { STUCK.state = G.state; STUCK.phase = phase; STUCK.t = 0; return; }
+  STUCK.t += dt;
+  const limit = { walk: 12, idle: 6, wait: 10, rwait: 10, flight: 70, cart: phase === 'menu' || MIX.asking ? 1e9 : phase === 'mix' ? 60 : 30 }[G.state];
+  if (!limit || STUCK.t < limit) return;
+  console.warn('stuck in', G.state, phase, '- recovering'); STUCK.t = 0;
+  hideDrinkMenu(); resetMix();
+  if (G.state === 'cart' && G.enc) { G.enc.phase = 'talk'; endEncounter(); return; }
+  if (G.state === 'flight') { if (G.sim) ballStop('rest'); else enterAim(); return; }
+  if (G.range) { rangeReset(); return; }
+  if (G.holed || G.pickUp) { holeDone(); return; }
+  cart.active = false; cart.group.visible = false; enterAim();
+}
+
+/* The mid-round scorecard compared the par of every hole with the score so far: show par for the holes played only. */
+{
+  const baseHoleDone = holeDone;
+  holeDone = function () {
+    baseHoleDone();
+    try {
+      let par = 0; curHoles().forEach((h, i) => { if (G.scores[i] != null) par += h.par; });
+      const rows = $('cardBody').querySelectorAll('table.sc tr'), cells = rows.length ? rows[rows.length - 1].querySelectorAll('td') : [];
+      if (cells.length > 1) cells[1].textContent = par;
+    } catch (err) { console.error('scorecard', err); }
+  };
 }
 loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
 requestAnimationFrame(frame);

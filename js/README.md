@@ -20,7 +20,6 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `fishing.js` | The amphibious cart (pontoons, outboard, wake) and fishing from the boat |
 | `ui.js` | Scorecard, keyboard/mouse/touch input, HUD |
 | `damage.js` | Optional damage mode: dents, injuries, yelps, smoke and stars |
-| `popstar.js` | Nova Lux: her model and poses, her track, the dance break, the golf coach (`window.__pop`) |
 | `range.js` | Difficulty levels (`DIFFS`), the shot tracer and the driving range (`startRange()`) |
 | `main.js` | Main loop (`frame()`) and start-up; also exposes `window.__golf` for tests |
 

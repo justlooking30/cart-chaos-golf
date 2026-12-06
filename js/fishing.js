@@ -28,7 +28,8 @@ function waterLevelAt(x, z) { // the water surface here, or null on dry land
 function enterBoat(vy) {
   DRV.boat = true; DRV.air = 0; cart.vy = 0; cart.v *= .65; sfx.splash(); if (vy < -6) { camShake = .6; sfx.splash(); }
   say(DRV.boatCount++ < 1 ? RIDE_LINES.boat[0] : pick(RIDE_LINES.boat), 2.4);
-  showMsg('Boat mode!', 'F to fish · drive back onto land to roll out', 2.2);
+  const now = performance.now() / 1000; // a shoreline wobble can flip in and out of boat mode: only announce it once in a while
+  if (now - (DRV.boatMsgT || -99) > 8) { DRV.boatMsgT = now; showMsg('Boat mode!', 'F to fish · drive back onto land to roll out', 2.5); }
 }
 function leaveBoat() {
   DRV.boat = false; endFishing(); cart.pos.y = heightAt(cart.pos.x, cart.pos.z); say(pick(RIDE_LINES.land), 1.6);
