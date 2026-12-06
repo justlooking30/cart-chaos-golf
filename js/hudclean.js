@@ -24,6 +24,7 @@ const hcMk = (tag, id, cls) => { const e = document.createElement(tag); if (id) 
   const TL = hcMk('div', 'hcTL'), SLOT = hcMk('div', 'hcSlot'), BAR = hcMk('div', 'hcBar'), NOTE = hcMk('div', 'hcNote'), HINT = hcMk('div', 'hcHint'), LEG = hcMk('div', 'hcLegend');
   NOTE.setAttribute('role', 'status'); NOTE.setAttribute('aria-live', 'polite'); HINT.textContent = 'Stick = drive · BOOST = go faster';
   LEG.innerHTML = '<kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Shift</kbd> boost · <kbd>C</kbd> camera · <kbd>F</kbd> fish (in a boat) · <kbd>N</kbd> nitro · <kbd>H</kbd> horn · <kbd>K</kbd> radio · <kbd>G</kbd> goals · <kbd>O</kbd> drink (when stopped) · <kbd>Esc</kbd> exit';
+  hud.append(TL, BAR, NOTE, HINT, LEG); // attach first so getElementById still finds the nodes we move
   const dh = $('driveHud'), more = $('dMore'), btns = dh.querySelector('.dBtns');
   // speed strip, time-trial text and the toast / bubble slot share one column at the top left
   TL.append(dh, chEl('chTT'), chEl('chHint'), SLOT); SLOT.append(chEl('chToast'), $('bubble'), $('dmgHud'));
@@ -39,7 +40,6 @@ const hcMk = (tag, id, cls) => { const e = document.createElement(tag); if (id) 
   // desktop: key legend for 10 s on the first Free Drive, then behind a "?" button
   const q = hcMk('button', 'hcLegendBtn'); q.type = 'button'; q.textContent = '?'; q.setAttribute('aria-label', 'Show controls'); q.title = 'Controls'; dh.append(q);
   q.onclick = e => { e.stopPropagation(); HC.legendOn = !HC.legendOn; HC.legendUntil = 0; LEG.classList.toggle('on', HC.legendOn); };
-  hud.append(TL, BAR, NOTE, HINT, LEG);
   // Menu popover open / close (replaces the older dots popover in ui.js)
   more.onclick = e => { e.stopPropagation(); BAR.classList.toggle('open'); };
   btns.addEventListener('click', e => { if (e.target.closest('button')) BAR.classList.remove('open'); });
