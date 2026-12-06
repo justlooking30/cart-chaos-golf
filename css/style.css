@@ -342,3 +342,24 @@ body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: 
 /* narrow phones (380 px and below): no room in the bottom control row, and lifting the button lands on the swing
    meter, so it moves to the top-right corner, just under the To-pin card */
 @media (max-width: 380px) { body.touch:not(.driving):not(.ranging) #drinkBtn { top: calc(max(8px, var(--sat)) + 92px); bottom: auto; left: auto; right: max(8px, var(--sar)); } }
+
+/* ---- Family / Classic mode, first-launch choice, parent gate, clear On/Off toggles ---- */
+.voiceRow button.tog { background: #161a20; color: #aeb4bf; border-color: rgba(255,255,255,.22); }
+.voiceRow button.tog.on, #tracerBtn.tog.on, #muteBtn.tog.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
+.voiceRow button.tog.locked { opacity: .55; }
+.setRow { margin-top: 2px; } .setDesc { display: block; margin: 1px 0 4px; font-size: 12.5px; opacity: .78; line-height: 1.3; }
+.adultBox .setRow .voiceRow { margin-top: 6px; }
+#parentGate { margin: 8px 0 4px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 12px; }
+#parentGate[hidden] { display: none; }
+.gateBtn { position: relative; overflow: hidden; display: block; width: 100%; min-height: 48px; font: 800 15px var(--display); border-radius: 999px; border: 2px solid var(--gold); background: #161a20; color: var(--ink); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --hold: 0; }
+.gateBtn::before { content: ''; position: absolute; inset: 0; width: calc(var(--hold) * 100%); background: var(--gold); opacity: .55; }
+.gateBtn.open { background: var(--gold); color: #2b1300; } .gateBtn.open::before { display: none; }
+#gateHint { color: var(--gold); min-height: 1em; }
+#modePick { z-index: 30; background: rgba(10, 30, 20, .97); }
+#modePick[hidden], #modePick.hidden { display: none; }
+.modeCards { display: grid; gap: 12px; margin: 14px 0 4px; }
+.modeCard { text-align: left; font: 15px var(--body); padding: 14px 16px; min-height: 76px; border-radius: 16px; border: 2px solid var(--line); background: rgba(255,255,255,.08); color: var(--ink); cursor: pointer; }
+.modeCard b { display: block; font: 800 20px var(--display); margin-bottom: 3px; } .modeCard span { opacity: .85; }
+.modeCard:hover, .modeCard:focus-visible { border-color: var(--gold); background: rgba(255,210,74,.14); outline: none; }
+body.family .chaosOnly { display: none !important; }
+@media (min-width: 700px) { .modeCards { grid-template-columns: 1fr 1fr; } }

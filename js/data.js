@@ -68,3 +68,21 @@ const LINES = {
   splat: ['Gotcha! 💅', 'Fore! ...oops, too late.', 'Next time, hit the fairway. 😘'],
   hid: ['Ugh, fine. You win this time.', 'Hmph. I have drinks to sell anyway.'],
 };
+
+/* ---------------- Family / Classic golf: Daisy's lines with no flirting and nothing suggestive ---------------- */
+/* famApply() (js/family.js) swaps these in for LINES and FOOTLONG while Family mode is on, and back again for Full chaos. Every line is recorded with Kokoro
+   (tools/daisy_lines.json), so none of them falls back to the browser voice. Bad shots get a light, friendly reaction instead of a chase. */
+const FAMILY_LINES = {
+  good: ['Nice shot! 🌟', 'Ooh, look at you go!', 'Wow! Cold drink on the house? 🍹', "That's going in my highlight reel!", 'Smooth swing, champ!', 'Pure! Did you hear that sound?!', 'What a strike! Great job!', "You're the best golfer I've seen all day!"],
+  great: ['NO WAY! Drinks are on me! 🎉', "That's the best thing I've seen all week!", 'Hole in one energy! Amazing!', "Legend! I'm telling the whole clubhouse!"],
+  bad: ["Oof! Shake it off, you've got this.", "Happens to everyone, hon. The next one's yours!", "Tough break! Let's get you back out there.", 'Whoops! The course got you that time.', "No worries! Hop in and I'll give you a ride."],
+  chase: ['Cart coming through!', 'Beep beep!'],
+  lost: ["Where'd you go?"],
+  bonk: ['Oops! Tree!'],
+  steal: ['Hey, that is my cart!'],
+  splat: ['Oops! Are you okay?'],
+  hid: ['Okay! See you at the next tee.'],
+};
+const FAMILY_FOOTLONG = { desc: 'A big hot dog, mustard already on it.', line: "One footlong hot dog, mustard's on it!" };
+const FAMILY_SPORTS = 'Cold and fruity. Good for a hot day.';
+const FAMILY_MIX = { greet: ["Today's special is a cold one. Want to try it?"] };

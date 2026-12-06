@@ -79,6 +79,11 @@
 </div>
 
 <div id="title" class="overlay">
+  <div id="modePick" class="overlay" role="dialog" aria-label="Choose how to play"><div class="panel">
+    <h2>How would you like to play?</h2><p class="sub">You can change this any time in Settings.</p>
+    <div class="modeCards"><button type="button" class="modeCard" id="pickChaos"><b>Full chaos</b><span>The wild one: Daisy chases bad shots, crashes, drinks and cigars.</span></button>
+    <button type="button" class="modeCard" id="pickFamily"><b>Family / Classic golf</b><span>Calm, friendly golf. Daisy cheers you on, no chasing, no alcohol.</span></button></div>
+  </div></div>
   <div id="settingsSheet" class="overlay sheet hidden"><div class="panel">
     <h2>Settings</h2>
     <div class="voiceRow" role="radiogroup" aria-label="Daisy's voice"><span>Daisy's voice</span>
@@ -90,18 +95,29 @@
       <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
       <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
     </div>
-    <div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="on" role="switch" aria-checked="true">On</button></div>
-    <div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" role="switch" aria-checked="true">On</button></div>
+    <div class="setRow"><div class="voiceRow" role="radiogroup" aria-label="Game mode"><span>Game mode</span>
+      <button type="button" class="modeBtn tog" data-mode="chaos" role="radio">Full chaos</button><button type="button" class="modeBtn tog" data-mode="family" role="radio">Family / Classic</button></div>
+      <small class="setDesc">Family is calm golf: Daisy is friendly, with no chasing, no crashes and no alcohol.</small></div>
+    <div id="parentGate" hidden><button type="button" id="parentHold" class="gateBtn">Grown-up check: hold for 3 seconds</button>
+      <small class="setDesc" id="gateHint" role="status"></small>
+      <small class="setDesc">Needed to switch back to Full chaos or to change the adult toggles while Family is on.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
+      <small class="setDesc">Draws the line of your ball's flight.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" class="tog" role="switch" aria-checked="true">On</button></div>
+      <small class="setDesc">Music, effects and Daisy's voice.</small></div>
     <div class="adultBox"><b>Adult content</b>
-      <div class="voiceRow"><span>Alcohol &amp; cigars</span> <button type="button" id="alcBtn" class="on" role="switch" aria-checked="true">On</button></div>
-      <div class="voiceRow"><span>Crashes</span> <button type="button" id="crashBtn" class="on" role="switch" aria-checked="true">On</button></div>
-      <p class="sub" style="margin:2px 0 0">Turn off for a family-friendly game.</p></div>
+      <div class="setRow"><div class="voiceRow"><span>Alcohol &amp; cigars</span> <button type="button" id="alcBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
+        <small class="setDesc">Beer, seltzer and cocktails on Daisy's menu, and her cigar offers.</small></div>
+      <div class="setRow"><div class="voiceRow"><span>Crashes</span> <button type="button" id="crashBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
+        <small class="setDesc">Crash gags: being thrown from the cart at high speed, plus damage and injuries.</small></div>
+      <p class="sub" style="margin:2px 0 0">Or pick Family / Classic above for a family-friendly game.</p></div>
     <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
   </div></div>
   <div id="helpSheet" class="overlay sheet hidden"><div class="panel">
     <h2>How to play</h2>
-    <p>Meet <b style="color:var(--pink)">Daisy</b>, who runs the drinks cart. Hit a good shot and she'll roll up to tell you how great you are. Hit a <i>bad</i> shot (water, sand, out of bounds, the rough, a shank, a tree) and she'll try to <b>run you over with her golf cart</b>.</p>
-    <p>When she comes for you: <b>hide</b> behind a tree trunk until she loses track of you, or <b>steal her cart</b> while she's slowed down to turn. Get run over and you lose your turn (+1 stroke).</p>
+    <p id="helpFam" hidden>Meet <b style="color:var(--pink)">Daisy</b>, who runs the drinks cart. Hit a good shot and she'll roll up to cheer. Hit a bad one and she'll cheer you up instead, and offer you a ride to your ball. Alcohol-free drinks and a footlong hot dog are on the menu.</p>
+    <p class="chaosOnly">Meet <b style="color:var(--pink)">Daisy</b>, who runs the drinks cart. Hit a good shot and she'll roll up to tell you how great you are. Hit a <i>bad</i> shot (water, sand, out of bounds, the rough, a shank, a tree) and she'll try to <b>run you over with her golf cart</b>.</p>
+    <p class="chaosOnly">When she comes for you: <b>hide</b> behind a tree trunk until she loses track of you, or <b>steal her cart</b> while she's slowed down to turn. Get run over and you lose your turn (+1 stroke).</p>
     <ul class="kbHelp">
       <li><b>Aim:</b> <kbd>←</kbd> <kbd>→</kbd> or drag · <b>Club:</b> <kbd>↑</kbd> <kbd>↓</kbd></li>
       <li><b>Swing:</b> <kbd>Space</kbd> (or click) once to start, again to set power, again in the white zone for accuracy. Early hooks, late slices.</li>
@@ -143,7 +159,7 @@
 </div></div>
 <div id="cigarAsk" class="card hidden" role="dialog" aria-label="Light the cigar?"><b>Want me to light it for you?</b>
   <div class="dBtns"><button id="cigYes" type="button">Yes <kbd>Y</kbd></button><button id="cigNo" type="button">No thanks <kbd>N</kbd></button></div></div>
-<div id="premise" class="overlay hidden" role="dialog" aria-label="How this works"><div class="panel"><h2>Quick round</h2><p id="premiseText">Hit the ball, keep Daisy happy. Bad shots and she runs you over (cartoon). Hide, steal her cart, or take +1.</p><button class="go" id="premiseGo" type="button">Got it, tee off</button></div></div>
+<div id="premise" class="overlay hidden" role="dialog" aria-label="How this works"><div class="panel"><h2>Quick round</h2><p id="premiseText" data-chaos="Hit the ball, keep Daisy happy. Bad shots and she runs you over (cartoon). Hide, steal her cart, or take +1." data-family="Hit the ball and keep Daisy happy. Good shots get a cheer, and bad ones get a friendly ride back to your ball.">Hit the ball, keep Daisy happy. Bad shots and she runs you over (cartoon). Hide, steal her cart, or take +1.</p><button class="go" id="premiseGo" type="button">Got it, tee off</button></div></div>
 <div id="card" class="overlay hidden"><div class="panel" id="cardBody"></div></div>
 
 <!-- Game code: plain scripts sharing one global scope, loaded in this order (see js/README.md) -->
@@ -170,6 +186,7 @@
 <script src="js/namefilter.js"></script>
 <script src="js/challenges.js"></script>
 <script src="js/hudclean.js"></script>
+<script src="js/family.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

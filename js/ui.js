@@ -74,7 +74,7 @@ $('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQui
 function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
 function toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); syncMute(); }
 function openSheet(id) { $(id).classList.remove('hidden'); const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); }
-function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); }
+function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); if (typeof parentLock === 'function') parentLock(); }
 const sheetOpen = () => !!document.querySelector('#title .sheet:not(.hidden)');
 const keys = {};
 const joy = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
