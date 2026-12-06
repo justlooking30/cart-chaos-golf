@@ -1,15 +1,16 @@
 /* About & credits sheet (issue #41): opens and closes on phone and desktop, nothing overlaps or overflows, the title still fits one screen,
    the Privacy text matches PRIVACY.md, no JS errors. Screenshots go to $SHOTS (default /tmp). Run: node tests/about_sheet.test.js [GAME_ROOT] */
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
-const root = path.resolve(process.argv[2] || path.join(__dirname, '..')), THREE = process.env.CCG_THREE || '/opt/ccg/three128/package', SHOTS = process.env.SHOTS || '/tmp';
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+const { threePath } = require('./three_path'), SHOTS = process.env.SHOTS || '/tmp';
 let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails++; };
 const norm = s => s.replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
 async function run(name, opts) {
   console.log(name);
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext(opts), p = await c.newPage(), errors = [];
   await p.route('**/*', r => { const u = r.request().url();
-    if (/three(\.min)?\.js/.test(u) && /r128|three@0\.128/.test(u) && !/GLTF/.test(u)) return r.fulfill({ path: THREE + '/build/three.min.js', contentType: 'text/javascript' });
-    if (/GLTFLoader/.test(u)) return r.fulfill({ path: THREE + '/examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' });
+    if (/three(\.min)?\.js/.test(u) && /r128|three@0\.128/.test(u) && !/GLTF/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
+    if (/GLTFLoader/.test(u)) return r.fulfill({ path: threePath(root, 'gltf'), contentType: 'text/javascript' });
     return u.startsWith('file:') ? r.continue() : r.abort(); });
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos

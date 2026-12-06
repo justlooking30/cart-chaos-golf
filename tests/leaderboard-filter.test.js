@@ -2,7 +2,7 @@
 // Run: node tests/leaderboard-filter.test.js   (uses file://; three.js is vendored, so no routing; THREE128=<unpacked three@0.128.0 package> is an optional override)
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128 || '/opt/ccg/three128/package';
+const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128;
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 1100, height: 700 } })).newPage(); page.setDefaultTimeout(60000);
@@ -24,7 +24,11 @@ const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128 || '/opt/c
   await page.evaluate(() => chFinishClose());
 
   // (a2) entry: menu panel name box
-  await page.evaluate(() => chPanelOpen()); await page.fill('#chPName', 'Cassidy'); await page.click('#chPNameSave');
+  await page.evaluate(() => chPanelOpen());
+  // the name box lives on the Trials tab of the goals panel (js/hudclean.js): open it through the real tab button, as a player would
+  { const tab = page.locator('.hcTabs button', { hasText: 'Trials' }); if (await tab.count()) await tab.click(); }
+  assert(await page.isVisible('#chPName'), 'name box is visible to the player on the Trials tab');
+  await page.fill('#chPName', 'Cassidy'); await page.click('#chPNameSave');
   assert.strictEqual(await page.evaluate(() => CHS.name), 'Cassidy', 'innocent name accepted');
   await page.fill('#chPName', 'b1tch'); await page.click('#chPNameSave');
   assert(/Pick another name/.test(await page.textContent('[data-shnote]')), 'bad name rejected in menu'); assert.strictEqual(await page.evaluate(() => CHS.name), 'Cassidy');
