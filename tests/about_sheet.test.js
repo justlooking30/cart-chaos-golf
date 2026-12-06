@@ -32,6 +32,11 @@ async function run(name, opts) {
   for (const w of ['MakeHuman', 'Elvaerwyn', 'MTKnife', 'punkduck', 'Kokoro-82M', 'Apache-2.0', 'three.js', 'MIT', 'OFL', 'LDNOOBW', 'CC-BY-4.0', 'Privacy']) check(pan.text.includes(w), 'sheet mentions ' + w);
   const md = fs.readFileSync(path.join(root, 'PRIVACY.md'), 'utf8').split(/\n\n/).map(norm);
   check(pan.priv.length >= 4 && pan.priv.every(t => md.includes(norm(t))), 'Privacy text in the sheet matches PRIVACY.md');
+  { // every localStorage key the game uses must be listed in the Privacy text (and so in PRIVACY.md)
+    const used = new Set(); for (const f of fs.readdirSync(path.join(root, 'js'))) if (f.endsWith('.js')) for (const m of fs.readFileSync(path.join(root, 'js', f), 'utf8').matchAll(/['"`](ccg-[a-z0-9-]+)['"`]/g)) used.add(m[1]);
+    const miss = [...used].filter(k => !pan.priv.join(' ').includes(k + ',') && !pan.priv.join(' ').includes(k + '.'));
+    check(!miss.length && used.size > 15, 'every ccg-* localStorage key in js/ is listed in the Privacy text' + (miss.length ? ': missing ' + miss.join(', ') : ''));
+  }
   await p.screenshot({ path: `${SHOTS}/about-${name}-sheet-top.png` });
   await p.evaluate(() => { const s = document.querySelector('#aboutSheet .panel'); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(200);
   check(await p.evaluate(() => { const d = document.querySelector('#aboutSheet .sheetClose').getBoundingClientRect(); return d.top >= 0 && d.bottom <= innerHeight; }), 'Done button reachable by scrolling');

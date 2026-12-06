@@ -646,6 +646,10 @@ function updatePaul(dt) { // the camera work and phase changes while it is Paul'
     if (PAUL.t > 2.6) paulFinish();
   }
 }
+function paulSkip() { // Space / tap: straight to his swing, or straight back to you
+  if (PAUL.phase === 'cam') { PAUL.t = Math.max(PAUL.t, 1.8); PAUL.off = PAUL.STANCE; }
+  else if (PAUL.phase === 'after') PAUL.t = Math.max(PAUL.t, 2.6);
+}
 function paulShoot() { // the moment his club meets the ball
   if (!PAUL.plan) return;
   paulSwapIn(); const p = PAUL.plan; G.club = p.club; G.aimYaw = p.aim; hit(p.power, p.acc); G.state = 'flight';
@@ -766,6 +770,7 @@ function paulFrame(dt) {
 function paulHud() {
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive';
   $('paulHud').style.display = vs ? '' : 'none';
+  document.body.classList.toggle('paulTurn', !!vs && (G.state === 'paul' || G.pturn)); // his turn: the club / to-pin box (yours) is hidden
   if (vs) {
     $('pStrokes').textContent = G.pturn ? G.strokes : G.pstrokes; $('pTotal').textContent = relName(paulRel());
     if (G.pturn) { $('strokes').textContent = PAUL.saved.strokes; $('clubName').textContent = 'Paul · ' + CLUBS[G.club].name; }
@@ -774,7 +779,8 @@ function paulHud() {
   if (vs && PAUL.pb.until > now && paul.visible) {
     const hp = new V3(); u_head().getWorldPosition(hp); hp.y += .45; const p = project(hp);
     if (!p.behind) { bb.classList.remove('hidden'); $('pbubbleText').textContent = PAUL.pb.text; bb.style.left = clamp(p.x, 130, innerWidth - 130) + 'px'; bb.style.top = clamp(p.y, 90, innerHeight - 20) + 'px'; }
-    else { bb.classList.remove('hidden'); $('pbubbleText').textContent = '(behind you!) ' + PAUL.pb.text; bb.style.left = innerWidth / 2 + 'px'; bb.style.top = (innerHeight - 140) + 'px'; }
+    else if (cart.group.visible) bb.classList.add('hidden'); // behind you while Daisy's cart is on screen: his line would sit on top of her cart, so stay quiet
+    else { bb.classList.remove('hidden'); $('pbubbleText').textContent = '(behind you!) ' + PAUL.pb.text; bb.style.left = innerWidth / 2 + 'px'; bb.style.top = Math.min(innerHeight * .3, 200) + 'px'; } // pinned near the top, clear of the bottom controls and Daisy's own bubble
   } else bb.classList.add('hidden');
   const showMark = vs && paulBallMesh.visible && G.state !== 'aim' && G.state !== 'chase' && G.state !== 'cart';
   if (showMark) { const p = project(paulBallMesh.position), dist = cam.pos.distanceTo(paulBallMesh.position); mk.style.display = (!p.behind && dist > 12) ? 'block' : 'none'; mk.style.left = p.x + 'px'; mk.style.top = (p.y - 6) + 'px'; }
