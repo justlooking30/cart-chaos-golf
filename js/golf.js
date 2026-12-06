@@ -41,7 +41,7 @@ function startHole() {
   Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
   paulHoleInit();
   showMsg(`Hole ${G.hole + 1}: ${H.name}`, `Par ${H.par} · ${H.length} yds`, 3);
-  enterAim(); popOnHole();
+  enterAim();
 }
 function canopyBlocks(a, bx, bz) { // does a tree crown sit across the straight line from a to (bx,bz)?
   const dx = bx - a.x, dz = bz - a.z, L2 = dx * dx + dz * dz || 1;
@@ -102,7 +102,7 @@ function hit(power, acc) {
     sim.side.copy(rightOf(yaw)).multiplyScalar(-err * 2 * .24 * D.curve * carry / (t * t));
     sfx.thwack();
   }
-  G.sim = sim; G.state = 'flight'; touchMode('none'); popCoachHit(power, acc, err); tracerBegin();
+  G.sim = sim; G.state = 'flight'; touchMode('none'); tracerBegin();
 }
 
 function stepBall(dt) {
@@ -178,7 +178,8 @@ function ballStop(res) {
   else { title = `${Math.round(d2(G.ball, G.shotFrom))} yds`; sub = `On the ${SURF[surf].label} · ${Math.round(dPin)} to go`; }
   showMsg(title, sub, 3);
   G.holed = res === 'holed';
-  if (good) { if (great) sfx.cheer(); startEncounter('good', pick(great ? LINES.great : LINES.good)); }
+  const tapIn = s.putt && good && !great && res !== 'holed'; // a putt that leaves a tap-in is no cause for a cart visit
+  if (tapIn) { say(pick(['Nice lag!', 'Smooth roll, hon.', 'Tap it in!']), 2); afterShot(); }
+  else if (good) { if (great) sfx.cheer(); startEncounter('good', pick(great ? LINES.great : LINES.good)); }
   else startEncounter('bad', pick(LINES.bad));
-  popCoachStop(res, dPin);
 }
