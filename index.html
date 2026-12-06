@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <style>
 :root {
   --ink: #fffdf6;
@@ -114,6 +115,15 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
 .courseBtn span { font-size: 12.5px; color: var(--dim); }
 .courseBtn.on { border-color: var(--gold); background: rgba(255,210,74,.14); box-shadow: inset 0 0 0 1px var(--gold); }
 #joyKnob { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.35); border: 2px solid #fff; display: none; }
+.partnerBtn, .paxBtn { text-align: left; font: 15px var(--body); color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; cursor: pointer; }
+.partnerBtn b, .paxBtn b { display: block; font-family: var(--display); font-size: 17px; }
+.partnerBtn span, .paxBtn span { font-size: 12.5px; color: var(--dim); }
+.partnerBtn.on, .paxBtn.on { border-color: var(--gold); background: rgba(255,210,74,.14); box-shadow: inset 0 0 0 1px var(--gold); }
+.rowLabel { font: 700 12px var(--display); letter-spacing: .6px; text-transform: uppercase; color: var(--dim); margin: 12px 0 -6px; }
+#pbubble { position: absolute; max-width: 240px; padding: 9px 13px; background: #fff; color: #222; border-radius: 16px; font: 700 16px/1.25 var(--body); transform: translate(-50%, -100%); box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+#pbubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -8px; border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
+#pbubble .who { display: block; font: 700 11px var(--display); color: #2a62c9; letter-spacing: .6px; text-transform: uppercase; }
+#pMark { position: absolute; transform: translate(-50%, -100%); font: 700 12px var(--display); color: #ffb066; text-shadow: 0 1px 3px #000; text-align: center; display: none; }
 </style>
 </head>
 <body>
@@ -122,6 +132,7 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
     <div class="big" id="holeTitle">Hole 1</div>
     <div class="sub" id="holeSub">Par 4 · 360 yds</div>
     <div class="kv">Strokes <b id="strokes">0</b> · Total <b id="total">E</b></div>
+    <div class="sub" id="paulHud" style="display:none">Paul <b id="pStrokes">0</b> · Total <b id="pTotal">E</b></div>
     <div class="sub">Bar tab <b id="tab" style="color:var(--gold)">$0</b><span id="perk"></span></div>
   </div>
   <div id="tr" class="card">
@@ -131,6 +142,8 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
   </div>
   <button id="drinkBtn" type="button">Order a drink <kbd>O</kbd></button>
   <div id="ballMark">▼</div>
+  <div id="pMark">▼ Paul</div>
+  <div id="pbubble" class="hidden"><span class="who">Paul · Golf Partner</span><span id="pbubbleText"></span></div>
   <div id="bubble" class="hidden"><span class="who">Daisy · Cart Girl</span><span id="bubbleText"></span></div>
   <div id="msg"></div>
   <div id="meterWrap" class="hidden">
@@ -141,7 +154,7 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
     <div class="dRow"><div><b id="dSpeed">0</b><span>mph</span></div><div><b id="dAir">–</b><span>air</span></div><div><b id="dBest">–</b><span>best air</span></div><div><b id="dJumps">0</b><span>jumps</span></div><div><b id="dFish">0</b><span>fish</span></div></div>
     <div id="fishHud" class="hidden"><div id="fishTitle" class="big">Waiting for a bite...</div><div class="sub" id="fishHelp"></div><div class="bar tension"><div id="tenFill"></div></div><div class="bar"><div id="reelFill"></div></div></div>
     <div class="dKeys"><span id="dBoost">BOOST</span> <kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Shift</kbd> boost · <kbd>C</kbd> camera · <kbd>F</kbd> fish (in a boat)</div>
-    <div class="dBtns"><button id="dCam" type="button">Camera</button><button id="dMenu" type="button">Menu</button></div>
+    <div class="dBtns"><button id="dCam" type="button">Camera</button><button id="dPax" type="button">Passenger: Daisy</button><button id="dMenu" type="button">Menu</button></div>
   </div>
   <div id="chaseHud" class="card hidden">
     <div class="big" id="chaseTitle">RUN!</div>
@@ -185,6 +198,16 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
     <div class="courseRow" role="radiogroup" aria-label="Course">
       <button type="button" class="courseBtn on" data-course="parkland"><b>Parkland</b><span>Tree-lined holes, a pond and a dogleg</span></button>
       <button type="button" class="courseBtn" data-course="coast"><b>Cliffside Links</b><span>Clifftop holes over the ocean, cypress and surf</span></button>
+    </div>
+    <div class="rowLabel">Golf partner</div>
+    <div class="courseRow" role="radiogroup" aria-label="Golf partner">
+      <button type="button" class="partnerBtn on" data-partner="solo" role="radio"><b>Solo</b><span>Just you, the course and Daisy</span></button>
+      <button type="button" class="partnerBtn" data-partner="paul" role="radio"><b>Vs Paul</b><span>Match play: you and Paul alternate shots</span></button>
+    </div>
+    <div class="rowLabel">Free drive passenger</div>
+    <div class="courseRow" role="radiogroup" aria-label="Passenger">
+      <button type="button" class="paxBtn on" data-pax="daisy" role="radio"><b>Daisy</b><span>Rides shotgun, loves airtime</span></button>
+      <button type="button" class="paxBtn" data-pax="paul" role="radio"><b>Paul</b><span>Calm, dry, still holding on</span></button>
     </div>
     <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn">Free drive</button></div>
     <p class="sub">Free drive: take Daisy's cart over the hills and catch some air. No golf, no getting run over.</p>
@@ -1268,7 +1291,7 @@ const player = { pos: new V3(), yaw: 0, stamina: 2.5 };
 const bubble = { text: '', until: 0, angry: false };
 
 function showMsg(text, sub = '', secs = 2.6) { $('msg').innerHTML = text + (sub ? `<small>${sub}</small>` : ''); $('msg').style.opacity = 1; G.msgT = secs; }
-function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry; speak(text, angry ? 'angry' : 'happy'); }
+function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry; if (G.state === 'drive' && G.pax === 'paul') speakPaul(text); else speak(text, angry ? 'angry' : 'happy'); }
 function relName(n) { if (n === 0) return 'E'; return n > 0 ? '+' + n : String(n); }
 function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles()[i].par); return s; }
 
@@ -1294,6 +1317,7 @@ function startHole() {
   loadHole(G.hole); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0;
   G.aimYaw = yawTo(H.fairway[0][0], H.fairway[0][1]);
   Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
+  paulHoleInit();
   showMsg(`Hole ${G.hole + 1}: ${H.name}`, `Par ${H.par} · ${H.length} yds`, 3);
   enterAim();
 }
@@ -1413,6 +1437,7 @@ function holeScoreName(n, strokes) {
 }
 
 function ballStop(res) {
+  if (G.pturn) return paulBallStop(res); // Paul's shot: no Daisy encounter
   const s = G.sim; G.sim.result = res;
   let good = true, great = false, title = '', sub = '';
   const surf = res === 'rest' ? surfAt(G.ball.x, G.ball.z) : res;
@@ -1464,6 +1489,10 @@ function endEncounter(afterMsg) {
 }
 function afterShot() {
   G.pickUp = !G.holed && G.strokes >= H.par + 6;
+  if (G.vsPaul && !G.pdone && paulBegin()) return; // Paul plays his turn first
+  afterShot2();
+}
+function afterShot2() {
   if (G.holed || G.pickUp) {
     if (G.pickUp) showMsg('Pick it up...', `Max ${H.par + 6} strokes on this hole`, 2.5);
     G.state = 'wait'; G.waitT = 2.2; G.afterWait = holeDone; return;
@@ -1647,7 +1676,7 @@ function startDrive() {
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.add('driving');
   $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
   loadHole(2, { drive: true }); G.ballHidden = true;
-  seatGirl(); cart.girl.position.set(-.3, 0, -.12); // Daisy rides shotgun
+  seatGirl(); cart.girl.position.set(-.3, 0, -.12); // Daisy rides shotgun (or Paul, see paulFrame)
   cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
   cart.pos.y = heightAt(0, 10); Object.assign(DRV, { air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
   try { DRV.bestFish = JSON.parse(localStorage.getItem('ccg-best-fish') || 'null'); } catch (e) {}
@@ -1655,7 +1684,7 @@ function startDrive() {
   cam.pos.set(0, cart.pos.y + 4, 2); cam.roll = 0;
   scatterGrass(cart.pos); touchMode('drive');
   showMsg('Free Drive', 'W / S drive · A / D steer · Shift boost · C camera · Esc menu', 4);
-  setTimeout(() => { if (G.state === 'drive') say("Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
+  setTimeout(() => { if (G.state === 'drive') say(G.pax === 'paul' ? "Room for one more? Let's roll." : "Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
 }
 function exitDrive() {
   endFishing(); DRV.boat = false; DRV.boatK = 0; updateBoatLook(0);
@@ -1742,9 +1771,9 @@ function updateDrive(dt) {
   cart.group.position.copy(cart.pos); cart.group.rotation.set(DRV.pitch, cart.h, DRV.roll);
   cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
   const nowS = performance.now() / 1000; DRV.bump = Math.max(0, (DRV.bump || 0) - dt * 2.5);
-  if (bubble.until > nowS || DRV.serveT > 0) { const u = cart.girl.userData; u.lookYaw = .85; u.lookPitch = .05; u.lookT = nowS; } // she turns to you when she talks
+  if (bubble.until > nowS || DRV.serveT > 0) { const u = paxFig().userData; u.lookYaw = .85; u.lookPitch = .05; u.lookT = nowS; } // she turns to you when she talks
   DRV.serveT = (DRV.serveT || 0) - dt;
-  poseGirl(cart.girl, 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
+  poseGirl(paxFig(), 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
   // Daisy's commentary
   DRV.fast = Math.abs(cart.v) > 30 ? DRV.fast + dt : 0;
   if (DRV.fast > 3) { DRV.fast = -6; say(pick(RIDE_LINES.fast), 2); }
@@ -1955,17 +1984,19 @@ function caught(fish) {
 /* ---------------- Scorecard ---------------- */
 function holeDone() {
   G.scores[G.hole] = Math.min(G.strokes, curHoles()[G.hole].par + 6);
+  if (G.vsPaul) G.pscores[G.hole] = Math.min(G.pstrokes, curHoles()[G.hole].par + 6);
   G.state = 'card'; touchMode('none');
   const last = G.hole === curHoles().length - 1;
   let rows = '', tp = 0, ts = 0;
   curHoles().forEach((h, i) => { const sc = G.scores[i]; tp += h.par; if (sc != null) ts += sc; const rel = sc != null ? sc - h.par : null;
-    rows += `<tr><td>${i + 1}. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td></tr>`; });
+    rows += `<tr><td>${i + 1}. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td>${G.vsPaul ? paulCardCell(i, h) : ''}</tr>`; });
   const rel = totalRel();
   let verdict = '';
   if (last) verdict = rel <= -1 ? 'Daisy wants your autograph. 💖' : rel <= 2 ? 'Solid round. Daisy saved you a cold one. 🍹' : rel <= 8 ? 'Daisy has your cart number memorised. 🛺' : 'Daisy has been banned from the course for vehicular golf rage. 😬';
   $('cardBody').innerHTML = `<h2>${last ? 'Round complete!' : `Hole ${G.hole + 1} done`}</h2>
-    <table class="sc"><tr><th>Hole</th><th>Par</th><th>Score</th></tr>${rows}
-    <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td></tr></table>
+    <table class="sc"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th>' : ''}</tr>${rows}
+    <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() : ''}</tr></table>
+    ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last)}</p>` : ''}
     <p class="sub">Bar tab: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
     ${last ? `<p>${verdict}</p>` : ''}
     <button class="go" id="cardBtn">${last ? 'Play again' : 'Next hole'}</button>`;
@@ -2095,6 +2126,496 @@ function updateHud(dt) {
   if (G.msgT > 0) { G.msgT -= dt; if (G.msgT <= 0) $('msg').style.opacity = 0; }
 }
 
+/* ======================= Paul: golf partner and passenger =======================
+   Paul is a second character. In golf he is a match-play partner (G.vsPaul) who takes a simulated turn after each of yours,
+   using the same ball physics as you (his ball state is G.pball; hit()/stepBall() run on it while it is swapped into G.ball).
+   In Free Drive he can ride shotgun instead of Daisy (G.pax). His figure is a procedural stand-in (makeGuy) that shares
+   Daisy's joint layout; if models/paul.glb loads, its skinned mesh replaces the stand-in and follows the same joints. */
+const PAUL = {
+  H: 1.83,                 // his height in metres (stand-in and GLB are both scaled to this)
+  GLB_URL: 'models/paul.glb', GLB_YAW: 0, // the model must face +Z (glTF default); GLB_YAW turns it if it does not
+  STANCE: 0.95,             // feet-line distance from the ball when addressing it
+  IMPACT: 1.85, SWING_END: 3.3,
+  phase: '', t: 0, swingT: -1, off: 2.6, spot: new V3(), yaw: 0, walkPh: 0, cheer: 0, ctx: 'none',
+  plan: null, saved: null, glb: null, rideLinesFor: 'daisy',
+  pb: { text: '', until: 0 }, voiceLoaded: false, modelRequested: false,
+};
+const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
+Object.assign(G, { vsPaul: false, pax: 'daisy', pball: new V3(), pstrokes: 0, pdone: false, pholed: false, pscores: [], pturn: false });
+try { if (localStorage.getItem('ccg-pax') === 'paul') G.pax = 'paul'; } catch (e) {}
+
+/* ---------- Paul's stand-in figure: same skeleton layout as makeGirl() ---------- */
+function makeGuy() {
+  const g = new THREE.Group();
+  const D = hex => new THREE.Color(hex).convertSRGBToLinear(); // pick colours as they should look on screen (the scene's materials are not colour-managed)
+  const skin = M(D(0xd49a78), { roughness: .55 }), polo = M(D(0x1c2f5e), { roughness: .92 }), khaki = M(D(0xc2ab80), { roughness: .92 }), hairM = M(D(0x4a2f1c), { roughness: .6 });
+  const shoe = M(D(0xe8e8e4), { roughness: .7 }), dark = M(D(0x1b1612), { roughness: .6 }), white = M(D(0xefefef), { roughness: .4 }), belt = M(D(0x2a2018), { roughness: .6 });
+  const sph = (r, mat, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), mat); m.scale.set(sx, sy, sz); return m; };
+  const limb = (r0, r1, len, mat) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, 18), mat); m.position.y = -len / 2; return m; };
+  const pelvis = new THREE.Group(); g.add(pelvis);
+  const spine = new THREE.Group(); spine.position.y = .92; pelvis.add(spine);
+  // chest and waist: wider shoulders than Daisy, tapering to the belt
+  const prof = [[0, 0], [.155, 0], [.165, .05], [.155, .2], [.16, .27], [.19, .38], [.215, .46], [.22, .5], [.15, .57], [.07, .61], [0, .61]].map(([x, y]) => new THREE.Vector2(x, y));
+  const torso = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), polo); torso.scale.z = .68; torso.position.y = .03; spine.add(torso);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.075, .02, 8, 24), polo); collar.rotation.x = Math.PI / 2; collar.position.y = .64; spine.add(collar);
+  for (const sx of [-1, 1]) { const fl = new THREE.Mesh(new THREE.BoxGeometry(.06, .012, .07), polo); fl.position.set(.04 * sx, .635, .07); fl.rotation.set(.5, -.35 * sx, .35 * sx); spine.add(fl); }
+  const plk = new THREE.Mesh(new THREE.BoxGeometry(.03, .16, .008), M(D(0x142347), { roughness: .9 })); plk.position.set(0, .54, .152); spine.add(plk);
+  const shortsP = [[0, 0], [.205, 0], [.2, .08], [.185, .2], [0, .2]].map(([x, y]) => new THREE.Vector2(x, y));
+  const shorts = new THREE.Mesh(new THREE.LatheGeometry(shortsP, 32), khaki); shorts.scale.z = .72; shorts.position.y = .81; pelvis.add(shorts);
+  const bt = new THREE.Mesh(new THREE.TorusGeometry(.19, .013, 8, 32), belt); bt.rotation.x = Math.PI / 2; bt.scale.set(1, .72, 1); bt.position.y = .995; pelvis.add(bt);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.055, .062, .13, 16), skin); neck.position.y = .69; spine.add(neck);
+  // head: strong jaw, short brown hair
+  const head = new THREE.Group(); head.position.y = .84; spine.add(head);
+  head.add(sph(.107, skin, .92, 1.1, 1));
+  const jaw = sph(.08, skin, 1.12, .78, 1); jaw.position.set(0, -.062, .028); head.add(jaw);
+  const chin = sph(.034, skin, 1.2, .8, .9); chin.position.set(0, -.12, .068); head.add(chin);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(.015, .045, 12), skin); nose.rotation.x = Math.PI / 2 - .25; nose.position.set(0, -.012, .108); head.add(nose);
+  for (const sx of [-1, 1]) {
+    const ear = sph(.023, skin, .5, 1, .8); ear.position.set(.098 * sx, -.005, 0); head.add(ear);
+    const eye = sph(.014, white, 1.2, .8, .6); eye.position.set(.038 * sx, .02, .097); head.add(eye);
+    const iris = sph(.0075, M(D(0x3a2a1a), { roughness: .3 }), 1, 1, .6); iris.position.set(.038 * sx, .02, .104); head.add(iris);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(.04, .009, .01), hairM); brow.position.set(.04 * sx, .047, .1); brow.rotation.z = -.12 * sx; head.add(brow);
+  }
+  const lips = sph(.02, M(D(0xa85f58), { roughness: .4 }), 1.4, .4, .6); lips.position.set(0, -.062, .096); head.add(lips);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.115, 32, 20, 0, Math.PI * 2, 0, Math.PI * .56), hairM); hair.scale.set(.97, 1.08, 1.05); hair.rotation.x = -.3; hair.position.set(0, .012, -.008); head.add(hair);
+  const back = sph(.1, hairM, .98, .95, .9); back.position.set(0, .0, -.035); head.add(back);
+  const quiff = sph(.05, hairM, 1.5, .6, 1); quiff.position.set(0, .1, .06); quiff.rotation.x = -.3; head.add(quiff);
+  for (const sx of [-1, 1]) { const sb = sph(.02, hairM, .6, 1.5, .8); sb.position.set(.095 * sx, .025, .035); head.add(sb); }
+  // arms: shoulder -> elbow -> hand (hands can hold a drink, like Daisy's)
+  const arms = [];
+  for (const sx of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(.235 * sx, .53, 0); spine.add(sh);
+    sh.add(sph(.06, polo));
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.068, .064, .15, 18), polo); sleeve.position.y = -.06; sh.add(sleeve);
+    sh.add(limb(.052, .042, .28, skin));
+    const elbow = new THREE.Group(); elbow.position.y = -.28; sh.add(elbow); elbow.add(sph(.042, skin)); elbow.add(limb(.04, .031, .25, skin));
+    const hand = new THREE.Group(); hand.position.y = -.28; elbow.add(hand); hand.add(sph(.04, skin, .85, 1.3, .6));
+    const cup = new THREE.Group(); cup.position.set(0, -.04, .04); cup.visible = false; hand.add(cup);
+    cup.add(new THREE.Mesh(new THREE.CylinderGeometry(.045, .035, .13, 20), M(0xf6f6f2, { roughness: .4 })));
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(.047, .047, .015, 20), M(0x2357a8, { roughness: .4 })); lid.position.y = .07; cup.add(lid);
+    const straw = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .12, 8), M(0xff5fa2, { roughness: .5 })); straw.position.set(.012, .12, 0); straw.rotation.z = -.15; cup.add(straw);
+    arms.push({ sh, elbow, hand, cup });
+  }
+  const legs = [];
+  for (const sx of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(.095 * sx, .9, 0); pelvis.add(hip);
+    hip.add(limb(.078, .055, .44, skin)); hip.add(limb(.092, .082, .3, khaki));
+    const knee = new THREE.Group(); knee.position.y = -.44; hip.add(knee); knee.add(sph(.055, skin)); knee.add(limb(.05, .034, .42, skin));
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(.037, .037, .09, 16), white); sock.position.y = -.38; knee.add(sock);
+    const foot = sph(.05, shoe, .9, .62, 2.0); foot.position.set(0, -.45, .05); knee.add(foot);
+    legs.push({ hip, knee });
+  }
+  const raw = new THREE.Box3().setFromObject(g).getSize(new V3()).y; pelvis.scale.setScalar(PAUL.H / raw);
+  // a golf club that rides in his lead hand (hidden while he drives)
+  const club = new THREE.Group(); arms[1].hand.add(club);
+  const steel = M(D(0xc8ccd0), { roughness: .25, metalness: .9 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.006, .005, 1.26, 8), steel); shaft.position.y = -.53; club.add(shaft);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.013, .011, .26, 10), dark); grip.position.y = -.02; club.add(grip);
+  const head2 = new THREE.Mesh(new THREE.BoxGeometry(.045, .05, .12), M(0x2b2f33, { roughness: .35, metalness: .7 })); head2.position.set(0, -1.16, .05); club.add(head2);
+  const clubHead = new THREE.Object3D(); clubHead.position.set(0, -1.16, .07); club.add(clubHead);
+  const pony = new THREE.Group(); // poseGirl() expects one; Paul has no ponytail
+  const body = []; g.traverse(o => { if (o.isMesh && !club.getObjectById(o.id)) body.push(o); });
+  g.userData = { head, arms, legs, pony, pelvis, spine, club, clubHead, body, cur: null, gc: null, lookYaw: 0, lookPitch: 0, lookT: -9, lastT: 0, serveSide: 1 };
+  return shadowy(g);
+}
+const paul = makeGuy();
+paul.visible = false; scene.add(paul);
+const paxFig = () => G.pax === 'paul' ? paul : cart.girl; // who sits in the passenger seat
+
+/* ---------- golf poses: keyframes of every joint ---------- */
+const PG_KEYS = ['py', 'sx', 'sy', 'sz', 'hx', 'hy', 'hz', 'pyaw', 'a0x', 'a0z', 'e0x', 'e0z', 'a1x', 'a1z', 'e1x', 'e1z', 'w1', 'l0h', 'l0k', 'l1h', 'l1k', 'lz', 'clubX', 'clubY'];
+const PG_IDLE = { py: 0, sx: .05, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0, pyaw: 0, a0x: .04, a0z: .08, e0x: -.25, e0z: 0, a1x: -.32, a1z: -.1, e1x: -.5, e1z: 0, w1: 0, l0h: 0, l0k: .04, l1h: 0, l1k: .04, lz: .04, clubX: -.5, clubY: .35 };
+const PG_ADDR = Object.assign({}, PG_IDLE, { py: -.05, sx: .62, hx: -.32, a0x: -.85, a1x: -.85, a0z: .2, a1z: -.2, e0x: -.2, e1x: -.2, l0h: -.38, l1h: -.38, l0k: .75, l1k: .75, lz: .1, clubX: -.15, clubY: .1 });
+const PG_TOP = Object.assign({}, PG_ADDR, { sy: -1.05, pyaw: -.5, sx: .55, hy: .85, a0x: -2.3, a1x: -2.2, a0z: .3, a1z: -.1, e0x: -1.2, e1x: -.8, w1: -.5, clubX: -.8, l1h: -.3, l1k: .9 });
+const PG_IMP = Object.assign({}, PG_ADDR, { sy: .15, pyaw: .35, sx: .62, hy: -.1, a0x: -.8, a1x: -.8, e0x: -.1, e1x: -.1, clubX: -.05 });
+const PG_FIN = Object.assign({}, PG_ADDR, { py: 0, sy: 1.25, pyaw: .9, sx: .1, hx: -.25, hy: -.5, a0x: -2.5, a1x: -2.3, a0z: .45, a1z: .1, e0x: -1.4, e1x: -1.3, w1: .3, clubX: -1.2, l1h: -.08, l1k: .12, l0h: -.25, l0k: 1.0 });
+const PG_TIMELINE = [[0, PG_ADDR], [.9, PG_ADDR], [1.55, PG_TOP], [PAUL.IMPACT, PG_IMP], [2.3, PG_FIN], [PAUL.SWING_END, PG_FIN]];
+function swingKey(t) {
+  const T = PG_TIMELINE;
+  if (t <= 0) return Object.assign({}, T[0][1]);
+  for (let i = 1; i < T.length; i++) if (t <= T[i][0]) {
+    const [t0, a] = T[i - 1], [t1, b] = T[i]; let u = clamp((t - t0) / (t1 - t0), 0, 1);
+    u = t1 === PAUL.IMPACT ? u * u : u * u * (3 - 2 * u); // the downswing accelerates into the ball
+    const o = {}; for (const k of PG_KEYS) o[k] = a[k] + (b[k] - a[k]) * u; return o;
+  }
+  return Object.assign({}, T[T.length - 1][1]);
+}
+function guyTarget(mode, now) {
+  if (mode === 'swing') {
+    const T = swingKey(PAUL.swingT);
+    if (PAUL.swingT < .9) { T.a0x += Math.sin(PAUL.swingT * 13) * .035; T.a1x += Math.sin(PAUL.swingT * 13) * .035; T.clubX += Math.sin(PAUL.swingT * 13) * .05; }
+    return T;
+  }
+  const T = Object.assign({}, mode === 'addr' ? PG_ADDR : PG_IDLE);
+  if (mode === 'addr') { const w = Math.sin(now * 9) * .03; T.a0x += w; T.a1x += w; T.clubX += w * 1.5; T.hy = Math.sin(now * .8) * .05; }
+  else if (mode === 'walk') {
+    const s = Math.sin(PAUL.walkPh);
+    T.l0h = s * .6; T.l1h = -s * .6; T.l0k = .2 + Math.max(0, -s) * .8; T.l1k = .2 + Math.max(0, s) * .8;
+    T.a0x = -s * .4; T.a1x = -.35 + s * .2; T.sx = .08; T.py = -Math.abs(Math.cos(PAUL.walkPh)) * .02; T.hy = Math.sin(now * .5) * .2;
+  } else if (mode === 'cheer') { // fist pump
+    T.a0x = -2.8; T.a0z = -.15; T.e0x = -.7 + Math.sin(now * 14) * .15; T.hx = -.2; T.sx = -.04; T.py = Math.abs(Math.sin(now * 9)) * .02;
+  } else { // idle: weight on one leg, leaning on the club, glancing around
+    T.sx += Math.sin(now * 1.5) * .012; T.hy = Math.sin(now * .35) * .45; T.hx = Math.sin(now * .5) * .05; T.sz = Math.sin(now * .6) * .015;
+  }
+  return T;
+}
+function applyGuyPose(u, c) {
+  u.pelvis.position.y = c.py; u.pelvis.rotation.y = c.pyaw;
+  u.spine.rotation.set(c.sx, c.sy, c.sz); u.head.rotation.set(c.hx, c.hy, c.hz);
+  const [A0, A1] = u.arms, [L0, L1] = u.legs;
+  A0.sh.rotation.set(c.a0x, 0, c.a0z); A0.elbow.rotation.set(c.e0x, 0, c.e0z); A0.hand.rotation.set(c.w1 * .6, 0, 0);
+  A1.sh.rotation.set(c.a1x, 0, c.a1z); A1.elbow.rotation.set(c.e1x, 0, c.e1z); A1.hand.rotation.set(c.w1, 0, 0);
+  L0.hip.rotation.set(c.l0h, 0, -c.lz); L0.knee.rotation.x = c.l0k; L1.hip.rotation.set(c.l1h, 0, c.lz); L1.knee.rotation.x = c.l1k;
+  u.club.rotation.x = c.clubX; u.club.position.y = c.clubY; A0.cup.visible = A1.cup.visible = false;
+}
+function resetGuyJoints() { // clear what the golf poses set that poseGirl() does not touch
+  const u = paul.userData; u.pelvis.rotation.set(0, 0, 0); u.arms.forEach(a => a.hand.rotation.set(0, 0, 0)); u.legs.forEach(l => { l.hip.rotation.z = 0; }); u.gc = null; u.cur = null;
+}
+
+/* ---------- optional GLB model (models/paul.glb, MakeHuman "game_engine" rig) ---------- */
+function ensurePaulModel() { // fetch lazily: the file is a few MB, so only when Paul is actually in use
+  if (PAUL.modelRequested) return; PAUL.modelRequested = true;
+  try {
+    if (!THREE.GLTFLoader || location.protocol === 'file:') return; // browsers block file:// reads, so keep the stand-in quietly
+    new THREE.GLTFLoader().load(PAUL.GLB_URL, gltf => { try { paulAttachModel(gltf.scene); } catch (e) { console.warn('Paul model not used:', e && e.message); } }, undefined, () => {});
+  } catch (e) {}
+}
+const PG_BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
+const PG_CHILD = { upperarm_l: 'lowerarm_l', lowerarm_l: 'hand_l', upperarm_r: 'lowerarm_r', lowerarm_r: 'hand_r', thigh_l: 'calf_l', calf_l: 'foot_l', thigh_r: 'calf_r', calf_r: 'foot_r' };
+function paulAttachModel(root) {
+  if (PAUL.glb) return;
+  // only trust a model that can actually be posed: every mesh skinned, and a skeleton that sits inside the body
+  let loose = 0; root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) loose++; });
+  if (loose) throw new Error(loose + ' meshes are not skinned to the rig');
+  const holder = new THREE.Group(); holder.rotation.y = PAUL.GLB_YAW; holder.add(root);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root), h = box.max.y - box.min.y;
+  if (!(h > .05)) throw new Error('empty model');
+  root.scale.multiplyScalar(PAUL.H / h); root.updateMatrixWorld(true); box.setFromObject(root);
+  root.position.x -= (box.min.x + box.max.x) / 2; root.position.z -= (box.min.z + box.max.z) / 2; root.position.y -= box.min.y; // centre him and put his feet on the ground
+  root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  paul.add(holder); paul.updateMatrixWorld(true);
+  const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name.toLowerCase()] = o; });
+  if (bones.head && Math.abs(new V3().setFromMatrixPosition(bones.head.matrixWorld).y - PAUL.H * .93) > PAUL.H * .15) { paul.remove(holder); throw new Error('skeleton does not line up with the body'); }
+  const inv = new THREE.Matrix4().copy(paul.matrixWorld).invert(), tq = new THREE.Quaternion(), tv = new V3(), ts = new V3();
+  const worldQ = b => { new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld).decompose(tv, tq, ts); return tq.clone(); };
+  const worldP = b => new V3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld));
+  const m = { root, holder, bones, rest: {}, corr: {}, side: {}, baseY: root.position.y };
+  for (const n of Object.keys(bones)) m.rest[n] = worldQ(bones[n]);
+  for (const n of PG_BONES) { // lining a bone up with a hanging arm or leg: rotate its rest direction to straight down
+    const b = bones[n], c = bones[PG_CHILD[n]];
+    if (b && c) m.corr[n] = new THREE.Quaternion().setFromUnitVectors(worldP(c).sub(worldP(b)).normalize(), new V3(0, -1, 0));
+  }
+  m.corr.hand_l = m.corr.lowerarm_l; m.corr.hand_r = m.corr.lowerarm_r;
+  for (const n of ['upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r']) if (bones[n]) m.side[n] = worldP(bones[n]).x > 0 ? 1 : 0; // character-left sits at +x, which is arms[1] / legs[1]
+  // meshes are hidden but the stand-in's joints (and the club) keep driving the pose
+  paul.userData.body.forEach(o => { o.visible = false; });
+  PAUL.glb = m;
+}
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qd = new THREE.Quaternion();
+function paulSyncGLB() {
+  const m = PAUL.glb; if (!m || !paul.visible) return;
+  const u = paul.userData, B = m.bones; paul.updateMatrixWorld(true);
+  const gInv = paul.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const D = j => j.getWorldQuaternion(new THREE.Quaternion()).premultiply(gInv);
+  const dP = D(u.pelvis), dS = D(u.spine), dH = D(u.head), one = new THREE.Quaternion();
+  const d = {
+    pelvis: dP, spine_01: dP.clone().slerp(dS, 1 / 3), spine_02: dP.clone().slerp(dS, 2 / 3), spine_03: dS, neck_01: dS.clone().slerp(dH, .5), head: dH, clavicle_l: dS, clavicle_r: dS,
+  };
+  for (const [s, i] of [['l', 1], ['r', 0]]) {
+    const ai = m.side['upperarm_' + s] ?? i, li = m.side['thigh_' + s] ?? i;
+    d['upperarm_' + s] = D(u.arms[ai].sh); d['lowerarm_' + s] = D(u.arms[ai].elbow); d['hand_' + s] = D(u.arms[ai].hand);
+    d['thigh_' + s] = D(u.legs[li].hip); d['calf_' + s] = D(u.legs[li].knee); d['foot_' + s] = one.clone().slerp(D(u.legs[li].knee), .5);
+  }
+  const done = {};
+  for (const n of PG_BONES) {
+    const b = B[n]; if (!b) continue;
+    _q1.copy(d[n]); if (m.corr[n]) _q1.multiply(m.corr[n]); _q1.multiply(m.rest[n]); // world target = delta * correction * rest
+    const pn = b.parent && b.parent.isBone ? b.parent.name.toLowerCase() : null;
+    const pw = pn && done[pn] ? done[pn] : pn ? m.rest[pn] : null;
+    done[n] = _q1.clone();
+    if (pw) b.quaternion.copy(_qi.copy(pw).invert().multiply(_q1)); else b.quaternion.copy(_q1);
+  }
+  m.root.position.y = m.baseY + u.pelvis.position.y;
+}
+
+/* ---------- Paul's voice: recorded Kokoro clips (voices/voice-paul.js), else a male browser voice ---------- */
+const PAUL_LINES = {
+  start: ["Let's play. May the best golfer win.", 'Ready when you are.'],
+  reactGood: ['Nice shot!', 'Great shot!', "That's a beauty.", 'Well played.'],
+  reactGreat: ["Wow, that's close!", 'Okay, now you are just showing off.', 'Beautiful!'],
+  reactOk: ['Not bad for a rookie.', 'Solid enough.', 'Fair enough.'],
+  reactBad: ['Tough break.', 'It happens to the best of us.', 'Ooh, that one got away from you.'],
+  reactWater: ["Oof, that's in the drink.", 'Splash. Happens to everyone.'],
+  reactOb: ['Out of bounds. Ouch.', 'Ooh, that one left the property.'],
+  reactSand: ['Sand. Classic.', 'Welcome to the beach.'],
+  reactTree: ['That tree came out of nowhere.', 'Timber.'],
+  reactHoled: ['In the hole. Wow.', 'You made that look easy.'],
+  tee: ["Let's see what I can do.", 'Here goes nothing.'],
+  good: ["That's the one.", 'Right where I wanted it.', 'Pure.'],
+  ok: ['Fine. That will do.', 'Could be worse.'],
+  bad: ['Ah, come on.', "That's not what I meant."],
+  water: ["Oof, that's in the drink.", 'Of course. The water.'],
+  ob: ['Out of bounds. Great.', 'Well, that went the wrong way.'],
+  sand: ['Sand again.', 'Of course it found the bunker.'],
+  holed: ['Down she goes!', 'In the hole!'],
+  win: ["Good round. Next one's on me.", 'That was fun. Rematch?'],
+  lose: ['Well played. You got me.', 'Okay, that one is yours.'],
+  tie: ['A tie. We should settle this.', 'All square. Rematch?'],
+};
+const PAUL_RIDE = {
+  air: ['Whoa!', 'Now we are flying!', 'Nice air!', 'Hold on!'],
+  big: ['That was huge!', 'Okay, that is a record.', 'We were flying!'],
+  bonk: ['Watch the trees!', 'Easy on the cart!', 'Ow. Tree.'],
+  fast: ['Easy there, speed racer.', 'You know there is a speed limit, right?', 'That is quick for a golf cart.'],
+  boat: ['Wait, it floats?', 'A golf cart that floats. Sure.', 'Captain, my captain.'],
+  land: ['Back on dry land.', 'Wheels down.'],
+  bite: ['Hey, you got a bite!', 'Bite! Reel it in!'],
+  catchBig: ["Now that's a fish!", 'Dinner is served.', "I'm telling everyone at the clubhouse."],
+  catchSmall: ['Small, but he is a keeper.', 'A fish is a fish.'],
+  junk: ['Looks like one of my old golf balls.', 'Toss it back.'],
+  snap: ['Easy, you snapped the line.', 'There goes the line.'],
+  escape: ['The one that got away.', 'He spat the hook.'],
+  wet: ['My shoes are soaked.', 'Not the pond!'],
+  idle: ['Nice day for a drive.', 'Try the big hills out past the rough.', 'Hit the humps on the fairway fast to catch air.', 'Floor it. I dare you.', 'The ocean is just past the beach. Drive in, I dare you.', 'Jump the gap on the broken bridge over the pond.'],
+  hello: ["Room for one more? Let's roll."],
+};
+const RIDE_DAISY = JSON.parse(JSON.stringify(RIDE_LINES));
+function syncRideLines() { // the shared drive code says RIDE_LINES.x: swap in Paul's wording while he is the passenger
+  const want = G.state === 'drive' && G.pax === 'paul' ? 'paul' : 'daisy';
+  if (PAUL.rideLinesFor === want) return; PAUL.rideLinesFor = want;
+  const src = want === 'paul' ? PAUL_RIDE : RIDE_DAISY; for (const k of Object.keys(RIDE_DAISY)) RIDE_LINES[k] = src[k] || RIDE_DAISY[k];
+}
+function loadPaulVoice() {
+  if (PAUL.voiceLoaded || window.PAUL_CLIPS) return; PAUL.voiceLoaded = true;
+  const s = document.createElement('script'); s.src = 'voices/voice-paul.js'; s.onerror = () => {}; document.head.appendChild(s); // missing file: browser voice
+}
+function paulBrowserVoice() {
+  if (!window.speechSynthesis) return null;
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  const sc = v => { const n = v.name; let s = 0; if (/natural|neural/i.test(n)) s += 60; if (/google/i.test(n)) s += 30; if (/\b(guy|davis|tony|ryan|daniel|alex|fred|david|mark|james|thomas|christopher|eric|roger|steffan|male|george|arthur|oliver|aaron|gordon)\b/i.test(n) && !/female/i.test(n)) s += 100;
+    if (/female|aria|jenny|ava|emma|michelle|sonia|libby|samantha|allison|susan|zira|serena|kate|moira|karen|victoria|tessa|joanna|salli|nicky|zoe/i.test(n)) s -= 100; if (/en[-_]US/i.test(v.lang)) s += 5; return s; };
+  return vs.sort((a, b) => sc(b) - sc(a))[0] || null;
+}
+function speakPaul(text) {
+  if (!voiceOn || muted) return;
+  const clean = text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\.\.\./g, ', ').replace(/\b([A-Z]{2,})\b/g, w => w === 'I' ? w : w.toLowerCase()).replace(/\s+/g, ' ').trim();
+  if (!clean) return;
+  const clip = window.PAUL_CLIPS && window.PAUL_CLIPS[voiceKey(clean)];
+  if (clip) { if (window.speechSynthesis) speechSynthesis.cancel(); stopClip(); clipAudio = new Audio(clip); clipAudio.volume = .95; clipAudio.play().catch(() => {}); return; }
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean), v = paulBrowserVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = .72; u.rate = .96; u.volume = .95; speechSynthesis.speak(u);
+}
+function paulSay(text, secs = 2.8) { PAUL.pb.text = text; PAUL.pb.until = performance.now() / 1000 + secs; speakPaul(text); }
+
+/* ---------- Paul's golf turns ---------- */
+const paulBallMesh = new THREE.Mesh(new THREE.SphereGeometry(.1, 24, 16), new THREE.MeshStandardMaterial({ color: new THREE.Color(0xe8590c).convertSRGBToLinear(), roughness: .35, emissive: new THREE.Color(0x7a2a00).convertSRGBToLinear() }));
+paulBallMesh.castShadow = true; paulBallMesh.visible = false; scene.add(paulBallMesh);
+const paulBeacon = new THREE.Mesh(new THREE.ConeGeometry(.06, .2, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff6a10).convertSRGBToLinear() })); paulBeacon.rotation.x = Math.PI; paulBeacon.visible = false; scene.add(paulBeacon);
+function paulSwapIn() { // make Paul's ball and score the active ones, so hit()/stepBall() simulate his shot
+  if (G.pturn) return;
+  PAUL.saved = { ball: G.ball.clone(), strokes: G.strokes, holed: G.holed, pick: G.pickUp, club: G.club, aim: G.aimYaw, steady: G.perks.steady, from: G.shotFrom.clone(), sd: G.shotStartDist, hidden: G.ballHidden };
+  G.ball.copy(G.pball); G.strokes = G.pstrokes; G.ballHidden = false; G.pturn = true;
+}
+function paulSwapOut() {
+  if (!G.pturn) return; const s = PAUL.saved;
+  G.pball.copy(G.ball); G.pstrokes = G.strokes;
+  G.ball.copy(s.ball); G.strokes = s.strokes; G.holed = s.holed; G.pickUp = s.pick; G.club = s.club; G.aimYaw = s.aim; G.perks.steady = s.steady; G.shotFrom.copy(s.from); G.shotStartDist = s.sd; G.ballHidden = s.hidden; G.pturn = false;
+}
+function paulHoleInit() {
+  if (G.hole === 0) G.pscores = [];
+  G.pball.copy(G.ball); G.pstrokes = 0; G.pdone = false; G.pholed = false; G.pturn = false;
+  PAUL.phase = ''; PAUL.swingT = -1; PAUL.cheer = 0; PAUL.pb.until = 0;
+  PAUL.yaw = G.aimYaw; PAUL.off = 2.6; PAUL.spot.copy(G.ball);
+  if (G.vsPaul) { if (G.hole === 0) setTimeout(() => { if (G.vsPaul && G.state === 'aim') paulSay(pick(PAUL_LINES.start)); }, 2200); }
+}
+function paulPlan() { // pick a club, aim and swing for Paul's ball (call with his state swapped in). Good, not perfect.
+  G.club = autoClub();
+  const club = CLUBS[G.club], d = d2(G.ball, H.pinV), lieS = surfAt(G.ball.x, G.ball.z), lie = (SURF[lieS] && SURF[lieS].lie) || 1;
+  G.aimYaw = G.club === PUTTER ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes > 0 ? smartAim() : yawTo(H.fairway[0][0] - G.ball.x, H.fairway[0][1] - G.ball.z);
+  if (G.club !== PUTTER) G.aimYaw += gauss() * .012;
+  let power, acc;
+  if (G.club === PUTTER) { power = clamp((d + .45) * (1 + gauss() * .09) / club.carry, .04, 1); acc = gauss() * .028; }
+  else {
+    power = clamp(d / (club.carry * lie), .45, 1) * (1 + gauss() * .035);
+    let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
+    acc = gauss() * sd;
+  }
+  return { club: G.club, aim: G.aimYaw, power: clamp(power, .04, 1), acc };
+}
+function paulBegin(again) { // called after each of the player's shots; returns true when Paul takes over
+  if (!G.vsPaul || G.pdone) return false;
+  PAUL.react = !again && G.sim ? paulReaction(G.sim) : null; // his remark on the shot you just played
+  PAUL.phase = 'cam'; PAUL.t = 0; PAUL.swingT = -1; PAUL.off = 2.6; PAUL.cheer = 0;
+  paulSwapIn(); PAUL.plan = paulPlan(); const ball = G.ball.clone(); PAUL.yaw = G.aimYaw; paulSwapOut();
+  PAUL.spot.copy(ball); PAUL.camFrom = { pos: cam.pos.clone(), yaw: cam.yaw, pitch: cam.pitch, roll: cam.roll }; PAUL.camTo = paulCamFor(ball, PAUL.yaw);
+  G.state = 'paul'; touchMode('none'); $('msg').style.opacity = 0; G.msgT = 0;
+  showMsg("Paul's turn", `${CLUBS[PAUL.plan.club].name} · ${Math.round(d2(ball, H.pinV))} yds to the pin`, 2.2);
+  const line = PAUL.react || (G.pstrokes === 0 ? pick(PAUL_LINES.tee) : null);
+  if (line) setTimeout(() => { if (G.state === 'paul') paulSay(line); }, 500);
+  return true;
+}
+function paulReaction(s) { // Paul's remark on the shot you just hit (read from the finished simulation)
+  const r = s.result, dPin = d2(G.ball, H.pinV);
+  if (r === 'holed') return pick(PAUL_LINES.reactHoled);
+  if (r === 'water') return pick(PAUL_LINES.reactWater);
+  if (r === 'ob') return pick(PAUL_LINES.reactOb);
+  if (s.tree) return pick(PAUL_LINES.reactTree);
+  if (surfAt(G.ball.x, G.ball.z) === 'bunker') return pick(PAUL_LINES.reactSand);
+  if (s.shank) return pick(PAUL_LINES.reactBad);
+  if (dPin < 4) return pick(PAUL_LINES.reactGreat);
+  const prog = G.shotStartDist ? G.shotStartDist - dPin : 0;
+  return prog > G.shotStartDist * .35 || s.putt && dPin < 2 ? pick(PAUL_LINES.reactGood) : prog > G.shotStartDist * .1 ? pick(PAUL_LINES.reactOk) : pick(PAUL_LINES.reactBad);
+}
+function paulCamFor(ball, yaw) { // three-quarter view from in front of him, so you see his face and the swing
+  const f = fwdOf(yaw), r = rightOf(yaw);
+  const pos = ball.clone().addScaledVector(r, 2.5).addScaledVector(f, -1.5); pos.y = Math.max(heightAt(pos.x, pos.z), ball.y - BALL_R) + 1.35;
+  const look = ball.clone().addScaledVector(r, -PAUL.STANCE * .6); look.y = heightAt(look.x, look.z) + .95;
+  return { pos, yaw: yawTo(look.x - pos.x, look.z - pos.z), pitch: Math.atan2(look.y - pos.y, Math.hypot(look.x - pos.x, look.z - pos.z)) };
+}
+function updatePaul(dt) { // the camera work and phase changes while it is Paul's turn (his animation runs in paulFrame)
+  PAUL.t += dt;
+  if (PAUL.phase === 'cam') {
+    const k = clamp(PAUL.t / 1.5, 0, 1), e = k * k * (3 - 2 * k), a = PAUL.camFrom, b = PAUL.camTo;
+    cam.pos.lerpVectors(a.pos, b.pos, e); cam.pos.y += Math.sin(e * Math.PI) * 1.5; cam.yaw = a.yaw + wrap(b.yaw - a.yaw) * e; cam.pitch = lerp(a.pitch, b.pitch, e); cam.roll = lerp(a.roll, 0, e);
+    PAUL.off = Math.max(PAUL.STANCE, PAUL.off - dt * 1.35);
+    if (k >= 1 && PAUL.off <= PAUL.STANCE + .001 && PAUL.t > 1.7) { PAUL.phase = 'swing'; PAUL.swingT = 0; }
+  } else if (PAUL.phase === 'swing') {
+    cam.pos.lerp(PAUL.camTo.pos, Math.min(1, dt * 3)); cam.yaw = lerpAngle(cam.yaw, PAUL.camTo.yaw, dt * 3); cam.pitch = lerp(cam.pitch, PAUL.camTo.pitch, dt * 3);
+  } else if (PAUL.phase === 'after') {
+    lookAtSmooth(G.pball, dt, 2.5);
+    if (PAUL.t > 2.6) paulFinish();
+  }
+}
+function paulShoot() { // the moment his club meets the ball
+  if (!PAUL.plan) return;
+  paulSwapIn(); const p = PAUL.plan; G.club = p.club; G.aimYaw = p.aim; hit(p.power, p.acc); G.state = 'flight';
+}
+function paulBallStop(res) { // Paul's ball has stopped: apply penalties, tally, and hand the turn back
+  const s = G.sim; s.result = res; const dPin = d2(G.ball, H.pinV);
+  let kind = 'ok', title = '', sub = '';
+  if (res === 'holed') { kind = 'holed'; sfx.cup(); G.pholed = true; G.pdone = true; title = holeScoreName(G.strokes - H.par, G.strokes); sub = `${G.strokes} stroke${G.strokes > 1 ? 's' : ''}`; }
+  else if (res === 'water') { kind = 'water'; sfx.splash(); G.strokes++; dropFromWater(); title = 'Paul: splash!'; sub = 'Water hazard · +1 penalty stroke'; }
+  else if (res === 'ob') { kind = 'ob'; G.strokes++; G.ball.copy(G.shotFrom); title = 'Paul: out of bounds'; sub = 'Stroke and distance · +1'; }
+  else {
+    const surf = surfAt(G.ball.x, G.ball.z);
+    if (surf === 'bunker') kind = 'sand'; else if (s.shank || s.tree || (surf === 'rough' && s.carry > 60)) kind = 'bad'; else if (dPin < 6 || surf === 'green') kind = 'good';
+    title = `Paul: ${Math.round(d2(G.ball, G.shotFrom))} yds`; sub = `On the ${SURF[surf] ? SURF[surf].label : surf} · ${Math.round(dPin)} to go`;
+  }
+  if (!G.pdone && G.strokes >= H.par + 6) { G.pdone = true; kind = 'ok'; title = 'Paul picks up'; sub = `Max ${H.par + 6} strokes on this hole`; }
+  const res2 = PAUL.plan; paulSwapOut(); PAUL.plan = res2;
+  showMsg(title, sub, 2.4);
+  PAUL.phase = 'after'; PAUL.t = 0; G.state = 'paul';
+  const lines = { holed: PAUL_LINES.holed, water: PAUL_LINES.water, ob: PAUL_LINES.ob, sand: PAUL_LINES.sand, bad: PAUL_LINES.bad, good: PAUL_LINES.good, ok: PAUL_LINES.ok }[kind];
+  setTimeout(() => { if (G.state === 'paul' || G.state === 'wait') paulSay(pick(lines)); }, 700);
+  if (kind === 'holed' || kind === 'good') PAUL.cheer = 1.6;
+}
+function paulFinish() { // back to you (or Paul plays on if you are already finished)
+  const youDone = G.holed || G.pickUp;
+  if (!G.pdone && youDone) return void paulBegin(true);
+  if (youDone) { G.state = 'wait'; G.waitT = 2.2; G.afterWait = holeDone; return; }
+  walkToBall();
+}
+/* scorecard pieces */
+const paulRel = () => { let s = 0; G.pscores.forEach((sc, i) => { if (sc != null) s += sc - curHoles()[i].par; }); return s; };
+function paulCardCell(i, h) { const sc = G.pscores[i], rel = sc != null ? sc - h.par : null; return `<td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td>`; }
+function paulCardTotal() { let t = 0; G.pscores.forEach(s => { if (s != null) t += s; }); return `<td><b>${t}</b> (${relName(paulRel())})</td>`; }
+function paulMatchLine(last) {
+  let me = 0, him = 0; G.scores.forEach((s, i) => { if (s != null && G.pscores[i] != null) { me += s; him += G.pscores[i]; } });
+  const diff = me - him, kind = diff < 0 ? 'win' : diff > 0 ? 'lose' : 'tie';
+  const txt = diff < 0 ? `You lead Paul by ${-diff}` : diff > 0 ? `Paul leads by ${diff}` : 'All square with Paul';
+  if (!last) return txt;
+  setTimeout(() => paulSay(pick(PAUL_LINES[kind]), 3.5), 500);
+  return diff < 0 ? `You beat Paul by ${-diff}! 🏆` : diff > 0 ? `Paul wins by ${diff}. Good match!` : 'The match is tied!';
+}
+
+/* ---------- passenger toggle ---------- */
+function setPax(who) {
+  G.pax = who === 'paul' ? 'paul' : 'daisy'; try { localStorage.setItem('ccg-pax', G.pax); } catch (e) {}
+  document.querySelectorAll('.paxBtn').forEach(b => { b.classList.toggle('on', b.dataset.pax === G.pax); b.setAttribute('aria-checked', b.dataset.pax === G.pax); });
+  $('dPax').textContent = 'Passenger: ' + (G.pax === 'paul' ? 'Paul' : 'Daisy');
+  if (G.pax === 'paul') { ensurePaulModel(); loadPaulVoice(); }
+  if (G.state === 'drive') { bubble.until = 0; PAUL.pb.until = 0; setTimeout(() => { if (G.state === 'drive') say(G.pax === 'paul' ? pick(PAUL_RIDE.hello) : "Scoot over, I'll ride shotgun!", 2.4); }, 200); }
+}
+function setPartner(who) {
+  G.vsPaul = who === 'paul';
+  document.querySelectorAll('.partnerBtn').forEach(b => { b.classList.toggle('on', b.dataset.partner === who); b.setAttribute('aria-checked', b.dataset.partner === who); });
+  if (G.vsPaul) { ensurePaulModel(); loadPaulVoice(); }
+}
+document.querySelectorAll('.partnerBtn').forEach(b => b.onclick = () => setPartner(b.dataset.partner));
+document.querySelectorAll('.paxBtn').forEach(b => b.onclick = () => setPax(b.dataset.pax));
+$('dPax').onclick = () => setPax(G.pax === 'paul' ? 'daisy' : 'paul');
+setPax(G.pax); // reflect a remembered choice (this also starts loading his model if he is the saved passenger)
+
+/* ---------- per-frame: where Paul is, how he moves, his ball, and his HUD ---------- */
+function paulFrame(dt) {
+  const now = performance.now() / 1000, inDrive = G.state === 'drive';
+  const ctx = inDrive ? (G.pax === 'paul' ? 'ride' : 'none') : (G.vsPaul && H && G.state !== 'title' ? 'golf' : 'none');
+  const hideDaisy = ctx === 'ride'; if (cart.girl.visible === hideDaisy) cart.girl.visible = !hideDaisy;
+  syncRideLines();
+  const u = paul.userData;
+  if (ctx !== PAUL.ctx) { // moved between the cart seat, the course and nowhere
+    PAUL.ctx = ctx; resetGuyJoints();
+    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(-.3, 0, -.12); paul.rotation.set(0, 0, 0); }
+    else { scene.add(paul); paul.rotation.set(0, 0, 0); }
+    u.club.visible = ctx === 'golf';
+  }
+  paul.visible = ctx !== 'none';
+  if (PAUL.glb) PAUL.glb.holder.visible = paul.visible;
+  if (ctx === 'golf') {
+    if (PAUL.phase === 'swing' && PAUL.swingT < 0 && !G.pturn) PAUL.swingT = 0;
+    if (PAUL.swingT >= 0) {
+      PAUL.swingT += dt;
+      if (PAUL.phase === 'swing' && PAUL.swingT >= PAUL.IMPACT) { PAUL.phase = 'fly'; paulShoot(); }
+      if (PAUL.swingT >= PAUL.SWING_END) PAUL.swingT = -1;
+    }
+    if (PAUL.cheer > 0 && PAUL.swingT < 0) PAUL.cheer -= dt;
+    const f = fwdOf(PAUL.yaw), r = rightOf(PAUL.yaw);
+    const walking = PAUL.phase === 'cam' && PAUL.off > PAUL.STANCE + .02;
+    const addressing = PAUL.phase === 'cam' || PAUL.phase === 'swing';
+    const mode = PAUL.swingT >= 0 ? 'swing' : walking ? 'walk' : addressing ? 'addr' : PAUL.cheer > 0 ? 'cheer' : 'idle';
+    if (walking) PAUL.walkPh += dt * 7;
+    const off = addressing || PAUL.phase === 'fly' || PAUL.phase === 'after' ? PAUL.off : Math.max(PAUL.off, 1.6);
+    paul.position.copy(PAUL.spot).addScaledVector(r, -off); paul.position.y = heightAt(paul.position.x, paul.position.z);
+    paul.rotation.y = Math.atan2(r.x, r.z); void f;
+    u.club.visible = true;
+    const T = guyTarget(mode, now); if (!u.gc) u.gc = Object.assign({}, T);
+    const kk = 1 - Math.exp(-dt * (mode === 'swing' ? 30 : 9)); for (const k of PG_KEYS) u.gc[k] += (T[k] - u.gc[k]) * kk;
+    applyGuyPose(u, u.gc);
+  } else if (ctx === 'ride') {
+    u.club.visible = false; u.pelvis.rotation.set(0, 0, 0);
+  }
+  if (paul.visible) paulSyncGLB();
+  // Paul's ball (orange, with a beacon over it); yours stays white
+  const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
+  if (vs) {
+    ballMesh.position.copy(mine); ballMesh.visible = !(G.pturn ? PAUL.saved.hidden : G.ballHidden);
+    paulBallMesh.position.copy(his); paulBallMesh.visible = !G.pholed;
+    if (paulBallMesh.visible && d2(mine, his) < .35 && !G.pturn) paulBallMesh.position.addScaledVector(rightOf(G.aimYaw), .3); // both on the tee
+    paulBeacon.visible = paulBallMesh.visible && G.state !== 'flight'; paulBeacon.position.copy(paulBallMesh.position); paulBeacon.position.y += .75 + Math.sin(now * 3) * .06;
+  } else { paulBallMesh.visible = false; paulBeacon.visible = false; }
+}
+function paulHud() {
+  const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive';
+  $('paulHud').style.display = vs ? '' : 'none';
+  if (vs) {
+    $('pStrokes').textContent = G.pturn ? G.strokes : G.pstrokes; $('pTotal').textContent = relName(paulRel());
+    if (G.pturn) { $('strokes').textContent = PAUL.saved.strokes; $('clubName').textContent = 'Paul · ' + CLUBS[G.club].name; }
+  }
+  const now = performance.now() / 1000, bb = $('pbubble'), mk = $('pMark');
+  if (vs && PAUL.pb.until > now && paul.visible) {
+    const hp = new V3(); u_head().getWorldPosition(hp); hp.y += .45; const p = project(hp);
+    if (!p.behind) { bb.classList.remove('hidden'); $('pbubbleText').textContent = PAUL.pb.text; bb.style.left = clamp(p.x, 130, innerWidth - 130) + 'px'; bb.style.top = clamp(p.y, 90, innerHeight - 20) + 'px'; }
+    else { bb.classList.remove('hidden'); $('pbubbleText').textContent = '(behind you!) ' + PAUL.pb.text; bb.style.left = innerWidth / 2 + 'px'; bb.style.top = (innerHeight - 140) + 'px'; }
+  } else bb.classList.add('hidden');
+  const showMark = vs && paulBallMesh.visible && G.state !== 'aim' && G.state !== 'chase' && G.state !== 'cart';
+  if (showMark) { const p = project(paulBallMesh.position), dist = cam.pos.distanceTo(paulBallMesh.position); mk.style.display = (!p.behind && dist > 12) ? 'block' : 'none'; mk.style.left = p.x + 'px'; mk.style.top = (p.y - 6) + 'px'; }
+  else mk.style.display = 'none';
+  // while Paul rides, Daisy's bubble element speaks as him
+  const who = document.querySelector('#bubble .who'); if (who) who.textContent = G.state === 'drive' && G.pax === 'paul' ? 'Paul · Passenger' : 'Daisy · Cart Girl';
+}
+const u_head = () => paul.userData.head;
+
 /* ---------------- Main loop ---------------- */
 const clock = new THREE.Clock();
 function frame() {
@@ -2127,6 +2648,8 @@ function frame() {
     if (k >= 1) enterAim();
   } else if (G.state === 'wait') {
     G.waitT -= dt; lookAtSmooth(H.pinV.clone().setY(H.pinV.y + 1), dt, 2); if (G.waitT <= 0) { G.state = 'idle'; G.afterWait(); }
+  } else if (G.state === 'paul') {
+    updatePaul(dt);
   } else if (G.state === 'drive') {
     updateDrive(dt);
   } else if (G.state === 'title') {
@@ -2160,8 +2683,9 @@ function frame() {
     aimDots.forEach((d, i) => { d.position.copy(G.ball).addScaledVector(f, dist * (i + 1) / (aimDots.length + 1)); d.position.y = heightAt(d.position.x, d.position.z) + .07; d.scale.setScalar(G.club === PUTTER ? .2 : .6 + dist * (i + 1) / (aimDots.length + 1) / 60); });
   }
 
+  paulFrame(dt);
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
-  updateHud(dt);
+  updateHud(dt); paulHud();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
