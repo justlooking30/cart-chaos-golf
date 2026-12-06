@@ -30,7 +30,7 @@
     'assoc assur assis massive passion passenger classic compass embassy harass canal analy banal cucumber document circum cumber cumin cumul accum succumb ' +
     'scum titan title titus tithe constitut entity petit mongoose mongolia mongo among grape drape scrape therap spice spicy suspic despic raccoon cocoon ' +
     'pineapple spoon harpoon typhoon pakistan spoof swank pissarro denude janus manus nigel nigeria sexton sextet grapes ' +
-    'ankara cantata cumbria fukuoka fukushima fukui fukuda fukuyama fuqua ashtray').split(' ');
+    'matsushita kishita yamashita hashita lipshitz penistone clitheroe arsenal cummings cassandra cassie hassan hassle sassy sass tassel vassar scatter dicker ankara cantata cumbria fukuoka fukushima fukui fukuda fukuyama fuqua ashtray').split(' ');
   // Unicode lookalikes (Cyrillic and Greek) folded to Latin; accents and fullwidth forms are handled by NFKD below.
   const LOOK = { 'а': 'a', 'в': 'b', 'с': 'c', 'е': 'e', 'н': 'h', 'і': 'i', 'ј': 'j', 'к': 'k', 'м': 'm', 'о': 'o', 'р': 'p', 'ѕ': 's', 'т': 't', 'у': 'y', 'х': 'x', 'ѵ': 'v',
     'α': 'a', 'β': 'b', 'ε': 'e', 'η': 'n', 'ι': 'i', 'κ': 'k', 'μ': 'u', 'ν': 'v', 'ο': 'o', 'ρ': 'p', 'τ': 't', 'υ': 'u', 'χ': 'x', 'ω': 'w', 'ɡ': 'g', 'ß': 'ss', 'ø': 'o', 'æ': 'ae', 'ł': 'l', 'đ': 'd',
