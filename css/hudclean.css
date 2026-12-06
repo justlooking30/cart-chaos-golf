@@ -163,7 +163,7 @@ html body.driving #cigarAsk.hcWait { display: none; }
   html body.driving.touch #drinkMenu { align-items: flex-start; padding: calc(max(8px, var(--sat)) + 52px) max(10px, var(--sar)) calc(var(--iy) + 136px + 14px) max(10px, var(--sal)); }
   html body.driving.touch #drinkMenu .panel { max-width: none; width: 100%; padding: 8px 10px; max-height: none; overflow: hidden; display: block; }
   html body.driving.touch #drinkMenu h2 { margin: 0 0 2px; font-size: 18px; }
-  html body.driving.touch #drinkMenu .sub { margin: 0 0 6px; font-size: 12px; }
+  html body.driving.touch #drinkMenu .sub { display: none; }
   html body.driving.touch #drinkMenu .drinkList { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0 0 6px; overflow: visible; }
   html body.driving.touch #drinkMenu .drinkList button { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 3px 8px; }
   html body.driving.touch #drinkMenu .drinkList button b { order: 1; flex: 1; text-align: left; font-size: 12.5px; line-height: 1.12; }
