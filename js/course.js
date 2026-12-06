@@ -569,12 +569,11 @@ function loadHole(i, opts = {}) {
   const { minX: ox0, maxX: ox1, minZ: oz0, maxZ: oz1 } = H.ob;
   const stake = (x, z) => { const s = new THREE.Mesh(stakeGeo, stakeMat); s.position.set(x, heightAt(x, z) + .55, z); holeGroup.add(s); };
   if (!H.drive) { for (let x = ox0; x <= ox1; x += 12) { stake(x, oz0); stake(x, oz1); } for (let z = oz0; z <= oz1; z += 12) { stake(ox0, z); stake(ox1, z); } }
-  worldReset(); worldUpdate(new V3(0, 0, H.drive ? 10 : 60), 400);
+  oceanBake(); worldReset(); worldUpdate(new V3(0, 0, H.drive ? 10 : 60), 400);
   if (H.range) buildRange();
 }
 let flag = null;
-const oceanTex = rippleTex.clone(); oceanTex.needsUpdate = true; oceanTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); oceanTex.repeat.set(320, 320);
-const ocean = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x0e3a52).convertSRGBToLinear(), roughness: .22, metalness: .05, normalMap: oceanTex, normalScale: new THREE.Vector2(.16, .16), transparent: true, opacity: .94, envMapIntensity: .55 }));
+const ocean = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), oceanMat);
 ocean.rotation.x = -Math.PI / 2; ocean.position.set(2500, -7, 250); ocean.visible = false; ocean.receiveShadow = true; scene.add(ocean);
 const rockMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5e564c).convertSRGBToLinear(), roughness: .95 });
 function buildRocks() { // boulders along the foot of the cliffs and sea stacks offshore
@@ -599,7 +598,8 @@ const foamTex = (() => {
 const foamTexB = foamTex.clone(); foamTexB.needsUpdate = true;
 const foamMatA = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // the foam layers are 2 cm apart: a depth bias (which scales with distance) keeps them from z-fighting from the air
 const foamMatB = new THREE.MeshBasicMaterial({ map: foamTexB, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-const foamRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+const foamRingTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.42, 'rgba(255,255,255,0)'); gr.addColorStop(.55, 'rgba(255,255,255,.85)'); gr.addColorStop(.7, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(); // a soft ring of white water round each sea stack
+const foamRingMat = new THREE.MeshBasicMaterial({ map: foamRingTex, color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 let foamRings = [];
 function buildSurf() {
   if (!H.coastal || H.beach) return;
@@ -615,7 +615,7 @@ function buildSurf() {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
     const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.position.y = off; holeGroup.add(m);
   };
-  strip(1, 12, foamMatA, 0); strip(3.5, 9, foamMatB, .02);
+  // (the old foam ribbons along the cliffs are gone: the ocean shader draws a lapping foam band along the real waterline, see ocean.js)
   foamRings = (H.stacks || []).map(([x, z, rad]) => { const m = new THREE.Mesh(new THREE.RingGeometry(rad * .9, rad * 1.7, 36), foamRingMat); m.rotation.x = -Math.PI / 2; m.position.set(x, y + .02, z); m.userData.r = rad; holeGroup.add(m); return m; });
 }
 function surfUpdate(t) { // foam surges toward the cliffs and back, rings breathe around the stacks
