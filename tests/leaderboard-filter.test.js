@@ -2,7 +2,7 @@
 // Run: node tests/leaderboard-filter.test.js   (uses file://; three.js is vendored, so no routing; THREE128=<unpacked three@0.128.0 package> is an optional override)
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128 || '/opt/ccg/three128/package';
+const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128;
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 1100, height: 700 } })).newPage(); page.setDefaultTimeout(60000);
