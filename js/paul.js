@@ -588,9 +588,9 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
   G.aimYaw = G.club === PUTTER ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes > 0 || H.aim ? smartAim() : yawTo(H.fairway[0][0] - G.ball.x, H.fairway[0][1] - G.ball.z);
   if (G.club !== PUTTER) G.aimYaw += gauss() * .012;
   let power, acc;
-  if (G.club === PUTTER) { power = clamp((d + .45) * (1 + gauss() * .09) / club.carry, .04, 1); acc = gauss() * .028; }
+  if (G.club === PUTTER) { power = clamp((d + .45) * (1 + gauss() * .09) / clubCarry(G.club), .04, 1); acc = gauss() * .028; }
   else {
-    power = clamp(d / (club.carry * lie) * (H.carry ? .9 : 1), .45, 1) * (1 + gauss() * .035 * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
+    power = clamp(d / (clubCarry(G.club) * lie) * (H.carry ? .9 : 1), .45, 1) * (1 + gauss() * .035 * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
     let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
     acc = gauss() * sd;
   }

@@ -62,6 +62,29 @@ function unlockVoiceAudio() {
   const p = voiceEl.play(); if (p && p.then) p.then(() => voiceEl.pause()).catch(() => {});
 }
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, unlockVoiceAudio, { once: true, passive: true }));
+/* Interruptions (phone call, Siri, alarm, tab switch, lock screen): iOS/Safari move the AudioContext to 'interrupted' or 'suspended' and do not bring it back by themselves.
+   Hidden: pause the voice clip and suspend the context so nothing plays in the background. Visible/pageshow/focus: resume it and re-arm the shared voice <audio> element.
+   A context that is still not 'running' at the next tap is resumed inside that gesture, which is the only place iOS allows it.
+   Native iOS wrapper (not in this repo): set the AVAudioSession category to .ambient so the silent switch is respected and other apps' audio is not cut off. */
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+function audioIsLive() { return !!AC && AC.state === 'running'; }
+function audioRearmVoice() { // the shared element can be left errored or paused by an interruption: touch it again (silently) unless a clip is playing
+  if (!voiceEl || (clipAudio && !clipAudio.paused && !clipAudio.ended)) return;
+  if (voiceEl.error || voiceEl.paused) { voiceEl.src = SILENT_WAV; const p = voiceEl.play(); if (p && p.then) p.then(() => { if (!clipAudio) voiceEl.pause(); }).catch(() => {}); }
+}
+function audioResume() {
+  if (AC && AC.state !== 'running') { try { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  audioRearmVoice();
+}
+function audioPause() {
+  stopClip(); if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
+  if (AC && AC.state === 'running') { try { const p = AC.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') audioPause(); else audioResume(); });
+addEventListener('pageshow', () => { if (document.visibilityState !== 'hidden') audioResume(); });
+addEventListener('pagehide', audioPause);
+addEventListener('focus', () => { if (document.visibilityState !== 'hidden') audioResume(); });
+['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => { if (AC && AC.state !== 'running') audioResume(); else if (voiceEl && voiceEl.error) audioRearmVoice(); }, { passive: true, capture: true }));
 function playClip(src) { stopClip(); if (!voiceEl) voiceEl = new Audio(); clipAudio = voiceEl; voiceEl.src = src; voiceEl.volume = .95; voiceEl.play().catch(() => {}); }
 function setDaisyVoice(id, test) {
   daisyVoice = id; try { localStorage.setItem('ccg-daisy-voice', id); } catch (e) {}
