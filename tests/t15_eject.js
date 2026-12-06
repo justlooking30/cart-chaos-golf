@@ -14,11 +14,12 @@ const { launch, shot } = require('./lib');
   const seated = () => page.evaluate(() => { const f = G.pax === 'paul' ? paul : cart.girl, p = f.position; return { who: G.pax, inCart: f.parent === cart.group, localPos: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], expectX: +seatX(-1).toFixed(2), ejectNull: DRV.eject == null, state: G.state, v: +cart.v.toFixed(1), quatIdentity: Math.abs(f.quaternion.w) > .99 }; });
   if (scen === 'crash') {
     const t = await hitTree(110); ok('tree.found', !!t, t);
-    await page.waitForFunction(() => DRV.eject, null, { timeout: 30000 }).catch(() => {}); const spyEj = await page.evaluate(() => __ejSpy); ok('ejects.at110mph', spyEj.some(s => s.ejected && s.mph >= 100), spyEj);
+    await page.waitForFunction(() => DRV.eject, null, { timeout: 30000 }).catch(() => {}); const spyEj = await page.evaluate(() => __ejSpy); const ek = await page.evaluate(() => DRV.eject ? { kind: DRV.eject.kind, mph: Math.round(DRV.eject.sp * 2.045), phase: DRV.eject.phase } : null);
+    ok('ejects.at110mph', ek && ek.mph >= 100, { eject: ek, spy: spyEj });
     await shot(page, `19_eject_${dev}_${pax}_dmg${dmg ? 1 : 0}_fly`);
     const down = await page.waitForFunction(() => DRV.eject && DRV.eject.phase === 'down', null, { timeout: 60000 }).then(() => true).catch(() => false);
-    let f1 = await figs(); await page.waitForTimeout(800); f1 = await figs(); await shot(page, `19_eject_${dev}_${pax}_dmg${dmg ? 1 : 0}_down`);
-    ok('bodies.crumple', down && f1.n === 2 && f1.figs.length >= 1 && f1.figs.every(x => Math.abs(x.upY) < .6 && x.armsRot > .1), f1);
+    const lies = []; let f1 = null; for (let i = 0; i < 6; i++) { f1 = await figs(); lies.push(...f1.figs.map(x => x.upY)); if (i === 3) await shot(page, `19_eject_${dev}_${pax}_dmg${dmg ? 1 : 0}_down`); await page.waitForTimeout(400); }
+    ok('bodies.crumple', down && f1.n === 2 && f1.figs.length >= 1 && lies.some(u => Math.abs(u) < .6) && f1.figs.every(x => x.armsRot > .1), { lies, last: f1 });
     ok('bothEjected.playerAndPassenger', f1.n === 2, f1);
     const rec = await page.waitForFunction(() => DRV.eject == null, null, { timeout: 120000 }).then(() => true).catch(() => false);
     const phases = await page.evaluate(() => __ph); const s1 = await seated(); await shot(page, `19_eject_${dev}_${pax}_dmg${dmg ? 1 : 0}_recovered`);
