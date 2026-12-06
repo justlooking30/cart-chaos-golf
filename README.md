@@ -68,3 +68,5 @@ faces +Z, any scale: it is resized to 1.83 m with its feet on the ground). It is
 stand-in's joint rotations are retargeted onto its bones, and if the file is missing or cannot load (for example from
 `file://`) the stand-in is kept silently. Paul's lines are Kokoro clips (voice `am_michael`) in `voices/voice-paul.js`
 (`window.PAUL_CLIPS`), with a male browser voice as the fallback.
+Paul's white-and-navy golf cap is an original, unbranded model made in `tools/build_paul_glb.py` (crown plus curved brim, weight 1 on
+the head bone; no MakeHuman hat asset is used, so it needs no credit), and the stand-in wears a matching one.

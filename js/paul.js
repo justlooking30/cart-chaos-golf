@@ -64,6 +64,10 @@ function makeGuy() {
   const back = sph(.1, hairM, .98, .95, .9); back.position.set(0, .0, -.035); head.add(back);
   const quiff = sph(.05, hairM, 1.5, .6, 1); quiff.position.set(0, .1, .06); quiff.rotation.x = -.3; head.add(quiff);
   for (const sx of [-1, 1]) { const sb = sph(.02, hairM, .6, 1.5, .8); sb.position.set(.095 * sx, .025, .035); head.add(sb); }
+  // golf cap: white crown (squashed hemisphere) with a navy brim, brim facing forward
+  const capW = M(D(0xeeeeea), { roughness: .8 }), capN = M(D(0x142347), { roughness: .8 });
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(.118, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), capW); crown.scale.set(.95, .85, 1.1); crown.position.set(0, .05, -.015); head.add(crown); quiff.visible = false;
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .008, 24, 1, false, -Math.PI * .4, Math.PI * .8), capN); brim.scale.set(.6, 1, .85); brim.position.set(0, .052, -.005); brim.rotation.x = .1; head.add(brim);
   // arms: shoulder -> elbow -> hand (hands can hold a drink, like Daisy's)
   const arms = [];
   for (const sx of [-1, 1]) {
