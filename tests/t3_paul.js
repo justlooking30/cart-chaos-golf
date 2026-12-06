@@ -12,7 +12,7 @@ const { launch, shot } = require('./lib');
     const k = s.st + (s.pturn ? '/P' : '');
     if (k !== lastSt) { trace.push(`${k} y${s.ms} p${s.ps}`); lastSt = k; }
     if (s.st === 'card') break;
-    if (s.st === 'dance' && !shotDance) { await shot(page, '03_dance'); shotDance = true; }
+    if (s.st === 'dance' && !shotDance) { await shot(page, '03_dance'); shotDance = true; await page.waitForTimeout(1500); await page.keyboard.press('Space'); }
     if (s.st === 'aim' && !s.pturn) {
       await page.evaluate(() => { const c = CLUBS[G.club], d = d2(G.ball, H.pinV); G.aimYaw = smartAim(); hit(Math.min(1, d / c.carry), 0); });
       if (++myShots <= 2) await shot(page, '03_you_shot' + myShots);
