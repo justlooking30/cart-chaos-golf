@@ -45,11 +45,15 @@
     <div class="dBtns"><button id="dCam" type="button">Camera</button><button id="dPax" type="button">Passenger: Daisy</button><button id="dMenu" type="button">Menu</button></div>
   </div>
   <div id="rangeHud" class="card">
+    <span class="rClub" id="rClub"></span><span class="rQuick" id="rQuick"></span>
     <div class="big">Driving range</div>
     <div class="rLast" id="rLast">Pick a club and hit one.</div>
-    <div class="rSum"><div><b id="rShots">0</b><span>shots</span></div><div><b id="rLong">-</b><span>longest carry</span></div><div><b id="rAcc">-</b><span>best accuracy</span></div></div>
-    <ol id="rList"></ol>
-    <div class="rBtns"><button id="rMenu" type="button">Menu <kbd>Esc</kbd></button></div>
+    <button id="rMore" type="button" aria-label="Range stats and menu" aria-haspopup="true">⋯</button>
+    <div class="rPop">
+      <div class="rSum"><div><b id="rShots">0</b><span>shots</span></div><div><b id="rLong">-</b><span>longest carry</span></div><div><b id="rAcc">-</b><span>best accuracy</span></div></div>
+      <ol id="rList"></ol>
+      <div class="rBtns"><button id="rMenu" type="button">Menu <kbd>Esc</kbd></button></div>
+    </div>
   </div>
   <div id="chaseHud" class="card hidden">
     <div class="big" id="chaseTitle">RUN!</div>
@@ -89,6 +93,10 @@
     </div>
     <div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="on" role="switch" aria-checked="true">On</button></div>
     <div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" role="switch" aria-checked="true">On</button></div>
+    <div class="adultBox"><b>Adult content</b>
+      <div class="voiceRow"><span>Alcohol &amp; cigars</span> <button type="button" id="alcBtn" class="on" role="switch" aria-checked="true">On</button></div>
+      <div class="voiceRow"><span>Crashes</span> <button type="button" id="crashBtn" class="on" role="switch" aria-checked="true">On</button></div>
+      <p class="sub" style="margin:2px 0 0">Turn off for a family-friendly game.</p></div>
     <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
   </div></div>
   <div id="helpSheet" class="overlay sheet hidden"><div class="panel">
@@ -114,6 +122,7 @@
     <button class="go alt sheetClose" type="button" data-close="helpSheet">Got it</button>
   </div></div>
   <div id="ttSheet" class="overlay sheet hidden"><div class="panel"></div></div>
+  <div id="lbSheet" class="overlay sheet hidden"><div class="panel"></div></div>
   <div class="panel tmain">
     <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">Three holes. One very opinionated cart girl.</p></div>
     <div class="tOpts">
@@ -125,11 +134,11 @@
         <button type="button" class="partnerBtn on" data-partner="solo" role="radio" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
     </div>
     <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button><button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button><button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button></div>
-    <div class="tLinks"><button type="button" class="linkBtn" data-open="helpSheet">How to play</button><button type="button" class="linkBtn" data-open="settingsSheet">⚙ Settings</button></div>
+    <div class="tLinks"><button type="button" class="linkBtn" id="lbBtn">🏆 Leaderboard</button><button type="button" class="linkBtn" data-open="helpSheet">How to play</button><button type="button" class="linkBtn" data-open="settingsSheet">⚙ Settings</button></div>
   </div>
 </div>
 <div id="drinkMenu" class="overlay hidden"><div class="panel">
-  <h2>Daisy's drinks cart</h2><p class="sub">Pick anything (or press its number). It all goes on your tab.</p>
+  <h2>Today's drinks</h2><p class="sub">Pick one (or press 1-5). It all goes on your tab.<small>Menu changes daily.</small></p>
   <div id="drinkList" class="drinkList"></div>
   <button id="drinkCancel" class="go alt" type="button">Never mind</button>
 </div></div>
@@ -139,6 +148,7 @@
 
 <!-- Game code: plain scripts sharing one global scope, loaded in this order (see js/README.md) -->
 <script src="js/core.js"></script>
+<script src="js/adult.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/course.js"></script>
@@ -156,6 +166,7 @@
 <script src="js/paul.js"></script>
 <script src="js/eject.js"></script>
 <script src="js/paulrun.js"></script>
+<script src="js/namefilter.js"></script>
 <script src="js/challenges.js"></script>
 <script src="js/hudclean.js"></script>
 <script src="js/main.js"></script>

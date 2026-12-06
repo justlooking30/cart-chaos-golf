@@ -2,22 +2,28 @@
 // Drinks on demand and Daisy's drinks station (cups, ice, pours, garnishes, cigars).
 
 /* ---------------- Drinks on demand ---------------- */
-const DRINKS = [
+/* The full list of drinks Daisy can make. The menu shows 4 of them each day (see drinksOfDay) plus the footlong. alc: contains alcohol. */
+const DRINK_POOL = [
   { name: 'Ice water', price: 0, desc: 'On the house.', line: "Ice water, coming right up. Hydration first, hon!", mix: { liquid: 0xcfe9ff, clear: true, ice: true, garnish: 'lemon' } },
   { name: 'Fresh lemonade', price: 4, desc: 'Squeezed this morning.', line: 'One lemonade! Fresh squeezed, just for you.', mix: { liquid: 0xfff07a, ice: true, garnish: 'lemon' } },
   { name: 'Iced tea', price: 4, desc: 'Sweet or unsweet, your call.', line: "Iced tea! I made it sweet. You're welcome.", mix: { liquid: 0x9a5220, ice: true, garnish: 'lemon' } },
   { name: 'Half & half', price: 5, desc: 'Half iced tea, half lemonade.', line: 'Half tea, half lemonade. A classic choice.', mix: { liquid: 0xd39a3a, ice: true, garnish: 'lemon' } },
   { name: 'Sports drink', price: 4, desc: 'Your sprint lasts twice as long in your next chase.', perk: 'sprint', line: "Sports drink! You'll need it if you keep hitting it into the trees.", mix: { liquid: 0x3fa9ff, ice: true } },
   { name: 'Cold brew', price: 5, desc: 'Steady hands: the swing meter moves slower on your next shot.', perk: 'steady', line: 'Cold brew, extra strong. Steady hands now!', mix: { liquid: 0x3a2214, ice: true } },
-  { name: 'Beer', price: 7, desc: 'Ice cold, from the bottom of the cooler.', line: 'One cold beer. Pace yourself, champ!', mix: { liquid: 0xe3a52a, ice: false } },
-  { name: 'Hard seltzer', price: 7, desc: 'Lime, naturally.', line: 'Lime seltzer! Ooh, fancy.', mix: { liquid: 0xeef8dc, clear: true, ice: true, garnish: 'lime' } },
-  { name: "Daisy's Special: Cart Path Cooler", price: 10, desc: 'Her own recipe: watermelon, cucumber, honey-lime, a splash of gin and soda, with fresh mint.', line: "My Cart Path Cooler! Watermelon, cucumber and a little gin. I invented it myself.", mix: { liquid: 0xff6f8a, ice: true, garnish: 'mint' } },
-  { name: 'Transfusion', price: 9, desc: 'Vodka, grape juice, ginger ale and a squeeze of lime.', line: 'A Transfusion! Vodka, grape and ginger ale. The back nine favorite.', mix: { liquid: 0x8e3f86, ice: true, garnish: 'lime' } },
+  { name: 'Beer', alc: true, price: 7, desc: 'Ice cold, from the bottom of the cooler.', line: 'One cold beer. Pace yourself, champ!', mix: { liquid: 0xe3a52a, ice: false } },
+  { name: 'Hard seltzer', alc: true, price: 7, desc: 'Lime, naturally.', line: 'Lime seltzer! Ooh, fancy.', mix: { liquid: 0xeef8dc, clear: true, ice: true, garnish: 'lime' } },
+  { name: "Daisy's Special: Cart Path Cooler", alc: true, price: 10, desc: 'Her own recipe: watermelon, cucumber, honey-lime, a splash of gin and soda, with fresh mint.', line: "My Cart Path Cooler! Watermelon, cucumber and a little gin. I invented it myself.", mix: { liquid: 0xff6f8a, ice: true, garnish: 'mint' } },
+  { name: 'Transfusion', alc: true, price: 9, desc: 'Vodka, grape juice, ginger ale and a squeeze of lime.', line: 'A Transfusion! Vodka, grape and ginger ale. The back nine favorite.', mix: { liquid: 0x8e3f86, ice: true, garnish: 'lime' } },
   { name: 'Virgin Transfusion', price: 5, desc: 'Grape juice, ginger ale and lime. No vodka.', line: 'Virgin Transfusion! All the grape, none of the vodka.', mix: { liquid: 0x9a4a90, ice: true, garnish: 'lime' } },
-  { name: 'Hot dog', price: 6, desc: "Not a drink, but she's got them.", line: "A hot dog! Mustard's already on it." },
-  { name: 'Cigar', price: 8, desc: 'A mild one from her cedar box. She can light it for you.', line: 'One cigar, from the cedar box.', cigar: true },
-  { name: 'Premium cigar', price: 15, desc: 'Hand-rolled, darker wrapper, in its own cedar sleeve.', line: 'The premium one! Straight from the cedar box.', cigar: true },
 ];
+const FOOTLONG = { name: 'Footlong hot dog', price: 8, desc: 'A full twelve inches. Mustard already on it.', line: "One footlong! A full twelve inches, mustard's already on it." };
+/* Cigars are not on the menu: when alcohol & cigars is on, Daisy sometimes offers one after an alcoholic drink (cigarOfferGate). */
+const CIGARS = [
+  { name: 'Cigar', alc: true, price: 8, desc: 'A mild one from her cedar box. She can light it for you.', line: 'One cigar, from the cedar box.', cigar: true },
+  { name: 'Premium cigar', alc: true, price: 15, desc: 'Hand-rolled, darker wrapper, in its own cedar sleeve.', line: 'The premium one! Straight from the cedar box.', cigar: true },
+];
+const DRINKS = []; // the menu as shown right now (5 items); ui.js picks from it with keys 1-5
+let OFFER_CHANCE = .3; // how often an alcoholic drink is followed by a cigar offer (when alcohol & cigars is on)
 const MIX_LINES = {
   greet: ["Daisy's Special is on today. Want to try one?"],
   greetDrive: ['I can mix you something from the back. What sounds good?'],
@@ -30,21 +36,26 @@ const MIX_LINES = {
   cigarHand: ['There you go. Blow it away from my cart, please!', 'All lit. Enjoy the walk.'],
   busy: ["Hang on, hon, I'm still making the last one!"],
 };
-// direct keys for the menu: 1-9 and 0 pick the first ten (ui.js), then - and = , then C and P for the cigars
-const DRINK_KEYS = [['1', 'Digit1'], ['2', 'Digit2'], ['3', 'Digit3'], ['4', 'Digit4'], ['5', 'Digit5'], ['6', 'Digit6'], ['7', 'Digit7'], ['8', 'Digit8'], ['9', 'Digit9'], ['0', 'Digit0'],
-  ['-', 'Minus', 'NumpadSubtract'], ['=', 'Equal', 'NumpadAdd'], ['C', 'KeyC'], ['P', 'KeyP']];
-addEventListener('keydown', e => { // capture phase, so a cigar key never also toggles the drive camera
-  if (!G.drinksMenu || e.ctrlKey || e.metaKey || e.altKey) return;
-  const i = DRINK_KEYS.findIndex((k, n) => n >= 10 && k.indexOf(e.code, 1) > 0);
-  if (i < 0 || i >= DRINKS.length) return;
-  e.preventDefault(); e.stopPropagation(); if (!e.repeat) chooseDrink(DRINKS[i]);
-}, true);
+/* Today's menu: 4 drinks picked from the pool by a shuffle seeded with the local date (YYYY-MM-DD), so everyone sees the same four on a given day and they change at
+   midnight. At least one is always alcohol-free; with alcohol off the pool is the alcohol-free drinks only. The footlong is always on, as item 5. */
+const dateKey = d => { d = d || new Date(); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+function drinksOfDay(key, alcoholOn) {
+  let h = 2166136261; for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let seed = h >>> 0; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const a = DRINK_POOL.filter(d => alcoholOn || !d.alc);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  const pick = a.slice(0, 4);
+  if (!pick.some(d => !d.alc)) pick[3] = a.find(d => !d.alc);
+  return pick;
+}
+function menuToday() { return [...drinksOfDay(dateKey(), ADULT.alcohol), FOOTLONG]; }
 function showDrinkMenu() {
   if (G.state !== 'drive') touchMode('none'); // the aim controls (arrows, CLUB, SWING) hide during an order and handover; endEncounter() puts 'aim' back
+  DRINKS.length = 0; DRINKS.push(...menuToday());
   const list = $('drinkList'); list.textContent = '';
   DRINKS.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button';
-    const nm = document.createElement('b'); nm.textContent = (DRINK_KEYS[i] ? `${DRINK_KEYS[i][0]}. ` : '') + d.name;
+    const nm = document.createElement('b'); nm.textContent = `${i + 1}. ` + d.name;
     const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = d.price ? '$' + d.price : 'free';
     const ef = document.createElement('span'); ef.className = 'eff'; ef.textContent = d.desc;
     b.append(pr, nm, ef); b.onclick = () => chooseDrink(d); list.appendChild(b);
@@ -61,18 +72,20 @@ function openDrinks() {
   if (rideActive()) { rideOrder(); return; } // riding to the ball with Daisy: she pulls over
   if (G.state !== 'aim' || G.meter.phase !== 0) return;
   G.savedAim = { yaw: G.aimYaw, club: G.club };
-  startEncounter('order', pick(['What can I get you, hon?', 'Somebody order a drink? What sounds good?', 'Cart girl at your service! What are we having?', ...MIX_LINES.greet]));
+  startEncounter('order', pick(['What can I get you, hon?', 'Somebody order a drink? What sounds good?', 'Cart girl at your service! What are we having?', ...(drinksOfDay(dateKey(), ADULT.alcohol).some(d => /Special/.test(d.name)) ? MIX_LINES.greet : [])]));
 }
 function chooseDrink(d) {
   hideDrinkMenu(); dmgDrink(d); G.tab += d.price; if (d.perk) G.perks[d.perk] = true; sfx.cheer();
   const made = !!(d.mix || d.cigar);
+  MIX.offer = ADULT.alcohol && !!d.alc && !d.cigar && Math.random() < OFFER_CHANCE; // after the handover she may offer a cigar
   if (G.state === 'drive') {
     say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.4);
-    if (made) startMix(d, () => { if (!serveBegin(null)) DRV.serveT = 2.4; }); else DRV.serveT = 2.4; // on foot when parked (see serveBegin), else across from the seat
+    const after = () => cigarOfferDrive(); // Free Drive: once the drink has been handed over she may offer a cigar
+    if (made) startMix(d, () => { if (!serveBegin(null, after)) { DRV.serveT = 2.4; setTimeout(after, 3000); } }); else { DRV.serveT = 2.4; setTimeout(after, 3000); } // on foot when parked (see serveBegin), else across from the seat
     return;
   }
   if (G.enc && G.enc.type === 'order') {
-    const e = G.enc; e.t = 0; say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.6);
+    const e = G.enc; e.t = 0; e.foot = undefined; e.offered = !!d.cigar || !MIX.offer; say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.6);
     if (made) { e.phase = 'mix'; startMix(d, () => { if (G.enc === e) { e.phase = 'serve'; e.t = 0; } }); } else e.phase = 'serve';
   }
 }
@@ -164,7 +177,7 @@ function startMix(d, onDone) {
     S.push({ mode: 'reach', dur: .5, back: 'box' });
     S.push({ mode: 'reach', dur: .4, back: 'box', end: () => { cart.station.cigars[0].visible = false; MIX.cigArm = MIX.back; snapProp(P.cigar); } });
     S.push({ mode: 'mix', dur: .5, front: 'hold', back: 'handoff', end: () => { MIX.cigArm = MIX.front; } });
-    S.push({ mode: 'mix', dur: 0, front: 'hold', ask: true, on: () => { MIX.asking = true; say(MIX_LINES.cigarOffer, 30); $('cigarAsk').classList.remove('hidden'); } });
+    S.push({ mode: 'mix', dur: 0, front: 'hold', ask: true, on: () => { MIX.asking = true; MIX.askKind = 'light'; say(MIX_LINES.cigarOffer, 30); $('cigarAsk').classList.remove('hidden'); } });
   } else {
     const m = d.mix;
     cu.liquid.material.color.setHex(m.liquid); cu.liquid.material.opacity = m.clear ? .35 : .88;
@@ -190,8 +203,29 @@ function startMix(d, onDone) {
   }
   if (S[0].on) S[0].on();
 }
+/* ---- the cigar offer: after an alcoholic drink (alcohol & cigars on) Daisy sometimes asks "Care for a cigar with that?". Yes starts a normal cigar order (which then
+   asks whether to light it); No carries on. It reuses the "light it?" dialog and its Y / N keys. ---- */
+function cigarOfferAsk(onYes, onNo) {
+  MIX.asking = true; MIX.askKind = 'offer'; MIX.offerYes = onYes; MIX.offerNo = onNo; MIX.offer = false;
+  const box = $('cigarAsk'); box.querySelector('b').textContent = 'Care for a cigar with that? ($8)'; box.setAttribute('aria-label', 'Cigar?'); box.classList.remove('hidden');
+  say('Care for a cigar to go with that?', 30);
+}
+function cigarOfferGate(e) { // golf and ride-along: called when the encounter would end after a serve; true if the offer is up and the encounter waits for the answer
+  if (!MIX.offer || e.offered || !ADULT.alcohol) return false;
+  e.offered = true; e.phase = 'menu'; e.t = 0; poseGirl(cart.girl, 'sit', 0);
+  cigarOfferAsk(() => chooseDrink(CIGARS[Math.random() < .25 ? 1 : 0]), () => { if (G.enc === e) { e.foot = false; e.phase = 'serve'; e.t = 3.3; } });
+  return true;
+}
+function cigarOfferDrive() { // Free Drive
+  if (!MIX.offer || !ADULT.alcohol || G.state !== 'drive' || DRV.boat || MIX.active || MIX.holding || SERVE.on || MIX.asking || G.drinksMenu) return;
+  cigarOfferAsk(() => chooseDrink(CIGARS[Math.random() < .25 ? 1 : 0]), () => {});
+}
 function answerCigar(yes) {
   if (!MIX.asking) return;
+  if (MIX.askKind === 'offer') {
+    MIX.asking = false; MIX.askKind = ''; $('cigarAsk').classList.add('hidden'); $('cigarAsk').querySelector('b').textContent = 'Want me to light it for you?';
+    const f = yes ? MIX.offerYes : MIX.offerNo; MIX.offerYes = MIX.offerNo = null; if (f) f(); return;
+  }
   MIX.asking = false; $('cigarAsk').classList.add('hidden');
   const P = MIX.props, S = MIX.steps;
   if (yes) {

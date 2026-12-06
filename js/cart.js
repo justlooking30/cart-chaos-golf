@@ -8,8 +8,6 @@ scene.add(ballMesh);
 const BALL_R = .1;
 const aimRing = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.2, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, depthWrite: false }));
 aimRing.rotation.x = -Math.PI / 2; scene.add(aimRing);
-const aimDots = [];
-for (let i = 0; i < 14; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(.35, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, depthWrite: false })); d.rotation.x = -Math.PI / 2; scene.add(d); aimDots.push(d); }
 
 /* ---------------- The cart and Daisy ---------------- */
 // y of the top of the seat cushion in cart space and the seated leg pose [l0h, l0k, l1h, l1k]. The procedural cart has a low floor (.62), so

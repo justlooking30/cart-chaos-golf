@@ -6,7 +6,7 @@
 /* ---------------- Saved progress ---------------- */
 const CHS = { done: {}, sel: { radio: 0, horn: 0, paint: 0, trail: 1 }, tt: {}, name: '', best: { air: 0, mph: 0 }, ghost: {} };
 const CH_KEY = 'ccg-chal';
-try { const o = JSON.parse(localStorage.getItem(CH_KEY) || 'null'); if (o) { Object.assign(CHS.done, o.done); Object.assign(CHS.sel, o.sel); Object.assign(CHS.tt, o.tt); Object.assign(CHS.best, o.best); Object.assign(CHS.ghost, o.ghost); CHS.name = o.name || ''; } } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem(CH_KEY) || 'null'); if (o) { Object.assign(CHS.done, o.done); Object.assign(CHS.sel, o.sel); Object.assign(CHS.tt, o.tt); Object.assign(CHS.best, o.best); Object.assign(CHS.ghost, o.ghost); CHS.name = (typeof NameFilter === 'undefined' || NameFilter.isClean(o.name || '')) ? (o.name || '') : ''; } } catch (e) {}
 function chSave() { try { localStorage.setItem(CH_KEY, JSON.stringify(CHS)); } catch (e) {} }
 
 const CHAL = [
@@ -279,7 +279,7 @@ async function chSharedInit() { // once, at load; never writes
   } catch (e) { SB.db = null; SB.status = 'local'; }
 }
 function chSharedEntries(course) { // everyone's best for a course, fastest first (names are untrusted: only ever shown with textContent)
-  const out = []; for (const id in SB.docs) { const d = SB.docs[id], c = d && d[course]; if (c && typeof c.ms === 'number' && isFinite(c.ms) && c.ms > 0) out.push({ id, name: typeof d.name === 'string' ? d.name.slice(0, 12) : '', t: c.ms / 1000, at: c.at, me: id === SB.uid }); }
+  const out = []; for (const id in SB.docs) { const d = SB.docs[id], c = d && d[course]; if (c && typeof c.ms === 'number' && isFinite(c.ms) && c.ms > 0) out.push({ id, name: NameFilter.display(d.name, id), t: c.ms / 1000, at: c.at, me: id === SB.uid }); }
   return out.sort((a, b) => a.t - b.t);
 }
 function chShNote(text) { SB.note = text; SB.noteT = performance.now(); document.querySelectorAll('[data-shnote]').forEach(e => { e.textContent = text; }); }
@@ -287,6 +287,7 @@ function chShNote(text) { SB.note = text; SB.noteT = performance.now(); document
 function chSharedSubmit(course, ms, name) {
   if (!SB.db || !SB.uid) return Promise.resolve('local');
   SB.chain = SB.chain.then(async () => {
+    if (!NameFilter.isClean(name)) name = NameFilter.fallback(SB.uid);
     const ref = SB.db.collection('laps').doc(SB.uid); let cur = SB.docs[SB.uid];
     if (!SB.loaded) { try { const sn = await ref.get(); cur = sn.exists ? sn.data() : undefined; } catch (e) {} }
     const prev = cur && cur[course] && cur[course].ms;
@@ -297,7 +298,7 @@ function chSharedSubmit(course, ms, name) {
   return SB.chain;
 }
 function chSharedRename(name) { // changing your name updates your own document, if you have one
-  if (!SB.db || !SB.uid) return;
+  if (!SB.db || !SB.uid || !NameFilter.isClean(name)) return;
   SB.chain = SB.chain.then(async () => { const cur = SB.docs[SB.uid]; if (!cur || cur.name === name) return; SB.writes++; await SB.db.collection('laps').doc(SB.uid).update({ name }); chShNote('Name updated on the shared board'); }).catch(() => chShNote("Couldn't save to the shared board."));
 }
 chSharedInit();
@@ -377,31 +378,28 @@ function ttTick(dt, ej) { // ej: thrown out of the cart: the clock keeps running
   if (TT.ghost && TT.ghostTrace && t.count <= 0) { const tr = TT.ghostTrace, k = t.t / .25, a = Math.floor(k); if (a >= tr.length - 1) TT.ghost.visible = false; else { const A = tr[a], B = tr[a + 1], f = k - a; TT.ghost.visible = true; TT.ghost.position.set(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f); TT.ghost.rotation.y = A[3] + wrap(B[3] - A[3]) * f; } }
 }
 
-/* ---------------- Time-trial navigation: guide arrow, beacon, racing line, mini-map, edge arrow, flyover ---------------- */
+/* ---------------- Time-trial navigation: guide arrow, beacon, racing line, edge arrow, flyover ---------------- */
 const NAV = { arrow: null, beacon: null, line: null, yaw: 0, away: 0, bb: null, mapT: 0, hudT: 0, built: false, lineMat: null };
 {
   const css = document.createElement('style');
   css.textContent = `
-#chMap { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 64px; z-index: 5; display: none; pointer-events: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-body.driving #chMap.on { display: block; }
 #chEdge { position: fixed; left: 0; top: 0; z-index: 6; display: none; pointer-events: none; width: 54px; height: 54px; margin: -27px 0 0 -27px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
 #chEdge svg { width: 100%; height: 100%; } #chEdge.on { display: block; }
-#chHint { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 7; display: none; pointer-events: none; background: rgba(255,90,60,.92); color: #fff; font: 900 20px var(--display, system-ui); padding: 8px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.4); white-space: nowrap; max-width: 92vw; }
+#chHint { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); z-index: 7; display: none; pointer-events: none; background: rgba(255,90,60,.94); color: #fff; font: 900 clamp(15px, 4.2vw, 22px) var(--display, system-ui); padding: 8px 18px; border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.4); text-align: center; width: max-content; max-width: 86vw; }
 #chHint.on { display: block; animation: chPulse .8s ease-in-out infinite alternate; } @keyframes chPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
-#chFlyTip { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: none; pointer-events: none; background: rgba(14,38,30,.8); color: #fff; font: 700 14px var(--display, system-ui); padding: 6px 14px; border-radius: 999px; }
+#chFlyTip { position: fixed; left: 50%; top: 56%; transform: translateX(-50%); z-index: 8; display: none; pointer-events: none; background: rgba(14,38,30,.8); color: #fff; font: 700 14px var(--display, system-ui); padding: 6px 14px; border-radius: 999px; }
 #chFlyTip.on { display: block; }
 `;
   document.head.appendChild(css);
-  const mapc = document.createElement('canvas'); mapc.id = 'chMap';
   const edge = document.createElement('div'); edge.id = 'chEdge'; edge.innerHTML = '<svg viewBox="0 0 54 54"><path d="M27 4 L48 46 L27 36 L6 46 Z" fill="#ffd24a" stroke="#2b1300" stroke-width="3" stroke-linejoin="round"/></svg>';
   const hint = document.createElement('div'); hint.id = 'chHint'; hint.textContent = '↩ Turn around! The next gate is behind you';
   const tip = document.createElement('div'); tip.id = 'chFlyTip'; tip.textContent = 'Route preview · tap or press any key to skip';
-  document.body.append(mapc, edge, hint, tip);
+  document.body.append(edge, hint, tip);
 }
 function navBuild(tr) {
   navDispose();
   // a big arrow that floats above the hood, always on top of the scene
-  const mat = new THREE.MeshBasicMaterial({ color: 0x44ff88, transparent: true, opacity: .93, depthTest: false, depthWrite: false, fog: false });
+  const mat = new THREE.MeshBasicMaterial({ color: 0x44ff88, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
   const sh = new THREE.Shape(); [[0, 2], [1.05, .35], [.42, .35], [.42, -1.6], [-.42, -1.6], [-.42, .35], [-1.05, .35]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath();
   const ag = new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false }); ag.rotateX(Math.PI / 2); ag.translate(0, .15, 0);
   const omat = new THREE.MeshBasicMaterial({ color: 0x0b2a1d, transparent: true, opacity: .85, depthTest: false, depthWrite: false, fog: false });
@@ -414,14 +412,14 @@ function navBuild(tr) {
   pil.position.y = core.position.y = 205; b.add(pil, core); b.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; }); b.visible = false; scene.add(b); NAV.beacon = b; NAV.beaconMat = bm; NAV.coreMat = cm;
   // a dotted chevron trail painted on the ground toward the next gate(s)
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 1.1, -1, 0, -.7, 0, 0, -.1, 0, 0, 1.1, 0, 0, -.1, 1, 0, -.7]), 3)); geo.computeVertexNormals();
-  NAV.lineMat = new THREE.MeshBasicMaterial({ color: 0xbfffd8, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  NAV.lineMat = new THREE.MeshBasicMaterial({ color: 0xd8ffe6, transparent: true, opacity: .9, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   NAV.lineN = 30; NAV.line = new THREE.InstancedMesh(geo, NAV.lineMat, NAV.lineN); NAV.line.frustumCulled = false; NAV.line.renderOrder = 4; NAV.line.count = 0; scene.add(NAV.line);
   const pts = [...tr.gates, tr.start]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; pts.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
   NAV.bb = { x0: x0 - 30, x1: x1 + 30, z0: z0 - 30, z1: z1 + 30 }; NAV.yaw = cart.h; NAV.away = 0; NAV.built = true;
 }
 function navDispose() {
   for (const k of ['arrow', 'beacon', 'line']) { const o = NAV[k]; if (o) { scene.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); NAV[k] = null; } }
-  NAV.built = false; chEl('chMap').classList.remove('on'); chEl('chEdge').classList.remove('on'); chEl('chHint').classList.remove('on'); chEl('chFlyTip').classList.remove('on');
+  NAV.built = false; chEl('chEdge').classList.remove('on'); chEl('chHint').classList.remove('on'); chEl('chFlyTip').classList.remove('on');
 }
 const _nm = new THREE.Matrix4(), _nq = new THREE.Quaternion(), _ne = new THREE.Euler(), _ns = new V3(), _np = new V3(), _nup = new V3(0, 1, 0);
 function chNav(dt, t) { // called every frame while a trial runs (and during the flyover)
@@ -441,17 +439,15 @@ function chNav(dt, t) { // called every frame while a trial runs (and during the
   const path = [[cart.pos.x, cart.pos.z], [g.x, g.z]], g2 = TT.gates[t.next + 1]; if (g2 && g2.g) path.push([g2.x, g2.z]);
   let n = 0, travelled = (now * 7) % 5, seg = 0, segLen = Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]), segStart = 0;
   const maxD = 125;
-  for (let d = travelled + 6; d < maxD && n < NAV.lineN; d += 5) {
+  for (let d = travelled + 7; d < maxD && n < NAV.lineN; d += 5) {
     while (seg < path.length - 2 && d > segStart + segLen) { segStart += segLen; seg++; segLen = Math.hypot(path[seg + 1][0] - path[seg][0], path[seg + 1][1] - path[seg][1]); }
     if (d > segStart + segLen) break; const u = (d - segStart) / (segLen || 1), A = path[seg], B = path[seg + 1], x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u;
     if (seg === 0 && Math.hypot(x - g.x, z - g.z) < 7) break;
-    const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), y = heightAt(x, z) + .4, sc = 1 + Math.min(.8, d / 160) * .6;
+    const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), y = heightAt(x, z) + .4, sc = 1.9 + Math.min(.8, d / 160) * .8;
     _ne.set(0, yaw, 0); _nq.setFromEuler(_ne); _ns.set(sc, 1, sc); _np.set(x, y, z); _nm.compose(_np, _nq, _ns); NAV.line.setMatrixAt(n++, _nm);
   }
-  NAV.line.count = n; NAV.line.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .5 + .25 * pulse;
-  // 4. the mini-map (redrawn about 15 times a second)
-  NAV.mapT -= dt; if (NAV.mapT <= 0) { NAV.mapT = .066; navMap(t, g); }
-  // 5. off-screen edge arrow, and a hint if you keep driving away
+  NAV.line.count = n; NAV.line.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .7 + .25 * pulse;
+  // 4. off-screen edge arrow, and a hint if you keep driving away
   const edge = chEl('chEdge'), v = new V3(g.x, g.y + 5, g.z).project(camera), behind = v.z > 1, offscr = behind || Math.abs(v.x) > .9 || Math.abs(v.y) > .86;
   if (offscr && !CH.hold) {
     let ex = v.x, ey = v.y; if (behind) { ex = -ex; ey = -ey; if (Math.abs(ex) < .01 && Math.abs(ey) < .01) ey = -1; } const m = Math.max(Math.abs(ex) / .86, Math.abs(ey) / .8, 1e-3); ex /= m; ey /= m;
@@ -461,24 +457,6 @@ function chNav(dt, t) { // called every frame while a trial runs (and during the
   } else edge.classList.remove('on');
   if (ar > 1.9 && Math.abs(cart.v) > 2.5 && t.count <= 0) NAV.away += dt; else NAV.away = Math.max(0, NAV.away - dt * 2);
   chEl('chHint').classList.toggle('on', NAV.away > 3 && !CH.hold);
-}
-function navMap(t, g) {
-  const c = chEl('chMap'), dpr = Math.min(2, devicePixelRatio || 1), coarse = matchMedia('(pointer: coarse)').matches;
-  const sz = Math.round(clamp(Math.min(innerWidth * .22, innerHeight * .34), 84, 170)); if (c._sz !== sz || c._dpr !== dpr) { c._sz = sz; c._dpr = dpr; c.width = c.height = Math.round(sz * dpr); c.style.width = c.style.height = sz + 'px'; }
-  NAV.hudT -= 1; if (NAV.hudT <= 0) { NAV.hudT = 20; const hud = document.getElementById('driveHud'), r = hud && hud.getBoundingClientRect(); const top = coarse && r && r.top < innerHeight / 2 ? r.bottom + 6 : coarse ? 8 : 64; c.style.top = Math.max(8, top) + 'px'; }
-  c.classList.toggle('on', G.state === 'drive' && CH.hold !== 'ui');
-  const x = c.getContext('2d'), S = c.width, pad = 6 * dpr, b = NAV.bb, sc = Math.min((S - 2 * pad) / (b.x1 - b.x0), (S - 2 * pad) / (b.z1 - b.z0)), ox = (S - (b.x1 - b.x0) * sc) / 2, oz = (S - (b.z1 - b.z0) * sc) / 2;
-  const mx = X => ox + (X - b.x0) * sc, mz = Z => S - (oz + (Z - b.z0) * sc); // +z is up the map
-  x.clearRect(0, 0, S, S); x.fillStyle = 'rgba(10,32,26,.74)'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, S, S, 12 * dpr) : x.rect(0, 0, S, S); x.fill(); x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = dpr; x.stroke();
-  const tr = TRACKS[t.track], pts = [tr.start, ...tr.gates, tr.start];
-  x.lineWidth = 2.2 * dpr; x.lineJoin = 'round'; x.strokeStyle = 'rgba(255,255,255,.32)'; x.beginPath(); pts.forEach(([X, Z], i) => i ? x.lineTo(mx(X), mz(Z)) : x.moveTo(mx(X), mz(Z))); x.stroke();
-  x.strokeStyle = 'rgba(125,255,176,.95)'; x.lineWidth = 2.6 * dpr; x.setLineDash([4 * dpr, 3 * dpr]); x.beginPath(); x.moveTo(mx(cart.pos.x), mz(cart.pos.z)); x.lineTo(mx(g.x), mz(g.z)); x.stroke(); x.setLineDash([]);
-  const pulse = .5 + .5 * Math.sin(performance.now() / 260);
-  TT.gates.forEach((q, i) => { const done = i < t.next, nxt = i === t.next, r = (nxt ? 5.2 + 1.6 * pulse : q.finish ? 4.2 : 3.2) * dpr;
-    x.beginPath(); if (q.finish) { x.rect(mx(q.x) - r, mz(q.z) - r, r * 2, r * 2); } else x.arc(mx(q.x), mz(q.z), r, 0, 7);
-    x.fillStyle = nxt ? '#ffd24a' : done ? 'rgba(160,170,165,.8)' : q.finish ? '#ffd24a88' : '#46e0ff'; x.fill(); if (nxt) { x.strokeStyle = '#fff'; x.lineWidth = 1.6 * dpr; x.stroke(); } });
-  const cx = mx(cart.pos.x), cz = mz(cart.pos.z), hx = Math.sin(cart.h), hz = -Math.cos(cart.h), r = 6 * dpr; // heading triangle
-  x.save(); x.translate(cx, cz); x.rotate(Math.atan2(hx, -hz)); x.beginPath(); x.moveTo(0, -r * 1.2); x.lineTo(r * .8, r * .8); x.lineTo(-r * .8, r * .8); x.closePath(); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = '#102'; x.lineWidth = 1.3 * dpr; x.stroke(); x.restore();
 }
 /* the pre-start flyover: 2-3 s over the first few gates, then in behind the cart (any key or tap skips it) */
 function chFlyStart() {
@@ -512,13 +490,13 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace) {
   const el = chEl('chFinish'), tr = TRACKS[track], board = chBoard(track); CH.hold = 'ui';
   const prev = board[0]; el.innerHTML = `<div class="chBox"><h2>${tr.name} <span style="font-size:13px;opacity:.7">finished</span></h2><div class="big">${chFmt(entry.t)}</div>
   <div style="text-align:center;font-size:14px;opacity:.85">${newBest ? '🏅 New personal best!' : prev ? `Best ${chFmt(prev.t)} · ${entry.t - prev.t >= 0 ? '+' : ''}${(entry.t - prev.t).toFixed(1)}` : ''} ${rank < 10 ? `· #${rank + 1} on your board` : '· not in your top 10'}</div>
-  ${qualifies ? `<div class="chBtns" style="justify-content:center;margin-top:10px"><label for="chName">Your name</label><input id="chName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters" value="${(CHS.name || '').replace(/"/g, '')}"><button class="pri" id="chSaveBtn" type="button">Save time</button></div><div id="chNameErr" style="text-align:center;color:#ff9a9a;font-size:13px;min-height:18px"></div>` : ''}
+  ${qualifies ? `<div class="chBtns" style="justify-content:center;margin-top:10px"><label for="chName">Your name</label><input id="chName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters" value="${(CHS.name || '').replace(/"/g, '')}"><button type="button" id="chRandBtn" title="Random name" aria-label="Random name">🎲</button><button class="pri" id="chSaveBtn" type="button">Save time</button></div><div id="chNameErr" style="text-align:center;color:#ff9a9a;font-size:13px;min-height:18px"></div>` : ''}
   <div data-shnote="1" style="text-align:center;font-size:12.5px;opacity:.85;min-height:16px"></div>
   <h3>Splits</h3><div style="font-size:13px;opacity:.85">${entry.splits.map((s, i) => `G${i + 1} ${chFmt(s)}`).join(' · ')}</div>
   <h3>Top 10</h3><div id="chLb"></div><div class="chBtns" style="justify-content:center;margin-top:12px"><button id="chRetry" type="button">Retry</button><button id="chOther" type="button">Other track</button><button id="chMenu" type="button">Main menu</button><button class="pri" id="chDone" type="button">Keep driving</button></div></div>`;
   el.classList.add('open'); chLbRender(chEl('chLb'), track, qualifies && rank < 10 ? entry : null);
   const finish = () => { chFinishClose(); }, save = () => {
-    if (qualifies) { const nm = chEl('chName').value.trim(); if (nm.length < 3 || nm.length > 12) { chEl('chNameErr').textContent = 'Please use 3 to 12 characters'; return false; } entry.name = nm.replace(/[<>&"]/g, ''); CHS.name = entry.name; if (rank < 10) { board.push(entry); board.sort((a, b) => a.t - b.t); board.length = Math.min(board.length, 10); } }
+    if (qualifies) { const nm = chEl('chName').value.trim().replace(/[<>&"]/g, ''), ck = NameFilter.check(nm); if (!ck.ok) { chEl('chNameErr').textContent = ck.reason === 'length' ? 'Please use 3 to 12 characters' : 'Pick another name (try the dice button)'; return false; } entry.name = nm; CHS.name = entry.name; if (rank < 10) { board.push(entry); board.sort((a, b) => a.t - b.t); board.length = Math.min(board.length, 10); } }
     else entry.name = CHS.name || 'Driver';
     chSharedSubmit(tr.course, Math.round(entry.t * 1000), CHS.name || entry.name);
     if (newBest && trace) CHS.ghost[track] = trace.map(p => [+p[0].toFixed(1), +p[1].toFixed(1), +p[2].toFixed(1), +p[3].toFixed(2)]); chSave(); return true;
@@ -528,7 +506,7 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace) {
   chEl('chRetry').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); ttStart(track); };
   chEl('chOther').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); const ks = Object.keys(TRACKS), nx = ks[(ks.indexOf(track) + 1) % ks.length]; if (TRACKS[nx].course !== tr.course) { exitDrive(); ttStartFromTitle(nx); } else ttStart(nx); };
   chEl('chMenu').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); exitDrive(); };
-  if (qualifies) { chEl('chSaveBtn').onclick = () => { if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } }; setTimeout(() => { try { chEl('chName').focus(); chEl('chName').select(); } catch (e) {} }, 50); }
+  if (qualifies) { chEl('chRandBtn').onclick = () => { const i = chEl('chName'); i.value = NameFilter.random(i.value); chEl('chNameErr').textContent = ''; }; chEl('chSaveBtn').onclick = () => { if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } }; setTimeout(() => { try { chEl('chName').focus(); chEl('chName').select(); } catch (e) {} }, 50); }
 }
 function chFinishClose() { chEl('chFinish').classList.remove('open'); if (CH.hold === 'ui') CH.hold = null; }
 function chLbRender(el, track, pending, mark) {
@@ -574,9 +552,9 @@ function chPanelRender() {
     <div class="chBtns"><label>Pro rod</label><span style="opacity:.8;font-size:13px">${chHas('rod') ? 'Unlocked. Easier reeling in the boat.' : 'Locked: Gone fishing'}</span></div>
     <div class="chBtns"><label>Replay (Y)</label><span style="opacity:.8;font-size:13px">${chHas('replay') ? (CH.replayData ? 'Your last crash is ready.' : 'Crash at 60+ mph to record one.') : 'Locked: Survivor'}</span> ${chHas('replay') && CH.replayData ? '<button type="button" data-replay="1">Play it</button>' : ''}</div>`;
   const tts = Object.keys(TRACKS).map(k => `<h3>${TRACKS[k].name}</h3><div style="font-size:13px;opacity:.8;margin-bottom:6px">${TRACKS[k].desc}</div><div class="chBtns"><button class="pri" type="button" data-tt="${k}">Start time trial</button>${chBoard(k)[0] ? `<span>Best <b>${chFmt(chBoard(k)[0].t)}</b></span>` : ''}</div><div data-lb="${k}"></div>`).join('');
-  el.innerHTML = `<div class="chBox"><h2><span>🏆 Challenges <span style="font-size:13px;opacity:.7">${n}/${CHAL.length}</span></span><button type="button" id="chClose" aria-label="Close">✕</button></h2>${rows}${feats}<h2 style="margin-top:18px">⏱️ Time trials</h2>${tts}<div class="chBtns" style="margin-top:12px"><label for="chPName">Your name</label><input id="chPName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters"><button type="button" id="chPNameSave">Save name</button></div><div data-shnote="1" style="font-size:12.5px;opacity:.85;min-height:16px"></div><div style="font-size:12px;opacity:.6;margin-top:12px">Keys: G goals · K radio · H horn · N nitro · Y replay</div></div>`;
+  el.innerHTML = `<div class="chBox"><h2><span>🏆 Challenges <span style="font-size:13px;opacity:.7">${n}/${CHAL.length}</span></span><button type="button" id="chClose" aria-label="Close">✕</button></h2>${rows}${feats}<h2 style="margin-top:18px">⏱️ Time trials</h2>${tts}<div class="chBtns" style="margin-top:12px"><label for="chPName">Your name</label><input id="chPName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters"><button type="button" id="chPNameRand" title="Random name" aria-label="Random name">🎲</button><button type="button" id="chPNameSave">Save name</button></div><div data-shnote="1" style="font-size:12.5px;opacity:.85;min-height:16px"></div><div style="font-size:12px;opacity:.6;margin-top:12px">Keys: G goals · K radio · H horn · N nitro · Y replay</div></div>`;
   el.querySelectorAll('[data-lb]').forEach(d => chLbRender(d, d.dataset.lb));
-  { const inp = chEl('chPName'); inp.value = CHS.name || ''; chEl('chPNameSave').onclick = () => { const nm = inp.value.trim().replace(/[<>&"]/g, ''); if (nm.length < 3 || nm.length > 12) { chShNote('Please use 3 to 12 characters'); return; } if (nm !== CHS.name) { CHS.name = nm; chSave(); chSharedRename(nm); chShNote(SB.db ? 'Saving your name...' : 'Name saved on this device'); } }; if (SB.note) chShNote(SB.note); }
+  { const inp = chEl('chPName'); inp.value = CHS.name || ''; chEl('chPNameRand').onclick = () => { inp.value = NameFilter.random(inp.value); chShNote(''); }; chEl('chPNameSave').onclick = () => { const nm = inp.value.trim().replace(/[<>&"]/g, ''), ck = NameFilter.check(nm); if (!ck.ok) { chShNote(ck.reason === 'length' ? 'Please use 3 to 12 characters' : 'Pick another name (try the dice button)'); return; } if (nm !== CHS.name) { CHS.name = nm; chSave(); chSharedRename(nm); chShNote(SB.db ? 'Saving your name...' : 'Name saved on this device'); } }; if (SB.note) chShNote(SB.note); }
   chEl('chClose').onclick = chPanelClose;
   el.querySelectorAll('[data-radio]').forEach(b => b.onclick = () => { CHS.sel.radio = +b.dataset.radio; chSave(); radPlay(!!CHS.sel.radio); chRefreshQuick(); chPanelRender(); });
   el.querySelectorAll('[data-horn]').forEach(b => b.onclick = () => { CHS.sel.horn = +b.dataset.horn; chSave(); audioInit(); HORNS[CHS.sel.horn].play(); chPanelRender(); });
@@ -660,6 +638,39 @@ function ttStartFromTitle(track) { // Free Drive straight into the trial: flyove
 chEl('ttBtn').onclick = ttPickOpen;
 addEventListener('keydown', e => { if (e.code === 'Escape' && !chEl('ttSheet').classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); ttPickClose(); } }, true);
 function chSharedRefreshPicker() { if (!chEl('ttSheet').classList.contains('hidden')) ttPickRender(); }
+
+
+/* ---------------- Title screen: Leaderboard sheet (tabs per track, Race buttons) ---------------- */
+{
+  const css = document.createElement('style');
+  css.textContent = `
+body #title .tLinks { flex-wrap: nowrap; gap: 6px; } body #title .tLinks .linkBtn { white-space: nowrap; padding-left: 9px; padding-right: 9px; font-size: 13px; flex: 0 1 auto; min-width: 0; }
+#lbSheet .panel { max-width: 560px; padding: 16px 18px 14px; }
+#lbSheet h2 { margin: 0 0 8px; }
+.lbTabs { display: flex; gap: 8px; margin-bottom: 8px; }
+.lbTabs button { flex: 1; min-height: 44px; font: 800 16px var(--display, system-ui); color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.lbTabs button.on { background: #ffd24a; color: #2b1300; border-color: #ffd24a; }
+#lbSheet .lbBody table.chLb { width: 100%; border-collapse: collapse; font-size: 14px; } #lbSheet .lbBody td, #lbSheet .lbBody th { padding: 4px 6px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.1); } #lbSheet .lbBody th { font-size: 11px; text-transform: uppercase; opacity: .65; } #lbSheet .lbBody tr.me td { color: #ffd24a; font-weight: 800; }
+#lbSheet .lbBtns { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+#lbSheet .lbBtns button.go { margin: 0; min-height: 48px; }
+@media (max-height: 500px) { #lbSheet .panel { padding: 8px 14px 8px; } #lbSheet h2 { font-size: 20px; margin-bottom: 4px; } .lbTabs button { min-height: 36px; } #lbSheet .lbBody td, #lbSheet .lbBody th { padding: 2px 6px; font-size: 12.5px; } #lbSheet .lbBtns { margin-top: 6px; } }
+`;
+  document.head.appendChild(css);
+}
+const LBS = { track: 'fairway' };
+function lbRender() {
+  const panel = chEl('lbSheet').firstElementChild; panel.textContent = '';
+  const h = document.createElement('h2'); h.textContent = '🏆 Leaderboard'; const tabs = document.createElement('div'); tabs.className = 'lbTabs'; tabs.setAttribute('role', 'tablist');
+  for (const k of Object.keys(TRACKS)) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.className = k === LBS.track ? 'on' : ''; b.setAttribute('aria-selected', k === LBS.track); b.textContent = TRACKS[k].name; b.onclick = () => { LBS.track = k; lbRender(); }; tabs.appendChild(b); }
+  const body = document.createElement('div'); body.className = 'lbBody';
+  const btns = document.createElement('div'); btns.className = 'lbBtns'; const race = document.createElement('button'); race.type = 'button'; race.className = 'go'; race.textContent = '⏱ Race ' + TRACKS[LBS.track].name; race.onclick = () => { lbClose(); ttStartFromTitle(LBS.track); };
+  const back = document.createElement('button'); back.type = 'button'; back.className = 'go alt'; back.textContent = 'Back'; back.onclick = lbClose; btns.append(race, back);
+  panel.append(h, tabs, body, btns); chLbRender(body, LBS.track);
+}
+function lbOpen() { lbRender(); chEl('lbSheet').classList.remove('hidden'); }
+function lbClose() { chEl('lbSheet').classList.add('hidden'); }
+chEl('lbBtn').onclick = lbOpen;
+addEventListener('keydown', e => { if (e.code === 'Escape' && !chEl('lbSheet').classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); lbClose(); } }, true);
 
 /* ---------------- Per-frame ---------------- */
 function chEnterDrive() { chRefreshQuick(); chApplyPaint(); CH.prevJumps = 0; CH.jumpTimes = []; CH.prevBoat = false; CH.prevEject = false; REC.buf.length = 0; REC.ejStart = -1; CH.nitro = 1; CH.nitroOn = 0; if (chHas('radio') && CHS.sel.radio) radPlay(true); }

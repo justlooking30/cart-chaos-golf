@@ -64,3 +64,19 @@ async function walkTo(page, x, z, { sprint = false, tol = 1.5, max = 40000 } = {
   for (const k of ['KeyW', 'ShiftLeft', 'ArrowLeft', 'ArrowRight']) await page.keyboard.up(k);
 }
 Object.assign(module.exports, { walkTo });
+
+// ---- deterministic stepping: stop the rAF loop, advance the game by a fixed dt, render only the frame we capture ----
+async function manual(page, dt = 1 / 30) {
+  await page.evaluate(dt => {
+    window.__dt = dt; window.__raf = null; 
+    window.requestAnimationFrame = cb => { window.__raf = cb; return 0; };
+    clock.getDelta = function () { this.elapsedTime += window.__dt; return window.__dt; };
+  }, dt);
+}
+async function step(page, n = 1, render = true) {
+  await page.evaluate(([n, render]) => {
+    const r = __golf.renderer; const real = r.__orig; const noop = () => {};
+    for (let i = 0; i < n; i++) { r.render = (i === n - 1 && render) ? real : noop; const cb = window.__raf; window.__raf = null; if (cb) cb(); }
+  }, [n, render]);
+}
+Object.assign(module.exports, { manual, step });
