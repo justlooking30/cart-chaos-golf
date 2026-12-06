@@ -20,7 +20,8 @@ function startEncounter(type, line) {
     G.state = 'chase'; player.pos.copy(base); player.yaw = cam.yaw; player.staminaMax = G.perks.sprint ? 5 : 2.5; player.stamina = player.staminaMax; if (G.perks.sprint) showMsg('Sports drink kicking in!', 'Your sprint lasts twice as long', 2); G.perks.sprint = false;
     G.enc.cfg = dset().chase; G.enc.autoYaw = player.yaw; G.enc.noTurn = 0; G.enc.glowT = 0; G.enc.glowTree = null;
     $('chaseHud').classList.remove('hidden'); $('chaseTitle').textContent = "Uh oh... here comes Daisy";
-    $('chaseHelp').innerHTML = G.enc.cfg.glow ? "Run to the glowing tree and keep its trunk between you and Daisy, or steal her cart while it's slow (<kbd>E</kbd>)." : "Hide behind a tree trunk, or steal her cart while it's slow (<kbd>E</kbd>)."; touchMode('chase');
+    $('chaseHelp').innerHTML = G.enc.cfg.glow ? "Run to the glowing tree and keep its trunk between you and Daisy, or steal her cart while it's slow (<kbd>E</kbd>)." : "Hide behind a tree trunk, or steal her cart while it's slow (<kbd>E</kbd>).";
+    if (isTouch) $('chaseHelp').textContent = G.enc.cfg.glow ? "Run to the glowing tree and keep its trunk between you and Daisy, or tap STEAL to take her cart while it's slow." : "Hide behind a tree trunk, or tap STEAL to take her cart while it's slow."; $('stealPrompt').textContent = isTouch ? 'Tap STEAL to take the cart!' : 'Press E to steal the cart!'; touchMode('chase');
   }
 }
 function endEncounter(afterMsg) {
@@ -317,7 +318,7 @@ function koPos(sp) { // eye position along the knock-back path
   return new V3(x, heightAt(x, z) + .3 + hop, z);
 }
 function updateSplat(dt) {
-  const e = G.enc, ko = e.ko; e.sp += dt; e.t2 = 0; cart.v *= Math.pow(.2, dt * .25); cartDrive(dt);
+  noCups(); const e = G.enc, ko = e.ko; e.sp += dt; e.t2 = 0; cart.v *= Math.pow(.2, dt * .25); cartDrive(dt);
   const sp = e.sp, T = ko.T, after = sp - T;
   const P = koPos(sp); const gnd = heightAt(P.x, P.z); if (P.y < gnd + .3) P.y = gnd + .3;
   // camera orientation: keep looking back at the cart while tumbling, then settle on your back looking at the sky
@@ -406,7 +407,11 @@ function huFinish(fade) {
   };
   if (fade) { $('fade').style.opacity = 1; setTimeout(go, 380); } else go();
 }
-function updateHelpUp(dt) {
+function noCups() { // poseGirl leaves cup.visible = undefined, which three.js draws: keep her hands empty while she helps you up
+  const u = cart.girl && cart.girl.userData; if (u && u.arms) u.arms.forEach(a => { a.cup.visible = false; });
+}
+function updateHelpUp(dt) { _updateHelpUp(dt); noCups(); }
+function _updateHelpUp(dt) {
   const e = G.enc, g = cart.girl, u = g.userData;
   e.huT += dt; huFlush(dt); roStars(e.phase === 'hu_out' || e.phase === 'hu_walk', e.phase === 'hu_out' ? 1.7 + e.t : e.phase === 'hu_walk' ? 2.8 + e.t : 0);
   if (e.finishing) return;
