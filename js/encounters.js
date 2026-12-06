@@ -459,6 +459,7 @@ function huRideSpot() { // a clear spot just beside the ball, or null if the rid
   return null;
 }
 function startHelpUp() {
+  resetMix(true); // she is on foot and empty-handed: no cup, cigar or lighter from an earlier order
   const e = G.enc; G.strokes += 1; // the run-over penalty, applied exactly once
   roStars(false); if (e.skipReq) { e.hu = true; e.huT = 0; huFinish(true); return; } // skipped during the splat: fade straight to the ball
   Object.assign(e, { hu: true, phase: 'hu_out', t: 0, huT: 0, sayQ: null, handOut: false, grab: false, finishing: false, skipReq: false });

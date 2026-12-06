@@ -229,6 +229,13 @@ function lightTick(k) {
   P.cigar.userData.ember.material.emissiveIntensity = clamp((k - .3) / .4, 0, 1) * 1.6;
   if (k > .5) MIX.smoking = true;
 }
+/* The model's bones are posed in glbSync, which runs AFTER mixFollow in the frame (paulFrame is called later in main.js), so a prop placed from the wrist in
+   mixFollow sat where the wrist was one frame earlier: a few cm while she stands, 30 cm or more when a frame is long and the hand is moving (the cigar on the walk).
+   mixAfterSync() runs right after the bones are posed and puts every carried prop rigidly on this frame's wrist. */
+function mixAfterSync() {
+  if (!(MIX.active || MIX.holding)) return;
+  MIX.rigid = true; try { mixFollow(0); } finally { MIX.rigid = false; }
+}
 function snapProp(o) { o.userData.snap = true; o.visible = true; }
 // runs the timeline and poses Daisy; returns true on the frame the drink is ready to hand over
 function updateMix(dt, ctx = {}) {
@@ -364,12 +371,12 @@ function daisyWrist(i, out) { // the wrist: the model's own bone when the GLB is
 function mixFollow(dt) {
   const P = MIX.props, u = cart.girl.userData;
   const any = MIX.active || MIX.holding || MIX.falling.some(f => f.on) || MIX.puffs.some(p => p.age < 2);
-  if (!any) return;
+  if (!any) { for (const k of ['cup', 'scoop', 'bottle', 'stream', 'cigar', 'lighter']) if (P[k].visible) P[k].visible = false; return; } // no order in progress: nothing of hers is in the air or in a hand
   cart.group.updateMatrixWorld(true);
   const handAt = (i, out) => { daisyWrist(i, out); return cart.group.worldToLocal(out); };
   const reachDir = i => { const h = handAt(i, new V3()), s = u.arms[i].sh.getWorldPosition(new V3()); cart.group.worldToLocal(s); const d = h.sub(s).setY(0); return d.lengthSq() > 1e-6 ? d.normalize() : mixFacing(); };
   const kf = 1 - Math.exp(-dt * 28);
-  const place = (o, target) => { if (o.userData.snap || SERVE.on) { o.position.copy(target); o.userData.snap = false; } else o.position.lerp(target, kf); }; // on foot the prop is rigid in her hand, no lag
+  const place = (o, target) => { if (o.userData.snap || SERVE.on || MIX.rigid) { o.position.copy(target); o.userData.snap = false; } else o.position.lerp(target, kf); }; // on foot the prop is rigid in her hand, no lag
   const holdArm = MIX.holding ? u.holdArm : -1;
   const cupArm = MIX.holding && !MIX.d.cigar ? holdArm : MIX.cupArm, cigArm = MIX.holding && MIX.d.cigar ? holdArm : MIX.cigArm;
   if (cupArm >= 0) {
