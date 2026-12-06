@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..');
 const LIB = process.env.THREE_DIR || path.join(__dirname, 'vendor');
 exports.ROOT = ROOT;
-exports.shot = async (page, name) => { await page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
+exports.shot = async (page, name) => { await page.screenshot({ path: path.join(process.env.SHOT_DIR || path.join(__dirname, 'shots'), name + '.png') }); };
 exports.launch = async (opt = {}) => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const ipd = (() => { const { defaultBrowserType, ...ip } = devices['iPhone 14']; return { ...ip, deviceScaleFactor: 1 }; })();
