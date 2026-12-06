@@ -23,3 +23,4 @@ differ, and your catch count and biggest fish are kept. W/S drive, A/D steer, Sh
 cameras and Esc returns to the menu. Airtime and your best jump are tracked.
 
 **Damage mode (optional, off by default):** switch "Damage & injuries" on from the title screen and the cart picks up dents, a cracked windshield, smoke and sparks (press R or the Repair button to fix it), while you and Daisy get cartoon bruises, dizzy stars, limps and yelps. Everything is slapstick with no blood, and it is all patched up between holes.
+The world has no visible edge: beyond the hand-made course, rolling California hills, meadows and groves are streamed in as terrain chunks around the camera (three levels of detail out to the horizon, fading into the haze). Free drive has no boundary at all, so you can drive for ever, with the coast and ocean continuing along the east side for beach, boat and fishing anywhere; out-of-bounds stakes still apply in golf.
