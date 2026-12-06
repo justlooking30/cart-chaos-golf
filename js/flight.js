@@ -130,7 +130,7 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
   if (th) {
     const mph = F.s * 2.045; cart.pos.x = th.x + (cart.pos.x - th.x) / (th.d || 1) * th.min; cart.pos.z = th.z + (cart.pos.z - th.z) / (th.d || 1) * th.min;
     if (F.grace > 0 || F.air < 1) { F.vy = Math.max(F.vy, 4); /* just after takeoff: slide past the trunk, climbing, no harm done */ }
-    else if (mph >= 60) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; } else { F.s *= .55; F.vy = Math.max(F.vy, 2); camShake = Math.max(camShake, .6); sfx.bonk(); }
+    else if (mph >= 60 && (typeof ADULT === 'undefined' || ADULT.crashes)) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; } else { /* slower, or Crashes off in Settings: just a bonk */ F.s *= .55; F.vy = Math.max(F.vy, 2); camShake = Math.max(camShake, .6); sfx.bonk(); }
   }
   // touching down
   gY = heightAt(cart.pos.x, cart.pos.z);
@@ -140,7 +140,7 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
     if (lvl !== null && gY < lvl) { // over water: you land as the boat
       flFold('water'); cart.pos.y = lvl; enterBoat(F.vy); cart.v = hs * .65; return;
     }
-    if (mph >= 60 && steep) { flFold('crash'); if (ejectCheck(F.s, 'landing', F.vy)) return; } // only a hard nose-dive into the ground (nose 26°+ down, falling 76 mph+) throws you out
+    if (mph >= 60 && steep && (typeof ADULT === 'undefined' || ADULT.crashes)) { flFold('crash'); if (ejectCheck(F.s, 'landing', F.vy)) return; } // only a hard nose-dive into the ground (nose 26°+ down, falling 76 mph+) throws you out
     if (descent > 14) dmgLand(F.vy); // a heavy landing can dent the cart (damage mode only), but you keep driving
     flFold('land'); cart.pos.y = gY; cart.v = hs; if (descent > 9) { camShake = Math.max(camShake, clamp(descent / 14, .3, 1)); sfx.thud(); }
     sfx.thud(); say(pick(FLY_LINES[G.pax === 'paul' ? 'landPaul' : 'land']), 2.2); showMsg('Touchdown!', '', 1.2); return;

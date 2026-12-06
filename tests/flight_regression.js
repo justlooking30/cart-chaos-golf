@@ -21,7 +21,7 @@ const serve = port => new Promise(res => { const s = http.createServer((q, r) =>
 let failures = 0;
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures++; };
 
-async function session(browser, port, { phone, dt, heading = Math.PI }) {
+async function session(browser, port, { phone, dt, heading = Math.PI, crashesOff = false }) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 } });
   const page = await ctx.newPage(); page.setDefaultTimeout(120000);
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/GPU stall|WebGL|favicon/i.test(m.text())) errors.push(m.text()); });
@@ -29,6 +29,7 @@ async function session(browser, port, { phone, dt, heading = Math.PI }) {
     await page.route(/three\.min\.js$/, r => r.fulfill({ path: path.join(THREE_DIR, 'build/three.min.js'), contentType: 'text/javascript' }));
     await page.route(/GLTFLoader\.js$/, r => r.fulfill({ path: path.join(THREE_DIR, 'examples/js/loaders/GLTFLoader.js'), contentType: 'text/javascript' }));
   }
+  if (crashesOff) await page.addInitScript(() => { try { localStorage.setItem('ccg-adult-crash', '0'); } catch (e) {} });
   await page.goto(`http://localhost:${port}/`); await page.waitForFunction(() => window.__golf);
   await page.locator('#driveBtn').click(); await page.waitForFunction(() => G.state === 'drive');
   await page.evaluate(([dt, heading]) => { // fixed frame time, manual frame pump, no drawing
@@ -107,6 +108,15 @@ async function fly(S, secs, script) {
         check(a.r.ej && ev.some(e => e[0] === 'eject' && e[1] === 'landing'), `phone dive: holding a full nose-dive into the ground ejects (a clear player mistake) [${JSON.stringify(ev)}]`);
       }
       await S.ctx.close(); }
+
+    // 3b. With Crashes turned off in Settings, the same dive just lands
+    { const S = await session(browser, port, { phone: true, dt: 1 / 20, crashesOff: true });
+      if (await takeOff(S, 'crashes off')) {
+        await fly(S, 10, r => S.input([Math.max(-60, Math.min(60, -r.err * 90)), 0], true));
+        const a = await fly(S, 30, () => S.input([0, -60], true)); await S.frames(2); const d = await S.state(), ev = await S.events();
+        check(!a.r.fl && !d.ej && !ev.some(e => e[0] === 'eject'), `crashes off: the same nose-dive lands instead of ejecting [${JSON.stringify(ev)}]`);
+      }
+      check(S.errors.length === 0, `crashes off: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
 
     // 4. 120 mph is easy to reach on a phone from a standstill: ordinary fairway and rough in several directions, no ramps needed
     for (const deg of [180, 200, 285, 300]) {
