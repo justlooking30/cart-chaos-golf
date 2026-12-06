@@ -2,8 +2,9 @@
 // Measures at the aim camera of every hole (the tee shot view): projected flag bbox (px), how much of it is on screen, contrast against its surroundings.
 const { launch, shot } = require('./lib');
 (async () => {
-  const dn = process.env.DEVICE || 'desktop', desktop = dn === 'desktop', which = process.env.WHICH || 'pr', tag = dn.replace(/\W+/g, '') + '_' + which;
+  const dn = process.env.DEVICE || 'desktop', desktop = dn === 'desktop', which = process.env.WHICH || 'pr', tag = dn.replace(/\W+/g, '') + (process.env.QUALITY ? '_' + process.env.QUALITY : '') + '_' + which;
   const { browser, page, log } = await launch(desktop ? {} : { deviceName: dn }), R = { device: dn, which, checks: {}, holes: [] }, ok = (k, v, info) => { R.checks[k] = { pass: !!v, info }; };
+  if (process.env.QUALITY) { await page.evaluate(q => { try { localStorage.setItem('ccg-quality', q); } catch (e) {} }, process.env.QUALITY); await page.reload(); await page.waitForFunction(() => window.__golf); } // QUALITY=low|high
   await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 240000 }); await page.waitForTimeout(1200);
   const isPR = await page.evaluate(() => typeof flagState !== 'undefined');
   const measure = () => page.evaluate(() => {
