@@ -224,7 +224,7 @@ function glbSync(fig, cfg) {
     done[n] = _q1.clone();
     if (pw) b.quaternion.copy(_qi.copy(pw).invert().multiply(_q1)); else b.quaternion.copy(_q1);
   }
-  m.root.position.y = m.baseY + u.pelvis.position.y;
+  m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
 }
 const paulAttachModel = root => glbAttach(paul, PAUL, root), paulSyncGLB = () => glbSync(paul, PAUL), daisySyncGLB = () => glbSync(cart.girl, DAISY);
 setTimeout(ensureDaisyModel, 0); // Daisy is in every mode, so start her model right away

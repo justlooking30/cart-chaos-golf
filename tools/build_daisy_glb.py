@@ -6,7 +6,7 @@ from mpfb.services.humanservice import HumanService
 from mpfb.services.targetservice import TargetService
 D = '/root/.config/blender/4.0/mpfb/data'
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-macro = {"gender": 0.0, "age": 0.45, "muscle": 0.35, "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get("DAISY_H", "0.3")), "cupsize": 0.74, "firmness": 0.82,
+macro = {"gender": 0.0, "age": 0.45, "muscle": 0.35, "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get("DAISY_H", "0.3")), "cupsize": float(os.environ.get('CUP', '0.2')), "firmness": 0.82,
          "race": {"asian": 0.05, "caucasian": 0.9, "african": 0.05}}
 basemesh = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=0.1, macro_detail_dict=macro)
 basemesh.name = 'Daisy'
@@ -15,13 +15,15 @@ FACE = {'head-oval': .7, 'chin-width-decr': .6, 'chin-triangle': .15, 'mouth-low
         'nose-scale-horiz-decr': .35, 'nose-point-width-decr': .45, 'nose-nostrils-width-decr': .3, 'l-eye-scale-incr': .25, 'r-eye-scale-incr': .25,
         'l-cheek-volume-incr': .15, 'r-cheek-volume-incr': .15, 'head-scale-horiz-decr': .12,
         # curvier, more feminine figure
-        'hip-scale-horiz-incr': .26, 'buttocks-volume-incr': .32, 'measure-hips-circ-incr': .28, 'stomach-tone-incr': float(os.environ.get('STOMACH', '.8')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.3')),
+        'hip-scale-horiz-incr': float(os.environ.get('HIPS_H', '.36')), 'buttocks-volume-incr': float(os.environ.get('BUTT', '.85')), 'measure-hips-circ-incr': float(os.environ.get('HIPS_C', '.38')), 'stomach-tone-incr': float(os.environ.get('STOMACH', '.5')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.18')),
         # v8: narrower ribcage / upper torso, smaller underbust and waist (hips and bust kept) -> hourglass
         'torso-scale-horiz-decr': float(os.environ.get('TORSO_H', '.4')), 'measure-shoulder-dist-decr': float(os.environ.get('SHOULDER', '.5')),
-        'measure-underbust-circ-decr': float(os.environ.get('UNDERBUST', '.6')), 'measure-waist-circ-decr': float(os.environ.get('WAIST', '1.0')),
-        'measure-frontchest-dist-decr': float(os.environ.get('FRONTCHEST', '.4')), 'measure-bust-circ-incr': float(os.environ.get('BUST', '.15')),
+        'measure-underbust-circ-decr': float(os.environ.get('UNDERBUST', '.4')), 'measure-waist-circ-decr': float(os.environ.get('WAIST', '.55')),
+        'measure-frontchest-dist-decr': float(os.environ.get('FRONTCHEST', '.4')), 'measure-bust-circ-decr': float(os.environ.get('BUST_DECR', '.35')),
         # v8: slightly longer legs, slightly shorter torso, slimmer arms
         'upperlegs-height-incr': float(os.environ.get('ULEG', '.2')), 'lowerlegs-height-incr': float(os.environ.get('LLEG', '.2')),
+        # v9: fuller, healthy thighs and calves (fat + a little muscle), same height
+        **{f'{sd}-{part}-{kind}-incr': float(os.environ.get(k, v)) for sd in 'lr' for part, kind, k, v in (('upperleg', 'fat', 'THIGH_FAT', '.45'), ('upperleg', 'muscle', 'THIGH_MUS', '.25'), ('lowerleg', 'fat', 'CALF_FAT', '.35'), ('lowerleg', 'muscle', 'CALF_MUS', '.3'))},
         'measure-napetowaist-dist-decr': float(os.environ.get('NAPE', '.2')),
         'measure-upperarm-circ-decr': .4, 'l-lowerarm-scale-horiz-decr': .15, 'r-lowerarm-scale-horiz-decr': .15,
         'l-lowerarm-scale-depth-decr': .15, 'r-lowerarm-scale-depth-decr': .15,
@@ -72,6 +74,23 @@ def push_out(body, cloth, margin, zrange=None):
             v.co = inv @ (loc + nor * margin); n += 1
     bm.free(); print('PUSH_OUT', cloth.name, n)
 push_out(basemesh, parts['skirt'], float(os.environ.get('SKIRT_GAP', '.004')))
+def calm_skirt(skirt, f):
+    """A seated skirt has to ride up over the lap with the thighs (f > 1 gives the thighs more of its weight; the exporter renormalises), or the thighs poke through the front."""
+    g = skirt.vertex_groups; pel = g.get('pelvis') or g.new(name='pelvis'); th = [g[n] for n in ('thigh_l', 'thigh_r') if n in g]
+    for v in skirt.data.vertices:
+        w = {x.group: x.weight for x in v.groups}; moved = 0
+        for t in th:
+            if t.index in w and w[t.index] > 0: nw = min(1.0, w[t.index] * f); moved += w[t.index] - nw; t.add([v.index], nw, 'REPLACE')
+        if moved and f < 1: pel.add([v.index], w.get(pel.index, 0) + moved, 'REPLACE')
+def flare_skirt(skirt, k):
+    """Widen the pleats toward the hem so a seated lap (thighs swung forward and out) stays inside the skirt."""
+    zs = [(skirt.matrix_world @ v.co).z for v in skirt.data.vertices]; top, bot = max(zs), min(zs); cx = sum((skirt.matrix_world @ v.co).x for v in skirt.data.vertices) / len(zs)
+    inv = skirt.matrix_world.inverted()
+    for v in skirt.data.vertices:
+        w = skirt.matrix_world @ v.co; t = (top - w.z) / max(top - bot, 1e-6)
+        w.x = cx + (w.x - cx) * (1 + k * t); w.y *= 1 + .6 * k * t; v.co = inv @ w
+flare_skirt(parts['skirt'], float(os.environ.get('SKIRT_FLARE', '0')))
+calm_skirt(parts['skirt'], float(os.environ.get('SKIRT_THIGH', '.55')))
 push_out(basemesh, parts['polo'], float(os.environ.get('TANK_GAP', '.002')))
 
 def base_color_images(obj):
@@ -221,7 +240,7 @@ def makeup(body, eyes_obj):
         print('MAKEUP', img.name, w, h, 'texels', int(cov.sum()), 'lip texels', int((lipm > .5).sum()),
               {k: round(float(v.max()), 2) for k, v in dict(lips=lipm, blush=blush, shadow=shadow, liner=liner).items()})
 makeup(basemesh, parts['eyes'])
-recolor(parts['hair'], (0.98, 0.85, 0.58), lo=.6, hi=1.16, name='hair_blonde')        # golden blonde, no olive in the shadows
+recolor(parts['hair'], (0.80, 0.62, 0.36), lo=.5, hi=1.08, name='hair_dirty_blonde')  # dirty blonde: darker, honey-brown roots and shadows, still blonde
 recolor(parts['brows'], (0.50, 0.38, 0.25), lo=.45, hi=1.0, name='brows_honey')        # visible honey-brown brows
 recolor(parts['polo'], (0.97, 0.50, 0.68), lo=.95, hi=1.0, name='tank_pink')          # pink tank top (flattens the original camo print)
 recolor(parts['skirt'], (0.97, 0.97, 0.96), lo=.70, hi=1.04, name='skirt_white')       # white golf skirt
