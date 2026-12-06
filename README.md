@@ -21,3 +21,5 @@ pontoons and an outboard and becomes a boat (drive back up the beach to roll out
 again when the bobber dunks, then hold F to reel while keeping the line tension out of the red. Ocean and pond fish
 differ, and your catch count and biggest fish are kept. W/S drive, A/D steer, Shift boosts, C switches between the chase and driver's-seat
 cameras and Esc returns to the menu. Airtime and your best jump are tracked.
+
+**Damage mode (optional, off by default):** switch "Damage & injuries" on from the title screen and the cart picks up dents, a cracked windshield, smoke and sparks (press R or the Repair button to fix it), while you and Daisy get cartoon bruises, dizzy stars, limps and yelps. Everything is slapstick with no blood, and it is all patched up between holes.
