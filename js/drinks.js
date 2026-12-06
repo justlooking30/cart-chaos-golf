@@ -30,11 +30,20 @@ const MIX_LINES = {
   cigarHand: ['There you go. Blow it away from my cart, please!', 'All lit. Enjoy the walk.'],
   busy: ["Hang on, hon, I'm still making the last one!"],
 };
+// direct keys for the menu: 1-9 and 0 pick the first ten (ui.js), then - and = , then C and P for the cigars
+const DRINK_KEYS = [['1', 'Digit1'], ['2', 'Digit2'], ['3', 'Digit3'], ['4', 'Digit4'], ['5', 'Digit5'], ['6', 'Digit6'], ['7', 'Digit7'], ['8', 'Digit8'], ['9', 'Digit9'], ['0', 'Digit0'],
+  ['-', 'Minus', 'NumpadSubtract'], ['=', 'Equal', 'NumpadAdd'], ['C', 'KeyC'], ['P', 'KeyP']];
+addEventListener('keydown', e => { // capture phase, so a cigar key never also toggles the drive camera
+  if (!G.drinksMenu || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = DRINK_KEYS.findIndex((k, n) => n >= 10 && k.indexOf(e.code, 1) > 0);
+  if (i < 0 || i >= DRINKS.length) return;
+  e.preventDefault(); e.stopPropagation(); if (!e.repeat) chooseDrink(DRINKS[i]);
+}, true);
 function showDrinkMenu() {
   const list = $('drinkList'); list.textContent = '';
   DRINKS.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button';
-    const nm = document.createElement('b'); nm.textContent = (i < 10 ? `${(i + 1) % 10}. ` : '') + d.name;
+    const nm = document.createElement('b'); nm.textContent = (DRINK_KEYS[i] ? `${DRINK_KEYS[i][0]}. ` : '') + d.name;
     const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = d.price ? '$' + d.price : 'free';
     const ef = document.createElement('span'); ef.className = 'eff'; ef.textContent = d.desc;
     b.append(pr, nm, ef); b.onclick = () => chooseDrink(d); list.appendChild(b);
@@ -48,6 +57,7 @@ function openDrinks() {
     if (MIX.active || MIX.holding) { say(MIX_LINES.busy[0], 2); return; }
     say(pick(["Thirsty? I've got the cooler right here.", 'What can I get you, driver?', ...MIX_LINES.greetDrive]), 60); showDrinkMenu(); return;
   }
+  if (rideActive()) { rideOrder(); return; } // riding to the ball with Daisy: she pulls over
   if (G.state !== 'aim' || G.meter.phase !== 0) return;
   G.savedAim = { yaw: G.aimYaw, club: G.club };
   startEncounter('order', pick(['What can I get you, hon?', 'Somebody order a drink? What sounds good?', 'Cart girl at your service! What are we having?', ...MIX_LINES.greet]));

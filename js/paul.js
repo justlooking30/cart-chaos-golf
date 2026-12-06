@@ -7,6 +7,7 @@
    In Free Drive he can ride shotgun instead of Daisy (G.pax). His figure is a procedural stand-in (makeGuy) that shares
    Daisy's joint layout; if models/paul.glb loads, its skinned mesh replaces the stand-in and follows the same joints. */
 const PAUL = {
+  glbDrop: .155,          // seated in the cart: the model's bottom rests on the cushion (its pelvis bone sits .16 above the stand-in's hips)
   H: 1.83,                 // his height in metres (stand-in and GLB are both scaled to this)
   GLB_URL: 'models/paul.glb', GLB_YAW: 0, // the model must face +Z (glTF default); GLB_YAW turns it if it does not
   phase: '', t: 0, swingT: -1, off: 2.6, spot: new V3(), yaw: 0, walkPh: 0, cheer: 0, ctx: 'none',
@@ -399,6 +400,10 @@ function glbAttach(fig, cfg, root) {
   for (const n of ['upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r']) if (bones[n]) m.side[n] = worldP(bones[n]).x > 0 ? 1 : 0; // character-left sits at +x, which is arms[1] / legs[1]
   // the stand-in's meshes are hidden but its joints (and any club or cup in its hands) keep driving the pose
   fig.userData.body.forEach(o => { o.visible = false; });
+  // optional second outfit (Daisy's red lifeguard one-piece): the golf outfit and the swimsuit are separate skinned meshes, one set shown at a time
+  const outs = { golf: [], swim: [] };
+  root.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.name + ' ' + (o.parent ? o.parent.name : ''); if (/swimsuit|feet/i.test(n)) outs.swim.push(o); else if (/tank|skirt|pleat|shoes|tennis/i.test(n)) outs.golf.push(o); }); // bare feet come with the swimsuit, the shoes and socks with the golf outfit
+  if (outs.swim.length && outs.golf.length) { m.outfits = outs; outs.swim.forEach(o => { o.visible = false; }); }
   cfg.glb = m;
 }
 const _q1 = new THREE.Quaternion(), _qi = new THREE.Quaternion();
@@ -425,8 +430,18 @@ function glbSync(fig, cfg) {
     done[n] = _q1.clone();
     if (pw) b.quaternion.copy(_qi.copy(pw).invert().multiply(_q1)); else b.quaternion.copy(_q1);
   }
-  m.root.position.y = m.baseY + u.pelvis.position.y;
+  m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
 }
+/* Daisy changes into the swimsuit while the cart is a boat (Free Drive water), with a quick white flash to cover the swap. */
+let _outfit = 'golf', _flash = null;
+function daisyOutfit(which) {
+  const m = DAISY.glb; if (!m || !m.outfits || which === _outfit) return; _outfit = which;
+  const other = which === 'swim' ? 'golf' : 'swim';
+  m.outfits[which].forEach(o => { o.visible = true; }); m.outfits[other].forEach(o => { o.visible = false; });
+  if (!_flash) { _flash = document.createElement('div'); _flash.style.cssText = 'position:fixed;inset:0;background:#fff;pointer-events:none;z-index:4;opacity:0'; document.body.appendChild(_flash); }
+  _flash.style.transition = 'none'; _flash.style.opacity = '.75'; void _flash.offsetWidth; _flash.style.transition = 'opacity .5s ease-out'; _flash.style.opacity = '0';
+}
+const daisyOutfitTick = () => daisyOutfit(G.state === 'drive' && DRV.boat ? 'swim' : 'golf');
 const paulAttachModel = root => glbAttach(paul, PAUL, root), paulSyncGLB = () => glbSync(paul, PAUL), daisySyncGLB = () => glbSync(cart.girl, DAISY);
 setTimeout(ensureDaisyModel, 0); // Daisy is in every mode, so start her model right away
 
@@ -479,23 +494,36 @@ function syncRideLines() { // the shared drive code says RIDE_LINES.x: swap in P
 }
 function loadPaulVoice() {
   if (PAUL.voiceLoaded || window.PAUL_CLIPS) return; PAUL.voiceLoaded = true;
-  const s = document.createElement('script'); s.src = 'voices/voice-paul.js'; s.onerror = () => {}; document.head.appendChild(s); // missing file: browser voice
+  const s = document.createElement('script'); s.src = 'voices/voice-paul.js';
+  s.onload = () => { const q = PAUL.pendingLine; PAUL.pendingLine = null; if (q) speakPaul(q); };
+  s.onerror = () => { PAUL.voiceFailed = true; const q = PAUL.pendingLine; PAUL.pendingLine = null; if (q) speakPaul(q); }; // missing file: browser voice
+  document.head.appendChild(s);
 }
+if (G.pax === 'paul') loadPaulVoice(); // Paul was the saved passenger: start loading his clips right away
 function paulBrowserVoice() {
   if (!window.speechSynthesis) return null;
   const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
   const sc = v => { const n = v.name; let s = 0; if (/natural|neural/i.test(n)) s += 60; if (/google/i.test(n)) s += 30; if (/\b(guy|davis|tony|ryan|daniel|alex|fred|david|mark|james|thomas|christopher|eric|roger|steffan|male|george|arthur|oliver|aaron|gordon)\b/i.test(n) && !/female/i.test(n)) s += 100;
-    if (/female|aria|jenny|ava|emma|michelle|sonia|libby|samantha|allison|susan|zira|serena|kate|moira|karen|victoria|tessa|joanna|salli|nicky|zoe/i.test(n)) s -= 100; if (/en[-_]US/i.test(v.lang)) s += 5; return s; };
+    if (/female|aria|jenny|ava|emma|michelle|sonia|libby|samantha|allison|susan|zira|serena|kate|moira|karen|victoria|tessa|joanna|salli|nicky|zoe/i.test(n)) s -= 100;
+    if (/en[-_]GB/i.test(v.lang)) s += 45; if (/\b(daniel|arthur)\b/i.test(n)) s += 30; // British man first: iOS "Daniel" or "Arthur"
+    if (/en[-_]US/i.test(v.lang)) s += 5; return s; };
   return vs.sort((a, b) => sc(b) - sc(a))[0] || null;
 }
 function speakPaul(text) {
   if (!voiceOn || muted) return;
   const clean = text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\.\.\./g, ', ').replace(/\b([A-Z]{2,})\b/g, w => w === 'I' ? w : w.toLowerCase()).replace(/\s+/g, ' ').trim();
   if (!clean) return;
+  if (!window.PAUL_CLIPS && PAUL.voiceLoaded && !PAUL.voiceFailed) { // clips still downloading: hold the line for up to 2 s instead of dropping to the browser voice
+    PAUL.pendingLine = text; clearTimeout(PAUL.pendingT);
+    PAUL.pendingT = setTimeout(() => { if (PAUL.pendingLine === text) { PAUL.pendingLine = null; PAUL.voiceFailed = !window.PAUL_CLIPS; speakPaul(text); } }, 2000); return;
+  }
   const clip = window.PAUL_CLIPS && window.PAUL_CLIPS[voiceKey(clean)];
-  if (clip) { if (window.speechSynthesis) speechSynthesis.cancel(); stopClip(); clipAudio = new Audio(clip); clipAudio.volume = .95; clipAudio.play().catch(() => {}); return; }
+  if (clip) {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    playClip(clip); return;
+  }
   if (!window.speechSynthesis) return;
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean), v = paulBrowserVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = .72; u.rate = .96; u.volume = .95; speechSynthesis.speak(u);
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean), v = paulBrowserVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = 1; u.rate = .96; u.volume = .95; speechSynthesis.speak(u);
 }
 function paulSay(text, secs = 2.8) { PAUL.pb.text = text; PAUL.pb.until = performance.now() / 1000 + secs; speakPaul(text); }
 
@@ -604,7 +632,7 @@ function paulBallStop(res) { // Paul's ball has stopped: apply penalties, tally,
 function paulFinish() { // back to you (or Paul plays on if you are already finished)
   const youDone = G.holed || G.pickUp;
   if (!G.pdone && youDone) return void paulBegin(true);
-  if (youDone) { G.state = 'wait'; G.waitT = 2.2; G.afterWait = popHoleHook; return; }
+  if (youDone) { G.state = 'wait'; G.waitT = 2.2; G.afterWait = holeDone; return; }
   walkToBall();
 }
 /* scorecard pieces */
@@ -647,7 +675,7 @@ function paulFrame(dt) {
   const u = paul.userData;
   if (ctx !== PAUL.ctx) { // moved between the cart seat, the course and nowhere
     PAUL.ctx = ctx; resetGuyJoints();
-    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(-.3, 0, -.12); paul.rotation.set(0, 0, 0); }
+    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(seatX(-1), 0, -.12); paul.rotation.set(0, 0, 0); }
     else { scene.add(paul); paul.rotation.set(0, 0, 0); }
     u.club.visible = ctx === 'golf';
   }
@@ -679,7 +707,7 @@ function paulFrame(dt) {
   }
   if (paul.visible) paulSyncGLB();
   if (paul.visible && ctx === 'golf') paulClubGLB(); // the same grip on the GLB's own arms
-  daisySyncGLB();
+  daisySyncGLB(); cartSyncGLB(); daisyOutfitTick();
   // Paul's ball (orange, with a beacon over it); yours stays white
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
   if (vs) {
