@@ -1,0 +1,2 @@
+{"dev":"iphone","scen":"cap","checks":{"cap.flat.noBoost.~30mph":{"pass":true,"info":{"pk":30.366662611938573,"v":29.96278140882606,"fl":false}},"cap.downhill.noBoost.<=~33mph":{"pass":true,"info":{"pk":31.814302612925164,"v":29.955479165542062}}},"lane":{"h":3.927,"bad":0,"maxS":0.6862216058001316},"slope":{"x":20,"z":110,"m":0.9171399328041057,"h":-0.9773492471207968},"pageErrors":[],"frame":[]}
+flight_cap_iphone_daisy PASS

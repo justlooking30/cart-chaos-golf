@@ -1,0 +1,2 @@
+{"dev":"desktop","scen":"joy","checks":{"joy.flightOn":{"pass":true},"joy.pitchBank(joy obj)":{"pass":true,"info":{"base":0.243201,"back":{"p":1,"r":0},"fwd":{"p":-1.15,"r":0},"rt":{"p":-0.10597885542639396,"r":0.9477169753622959},"lf":{"p":-0.10597885542639396,"r":-0.9477169753622959}}}},"lane":{"h":3.927,"bad":0,"maxS":0.6862216058001316},"pageErrors":[],"frame":[]}
+flight_joy_desktop_daisy PASS

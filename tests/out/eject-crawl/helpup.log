@@ -1,0 +1,26 @@
+{
+ "dmg": false,
+ "before": 0,
+ "after": 2,
+ "delta": 2,
+ "seq": [
+  "arrive",
+  "warn",
+  "hunt",
+  "splat",
+  "hu_out",
+  "hu_walk",
+  "hu_reach",
+  "hu_pull",
+  "hu_hop",
+  "hu_back",
+  "hu_board",
+  "-",
+  "AIM"
+ ],
+ "inOrder": true,
+ "errors": [],
+ "consoleErr": [
+  "error: Failed to load resource: net::ERR_FAILED"
+ ]
+}

@@ -1,0 +1,10 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at /home/user/cart-chaos-golf/tests/t3_paul.js:11:26 {
+  log: []
+}
+
+Node.js v22.23.5
