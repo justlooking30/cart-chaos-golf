@@ -33,7 +33,7 @@ function ejMake(fig, local, dir, sp, lateralSign) {
   const scl = fig ? fig.userData.pelvis.scale.x : 1;
   if (fig) { fig.getWorldPosition(p); p.add(_ejA.set(0, EJ_CENTER * scl, 0).applyQuaternion(cq)); } else cart.group.localToWorld(p.set(local.x, local.y, local.z));
   const side = new V3(1, 0, 0).applyQuaternion(cq).multiplyScalar(lateralSign * ejR(1.5, 3.5));
-  const v = dir.clone().multiplyScalar(sp * ejR(.22, .3)).add(side); v.y = ejR(5, 7);
+  const v = dir.clone().multiplyScalar(sp * ejR(.12, .17)).add(side); v.y = ejR(5, 7);
   const b = { fig, who: fig ? (fig === cart.girl ? 'daisy' : 'paul') : 'player', p, v, q: cq.clone(), w: new V3(ejR(-7, 7), ejR(-4, 4), ejR(-7, 7)), scl,
     state: 'fly', landT: -1, bounces: 0, downT: -1, f: ejR(0, 6.28), f2: ejR(8, 12),
     lieYaw: ejR(0, 6.28), lieSign: Math.random() < .5 ? 1 : -1, lieTilt: ejR(-.3, .3), c: null };
@@ -67,7 +67,7 @@ function ejStep(b, dt) {
   const E = DRV.eject, sub = 2, h = dt / sub;
   for (let s = 0; s < sub; s++) {
     const air = b.state === 'fly';
-    if (air) { b.v.y -= EJ_G * h; const dk = Math.exp(-.55 * h); b.v.x *= dk; b.v.z *= dk; } // air drag keeps even a 100 mph throw within about 30 m
+    if (air) { b.v.y -= EJ_G * h; const dk = Math.exp(-.7 * h); b.v.x *= dk; b.v.z *= dk; } // air drag keeps even a 100 mph throw within about 30 m
     b.p.addScaledVector(b.v, h);
     if (b.w.lengthSq() > 1e-6 && b.state !== 'down') { _ejQ.setFromAxisAngle(_ejA.copy(b.w).normalize(), b.w.length() * h); b.q.premultiply(_ejQ).normalize(); }
     for (const t of trees) { // trunks stop them dead
@@ -133,9 +133,9 @@ function updateEject(dt) {
   const td = E.t - E.allDownT;
   if (E.phase === 'down') {
     if (E.said === 0 && td > .7) { E.said = 1; say(pick(EJ_LINES[px.who === 'paul' ? 'paul' : 'daisy']), 2.6, true); if (!DMG.on) tone(220, .25, 'sine', .12, 150); }
-    if (td > 3) { // crawl back if the cart is on dry land and everyone is within about 35 m; otherwise get up and fade as before
+    if (td > 2.3) { // crawl back if the cart is on dry land and everyone is within about 25 m; otherwise get up and fade as before
       const wet = surfAt(cart.pos.x, cart.pos.z) === 'water' || waterLevelAt(cart.pos.x, cart.pos.z) !== null;
-      const far = Math.hypot(px.p.x - cart.pos.x, px.p.z - cart.pos.z) > 35 || Math.hypot(pl.p.x - cart.pos.x, pl.p.z - cart.pos.z) > 35;
+      const far = Math.hypot(px.p.x - cart.pos.x, px.p.z - cart.pos.z) > 25 || Math.hypot(pl.p.x - cart.pos.x, pl.p.z - cart.pos.z) > 25;
       if (!wet && !far) ejCrawlStart(E); else { E.phase = 'getup'; E.upT = E.t; for (const b of E.bodies) { b.upFrom = b.q.clone(); b.upP = b.p.clone(); } }
     }
   } else if (E.phase === 'crawl') {
@@ -214,7 +214,7 @@ function ejCrawlStep(E, dt) {
   if (px.state === 'crawl') {
     const door = ejDoor(-1), dx = door.x - px.p.x, dz = door.z - px.p.z, dist = Math.hypot(dx, dz), C = px.cr;
     const want = Math.atan2(dx, dz) + ejCrawlSteer(C.h, px.p, .6); C.h = lerpAngle(C.h, want, Math.min(1, dt * 3));
-    const sp = clamp(dist / Math.max(2, left - 3), .8, 1.5); C.sp = lerp(C.sp, dist > .9 ? sp : 0, Math.min(1, dt * 4));
+    const sp = clamp(dist / Math.max(2, left - 3), 1.9, 2.3); C.sp = lerp(C.sp, dist > .9 ? sp : 0, Math.min(1, dt * 4));
     const nx = px.p.x + Math.sin(C.h) * C.sp * dt, nz = px.p.z + Math.cos(C.h) * C.sp * dt, sf = surfAt(nx, nz); if (sf !== 'water' && sf !== 'ob') { px.p.x = nx; px.p.z = nz; }
     for (const t of trees) { const ex = px.p.x - t.x, ez = px.p.z - t.z, d = Math.hypot(ex, ez), min = t.tr + .5; if (d < min) { px.p.x = t.x + ex / d * min; px.p.z = t.z + ez / d * min; } }
     C.ph += C.sp * dt * 5.2; px.p.y = heightAt(px.p.x, px.p.z) + .5 * px.scl + .03;
@@ -238,7 +238,7 @@ function ejCrawlStep(E, dt) {
     const steer = (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0) - joy.x; if (Math.abs(steer) > .1) { V.yaw += steer * 1.8 * dt; E.manual = .9; }
     E.manual = Math.max(0, E.manual - dt);
     const wantYaw = yawTo(dx, dz); if (E.manual <= 0) V.yaw = lerpAngle(V.yaw, wantYaw + 0, Math.min(1, dt * 2.2));
-    const hurry = (keys.KeyW || keys.ArrowUp || joy.y < -.3) ? 1 : 0, sp = clamp(dist / Math.max(2, left - 3), .8, 1.6) * (hurry ? 1.8 : 1); C.sp = lerp(C.sp || 0, dist > 1 ? sp : 0, Math.min(1, dt * 4));
+    const hurry = (keys.KeyW || keys.ArrowUp || joy.y < -.3) ? 1 : 0, sp = clamp(dist / Math.max(2, left - 3), 1.9, 2.3) * (hurry ? 1.4 : 1); C.sp = lerp(C.sp || 0, dist > 1 ? sp : 0, Math.min(1, dt * 4));
     const f = fwdOf(V.yaw), nx = pl.p.x + f.x * C.sp * dt, nz = pl.p.z + f.z * C.sp * dt, sf = surfAt(nx, nz); if (sf !== 'water' && sf !== 'ob') { pl.p.x = nx; pl.p.z = nz; }
     for (const t of trees) { const ex = pl.p.x - t.x, ez = pl.p.z - t.z, d = Math.hypot(ex, ez), min = t.tr + .45; if (d < min) { pl.p.x = t.x + ex / d * min; pl.p.z = t.z + ez / d * min; } }
     C.ph += C.sp * dt * 5.2; pl.p.y = heightAt(pl.p.x, pl.p.z) + .55;
