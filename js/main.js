@@ -13,7 +13,7 @@ function frameStep() {
   const t = clock.elapsedTime;
   stateWatchdog(dt);
   if (!LOAD.finished && G.state !== 'title') LOAD.finish(); // someone started a mode while the models were still loading: don't keep the screen up
-  if (flag) flag.rotation.y = Math.sin(t * 2) * .35;
+  flagUpdate(t);
   surfUpdate(t); gullUpdate(t);
   rippleTex.offset.set(t * .012, t * .007); oceanU.uTime.value = t;
   if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); }

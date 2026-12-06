@@ -387,6 +387,10 @@ body.touch #tr #windRow, body.touch #tr #breakRow { display: inline-block; white
 #swingTut ol { margin: 0; padding-left: 18px; } #swingTut li { opacity: .6; } #swingTut li.on { opacity: 1; font-weight: 800; color: #fff; }
 #carryRead { position: absolute; left: 50%; bottom: calc(26px + 90px); transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: rgba(18,44,30,.7); font: 700 calc(15px * var(--ts, 1)) var(--display); white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #carryRead.on { opacity: 1; }
+body.touch #carryRead { bottom: calc(var(--iy, 0px) + 112px); font-size: 13px; }
+#pinMark { position: absolute; display: none; transform: translate(-30%, -100%); font: 700 20px/1 var(--display); pointer-events: none; text-shadow: 0 0 3px #000, 0 1px 3px #000, 1px 0 2px rgba(0,0,0,.8); }
+body.touch #pinMark { font-size: 18px; }
+
 body.touch #carryRead { bottom: calc(var(--iy, 0px) + 112px); font-size: calc(13px * var(--ts, 1)); }
 
 /* #81: Paul's turn hides your club / to-pin box; the drink button dims while the cart moves (phones order only when stopped) */
