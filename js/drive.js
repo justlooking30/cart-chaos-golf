@@ -35,7 +35,7 @@ function startDrive() {
   setTimeout(() => { if (G.state === 'drive') say(G.pax === 'paul' ? "Room for one more? Let's roll." : "Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
 }
 function exitDrive() {
-  if (DRV.eject) { ejectRestore(false); $('fade').style.opacity = 0; }
+  if (DRV.eject) { ejectRestore(false); $('fade').style.opacity = 0; cam.roll = 0; }
   dmgReset();
   endFishing(); DRV.boat = false; DRV.boatK = 0; updateBoatLook(0);
   G.state = 'title'; document.body.classList.remove('driving'); cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl();
