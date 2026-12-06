@@ -336,3 +336,12 @@ body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: 
 @keyframes hintGone { to { opacity: 0; max-height: 0; margin: 0; } }
 /* small phones (iPhone SE width): nudge the aim-screen drink button clear of CLUB */
 @media (max-width: 380px) { body.touch:not(.driving) #drinkBtn { bottom: calc(var(--iy) + 80px); } }
+
+/* quick round: the first-time entry on the title screen, plus its premise card */
+#title .goRow #quickBtn { position: relative; overflow: visible; background: var(--gold); color: #2b1300; line-height: 1.05; }
+#quickBtn small { font: 700 .62em var(--display); display: block; opacity: .8; }
+#quickBadge { top: -9px; right: 4px; font-size: 10px; white-space: nowrap; background: var(--pink, #ff5fa2); color: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+#premise { z-index: 6; } #premise .panel { max-width: 380px; text-align: center; } #premise p { font-size: 17px; line-height: 1.35; }
+#premise .go { margin: 8px auto 0; }
+@media (max-width: 520px) { #title .goRow #quickBtn { grid-column: auto; } #title .goRow #startBtn { grid-column: auto; } }
+@media (orientation: landscape) and (max-height: 520px) { #title .goRow { grid-template-columns: 1fr 1fr; } #title .goRow #quickBtn, #title .goRow #startBtn { grid-column: auto; } #title .goRow button.go { font-size: 15px; min-height: 40px; } #quickBtn small { display: inline; } }

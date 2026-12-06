@@ -32,6 +32,7 @@ function autoClub() {
 }
 
 function startGame() {
+  G.quick = false;
   document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
   audioInit(); G.hole = 0; G.scores = []; startHole();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
