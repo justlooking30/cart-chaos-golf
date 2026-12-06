@@ -15,7 +15,7 @@ function frameStep() {
   if (flag) flag.rotation.y = Math.sin(t * 2) * .35;
   surfUpdate(t); gullUpdate(t);
   rippleTex.offset.set(t * .012, t * .007); oceanTex.offset.set(t * .004, t * .0025);
-  if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); } grassWind.value = t;
+  if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); }
   { // keep the sun's shadow box centred just ahead of the viewer
     const f = fwdOf(cam.yaw), cx = Math.round(cam.pos.x + f.x * 35), cz = Math.round(cam.pos.z + f.z * 35);
     sun.target.position.set(cx, 0, cz); sun.position.set(cx + SUN_DIR.x * 300, SUN_DIR.y * 300, cz + SUN_DIR.z * 300);
@@ -92,7 +92,7 @@ function frameStep() {
   if (G.range) rangeTick(dt);
   tracerUpdate(dt);
   updateHud(dt); rideHudUpdate(); paulHud();
-  renderer.render(scene, camera);
+  updateGrassLight(camera); renderer.render(scene, camera);
 }
 
 /* ---------------- Safety net: no state may hold the game for ever ---------------- */
