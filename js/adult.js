@@ -25,9 +25,17 @@ adultApply();
   const st = document.createElement('style'); st.id = 'menuStyle';
   st.textContent = `#drinkMenu .panel .sub small { display: block; opacity: .75; margin-top: 2px; }
 #drinkMenu .drinkList { grid-template-columns: 1fr; margin: 8px 0; gap: 6px; }
-#drinkMenu .drinkList button { min-height: 52px; padding: 8px 12px; }
-@media (max-height: 560px) { #drinkMenu .drinkList { grid-template-columns: 1fr 1fr; } #drinkMenu .drinkList button:last-child { grid-column: 1 / -1; } #drinkMenu .panel .sub { margin: 0; } #drinkMenu h2 { margin: 0 0 2px; } }
-@media (max-height: 560px) and (max-width: 520px) { #drinkMenu .drinkList { grid-template-columns: 1fr; } }
+body #drinkMenu .drinkList button { min-height: 52px; padding: 8px 12px; }
+@media (max-height: 560px) {
+  body #drinkMenu .drinkList, body.touch #drinkMenu .drinkList { grid-template-columns: 1fr 1fr; overflow: visible; flex: none; }
+  body #drinkMenu .drinkList button:last-child, body.touch #drinkMenu .drinkList button:last-child { grid-column: 1 / -1; }
+  body #drinkMenu .drinkList button, body.touch #drinkMenu .drinkList button { min-height: 44px; padding: 5px 12px; }
+  body #drinkMenu .drinkList .eff, body.touch #drinkMenu .drinkList .eff { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body #drinkMenu .panel .sub, body.touch #drinkMenu .panel .sub { margin: 0; }
+  body #drinkMenu h2, body.touch #drinkMenu h2 { margin: 0 0 2px; }
+  body #drinkMenu #drinkCancel, body.touch #drinkMenu #drinkCancel { padding-top: 8px; padding-bottom: 8px; margin-top: 2px; }
+}
+@media (max-height: 560px) and (max-width: 520px) { body #drinkMenu .drinkList, body.touch #drinkMenu .drinkList { grid-template-columns: 1fr; } }
 .adultBox { margin: 10px 0 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.04); }
 .adultBox > b { font-family: var(--display); display: block; margin-bottom: 2px; }
 .adultBox .voiceRow { margin: 4px 0; }`;
