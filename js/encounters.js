@@ -27,7 +27,7 @@ function endEncounter(afterMsg) {
   const leaveTo = cart.pos.clone().addScaledVector(cartFwd(), 80);
   cart.target.copy(inBounds(leaveTo)); cart.vmax = 11; cart.active = 'leaving'; cart.leaveT = 6;
   $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); chaseGuideHide();
-  const wasOrder = G.enc && G.enc.type === 'order'; G.enc = null; void afterMsg; resetMix();
+  const wasOrder = G.enc && G.enc.type === 'order'; G.enc = null; G.fovOverride = 0; void afterMsg; resetMix();
   if (wasOrder) { G.state = 'aim'; G.meter.phase = 0; if (G.savedAim) { G.aimYaw = G.savedAim.yaw; G.club = G.savedAim.club; } touchMode('aim'); return; }
   afterShot();
 }
@@ -76,7 +76,21 @@ function updateGoodEncounter(dt) {
     const f = mixFacing().addScaledVector(mixSide(MIX.front), .55).normalize(), want = cart.girl.position.clone().addScaledVector(f, 2.9).add(new V3(0, 2.1, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos);
     want.y = Math.max(want.y, heightAt(want.x, want.z) + 1.4); cam.pos.lerp(want, Math.min(1, dt * 1.4));
     lookAtSmooth(pp.lerp(hp, .3), dt, 2.6);
-  } else lookAtSmooth(cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5);
+  } else if (e.phase === 'talk' || e.phase === 'serve' || e.phase === 'menu') lookAtDaisy(dt);
+  else { G.fovOverride = 0; lookAtSmooth(cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5); }
+}
+/* ---------------- Look at Daisy when she talks to you: ease the camera to her upper body, hold, and let go if you move it yourself ---------------- */
+function daisyHeadPos() { const hp = new V3(); cart.girl.userData.head.getWorldPosition(hp); return hp; }
+addEventListener('pointermove', ev => { const e = G.enc; if (e && ev.buttons && Math.abs(ev.movementX) + Math.abs(ev.movementY) > 2) e.lookFree = true; });
+function lookFreed(e) { // any drag, joystick or arrow-key look cancels the pull for the rest of this phase
+  if (e._lp !== e.phase) { e._lp = e.phase; e.lookFree = false; }
+  if (Math.abs(joy.x) + Math.abs(joy.y) > .15 || keys.ArrowLeft || keys.ArrowRight) e.lookFree = true;
+  return !!e.lookFree;
+}
+function lookAtDaisy(dt) {
+  const e = G.enc; if (!e || lookFreed(e)) { G.fovOverride = 0; return; }
+  const hp = daisyHeadPos(); hp.y -= .3; // aim a little below the face so her upper body is framed
+  lookAtSmooth(hp, dt, 5); G.fovOverride = 42;
 }
 
 function playerEye() { return G.state === 'chase' ? player.pos.clone().setY(heightAt(player.pos.x, player.pos.z) + 1.75) : cam.pos.clone(); }
@@ -460,16 +474,25 @@ function updateHelpUp(dt) {
     player.pos.copy(cart.pos);
     const seat = new V3(-.3, 1.55, -.05).applyEuler(cart.group.rotation).add(cart.pos);
     cam.pos.copy(seat); cam.yaw = cart.h + Math.PI; cam.pitch = -.08; cam.roll = 0;
+    rideGlance(e, dt);
     e.still = Math.abs(cart.v) < .4 ? e.still + dt : 0;
     if (dist < 1.4 && Math.abs(cart.v) < 2) { e.phase = 'hu_arrive'; e.t = 0; cart.target.copy(cart.pos); huSay(pick(HELP_LINES.arrive), 3); }
     else if (e.t > 28 || e.still > 4) huFinish(true);
   } else if (ph === 'hu_arrive') {
     girlHeadLookAt(cam.pos); poseGirl(g, 'drive', e.t);
     cam.pos.copy(new V3(-.3, 1.55, -.05).applyEuler(cart.group.rotation).add(cart.pos)); cam.roll = 0;
+    cam.yaw = cart.h + Math.PI; cam.pitch = -.08; rideGlance(e, dt);
     if (e.t > 1.4) huFinish(false); // you hop out and walk up to your ball
   } else huFinish(true);
 }
 
+function rideGlance(e, dt) { // while she talks in the driver's seat, glance toward her, then back to the road
+  const talking = bubble.until > performance.now() / 1000 && cart.group.visible, free = lookFreed(e);
+  e.glance = lerp(e.glance || 0, talking && !free ? 1 : 0, Math.min(1, dt * 4));
+  if (e.glance < .01) return;
+  const hp = daisyHeadPos(), want = yawTo(hp.x - cam.pos.x, hp.z - cam.pos.z), off = clamp(wrap(want - cam.yaw), -.9, .9);
+  cam.yaw += off * .8 * e.glance; cam.pitch = lerp(cam.pitch, clamp(Math.atan2(hp.y - .25 - cam.pos.y, Math.hypot(hp.x - cam.pos.x, hp.z - cam.pos.z)), -.3, .3), e.glance * .8);
+}
 function lookAtSmooth(target, dt, rate) {
   const dx = target.x - cam.pos.x, dy = target.y - cam.pos.y, dz = target.z - cam.pos.z;
   const yaw = yawTo(dx, dz), pitch = Math.atan2(dy, Math.hypot(dx, dz));
