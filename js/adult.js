@@ -30,7 +30,7 @@ function gateHint(on) { const h = document.getElementById('gateHint'); if (h) h.
 function adultSet(key, on) {
   if (locked()) { gateHint(true); return; }
   (FAMILY.on ? ADULT_FAM : ADULT_PREF)[key] = on; adultSync();
-  try { localStorage.setItem((FAMILY.on ? 'ccg-fam-' : 'ccg-adult-') + (key === 'alcohol' ? 'alc' : 'crash'), on ? '1' : '0'); } catch (e) {}
+  try { localStorage.setItem(key === 'alcohol' ? (FAMILY.on ? 'ccg-fam-alc' : 'ccg-adult-alc') : (FAMILY.on ? 'ccg-fam-crash' : 'ccg-adult-crash'), on ? '1' : '0'); } catch (e) {} // full key names, so the privacy-list test can see them
   adultApply();
 }
 /* Mode switch. Going to Family is free; coming back to Full chaos needs the grown-up check (the hold button, 3 seconds). */
