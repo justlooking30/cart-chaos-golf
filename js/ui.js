@@ -4,17 +4,19 @@
 /* ---------------- Scorecard ---------------- */
 function holeDone() {
   G.scores[G.hole] = Math.min(G.strokes, curHoles()[G.hole].par + 6);
+  if (G.vsPaul) G.pscores[G.hole] = Math.min(G.pstrokes, curHoles()[G.hole].par + 6);
   G.state = 'card'; touchMode('none');
   const last = G.hole === curHoles().length - 1;
   let rows = '', tp = 0, ts = 0;
   curHoles().forEach((h, i) => { const sc = G.scores[i]; tp += h.par; if (sc != null) ts += sc; const rel = sc != null ? sc - h.par : null;
-    rows += `<tr><td>${i + 1}. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td></tr>`; });
+    rows += `<tr><td>${i + 1}. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td>${G.vsPaul ? paulCardCell(i, h) : ''}</tr>`; });
   const rel = totalRel();
   let verdict = '';
   if (last) verdict = rel <= -1 ? 'Daisy wants your autograph. 💖' : rel <= 2 ? 'Solid round. Daisy saved you a cold one. 🍹' : rel <= 8 ? 'Daisy has your cart number memorised. 🛺' : 'Daisy has been banned from the course for vehicular golf rage. 😬';
   $('cardBody').innerHTML = `<h2>${last ? 'Round complete!' : `Hole ${G.hole + 1} done`}</h2>
-    <table class="sc"><tr><th>Hole</th><th>Par</th><th>Score</th></tr>${rows}
-    <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td></tr></table>
+    <table class="sc"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th>' : ''}</tr>${rows}
+    <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() : ''}</tr></table>
+    ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last)}</p>` : ''}
     <p class="sub">Bar tab: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
     ${last ? `<p>${verdict}</p>` : ''}
     <button class="go" id="cardBtn">${last ? 'Play again' : 'Next hole'}</button>`;
@@ -33,6 +35,7 @@ addEventListener('keydown', e => {
   if (G.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
   if (G.state === 'card' && (e.code === 'Space' || e.code === 'Enter')) { $('cardBtn').click(); return; }
   if (e.code === 'Space') { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; }
+  if (G.state === 'chase' && (e.code === 'Space' || e.code === 'Escape')) helpUpPress(e.code);
   if (G.state === 'aim' && G.meter.phase === 0) {
     if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyQ') G.club = (G.club + CLUBS.length - 1) % CLUBS.length;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') G.club = (G.club + 1) % CLUBS.length;
@@ -62,9 +65,10 @@ addEventListener('pointermove', e => {
   else if (G.state === 'chase' && G.enc && G.enc.phase !== 'steal' && G.enc.phase !== 'splat') { player.yaw -= dx * .005; cam.pitch = clamp(cam.pitch - dy * .004, -1.1, 1.1); }
 });
 addEventListener('pointerup', e => {
-  if (drag && e.pointerId === drag.id && drag.moved < 8 && !isTouch) { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; }
+  if (drag && e.pointerId === drag.id && drag.moved < 8 && !isTouch) { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; else if (G.state === 'chase') helpUpPress('Tap'); }
   if (drag && e.pointerId === drag.id) drag = null;
 });
+$('helpPrompt').onclick = () => helpUpPress('Tap'); $('helpSkip').onclick = () => helpUpPress('Escape');
 $('startBtn').onclick = startGame;
 document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => { G.course = b.dataset.course; document.querySelectorAll('.courseBtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b); }); });
 $('driveBtn').onclick = startDrive; $('rangeBtn').onclick = () => startRange(); // startRange is in range.js, which loads later

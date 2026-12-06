@@ -24,7 +24,7 @@ function startDrive() {
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.add('driving');
   $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
   loadHole(2, { drive: true }); G.ballHidden = true;
-  seatGirl(); cart.girl.position.set(-.3, 0, -.12); // Daisy rides shotgun
+  seatGirl(); cart.girl.position.set(-.3, 0, -.12); // Daisy rides shotgun (or Paul, see paulFrame)
   cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
   cart.pos.y = heightAt(0, 10); Object.assign(DRV, { air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
   try { DRV.bestFish = JSON.parse(localStorage.getItem('ccg-best-fish') || 'null'); } catch (e) {}
@@ -32,7 +32,7 @@ function startDrive() {
   cam.pos.set(0, cart.pos.y + 4, 2); cam.roll = 0;
   scatterGrass(cart.pos); touchMode('drive');
   showMsg('Free Drive', 'W / S drive · A / D steer · Shift boost · C camera · Esc menu', 4);
-  setTimeout(() => { if (G.state === 'drive') say("Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
+  setTimeout(() => { if (G.state === 'drive') say(G.pax === 'paul' ? "Room for one more? Let's roll." : "Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
 }
 function exitDrive() {
   dmgReset();
@@ -121,10 +121,10 @@ function updateDrive(dt) {
   cart.group.position.copy(cart.pos); cart.group.rotation.set(DRV.pitch, cart.h, DRV.roll);
   cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
   const nowS = performance.now() / 1000; DRV.bump = Math.max(0, (DRV.bump || 0) - dt * 2.5);
-  if (bubble.until > nowS || DRV.serveT > 0) { const u = cart.girl.userData; u.lookYaw = .85; u.lookPitch = .05; u.lookT = nowS; } // she turns to you when she talks
+  if (bubble.until > nowS || DRV.serveT > 0) { const u = paxFig().userData; u.lookYaw = .85; u.lookPitch = .05; u.lookT = nowS; } // she turns to you when she talks
   DRV.serveT = (DRV.serveT || 0) - dt;
   if (MIX.active) updateMix(dt, { lookYaw: .85 }); // she makes your drink from the passenger seat, reaching back to the station
-  else poseGirl(cart.girl, 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
+  else poseGirl(paxFig(), 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
   if (MIX.holding && !MIX.active && DRV.serveT <= 0) clearMix();
   // Daisy's commentary
   DRV.fast = Math.abs(cart.v) > 30 ? DRV.fast + dt : 0;

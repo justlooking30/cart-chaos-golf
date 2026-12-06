@@ -35,6 +35,8 @@ function frame() {
     G.waitT -= dt; lookAtSmooth(H.pinV.clone().setY(H.pinV.y + 1), dt, 2); if (G.waitT <= 0) { G.state = 'idle'; G.afterWait(); }
   } else if (G.state === 'rwait') {
     rangeWait(dt);
+  } else if (G.state === 'paul') {
+    updatePaul(dt);
   } else if (G.state === 'drive') {
     updateDrive(dt);
   } else if (G.state === 'title') {
@@ -76,11 +78,12 @@ function frame() {
     const fovT = G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62;
     if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
   }
+  paulFrame(dt);
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
   dmgFrame(dt);
   if (G.range) rangeTick(dt);
   tracerUpdate(dt);
-  updateHud(dt);
+  updateHud(dt); paulHud();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
