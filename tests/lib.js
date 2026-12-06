@@ -16,7 +16,7 @@ exports.launch = async (opt = {}) => {
   await page.route('**/*', r => {
     const u = r.request().url();
     if (/fonts\.(googleapis|gstatic)/.test(u)) { log.aborted.push(u); return r.abort(); }
-    if (opt.block404 && /\/models\/[^/]*\.glb(\.js)?$/.test(u)) return r.fulfill({ status: 404, body: 'nf' });
+    if ((opt.blockRe ? opt.blockRe.test(u) : (opt.block404 && /\/models\/[^/]*\.glb(\.js)?$/.test(u)))) return r.fulfill({ status: 404, body: 'nf' });
     if (/three\.min\.js/.test(u)) return r.fulfill({ path: path.join(LIB, 'three.min.js'), contentType: 'text/javascript' });
     if (/GLTFLoader\.js/.test(u)) return r.fulfill({ path: path.join(LIB, 'GLTFLoader.js'), contentType: 'text/javascript' });
     return r.continue();
