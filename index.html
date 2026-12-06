@@ -76,6 +76,8 @@ table.sc td:first-child, table.sc th:first-child { text-align: left; }
 #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.32) 100%); }
 .voiceRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .voiceRow select { font: 15px var(--body); max-width: 100%; min-width: 0; flex: 1 1 200px; padding: 6px; border-radius: 8px; }
+.voiceRow[hidden] { display: none; }
+.vbtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
 .voiceRow button { font: 700 14px var(--display); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.12); color: var(--ink); cursor: pointer; }
 #driveHud { display: none; position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, 92vw); text-align: center; }
 body.driving #driveHud { display: block; }
@@ -175,8 +177,11 @@ body.driving #drinkBtn { top: max(10px, env(safe-area-inset-top)); }
       <li><b>Running:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>←</kbd> <kbd>→</kbd> or drag to look, <kbd>Shift</kbd> sprint, <kbd>E</kbd> steal the cart</li>
       <li><kbd>V</kbd> Daisy's voice on/off · <kbd>M</kbd> mute</li>
     </ul>
-    <div class="voiceRow"><label for="voiceSel">Daisy's voice</label> <select id="voiceSel"></select> <button id="voiceTest" type="button">Test</button></div>
-    <p class="sub" style="margin-top:2px">Voices come from your browser. Microsoft Edge's "Natural" voices (★) sound the most human.</p>
+    <div class="voiceRow" role="radiogroup" aria-label="Daisy's voice"><span>Daisy's voice</span>
+      <button type="button" class="vbtn" data-v="heart" role="radio">Heart</button><button type="button" class="vbtn" data-v="nicole" role="radio">Nicole</button><button type="button" class="vbtn" data-v="browser" role="radio">Browser</button>
+      <button id="voiceTest" type="button">Test</button></div>
+    <div class="voiceRow" id="browserVoiceRow" hidden><label for="voiceSel">Browser voice</label> <select id="voiceSel"></select></div>
+    <p class="sub" style="margin-top:2px">Heart (warm) and Nicole (soft) are natural AI voices recorded with the free, open-source Kokoro model. Browser uses your device's built-in voices.</p>
     <div class="courseRow" role="radiogroup" aria-label="Course">
       <button type="button" class="courseBtn on" data-course="parkland"><b>Parkland</b><span>Tree-lined holes, a pond and a dogleg</span></button>
       <button type="button" class="courseBtn" data-course="coast"><b>Cliffside Links</b><span>Clifftop holes over the ocean, cypress and surf</span></button>
@@ -1188,6 +1193,29 @@ const sfx = {
   meter: () => tone(1200, .04, 'sine', .12),
 };
 let voice = null, voices = [];
+/* Daisy's recorded voices: one script per voice holds every line as an MP3 clip, keyed by voiceKey(spoken text). */
+let daisyVoice = 'heart'; try { daisyVoice = localStorage.getItem('ccg-daisy-voice') || 'heart'; } catch (e) {}
+function voiceKey(t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+const voicePacks = {};
+function loadVoicePack(id, done) {
+  if (id === 'browser') { if (done) done(); return; }
+  if (window.DAISY_CLIPS && window.DAISY_CLIPS[id]) { if (done) done(); return; }
+  const p = voicePacks[id] || (voicePacks[id] = { cbs: [], el: null });
+  if (done) p.cbs.push(done);
+  if (p.el) return;
+  p.el = document.createElement('script'); p.el.src = `voices/voice-${id}.js`;
+  p.el.onload = () => { p.cbs.splice(0).forEach(cb => cb()); };
+  p.el.onerror = () => { p.el = null; p.cbs.splice(0).forEach(cb => cb()); }; // falls back to the browser voice
+  document.head.appendChild(p.el);
+}
+let clipAudio = null;
+function stopClip() { if (clipAudio) { clipAudio.pause(); clipAudio = null; } }
+function setDaisyVoice(id, test) {
+  daisyVoice = id; try { localStorage.setItem('ccg-daisy-voice', id); } catch (e) {}
+  document.querySelectorAll('.vbtn').forEach(b => { b.classList.toggle('on', b.dataset.v === id); b.setAttribute('aria-checked', b.dataset.v === id); });
+  const row = document.getElementById('browserVoiceRow'); if (row) row.hidden = id !== 'browser';
+  loadVoicePack(id, test ? () => { voiceOn = true; speak(pick(LINES.good)); } : null);
+}
 // Rank the browser's voices: neural "Natural" voices (Edge), Google and Apple premium/enhanced voices first
 function voiceScore(v) {
   const n = v.name; if (!/^en/i.test(v.lang)) return -1; let sc = 0;
@@ -1212,9 +1240,12 @@ function pickVoice() {
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; setTimeout(pickVoice, 800); }
 // Speak sentence by sentence with a mood: chirpy for praise, clipped and fast when she's angry
 function speak(text, mood = 'happy') {
-  if (!voiceOn || muted || !window.speechSynthesis) return;
+  if (!voiceOn || muted) return;
   let clean = text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\.\.\./g, ', ').replace(/\b([A-Z]{2,})\b/g, w => w === 'I' ? w : w.toLowerCase()).replace(/\s+/g, ' ').trim();
   if (!clean) return;
+  const pack = daisyVoice !== 'browser' && window.DAISY_CLIPS && window.DAISY_CLIPS[daisyVoice], clip = pack && pack[voiceKey(clean)];
+  if (clip) { if (window.speechSynthesis) speechSynthesis.cancel(); stopClip(); clipAudio = new Audio(clip); clipAudio.volume = .95; clipAudio.play().catch(() => {}); return; }
+  if (!window.speechSynthesis) return;
   const parts = clean.match(/[^.!?]+[.!?]*/g) || [clean];
   speechSynthesis.cancel();
   parts.forEach((p, i) => {
@@ -1949,7 +1980,7 @@ addEventListener('keydown', e => {
   if (e.repeat && e.code === 'Space') { e.preventDefault(); return; }
   keys[e.code] = true; audioInit();
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-  if (G.state === 'title' && e.target && e.target.id === 'driveBtn') return;
+  if (G.state === 'title' && e.target && /^(BUTTON|SELECT)$/.test(e.target.tagName)) return; // let focused buttons handle their own keys
   if (G.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
   if (G.state === 'card' && (e.code === 'Space' || e.code === 'Enter')) { $('cardBtn').click(); return; }
   if (e.code === 'Space') { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; }
@@ -1959,9 +1990,9 @@ addEventListener('keydown', e => {
   }
   if (G.drinksMenu) { const n = parseInt(e.key, 10); if (n >= 1 && n <= DRINKS.length) chooseDrink(DRINKS[n - 1]); if (e.code === 'Escape') cancelDrinks(); return; }
   if (e.code === 'KeyO') openDrinks();
-  if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); }
+  if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); }
   if (G.state === 'drive') { if (e.code === 'KeyF' && !e.repeat) fishPress(); if (e.code === 'KeyC') DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; if (e.code === 'Escape') exitDrive(); }
-  if (e.code === 'KeyV') { voiceOn = !voiceOn; if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); showMsg(voiceOn ? "Daisy's voice on" : "Daisy's voice off", '', 1.2); }
+  if (e.code === 'KeyV') { voiceOn = !voiceOn; if (!voiceOn) stopClip(); if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); showMsg(voiceOn ? "Daisy's voice on" : "Daisy's voice off", '', 1.2); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -1984,7 +2015,9 @@ $('driveBtn').onclick = startDrive;
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
 $('dMenu').onclick = exitDrive; $('dCam').onclick = () => { DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; };
 $('voiceSel').addEventListener('change', e => { voice = voices.find(v => v.name === e.target.value) || voice; try { localStorage.setItem('ccg-voice', voice.name); } catch (err) {} speak(pick(LINES.good)); });
-$('voiceTest').onclick = () => { voiceOn = true; speak(pick(LINES.good)); };
+$('voiceTest').onclick = () => setDaisyVoice(daisyVoice, true);
+document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => setDaisyVoice(b.dataset.v, true));
+setDaisyVoice(daisyVoice, false);
 addEventListener('keydown', e => { if (e.target && e.target.id === 'voiceSel') e.stopPropagation(); }, true);
 
 // touch controls

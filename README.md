@@ -6,6 +6,9 @@ three-press meter (start, power, accuracy). After a good shot Daisy, the cart gi
 bad one (water, sand, out of bounds, the rough, a shank or a tree) she tries to run you over with her golf cart. You can
 escape by hiding behind a tree trunk until she loses track of you, or by stealing her cart (E) while it is slowed down.
 If she runs you over, you lose your turn (+1 stroke). V turns her voice off and M mutes all sound.
+Daisy has two natural voices, Heart (warm) and Nicole (soft), picked on the title screen; Browser uses the device's
+built-in speech instead. Her lines are pre-recorded MP3 clips in `voices/voice-heart.js` and `voices/voice-nicole.js`,
+generated with the open-source Kokoro-82M text-to-speech model (Apache-2.0), and only the chosen voice is loaded.
 There are two courses, picked on the title screen: Parkland (tree-lined holes with a pond and a dogleg) and Cliffside
 Links, an original clifftop course where the ocean is a hazard. It has a par 3 across a rocky cove from an elevated tee,
 with windswept cypresses, sea stacks and surf. Press O (or the pink button) to order a drink from Daisy at any time:
