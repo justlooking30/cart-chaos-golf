@@ -236,7 +236,7 @@ function paintCourse(ctx, s, mode) {
     strokePath(H.fairway, H.fw * 2, '#4f8a30', t);
     t.globalCompositeOperation = 'source-atop';
     for (let i = 0; i < 700; i++) soft(t, minX + r() * W, minZ + r() * Hh, 3 + r() * 7, r() < .5 ? '60,95,25' : '140,170,70', .1);
-    for (let i = 0; i < 2400; i++) soft(t, minX + r() * W, minZ + r() * Hh, 1 + r() * 3.2, r() < .5 ? '70,112,38' : '150,185,85', .07); // finer, tighter mottle
+    for (let i = 0; i < 5200; i++) soft(t, minX + r() * W, minZ + r() * Hh, .7 + r() * 2.6, r() < .55 ? '58,98,30' : '140,172,72', .09); // finer, tighter mottle
     for (const [wx, wz, wr] of [[0, 10, 9], [H.green[0], H.green[1] - H.green[2] - 6, 8]]) soft(t, wx, wz, wr, '150,128,64', .28); // worn, a touch dry round the tee and in front of the green
     // divots in the landing zone: small scars filled with sand
     for (let i = 0; i < 260; i++) {
@@ -484,7 +484,8 @@ function loadHole(i, opts = {}) {
   float fineK = sm.r + sm.g; // 0 in the rough, 1 on short turf
   float mc = texture2D(macroMap, vWP.xz / 53.0).r * .55 + texture2D(macroMap, vWP.xz / 17.3 + .37).r * .45; // two unrelated scales: no visible repeat
   vec3 tpatch = mix(vec3(.8, .97, .86), vec3(1.2, 1.03, .66), smoothstep(.38, .72, mc)); // damp and dark -> dry and yellow
-  diffuseColor.rgb *= mix(tpatch, vec3(1.0), clamp(fineK, 0.0, 1.0) * .55);
+  diffuseColor.rgb *= mix(tpatch, vec3(1.0), clamp(fineK, 0.0, 1.0) * .3); // short turf keeps most of its patchiness
+  diffuseColor.rgb *= vec3(.93, .96, .84); // pull the lime towards a natural, slightly olive turf green
   diffuseColor.rgb *= mix(vec3(1.0), vec3(.96, 1.0, 1.03), smoothstep(.55, .9, sm.g)); // greens and tees read a little bluer
   vec2 vd = normalize(vWP.xz - cameraPosition.xz + vec2(.0001));
   float an = (sm.b - .5) * 3.14159; vec2 ax = vec2(sin(an), cos(an)); vec2 pp = vec2(-ax.y, ax.x);
