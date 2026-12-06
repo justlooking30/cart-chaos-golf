@@ -20,7 +20,7 @@ const { launch, shot } = require('./lib');
   const t0 = Date.now(); let lastSig = '', lastChange = Date.now(), myShots = 0, holesDone = 0, stuck = false, shots = {}, trace = [];
   while (Date.now() - t0 < 900000 && holesDone < 2) {
     const s = await page.evaluate(() => ({ st: G.state, pt: G.pturn, ph: PAUL.phase, sw: +PAUL.swingT.toFixed(2), hole: G.hole, ms: G.strokes, ps: G.pstrokes, club: PAUL.plan ? CLUBS[PAUL.plan.club].name : null }));
-    const sig = [s.st, s.pt, s.ph, s.hole, s.ms, s.ps].join('|'); if (sig !== lastSig) { lastSig = sig; lastChange = Date.now(); trace.push(`${s.st}${s.pt ? '/P' : ''}:${s.ph} h${s.hole + 1} y${s.ms} p${s.ps}`); }
+    const ep = await page.evaluate(() => G.enc ? G.enc.phase : ''); const sig = [s.st, s.pt, s.ph, s.hole, s.ms, s.ps, ep].join('|'); if (sig !== lastSig) { lastSig = sig; lastChange = Date.now(); trace.push(`${s.st}${s.pt ? '/P' : ''}:${s.ph} h${s.hole + 1} y${s.ms} p${s.ps}`); }
     if (Date.now() - lastChange > 90000) { stuck = true; break; }
     if (s.pt && s.ph === 'swing' && s.sw > 1.2 && s.club && !shots[s.club]) { shots[s.club] = 1; await shot(page, `12_${tag}_paul_${s.club.replace(/\W+/g, '')}_swing`); }
     if (s.st === 'card') { holesDone++; if (holesDone < 2) { await page.evaluate(() => $('cardBtn').click()); await page.waitForFunction(() => G.state === 'aim' && G.hole === 1, null, { timeout: 60000 }).catch(() => {}); } continue; }
