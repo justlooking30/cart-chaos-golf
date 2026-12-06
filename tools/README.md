@@ -15,3 +15,4 @@ tests.
   When you add or change a spoken line, add it to `daisy_lines.json` / `paul_lines.json` (with the right `angry` flag) and rebuild.
 - `tests/voice_fallback.test.js`: loads the game headless, orders every drink (Footlong included), speaks every scripted line and fails if any of
   them falls back to the browser voice. `node tests/voice_fallback.test.js [game root]`.
+- `tests/voice_coverage.test.js`: fails if any spoken line (static literals in speech calls, plus every line table incl. the Family set) has no recorded clip.
