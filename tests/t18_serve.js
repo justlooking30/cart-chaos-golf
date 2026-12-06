@@ -47,7 +47,7 @@ const { launch, shot } = require('./lib');
   await page.waitForTimeout(800);
   const seq = await keysSeq(), ws = await page.evaluate(() => __ws);
   const fin = await page.evaluate(() => { const g = cart.girl, u = g.userData; return { inCart: g.parent === cart.group, standing: !!u.standing, serveOn: SERVE.on, pos: [+g.position.x.toFixed(2), +g.position.y.toFixed(2), +g.position.z.toFixed(2)], seatX: +SERVE.seatX.toFixed(2), rot: +g.rotation.y.toFixed(2), state: G.state, enc: !!G.enc, holding: MIX.holding, noOutfitCode: typeof daisyOutfit === 'undefined' && !(DAISY.glb && DAISY.glb.outfits), boat: DRV.boat }; });
-  R.seq = seq; R.fin = fin;
+  R.seq = seq; R.fin = fin; R.wsHead = ws.slice(0, 26).map(w => [w.ph, w.d, w.h]); R.wsFar = ws.filter(w => w.d > .25).length;
   const has = re => seq.some(k => re.test(k)), order = res => { let i = -1; for (const re of res) { const j = seq.findIndex((k, n) => n > i && re.test(k)); if (j < 0) return false; i = j; } return true; };
   const stand = scen !== 'boat';
   if (stand) {
