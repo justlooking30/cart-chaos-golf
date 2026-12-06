@@ -26,7 +26,7 @@ function startDrive() {
   loadHole(2, { drive: true }); G.ballHidden = true;
   seatGirl(); cart.girl.position.set(seatX(-1), 0, -.12); // Daisy rides shotgun (or Paul, see paulFrame)
   cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
-  cart.pos.y = heightAt(0, 10); Object.assign(DRV, { air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
+  cart.pos.y = heightAt(0, 10); Object.assign(DRV, { eject: null, ejectCd: 0, air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
   try { DRV.bestFish = JSON.parse(localStorage.getItem('ccg-best-fish') || 'null'); } catch (e) {}
   try { DRV.best = +localStorage.getItem('ccg-best-air') || 0; } catch (e) {}
   cam.pos.set(0, cart.pos.y + 4, 2); cam.roll = 0;
@@ -35,6 +35,7 @@ function startDrive() {
   setTimeout(() => { if (G.state === 'drive') say(G.pax === 'paul' ? "Room for one more? Let's roll." : "Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
 }
 function exitDrive() {
+  if (DRV.eject) { ejectRestore(false); $('fade').style.opacity = 0; }
   dmgReset();
   endFishing(); DRV.boat = false; DRV.boatK = 0; updateBoatLook(0);
   G.state = 'title'; document.body.classList.remove('driving'); cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl();
@@ -48,8 +49,14 @@ function cartGround(x, z) { // ground (or bridge deck) under the four wheels
 }
 function updateDrive(dt) {
   dmgTick(dt);
-  const k = keys, thr = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - joy.y;
-  const steer = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + joy.x;
+  if (DRV.eject) { DRV.ejectCd = 0; updateEject(dt); return; } // thrown out of the cart: see eject.js
+  DRV.ejectCd = Math.max(0, (DRV.ejectCd || 0) - dt);
+  // touch joystick: a firm push forward (40% of the stick's travel) is full throttle, and a mostly-forward push has a wide steering dead
+  // zone, so finger wobble no longer bleeds throttle and drags the cart off line (that kept touch play well under the keyboard's top speed)
+  const jy = -joy.y, jThr = Math.abs(jy) < .1 ? 0 : Math.sign(jy) * clamp((Math.abs(jy) - .1) / .3, 0, 1);
+  const jDead = .15 + .2 * clamp(jy, 0, 1), jSteer = Math.abs(joy.x) < jDead ? 0 : Math.sign(joy.x) * (Math.abs(joy.x) - jDead) / (1 - jDead);
+  const k = keys, thr = clamp((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + jThr, -1, 1);
+  const steer = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + jSteer, -1, 1);
   const boost = (k.ShiftLeft || k.ShiftRight) && thr > .15; // needs a clear throttle, so joystick noise can't toggle it
   const fishing = DRV.fish.phase !== 'idle';
   if (fishing && (Math.abs(thr) > .1 || Math.abs(steer) > .1) && DRV.fish.phase !== 'reel') endFishing('Reeled in.');
@@ -156,7 +163,8 @@ function updateDrive(dt) {
 }
 let camShake = 0;
 function driveTreeHit() { // the cart meets a tree: a proper bounce, a shake, and a message so a hard stop is never silent
-  const sp = Math.abs(cart.v), now = performance.now() / 1000;
+  const sp = Math.abs(cart.v), now = performance.now() / 1000, v0 = cart.v;
+  if (ejectCheck(v0, 'tree')) return; // 60 mph or more: everyone is thrown out
   if (sp > 4) {
     sfx.bonk(); camShake = Math.max(camShake, clamp(sp / 20, .5, 1.5)); dmgCrash(sp);
     if (sp > 8 && now - (DRV.crashMsgT || 0) > 1.5) { DRV.crashMsgT = now; showMsg('BONK! 🌳', `${Math.round(sp * 2.045)} mph into a tree · press S to back out`, 2); }
@@ -166,6 +174,7 @@ function driveTreeHit() { // the cart meets a tree: a proper bounce, a shake, an
 }
 function landed(air, vy) {
   if (air < .25) return;
+  if (ejectCheck(cart.v, 'landing', vy)) return;
   dmgLand(vy);
   sfx.thud(); DRV.bump = clamp(-vy / 10, .2, 1); if (vy < -7) { sfx.bonk(); camShake = Math.min(1, -vy / 14); }
   DRV.jumps++;

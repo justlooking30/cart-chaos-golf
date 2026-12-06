@@ -261,7 +261,7 @@ function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD
   const hp = new V3(); cart.girl.userData.head.getWorldPosition(hp); hp.y += .2;
   dmgOrbit(P.starsD, hp, vis && W.daisy.stars > 0, now, .2, .17);
   const seat = new V3(.3, 1.82, -.05); cart.group.localToWorld(seat);
-  const firstPerson = G.state === 'chase' || (G.state === 'drive' && DRV.camMode === 'seat');
+  const firstPerson = G.state === 'chase' || (G.state === 'drive' && (DRV.camMode === 'seat' || !!DRV.eject));
   dmgOrbit(P.starsP, seat, vis && W.player.stars > 0 && G.state === 'drive' && !firstPerson, now, .26, .22);
   // Daisy's first aid and bruise tint
   P.bandage.visible = W.daisy.lvl >= 18; P.ice.visible = W.daisy.lvl >= 45;
