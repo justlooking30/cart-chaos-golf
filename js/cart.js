@@ -134,8 +134,9 @@ function armFK(p, out) { // hand position in shoulder space for [ax, az, ex, ez]
 }
 function ikArm(girl, T, i, P) {
   const u = girl.userData;
-  _ikQ.setFromAxisAngle(_ikY, T.ry); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
-  _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + .92 * DAISY.S, girl.position.z);
+  const seated = girl.parent === cart.group; // in the seat the whole body sits higher (seatY) and turns by T.ry; on foot it turns with the figure itself
+  _ikQ.setFromAxisAngle(_ikY, seated ? T.ry : girl.rotation.y); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
+  _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + (seated ? seatY(u) : 0) + .92 * DAISY.S, girl.position.z);
   _ikM.compose(_ikP, _ikQ, _ikS).invert();
   const q = P.clone().applyMatrix4(_ikM); q.x -= (i ? .19 : -.19); q.y -= .52;
   const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.6, .6]];
@@ -196,6 +197,12 @@ function poseGirl(girl, mode, t, ctx = {}) {
     T.l0h = s * .85 - .1; T.l1h = -s * .85 - .1; T.l0k = .25 + Math.max(0, -s) * 1.5; T.l1k = .25 + Math.max(0, s) * 1.5;
     T.a0x = -s * .85; T.a1x = s * .85; T.a0z = -.12; T.a1z = .12; T.e0x = -1.5; T.e1x = -1.5;
     T.sx = .22; T.sy += s * .16; T.hy -= s * .08; T.py = Math.abs(Math.cos(ph)) * .06 - .03; T.ponyX = .35 + Math.cos(ph) * .25;
+  } else if (mode === 'carry' || mode === 'present') { // on foot with the drink in one hand: ctx.hand (world point) for the holding arm, ctx.walk 0..1 for the stride
+    const ha = u.holdArm = ctx.arm != null ? ctx.arm : 1, wk = ctx.walk || 0, s = Math.sin(now * 6.8);
+    T.l0h = wk * s * .5; T.l1h = -wk * s * .5; T.l0k = wk * (.12 + Math.max(0, -s) * .75); T.l1k = wk * (.12 + Math.max(0, s) * .75);
+    const oa = 1 - ha; T[`a${oa}x`] = (oa ? 1 : -1) * wk * s * .38; T[`e${oa}x`] = -.25 - wk * .15; T[`a${oa}z`] = oa ? .1 : -.1;
+    T.sx = .05; T.sy += s * .05 * wk; T.py = -.012 * wk; T.ponyX = .35 + Math.cos(now * 6.8) * .12 * wk;
+    if (ctx.hand) ikArm(girl, T, ha, ctx.hand);
   } else if (MIX_MODES.has(mode)) { // making a drink: swivel on the seat toward the station and work with both hands
     // ctx: dir (+1 turns toward +x, -1 toward -x), frontArm, front/back (cart-space points for each hand), lookYaw (look at the customer)
     const dir = ctx.dir || -1, fa = ctx.frontArm != null ? ctx.frontArm : dir < 0 ? 1 : 0;

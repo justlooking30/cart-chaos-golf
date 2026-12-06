@@ -57,7 +57,7 @@ function chooseDrink(d) {
   const made = !!(d.mix || d.cigar);
   if (G.state === 'drive') {
     say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.4);
-    if (made) startMix(d, () => { DRV.serveT = 2.4; }); else DRV.serveT = 2.4;
+    if (made) startMix(d, () => { if (!serveBegin(null)) DRV.serveT = 2.4; }); else DRV.serveT = 2.4; // on foot when parked (see serveBegin), else across from the seat
     return;
   }
   if (G.enc && G.enc.type === 'order') {
@@ -242,6 +242,79 @@ function finishMix() { // ready: she turns to hand it over
   return true;
 }
 function clearMix() { resetMix(); }
+
+/* ---------------- serving on foot: she climbs out, carries the drink to you and climbs back in ----------------
+   Only for a made drink or cigar, on land, with the cart stopped (golf visit, or Free Drive while parked / nearly stopped). In the water or while
+   moving she hands it across from the seat as before. The mixing itself still happens at the station; the prop stays in her hand (it follows her
+   hand every frame, rigidly while she walks) until the handover. Any key or tap skips the walk. */
+const SERVE = { on: false, ph: '', t: 0, wp: [], wi: 0, exit: new V3(), stand: new V3(), seatW: new V3(), face: 0, dest: new V3(), onDone: null, ground: true };
+const serveSpeed = 1.75, serveGround = p => heightAt(p.x, p.z);
+function serveCan() {
+  if (!MIX.holding || !MIX.d || DRV.boat || G.pax === 'paul' || SERVE.on) return false;
+  if (G.state === 'cart') return cart.group.visible;
+  return G.state === 'drive' && Math.abs(cart.v) < 2.5 && DRV.air === 0 && cart.group.visible;
+}
+function serveBegin(dest, onDone) { // dest: where the customer is (world), for a golfer; null in Free Drive (the driver's seat)
+  if (!serveCan()) return false;
+  const g = cart.girl, side = Math.sign(g.position.x) || 1, lp = (lx, lz) => cart.pos.clone().add(huLocal(lx, lz, cart.h)); // cart-local offset on the ground
+  cart.group.updateMatrixWorld(true);
+  SERVE.exit = lp(side * 1.2, -.12);
+  let custSide = -side; // Free Drive: the driver sits on the other side from her
+  if (dest) { const rel = dest.clone().sub(cart.pos), r = huLocal(1, 0, cart.h); custSide = Math.sign(rel.x * r.x + rel.z * r.z) || side; }
+  if (dest) { // golfer: stop about a metre and a half from them, on the line to the cart
+    const dir = SERVE.exit.clone().sub(dest).setY(0); if (dir.lengthSq() < .01) dir.set(0, 0, 1);
+    SERVE.stand = dest.clone().setY(0).addScaledVector(dir.normalize(), 1.1); SERVE.dest = dest.clone();
+  } else { SERVE.stand = lp(custSide * 1.35, .05); SERVE.dest = lp(custSide * .3, .0); }
+  SERVE.wp = custSide === side ? [SERVE.stand] : [lp(side * 1.3, -1.95), lp(custSide * 1.3, -1.95), SERVE.stand]; SERVE.wi = 0;
+  SERVE.wp.forEach(p => { p.y = serveGround(p); }); SERVE.exit.y = serveGround(SERVE.exit);
+  // out of the cart's frame into the world, keeping her where she sits
+  const wp = new V3(); g.getWorldPosition(wp); SERVE.seatW.copy(wp); SERVE.outFrom = wp.clone();
+  cart.group.remove(g); scene.add(g); g.position.copy(wp); g.rotation.set(0, cart.h + g.rotation.y, 0);
+  g.userData.holdArm = 1; g.userData.cur = null;
+  Object.assign(SERVE, { on: true, ph: 'out', t: 0, onDone: onDone || null, face: 0, seatX: cart.girl.position.x });
+  return true;
+}
+const serveEase = k => k * k * (3 - 2 * k);
+function serveHand(g, reach) { // world point for the holding hand: the chest, in front and a little to her left; reach 0..1 holds it out
+  const f = new V3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)), r = new V3(Math.cos(g.rotation.y), 0, -Math.sin(g.rotation.y));
+  return g.position.clone().addScaledVector(f, lerp(.3, .6, reach)).addScaledVector(r, .12).add(new V3(0, lerp(1.1, 1.14, reach), 0));
+}
+function serveFinish() {
+  const g = cart.girl; SERVE.on = false; SERVE.ph = '';
+  clearMix(); seatGirl(); g.position.x = SERVE.seatX; poseGirl(g, 'sit', 0); g.userData.cur = null;
+  const cb = SERVE.onDone; SERVE.onDone = null; if (cb) cb();
+}
+// returns true while she is still on foot
+function serveUpdate(dt, skip) {
+  if (!SERVE.on) return false;
+  const g = cart.girl, S = SERVE; S.t += dt; cart.v = 0;
+  if (skip || S.t > 40) { serveFinish(); return false; }
+  const face = (yaw, r) => { g.rotation.y = lerpAngle(g.rotation.y, yaw, Math.min(1, dt * r)); };
+  const place = p => { g.position.set(p.x, serveGround(p), p.z); };
+  const walkTo = (to, wk) => { const d = to.clone().sub(g.position).setY(0), L = d.length(); if (L > .06) { g.position.addScaledVector(d.normalize(), Math.min(L, serveSpeed * dt)); place(g.position); face(Math.atan2(d.x, d.z), 9); } return L; };
+  if (S.ph === 'out') { // climbs out on her own side
+    const k = serveEase(clamp(S.t / .9, 0, 1)); g.position.lerpVectors(S.outFrom, S.exit, k); g.position.y += Math.sin(k * Math.PI) * .2;
+    face(Math.atan2(S.wp[0].x - S.exit.x, S.wp[0].z - S.exit.z), 6); poseGirl(g, 'carry', S.t, { hand: serveHand(g, 0), walk: .6 * k });
+    if (S.t >= .9) { S.ph = 'walk'; S.t = 0; }
+  } else if (S.ph === 'walk') {
+    const L = walkTo(S.wp[S.wi], 1); poseGirl(g, 'carry', S.t, { hand: serveHand(g, 0), walk: 1 });
+    if (L <= .08) { if (S.wi < S.wp.length - 1) S.wi++; else { S.ph = 'give'; S.t = 0; say(pick(MIX_LINES.hand), 2.4); } }
+  } else if (S.ph === 'give') { // turns to face you and holds the drink out
+    face(Math.atan2(S.dest.x - g.position.x, S.dest.z - g.position.z), 7);
+    const k = serveEase(clamp(S.t / .5, 0, 1)), kb = serveEase(clamp((S.t - 1.7) / .35, 0, 1));
+    poseGirl(g, 'present', S.t, { hand: serveHand(g, k * (1 - kb)), walk: 0 });
+    if (S.t > 1.85 && MIX.holding) clearMix(); // handed over
+    if (S.t > 2.2) { S.ph = 'back'; S.t = 0; S.wi = S.wp.length - 2; if (S.wi < 0) S.wi = -1; }
+  } else if (S.ph === 'back') { // free hands, back to her door
+    const tgt = S.wi >= 0 ? S.wp[S.wi] : S.exit, L = walkTo(tgt, 1); poseGirl(g, 'carry', S.t, { walk: 1, hand: null });
+    if (L <= .08) { if (S.wi >= 0) S.wi--; else { S.ph = 'in'; S.t = 0; S.outFrom.copy(g.position); } }
+  } else if (S.ph === 'in') { // climbs back in
+    const k = serveEase(clamp(S.t / .9, 0, 1)); g.position.lerpVectors(S.outFrom, S.seatW, k); g.position.y += Math.sin(k * Math.PI) * .2;
+    face(cart.h, 6); poseGirl(g, 'carry', S.t, { walk: .5 * (1 - k), hand: null });
+    if (S.t >= .9) { serveFinish(); return false; }
+  }
+  return true;
+}
 // every frame: keep the props in her hands, drop the ice, drift the smoke
 const _mv = new V3(), _mw = new V3();
 function mixFollow(dt) {
@@ -252,7 +325,7 @@ function mixFollow(dt) {
   const handAt = (i, out) => { u.arms[i].hand.getWorldPosition(out); return cart.group.worldToLocal(out); };
   const reachDir = i => { const h = handAt(i, new V3()), s = u.arms[i].sh.getWorldPosition(new V3()); cart.group.worldToLocal(s); const d = h.sub(s).setY(0); return d.lengthSq() > 1e-6 ? d.normalize() : mixFacing(); };
   const kf = 1 - Math.exp(-dt * 28);
-  const place = (o, target) => { if (o.userData.snap) { o.position.copy(target); o.userData.snap = false; } else o.position.lerp(target, kf); };
+  const place = (o, target) => { if (o.userData.snap || SERVE.on) { o.position.copy(target); o.userData.snap = false; } else o.position.lerp(target, kf); }; // on foot the prop is rigid in her hand, no lag
   const holdArm = MIX.holding ? u.holdArm : -1;
   const cupArm = MIX.holding && !MIX.d.cigar ? holdArm : MIX.cupArm, cigArm = MIX.holding && MIX.d.cigar ? holdArm : MIX.cigArm;
   if (cupArm >= 0) {

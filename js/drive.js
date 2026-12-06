@@ -123,9 +123,10 @@ function updateDrive(dt) {
   const nowS = performance.now() / 1000; DRV.bump = Math.max(0, (DRV.bump || 0) - dt * 2.5);
   if (bubble.until > nowS || DRV.serveT > 0) { const u = paxFig().userData; u.lookYaw = .85; u.lookPitch = .05; u.lookT = nowS; } // she turns to you when she talks
   DRV.serveT = (DRV.serveT || 0) - dt;
-  if (MIX.active) updateMix(dt, { lookYaw: .85 }); // she makes your drink from the passenger seat, reaching back to the station
+  if (SERVE.on) serveUpdate(dt, !!keys.Enter); // she is out of the cart, carrying your drink to you (Enter skips the walk)
+  else if (MIX.active) updateMix(dt, { lookYaw: .85 }); // she makes your drink from the passenger seat, reaching back to the station
   else poseGirl(paxFig(), 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
-  if (MIX.holding && !MIX.active && DRV.serveT <= 0) clearMix();
+  if (MIX.holding && !MIX.active && DRV.serveT <= 0 && !SERVE.on) clearMix();
   // Daisy's commentary
   DRV.fast = Math.abs(cart.v) > 30 ? DRV.fast + dt : 0;
   if (DRV.fast > 3) { DRV.fast = -6; say(pick(RIDE_LINES.fast), 2); }
