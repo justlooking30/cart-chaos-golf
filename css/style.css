@@ -344,4 +344,4 @@ body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: 
 #premise { z-index: 6; } #premise .panel { max-width: 380px; text-align: center; } #premise p { font-size: 17px; line-height: 1.35; }
 #premise .go { margin: 8px auto 0; }
 @media (max-width: 520px) { #title .goRow #quickBtn { grid-column: auto; } #title .goRow #startBtn { grid-column: auto; } }
-@media (orientation: landscape) and (max-height: 520px) { #title .goRow { grid-template-columns: 1fr 1fr; } #title .goRow #quickBtn, #title .goRow #startBtn { grid-column: auto; } #title .goRow button.go { font-size: 15px; min-height: 40px; } #quickBtn small { display: inline; } }
+@media (orientation: landscape) and (max-height: 520px) { #title .goRow { grid-template-columns: 1fr 1fr; margin-top: 12px; } #title .goRow #quickBtn, #title .goRow #startBtn { grid-column: auto; } #title .goRow button.go { font-size: 15px; min-height: 40px; } #quickBtn small { display: inline; } }
