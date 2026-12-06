@@ -392,7 +392,7 @@ grassMat.onBeforeCompile = sh => { // static blades, lit like leaves: dark at th
     reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.55, .62, .16) * tr * vGh * .55; }`);
   sh.uniforms.gSunDir = grassSunView;
 };
-const GRASS_R = LOWQ ? 26 : 36, GCELL = LOWQ ? .7 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
+const GRASS_R = LOWQ ? 24 : 36, GCELL = LOWQ ? .8 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 function makeGrassLayer(R, cell, salt) {
   const N = Math.ceil(R * 2 / cell), count = N * N, mesh = new THREE.InstancedMesh(bladeGeo, grassMat, count);
