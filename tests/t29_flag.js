@@ -8,6 +8,7 @@ const { launch, shot } = require('./lib');
   await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 240000 }); await page.waitForTimeout(1200);
   const isPR = await page.evaluate(() => typeof flagState !== 'undefined');
   const measure = () => page.evaluate(() => {
+    if (typeof flagUpdate === 'function') { const t0 = performance.now() / 1000; for (let i = 0; i < 80; i++) flagUpdate(t0 + i * .016); } /* software rendering runs ~2 fps, so let the flag's turn toward the camera finish, as it does within half a second on a real device */
     const obj = typeof flagState !== 'undefined' && flagState.cloth ? flagState.cloth : flag; if (!obj) return null;
     obj.updateMatrixWorld(true); camera.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(obj), pts = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) pts.push(new THREE.Vector3(x, y, z));
@@ -30,7 +31,7 @@ const { launch, shot } = require('./lib');
     await page.evaluate(() => { const e = document.getElementById('msg'); if (e) e.style.display = 'none'; }); /* the hole-intro banner sits over the horizon where the pin is */ await page.waitForTimeout(300);
     const m = await measure(); if (!m) { R.holes.push({ course, h, none: true }); continue; }
     const buf = await page.screenshot(); await shot(page, `31_flag_${tag}_${course}${h}_tee`); await zoom(m, buf, `31_flag_${tag}_${course}${h}_tee_zoom`); const ct = await contrast(m, buf).catch(e => ({ err: String(e).slice(0, 80) }));
-    R.holes.push({ course, h, name: await page.evaluate(() => H.name), w: Math.round(m.w), hgt: Math.round(m.h), area: Math.round(m.area), onscreen: +m.onscreen.toFixed(2), behind: m.behind, dist: Math.round(m.dist), contrast: ct });
+    R.holes.push({ course, h, name: await page.evaluate(() => H.name), w: Math.round(m.w), hgt: Math.round(m.h), area: Math.round(m.area), onscreen: +m.onscreen.toFixed(2), behind: m.behind, dist: Math.round(m.dist), contrast: ct, mark: await page.evaluate(() => { const e = document.getElementById('pinMark'); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { shown: cs.display !== 'none', op: +(+cs.opacity).toFixed(2), w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left), y: Math.round(r.top), inView: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight }; }) });
     // approach / putting views: the ball at 150, 60, 25 and 8 yd from the pin on the line back toward the tee, aimed at the pin (the game's own aim camera)
     for (const d of [150, 60, 25, 8]) {
       await page.evaluate(d => { const px = H.pin[0], pz = H.pin[1], len = Math.hypot(px, pz) || 1, bx = px - px / len * d, bz = pz - pz / len * d; G.ball.set(bx, heightAt(bx, bz) + BALL_R, bz); G.aimYaw = yawTo(px - bx, pz - bz); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0; }, d);
