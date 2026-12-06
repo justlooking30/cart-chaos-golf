@@ -67,3 +67,7 @@ Leaderboard names are filtered (`js/namefilter.js`): on entry (rejected with "Pi
 
 ## CI (optional)
 GitHub Actions smoke tests (`.github/workflows/tests.yml`, Playwright, headless Chromium) are not a required check. Start them from the Actions tab (tests > Run workflow), or add the `needs-ci` label to a pull request that was not tested ahead of time.
+
+## Third-party code
+
+The game has no network dependencies at load. three.js r128 (MIT) and its GLTFLoader, plus the Fredoka and Nunito fonts (SIL OFL 1.1), are vendored under `vendor/`. See `vendor/LICENSES.md` for licence texts.
