@@ -63,9 +63,11 @@ function showDrinkMenu() {
   $('drinkMenu').classList.remove('hidden'); G.drinksMenu = true;
 }
 function hideDrinkMenu() { $('drinkMenu').classList.add('hidden'); G.drinksMenu = false; }
+const drinkMoving = () => G.state === 'drive' && !DRV.boat && (Math.abs(cart.v) > 1.5 || DRV.air > 0);
 function openDrinks() {
   if (G.drinksMenu) return;
   if (G.state === 'drive') {
+    if (isTouch && drinkMoving()) { showMsg('Stop the cart first', 'Then tap 🍹 to order a drink', 1.8); return; } // on a phone the menu covers the stick: only while parked
     if (MIX.active || MIX.holding) { say(MIX_LINES.busy[0], 2); return; }
     say(pick(["Thirsty? I've got the cooler right here.", 'What can I get you, driver?', ...MIX_LINES.greetDrive]), 60); showDrinkMenu(); return;
   }
