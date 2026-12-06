@@ -7,7 +7,7 @@
 // speed or position. The only hooks are a fixed frame time (clock.getDelta returns 1/20 s or 1/10 s, like a slow phone), a manual
 // requestAnimationFrame pump so game time runs faster than real time, WebGL drawing skipped, and the cart's starting heading.
 //
-// The bug this guards against: takeoff needs the stick (or W) held forward with BOOST, and in the air forward means nose down, so the cart
+// Wings come out at 120 mph with BOOST. The bug this guards against: takeoff needs the stick (or W) held forward with BOOST, and in the air forward means nose down, so the cart
 // dived into the ground and threw everyone out the moment the takeoff grace ran out.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -21,7 +21,7 @@ const serve = port => new Promise(res => { const s = http.createServer((q, r) =>
 let failures = 0;
 const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL ') + what); if (!ok) failures++; };
 
-async function session(browser, port, { phone, dt }) {
+async function session(browser, port, { phone, dt, heading = Math.PI }) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 } });
   const page = await ctx.newPage(); page.setDefaultTimeout(120000);
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/GPU stall|WebGL|favicon/i.test(m.text())) errors.push(m.text()); });
@@ -31,16 +31,16 @@ async function session(browser, port, { phone, dt }) {
   }
   await page.goto(`http://localhost:${port}/`); await page.waitForFunction(() => window.__golf);
   await page.locator('#driveBtn').click(); await page.waitForFunction(() => G.state === 'drive');
-  await page.evaluate(dt => { // fixed frame time, manual frame pump, no drawing
+  await page.evaluate(([dt, heading]) => { // fixed frame time, manual frame pump, no drawing
     __golf.renderer.render = () => {}; window.__q = [];
     window.requestAnimationFrame = cb => { __q.push(cb); return 0; };
     clock.getDelta = function () { this.elapsedTime += dt; return dt; };
-    cart.h = Math.PI; // the long clear run south from the first tee
+    cart.h = heading; // which way the cart faces at the start (default: the long clear run south from the first tee)
     window.__ev = []; const ej = ejectStart; window.ejectStart = function (...a) { __ev.push(['eject', a[1], FL.air, cart.pos.y - heightAt(cart.pos.x, cart.pos.z)]); return ej.apply(this, a); };
     const ff = flFold; window.flFold = function (...a) { __ev.push(['fold', a[0], FL.air]); return ff.apply(this, a); };
-  }, dt);
+  }, [dt, heading]);
   const frames = s => page.evaluate(n => { for (let i = 0; i < n; i++) __q.splice(0).forEach(cb => cb()); }, Math.round(s / dt));
-  const state = () => page.evaluate(() => ({ t: clock.elapsedTime, mph: Math.abs(cart.v) * 2.045, fl: FL.on, air: FL.air, alt: cart.pos.y - heightAt(cart.pos.x, cart.pos.z), ej: !!DRV.eject, boat: DRV.boat,
+  const state = () => page.evaluate(() => ({ t: clock.elapsedTime, x: cart.pos.x, z: cart.pos.z, mph: Math.abs(cart.v) * 2.045, fl: FL.on, air: FL.air, alt: cart.pos.y - heightAt(cart.pos.x, cart.pos.z), ej: !!DRV.eject, boat: DRV.boat,
     err: (() => { const tz = 300, tx = coastX(tz) - 450; return wrap(Math.atan2(tx - cart.pos.x, tz - cart.pos.z) - cart.h); })() })); // bearing to a spot inland
   // inputs
   let stick = [0, 0], boostOn = false, jc = null;
@@ -64,7 +64,7 @@ async function session(browser, port, { phone, dt }) {
 async function takeOff(S, label) {
   await S.input([0, -60], true);
   let r; for (let i = 0; i < 600; i++) { await S.frames(.1); r = await S.state(); if (r.fl || r.ej) break; }
-  check(r.fl && !r.ej, `${label}: took off by holding forward + BOOST (${Math.round(r.mph)} mph)`);
+  check(r.fl && !r.ej && r.mph >= 119 && r.mph < 135, `${label}: wings out at 120 mph by holding forward + BOOST (${Math.round(r.mph)} mph, ${r.t.toFixed(1)} s game time)`);
   return r.fl;
 }
 // fly for `secs` of game time with an input script; returns the first eject/fold seen
@@ -108,7 +108,16 @@ async function fly(S, secs, script) {
       }
       await S.ctx.close(); }
 
-    // 4. Ground driving is unchanged: 30 mph without boost, faster with it
+    // 4. 120 mph is easy to reach on a phone from a standstill: ordinary fairway and rough in several directions, no ramps needed
+    for (const deg of [180, 200, 285, 300]) {
+      const S = await session(browser, port, { phone: true, dt: 1 / 30, heading: deg * Math.PI / 180 }), t0 = (await S.state()).t, p0 = await S.state();
+      await S.input([0, -60], true); let r, top = 0; for (let i = 0; i < 200; i++) { await S.frames(.1); r = await S.state(); top = Math.max(top, r.mph); if (r.fl || r.ej) break; }
+      const dist = Math.hypot(r.x - p0.x, r.z - p0.z);
+      check(r.fl && r.t - t0 < 12, `phone, heading ${deg}°: from a standstill to wings in ${(r.t - t0).toFixed(1)} s and ${dist.toFixed(0)} m (top ${top.toFixed(0)} mph)`);
+      await S.ctx.close();
+    }
+
+    // 5. Ground driving is unchanged: 30 mph without boost, faster with it
     { const S = await session(browser, port, { phone: false, dt: 1 / 30 });
       await S.input([0, -60], false); let top = 0; for (let i = 0; i < 80; i++) { await S.frames(.1); top = Math.max(top, (await S.state()).mph); }
       check(top > 28 && top <= 32.5, `ground: no boost tops out at 30 mph (saw ${top.toFixed(1)})`);

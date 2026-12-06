@@ -48,7 +48,7 @@ function cartGround(x, z) { // ground (or bridge deck) under the four wheels
   const hF = hs(x + f.x * .9, z + f.z * .9), hB = hs(x - f.x * .9, z - f.z * .9), hL = hs(x + lx * .65, z + lz * .65), hR = hs(x - lx * .65, z - lz * .65);
   return { y: (hF + hB + hL + hR) / 4, pitch: -Math.atan2(hF - hB, 1.8), roll: Math.atan2(hL - hR, 1.3) };
 }
-/* Speed rules: without boost the cart tops out at 30 mph (slopes and ramps may carry it to about 32); boost removes the limit (and 150 mph with boost grows wings, see flight.js) */
+/* Speed rules: without boost the cart tops out at 30 mph (slopes and ramps may carry it to about 32); boost removes the limit (and 120 mph with boost grows wings, see flight.js) */
 const DRV_CAP = 30 / 2.045, DRV_SLOPE_MAX = 32 / 2.045;
 function updateDrive(dt) {
   dmgTick(dt);
@@ -91,7 +91,7 @@ function updateDrive(dt) {
       if (thr > .1) { const nv = cart.v + (boost ? (cart.v > 30 ? 13 : 9) : 6.5) * thr * h; cart.v = fast ? nv : Math.min(nv, Math.max(cart.v, DRV_CAP)); } // the engine stops pulling at 30 mph unless boosting
       else if (thr < -.1) cart.v += (cart.v > .5 ? -15 : -5) * -thr * h;
       else cart.v -= Math.sign(cart.v) * Math.min(Math.abs(cart.v), 2.2 * h);
-      cart.v = Math.max(cart.v, -9); cart.v -= cart.v * Math.abs(cart.v) * (boost ? .001 : .0015) * h; // boost also cheats the air a little, so 150 mph is reachable on a long run
+      cart.v = Math.max(cart.v, -9); cart.v -= cart.v * Math.abs(cart.v) * (boost ? .001 : .0015) * h; // boost also cheats the air a little, so the 120 mph takeoff speed comes quickly
       const slope = (surfaceY(cart.pos.x + f.x, cart.pos.z + f.z, cart.pos.y) - surfaceY(cart.pos.x - f.x, cart.pos.z - f.z, cart.pos.y)) / 2;
       { const dvS = -GRAV * slope * .85 * h; if (!(!fast && dvS > 0 && cart.v + dvS > DRV_SLOPE_MAX)) cart.v += dvS; } // gravity along the slope: hills slow you down going up and speed you up coming down (about 32 mph at most without boost)
       if (!fast && Math.abs(cart.v) > DRV_CAP) cart.v -= Math.sign(cart.v) * (Math.abs(cart.v) - DRV_CAP) * Math.min(1, h * 2.2); // ease back to the limit, never a snap

@@ -1,5 +1,5 @@
 'use strict';
-// Cart flight: boost past 150 mph in Free Drive and the cart unfolds wings from its roof and flies.
+// Cart flight: boost past 120 mph in Free Drive and the cart unfolds wings from its roof and flies.
 // Arcade flight (no stalls that kill you): up/down pitch, left/right bank, boost adds thrust and a little lift, no boost glides down slowly.
 // Landing folds the wings away; a fast nose-dive into the ground or a tree throws everyone out (eject.js). drive.js calls flightUpdate().
 // Takeoff needs throttle held forward (W / stick up) with boost, and forward is also "nose down" in the air. So the pitch input that is
@@ -7,7 +7,7 @@
 // ground. Near the ground the cart flares by itself unless you are actively pushing the nose down, and the physics runs in small
 // substeps so a slow phone frame rate (big dt) cannot change the outcome.
 
-const FLY_MPH = 150, FL_STEP = 1 / 60, FL = {
+const FLY_MPH = 120, FL_STEP = 1 / 60, FL = {
   on: false, k: 0, s: 0, p: 0, r: 0, vy: 0, grace: 0, air: 0, hold: 0, latch: false, sayT: 4, edgeT: 0, t: 0, trailI: 0,
   center: [110, 300], radius: 950, maxAlt: 120,
 };
