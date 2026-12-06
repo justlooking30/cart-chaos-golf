@@ -371,7 +371,7 @@ function daisyWrist(i, out) { // the wrist: the model's own bone when the GLB is
 function mixFollow(dt) {
   const P = MIX.props, u = cart.girl.userData;
   const any = MIX.active || MIX.holding || MIX.falling.some(f => f.on) || MIX.puffs.some(p => p.age < 2);
-  if (!any) return;
+  if (!any) { for (const k of ['cup', 'scoop', 'bottle', 'stream', 'cigar', 'lighter']) if (P[k].visible) P[k].visible = false; return; } // no order in progress: nothing of hers is in the air or in a hand
   cart.group.updateMatrixWorld(true);
   const handAt = (i, out) => { daisyWrist(i, out); return cart.group.worldToLocal(out); };
   const reachDir = i => { const h = handAt(i, new V3()), s = u.arms[i].sh.getWorldPosition(new V3()); cart.group.worldToLocal(s); const d = h.sub(s).setY(0); return d.lengthSq() > 1e-6 ? d.normalize() : mixFacing(); };
