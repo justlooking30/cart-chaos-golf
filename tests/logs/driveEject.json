@@ -1,18 +1,8 @@
 {
  "name": "driveEject",
- "pass": true,
+ "pass": false,
  "info": {
-  "drivingSpeed": 3.046293834912377,
-  "kind": "tree",
-  "phases": [
-   "fly",
-   "down",
-   "getup",
-   "fade"
-  ],
-  "inCart": true,
-  "st": "drive",
-  "bad": []
+  "exception": "TimeoutError: page.waitForFunction: Timeout 200000ms exceeded."
  },
- "sec": 51
+ "sec": 224
 }
