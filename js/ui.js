@@ -146,6 +146,10 @@ if (isTouch) {
   const dh = $('driveHud'); $('dMore').onclick = e => { e.stopPropagation(); dh.classList.toggle('open'); };
   dh.querySelectorAll('.dBtns button').forEach(b => b.addEventListener('click', () => dh.classList.remove('open')));
   addEventListener('pointerdown', e => { if (dh.classList.contains('open') && !dh.contains(e.target)) dh.classList.remove('open'); }, true);
+  // driving range: the stats and Menu sit in a popover behind the dots button
+  const rh = $('rangeHud'); $('rMore').onclick = e => { e.stopPropagation(); rh.classList.toggle('open'); };
+  $('rMenu').addEventListener('click', () => rh.classList.remove('open'));
+  addEventListener('pointerdown', e => { if (rh.classList.contains('open') && !rh.contains(e.target)) rh.classList.remove('open'); }, true);
   const TSUB = { 'W / S drive · A / D steer · Shift boost · C camera · Esc menu': 'Joystick to drive and steer · BOOST for speed · Dots button for Camera / Menu',
     'Unlimited balls · up/down picks a club · Esc for the menu': 'Unlimited balls · CLUB picks a club · Menu to leave', 'Press R (or Repair) to fix the cart': 'Tap Repair to fix the cart', 'W to floor it, A/D to steer': 'Stick up to floor it, left / right to steer' };
   const showMsg0 = showMsg; showMsg = (text, sub = '', secs) => showMsg0(text, TSUB[sub] || sub, text === 'Free Drive' ? 3 : secs); // the drive intro clears after ~3 s
@@ -163,7 +167,7 @@ if (isTouch) {
 const tmpV = new V3();
 function project(p) { tmpV.copy(p).project(camera); return { x: (tmpV.x + 1) / 2 * innerWidth, y: (1 - tmpV.y) / 2 * innerHeight, behind: tmpV.z > 1 }; }
 function updateHud(dt) {
-  document.body.classList.toggle('chasing', G.state === 'chase'); document.body.classList.toggle('boat', G.state === 'drive' && !!DRV.boat);
+  document.body.classList.toggle('chasing', G.state === 'chase'); document.body.classList.toggle('boat', G.state === 'drive' && !!DRV.boat); if (G.range) $('rClub').textContent = $('clubName').textContent;
   if (isTouch) $('tFish').classList.toggle('hidden', !(G.state === 'drive' && DRV.boat));
   if (isTouch) $('tSteal').classList.toggle('ready', !$('stealPrompt').classList.contains('hidden'));
   $('drinkBtn').classList.toggle('hidden', !((G.state === 'aim' && G.meter.phase === 0) || G.state === 'drive') || G.drinksMenu);

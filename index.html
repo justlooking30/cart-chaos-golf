@@ -44,11 +44,15 @@
     <div class="dBtns"><button id="dCam" type="button">Camera</button><button id="dPax" type="button">Passenger: Daisy</button><button id="dMenu" type="button">Menu</button></div>
   </div>
   <div id="rangeHud" class="card">
+    <span class="rClub" id="rClub"></span><span class="rQuick" id="rQuick"></span>
     <div class="big">Driving range</div>
     <div class="rLast" id="rLast">Pick a club and hit one.</div>
-    <div class="rSum"><div><b id="rShots">0</b><span>shots</span></div><div><b id="rLong">-</b><span>longest carry</span></div><div><b id="rAcc">-</b><span>best accuracy</span></div></div>
-    <ol id="rList"></ol>
-    <div class="rBtns"><button id="rMenu" type="button">Menu <kbd>Esc</kbd></button></div>
+    <button id="rMore" type="button" aria-label="Range stats and menu" aria-haspopup="true">⋯</button>
+    <div class="rPop">
+      <div class="rSum"><div><b id="rShots">0</b><span>shots</span></div><div><b id="rLong">-</b><span>longest carry</span></div><div><b id="rAcc">-</b><span>best accuracy</span></div></div>
+      <ol id="rList"></ol>
+      <div class="rBtns"><button id="rMenu" type="button">Menu <kbd>Esc</kbd></button></div>
+    </div>
   </div>
   <div id="chaseHud" class="card hidden">
     <div class="big" id="chaseTitle">RUN!</div>
