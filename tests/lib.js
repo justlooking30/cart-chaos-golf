@@ -1,5 +1,5 @@
 // Shared harness: headless Chromium, CDN routed to local three@0.128.0 copies.
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..');
 const LIB = process.env.THREE_DIR || path.join(__dirname, 'vendor');
@@ -7,7 +7,8 @@ exports.ROOT = ROOT;
 exports.shot = async (page, name) => { await page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
 exports.launch = async (opt = {}) => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await browser.newContext({ viewport: { width: +(process.env.VW||640), height: +(process.env.VH||360) }, deviceScaleFactor: 1 });
+  const ipd = (() => { const { defaultBrowserType, ...ip } = devices['iPhone 14']; return { ...ip, deviceScaleFactor: 1 }; })();
+  const ctx = await browser.newContext(opt.device === 'iphone' ? ipd : { viewport: { width: +(process.env.VW||640), height: +(process.env.VH||360) }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(); page.setDefaultTimeout(300000);
   const log = { errors: [], console: [], aborted: [], failed: [] };
   page.on('response', r => { if (r.status() >= 400) log.failed.push(r.status() + ' ' + r.url().split('/').slice(-2).join('/')); });
