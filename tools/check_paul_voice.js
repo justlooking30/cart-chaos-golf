@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..'), three = process.env.THREE_DIR;
   const src = fs.readFileSync(root + '/js/paul.js', 'utf8');
   const grab = n => { const i = src.indexOf('const ' + n + ' = '), j = src.indexOf('\n};', i); return eval('(' + src.slice(i + ('const ' + n + ' = ').length, j + 2) + ')'); };
   const lines = [...new Set([grab('PAUL_LINES'), grab('PAUL_RIDE')].flatMap(o => Object.values(o).flat()))];
-  const { defaultBrowserType, ...iphone } = devices['iPhone 14'];
+  const { defaultBrowserType, ...iphone } = process.env.DESKTOP ? { viewport: { width: 1000, height: 640 } } : devices['iPhone 14']; // DESKTOP=1 for a desktop run
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext(iphone), p = await ctx.newPage();
   if (three) { await p.route(/three\.min\.js/, r => r.fulfill({ path: three + '/build/three.min.js', contentType: 'text/javascript' })); await p.route(/Sky\.js/, r => r.fulfill({ path: three + '/examples/js/objects/Sky.js', contentType: 'text/javascript' })); }
@@ -17,7 +17,7 @@ const root = path.resolve(__dirname, '..'), three = process.env.THREE_DIR;
     if (window.speechSynthesis) speechSynthesis.speak = () => { window.__tts++; }; });
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
   const before = await p.evaluate(() => !!window.PAUL_CLIPS);
-  await p.locator('.partnerBtn[data-partner=paul]').tap(); // choose Vs Paul by tapping
+  const btn = p.locator('.partnerBtn[data-partner=paul]'); await (process.env.DESKTOP ? btn.click() : btn.tap()); // choose Vs Paul by tapping
   await p.evaluate(() => speakPaul('Nice shot!')); // spoken while the clips are still downloading
   const early = await p.evaluate(() => ({ plays: window.__plays, tts: window.__tts }));
   await p.waitForFunction(() => window.PAUL_CLIPS, null, { timeout: 5000 }); await p.waitForTimeout(300);

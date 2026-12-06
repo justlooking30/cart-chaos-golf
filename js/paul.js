@@ -284,14 +284,6 @@ function loadPaulVoice() {
   document.head.appendChild(s);
 }
 if (G.pax === 'paul') loadPaulVoice(); // Paul was the saved passenger: start loading his clips right away
-// iPhone/iPad only let an <audio> element play from code once that element has been started by a tap, so Paul keeps one element, unlocks it on the first touch and reuses it for every clip.
-let paulEl = null;
-function unlockPaulAudio() {
-  if (paulEl) return; paulEl = new Audio();
-  paulEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; // silent 0-sample wav
-  const p = paulEl.play(); if (p && p.then) p.then(() => paulEl.pause()).catch(() => {});
-}
-['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, unlockPaulAudio, { once: true, passive: true }));
 function paulBrowserVoice() {
   if (!window.speechSynthesis) return null;
   const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
@@ -311,8 +303,8 @@ function speakPaul(text) {
   }
   const clip = window.PAUL_CLIPS && window.PAUL_CLIPS[voiceKey(clean)];
   if (clip) {
-    if (window.speechSynthesis) speechSynthesis.cancel(); stopClip();
-    if (!paulEl) paulEl = new Audio(); clipAudio = paulEl; paulEl.src = clip; paulEl.volume = .95; paulEl.play().catch(() => {}); return;
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    playClip(clip); return;
   }
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean), v = paulBrowserVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = 1; u.rate = .96; u.volume = .95; speechSynthesis.speak(u);
