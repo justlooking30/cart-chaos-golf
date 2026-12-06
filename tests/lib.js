@@ -1,13 +1,13 @@
 // Shared harness: headless Chromium, CDN routed to local three@0.128.0 copies.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..');
 const LIB = process.env.THREE_DIR || path.join(__dirname, 'vendor');
 exports.ROOT = ROOT;
 exports.shot = async (page, name) => { await page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
 exports.launch = async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: +(process.env.VW||640), height: +(process.env.VH||360) }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(); page.setDefaultTimeout(300000);
   const log = { errors: [], console: [], aborted: [] };
   page.on('pageerror', e => log.errors.push(String(e.stack || e)));

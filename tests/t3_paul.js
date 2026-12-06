@@ -15,8 +15,8 @@ const { launch, shot, waitState } = require('./lib');
     if (s.st === 'aim' && !s.pturn) {
       const r = await page.evaluate(() => { const d = d2(G.ball, H.pinV); const c = CLUBS[G.club]; const p = Math.min(1, d / c.carry); G.aimYaw = smartAim(); hit(p, 0); return { d, club: c.name, p }; });
       if (i < 2) await shot(page, '03_you_shot' + i);
-      await page.waitForTimeout(300);
-    } else await page.waitForTimeout(400);
+      await page.waitForTimeout(100);
+    } else await page.waitForTimeout(150);
     if (s.st === 'paul' && !window.x) {}
   }
   // wait up to for card
