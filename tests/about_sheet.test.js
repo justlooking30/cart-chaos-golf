@@ -1,15 +1,16 @@
 /* About & credits sheet (issue #41): opens and closes on phone and desktop, nothing overlaps or overflows, the title still fits one screen,
    the Privacy text matches PRIVACY.md, no JS errors. Screenshots go to $SHOTS (default /tmp). Run: node tests/about_sheet.test.js [GAME_ROOT] */
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
-const root = path.resolve(process.argv[2] || path.join(__dirname, '..')), THREE = process.env.CCG_THREE || '/opt/ccg/three128/package', SHOTS = process.env.SHOTS || '/tmp';
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+const { threePath } = require('./three_path'), SHOTS = process.env.SHOTS || '/tmp';
 let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails++; };
 const norm = s => s.replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
 async function run(name, opts) {
   console.log(name);
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext(opts), p = await c.newPage(), errors = [];
   await p.route('**/*', r => { const u = r.request().url();
-    if (/three(\.min)?\.js/.test(u) && /r128|three@0\.128/.test(u) && !/GLTF/.test(u)) return r.fulfill({ path: THREE + '/build/three.min.js', contentType: 'text/javascript' });
-    if (/GLTFLoader/.test(u)) return r.fulfill({ path: THREE + '/examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' });
+    if (/three(\.min)?\.js/.test(u) && /r128|three@0\.128/.test(u) && !/GLTF/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
+    if (/GLTFLoader/.test(u)) return r.fulfill({ path: threePath(root, 'gltf'), contentType: 'text/javascript' });
     return u.startsWith('file:') ? r.continue() : r.abort(); });
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
@@ -32,6 +33,11 @@ async function run(name, opts) {
   for (const w of ['MakeHuman', 'Elvaerwyn', 'MTKnife', 'punkduck', 'Kokoro-82M', 'Apache-2.0', 'three.js', 'MIT', 'OFL', 'LDNOOBW', 'CC-BY-4.0', 'Privacy']) check(pan.text.includes(w), 'sheet mentions ' + w);
   const md = fs.readFileSync(path.join(root, 'PRIVACY.md'), 'utf8').split(/\n\n/).map(norm);
   check(pan.priv.length >= 4 && pan.priv.every(t => md.includes(norm(t))), 'Privacy text in the sheet matches PRIVACY.md');
+  { // every localStorage key the game uses must be listed in the Privacy text (and so in PRIVACY.md)
+    const used = new Set(); for (const f of fs.readdirSync(path.join(root, 'js'))) if (f.endsWith('.js')) for (const m of fs.readFileSync(path.join(root, 'js', f), 'utf8').matchAll(/['"`](ccg-[a-z0-9-]+)['"`]/g)) used.add(m[1]);
+    const miss = [...used].filter(k => !pan.priv.join(' ').includes(k + ',') && !pan.priv.join(' ').includes(k + '.'));
+    check(!miss.length && used.size > 15, 'every ccg-* localStorage key in js/ is listed in the Privacy text' + (miss.length ? ': missing ' + miss.join(', ') : ''));
+  }
   await p.screenshot({ path: `${SHOTS}/about-${name}-sheet-top.png` });
   await p.evaluate(() => { const s = document.querySelector('#aboutSheet .panel'); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(200);
   check(await p.evaluate(() => { const d = document.querySelector('#aboutSheet .sheetClose').getBoundingClientRect(); return d.top >= 0 && d.bottom <= innerHeight; }), 'Done button reachable by scrolling');

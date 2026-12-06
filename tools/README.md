@@ -1,8 +1,8 @@
 # Tools
 
 Scripts used to build Cart Chaos Golf's assets. Install the tooling with `setup_env.sh`: Blender, the MakeHuman
-add-on (MPFB) with free CC0 and CC-BY asset packs, the Kokoro text-to-speech model, and three.js r128 for headless
-tests.
+add-on (MPFB) with free CC0 and CC-BY asset packs, and the Kokoro text-to-speech model. three.js r128 is vendored in `vendor/three`, so the headless tests need nothing
+from `/opt`.
 
 - `build_daisy.py`: builds Daisy in Blender with MakeHuman and exports a rigged `.glb` and preview renders.
   Run it with `DAISY_H=0.42 HAIR=ponytail01 blender -b --factory-startup --python tools/build_daisy.py -- OUTDIR`.

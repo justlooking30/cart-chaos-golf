@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium, devices } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), SHOTS = process.env.SHOTS || path.join(ROOT, 'docs/shots/quick-round');
-const THREE = '/opt/ccg/three128/package/'; fs.mkdirSync(SHOTS, { recursive: true });
+const { threePath } = require('./three_path'); fs.mkdirSync(SHOTS, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
   fs.readFile(path.join(ROOT, p), (e, d) => e ? (r.writeHead(404), r.end()) : (r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }), r.end(d))); });
@@ -19,8 +19,8 @@ const VIEWS = [
 async function newPage(browser, base, over) {
   const ctx = await browser.newContext({ ...base, ...over }); const page = await ctx.newPage(); page.setDefaultTimeout(240000);
   await page.route(/googleapis|gstatic/, r => r.abort());
-  await page.route(/three\.min\.js/, r => r.fulfill({ path: THREE + 'build/three.min.js', contentType: 'text/javascript' }));
-  await page.route(/GLTFLoader\.js/, r => r.fulfill({ path: THREE + 'examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' }));
+  await page.route(/three\.min\.js/, r => r.fulfill({ path: threePath(ROOT, 'three'), contentType: 'text/javascript' }));
+  await page.route(/GLTFLoader\.js/, r => r.fulfill({ path: threePath(ROOT, 'gltf'), contentType: 'text/javascript' }));
   const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
   return { page, errs, ctx };
 }
