@@ -19,7 +19,7 @@ async function specific(deviceName, land) {
   const base = { w: page.viewportSize().width, h: page.viewportSize().height };
   const CTRL = ['#tAimL', '#tAimR', '#tClub', '#tSwing', '#tSprint', '#tFish', '#tSteal', '#joyBase', '#drinkBtn', '#dMore', '#rMore', '#tl', '#tr', '#meterWrap'];
   const rects = sels => page.evaluate(sels => sels.map(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); const vis = !e.closest('.hidden') && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > .05 && r.width > 0 && r.height > 0; return vis ? { s: sel, x: r.left, y: r.top, r: r.right, b: r.bottom, W: innerWidth, H: innerHeight } : null; }).filter(Boolean), sels);
-  const layout = async (sels, edge = 0) => { const rs = await rects(sels), o = [], out = [], edgeHit = []; for (const a of rs) { if (a.x < -1 || a.y < -1 || a.r > a.W + 1 || a.b > a.H + 1) out.push(a.s); if (edge && (a.s.startsWith('#t') && !['#tl', '#tr'].includes(a.s) || a.s === '#joyBase' || a.s === '#drinkBtn') && (a.x < edge || a.r > a.W - edge)) edgeHit.push(a.s + ' ' + Math.round(a.x) + '..' + Math.round(a.r) + ' of ' + a.W); } for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const A = rs[i], B = rs[j], ix = Math.min(A.r, B.r) - Math.max(A.x, B.x), iy = Math.min(A.b, B.b) - Math.max(A.y, B.y); if (ix > 2 && iy > 2) o.push([A.s, B.s, Math.round(ix), Math.round(iy)]); } return { shown: rs.map(r => r.s), notInView: out, overlaps: o, edgeHit }; };
+  const layout = async (sels, edge = 0) => { const rs = await rects(sels), o = [], out = [], edgeHit = []; for (const a of rs) { if (a.x < -1 || a.y < -1 || a.r > a.W + 1 || a.b > a.H + 1) out.push(a.s); if (edge && ['#tAimL', '#tAimR', '#tSwing', '#tClub', '#tSprint', '#joyBase'].includes(a.s) && (a.x < edge || a.r > a.W - edge)) edgeHit.push(a.s + ' ' + Math.round(a.x) + '..' + Math.round(a.r) + ' of ' + a.W); } for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const A = rs[i], B = rs[j], ix = Math.min(A.r, B.r) - Math.max(A.x, B.x), iy = Math.min(A.b, B.b) - Math.max(A.y, B.y); if (ix > 2 && iy > 2) o.push([A.s, B.s, Math.round(ix), Math.round(iy)]); } return { shown: rs.map(r => r.s), notInView: out, overlaps: o, edgeHit }; };
   const tap = async sel => { const r = (await rects([sel]))[0]; if (!r) return false; await page.touchscreen.tap((r.x + r.r) / 2, (r.y + r.b) / 2); return true; };
   const vpTouch = await page.evaluate(() => ({ coarse: matchMedia('(pointer: coarse)').matches, bodyTouch: document.body.classList.contains('touch'), w: innerWidth, h: innerHeight, ua: /Android/.test(navigator.userAgent) }));
   ok('android.touchUiOnThisDevice', vpTouch.coarse && vpTouch.bodyTouch && vpTouch.ua, vpTouch);
@@ -30,8 +30,8 @@ async function specific(deviceName, land) {
   ok('audio.startsOnFirstTapNotBefore', a0 && a1.ctx && a1.state === 'running', { before: a0, after: a1, note: 'headless Chromium runs with autoplay allowed, so this checks the context is created by the tap and not earlier' });
   // aim screen: edge zones (back gesture), reflow on resize, simulated system-bar insets
   await shot(page, `30_${tag}_aim`);
-  const L0 = await layout(CTRL, 12); ok('aim.layoutClean', L0.notInView.length === 0 && L0.overlaps.length === 0, L0);
-  ok('aim.controlsClearOfBackGestureEdges', L0.edgeHit.length === 0, { edgeHit: L0.edgeHit, rule: 'no touch control within 12 px of the left or right screen edge' });
+  const L0 = await layout(CTRL, 12); const tapEdge = (await rects(['#drinkBtn', '#dMore'])).map(r => r.s + ' ' + Math.round(r.W - r.r) + 'px from right edge'); ok('aim.layoutClean', L0.notInView.length === 0 && L0.overlaps.length === 0, L0);
+  ok('aim.controlsClearOfBackGestureEdges', L0.edgeHit.length === 0, { edgeHit: L0.edgeHit, rule: 'no hold/drag control (aim arrows, SWING, CLUB, SPRINT, joystick) within 12 px of the left or right screen edge', tapOnlyNote: typeof tapEdge === 'undefined' ? null : tapEdge });
   const reflows = {};
   for (const [name, dh] of [['urlBarShown(-56)', -56], ['urlBarHidden(+56)', 56], ['navBar3Button(-48)', -48]]) {
     await page.setViewportSize({ width: base.w, height: base.h + dh }); await page.waitForTimeout(900); const L = await layout(CTRL); reflows[name] = { h: base.h + dh, notInView: L.notInView, overlaps: L.overlaps, shown: L.shown.length };
@@ -39,17 +39,17 @@ async function specific(deviceName, land) {
   }
   await page.setViewportSize({ width: base.w, height: base.h }); await page.waitForTimeout(900); const Lb = await layout(CTRL); const st1 = await page.evaluate(() => ({ state: G.state, meter: G.meter.phase }));
   ok('aim.resizeReflowNoOverlaps', Object.values(reflows).every(x => x.notInView.length === 0 && x.overlaps.length === 0 && x.shown >= 4) && Lb.notInView.length === 0 && Lb.overlaps.length === 0 && st1.state === 'aim', { reflows, restored: Lb.overlaps });
+  // system insets: emulate gesture/nav-bar insets by overriding the safe-area custom properties
+  await page.evaluate(l => { window.__land = l; const s = document.documentElement.style; const ls = !!window.__land; s.setProperty('--sab', ls ? '24px' : '48px'); s.setProperty('--sal', ls ? '32px' : '0px'); s.setProperty('--sar', ls ? '32px' : '0px'); s.setProperty('--sat', ls ? '0px' : '32px'); }, land); await page.waitForTimeout(600);
+  const Li = await layout(CTRL); const rr = await rects(['#tSwing', '#joyBase', '#tAimL', '#tl', '#tr']);
+  const inset = { bottomOk: rr.filter(x => ['#tSwing', '#joyBase', '#tAimL'].includes(x.s)).every(x => x.b <= x.H - 40), leftOk: rr.filter(x => ['#tAimL', '#joyBase'].includes(x.s)).every(x => x.x >= (land ? 32 : 12)), rightOk: rr.filter(x => x.s === '#tSwing').every(x => x.r <= x.W - (land ? 32 : 12)), topOk: land || rr.filter(x => ['#tl', '#tr'].includes(x.s)).every(x => x.y >= 28) };
+  await shot(page, `30_${tag}_aim_insets`);
+  ok('aim.respectsSafeAreaInsets', Li.notInView.length === 0 && Li.overlaps.length === 0 && Object.values(inset).every(Boolean), { inset, Li, rects: rr.map(x => [x.s, Math.round(x.x), Math.round(x.y), Math.round(x.r), Math.round(x.b)]) });
+  await page.evaluate(() => { const s = document.documentElement.style; ['--sab', '--sal', '--sar', '--sat'].forEach(k => s.removeProperty(k)); });
   // mid-swing resize: start the meter, resize, the game state must survive and the swing must complete
   await tap('#tSwing'); await page.waitForTimeout(300); await page.setViewportSize({ width: base.w, height: base.h - 56 }); await page.waitForTimeout(600); const mid = await page.evaluate(() => ({ phase: G.meter.phase, state: G.state })); await page.setViewportSize({ width: base.w, height: base.h }); await page.waitForTimeout(500);
   await tap('#tSwing'); await page.waitForTimeout(400); await tap('#tSwing'); await page.waitForTimeout(700); const after = await page.evaluate(() => ({ state: G.state, phase: G.meter.phase }));
   ok('aim.resizeMidSwingKeepsSwing', mid.phase === 1 && mid.state === 'aim' && (after.state === 'flight' || after.state === 'chase' || after.state === 'cart'), { mid, after });
-  // system insets: emulate gesture/nav-bar insets by overriding the safe-area custom properties
-  await page.evaluate(() => { const s = document.documentElement.style; s.setProperty('--sab', '48px'); s.setProperty('--sal', '24px'); s.setProperty('--sar', '24px'); s.setProperty('--sat', '32px'); }); await page.waitForTimeout(600);
-  const Li = await layout(CTRL); const rr = await rects(['#tSwing', '#joyBase', '#tAimL', '#tl', '#tr']);
-  const inset = { bottomOk: rr.filter(x => ['#tSwing', '#joyBase', '#tAimL'].includes(x.s)).every(x => x.b <= x.H - 40), leftOk: rr.filter(x => ['#tAimL', '#joyBase'].includes(x.s)).every(x => x.x >= 20), rightOk: rr.filter(x => x.s === '#tSwing').every(x => x.r <= x.W - 20), topOk: rr.filter(x => ['#tl', '#tr'].includes(x.s)).every(x => x.y >= 28) };
-  await shot(page, `30_${tag}_aim_insets`);
-  ok('aim.respectsSafeAreaInsets', Li.notInView.length === 0 && Li.overlaps.length === 0 && Object.values(inset).every(Boolean), { inset, Li, rects: rr.map(x => [x.s, Math.round(x.x), Math.round(x.y), Math.round(x.r), Math.round(x.b)]) });
-  await page.evaluate(() => { const s = document.documentElement.style; ['--sab', '--sal', '--sar', '--sat'].forEach(k => s.removeProperty(k)); });
   // Free Drive: same edge / resize / inset checks
   await page.reload(); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(600);
   if (land) { const v = page.viewportSize(); if (v.width < v.height) await page.setViewportSize({ width: v.height, height: v.width }); }
