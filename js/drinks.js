@@ -130,8 +130,8 @@ function mixPoint(key) {
   }
   return hold;
 }
-function resetMix() {
-  serveRestore();
+function resetMix(keepOut) { // keepOut: drop the props but leave her where she is (the handover on foot)
+  if (!keepOut) serveRestore();
   const P = MIX.props, st = cart.station;
   MIX.active = MIX.holding = MIX.asking = false; MIX.onDone = null; MIX.smoking = false; MIX.d = null; MIX.stand = false;
   MIX.cupArm = MIX.cigArm = MIX.scoopArm = MIX.bottleArm = MIX.lighterArm = -1;
@@ -331,7 +331,7 @@ function serveUpdate(dt, skip) {
     face(Math.atan2(S.dest.x - g.position.x, S.dest.z - g.position.z), 7);
     const k = serveEase(clamp(S.t / .5, 0, 1)), kb = serveEase(clamp((S.t - 1.7) / .35, 0, 1));
     poseGirl(g, 'present', S.t, { hand: serveHand(g, k * (1 - kb)), walk: 0, arm: S.arm });
-    if (S.t > 1.85 && MIX.holding) clearMix(); // handed over
+    if (S.t > 1.85 && MIX.holding) resetMix(true); // handed over
     if (S.t > 2.2) { S.ph = 'back'; S.t = 0; S.wi = 0; }
   } else if (S.ph === 'back') { // free hands, back to her door
     const L = walkTo(S.bk[S.wi]); poseGirl(g, 'carry', S.t, { walk: 1, arm: S.arm });
