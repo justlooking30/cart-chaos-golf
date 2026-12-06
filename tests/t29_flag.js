@@ -27,6 +27,12 @@ const { launch, shot } = require('./lib');
     const m = await measure(); if (!m) { R.holes.push({ course, h, none: true }); continue; }
     const buf = await page.screenshot(); await shot(page, `31_flag_${tag}_${course}${h}_tee`); const ct = await contrast(m, buf).catch(e => ({ err: String(e).slice(0, 80) }));
     R.holes.push({ course, h, name: await page.evaluate(() => H.name), w: Math.round(m.w), hgt: Math.round(m.h), area: Math.round(m.area), onscreen: +m.onscreen.toFixed(2), behind: m.behind, dist: Math.round(m.dist), contrast: ct });
+    // approach / putting views: the ball at 150, 60, 25 and 8 yd from the pin on the line back toward the tee, aimed at the pin (the game's own aim camera)
+    for (const d of [150, 60, 25, 8]) {
+      await page.evaluate(d => { const px = H.pin[0], pz = H.pin[1], len = Math.hypot(px, pz) || 1, bx = px - px / len * d, bz = pz - pz / len * d; G.ball.set(bx, heightAt(bx, bz) + BALL_R, bz); G.aimYaw = yawTo(px - bx, pz - bz); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0; }, d);
+      await page.waitForTimeout(900); const mv = await measure(); if (!mv) continue; const bv = await page.screenshot(); if (h === 0 || d === 150) await shot(page, `31_flag_${tag}_${course}${h}_d${d}`); const cv2 = await contrast(mv, bv).catch(e => ({ err: String(e).slice(0, 80) }));
+      (R.views = R.views || []).push({ course, h, d, w: Math.round(mv.w), hgt: Math.round(mv.h), area: Math.round(mv.area), onscreen: +mv.onscreen.toFixed(2), behind: mv.behind, contrast: cv2 });
+    }
   }
   if (isPR) {
     // wind: the flag must stream downwind (>= ~35 deg off the line of play), harder in stronger wind
