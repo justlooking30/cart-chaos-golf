@@ -119,7 +119,14 @@ function movePlayer(dt, driving) {
 
 function updateChase(dt) {
   dmgTick(dt);
-  const e = G.enc; e.t += dt;
+  const e = G.enc;
+  if (e.phase === 'hunt') { // slow motion as the cart bears down on you
+    const dx = player.pos.x - cart.pos.x, dz = player.pos.z - cart.pos.z, d = Math.hypot(dx, dz) || 1, cf = cartFwd();
+    const slow = d < 4.8 && cart.v > 5 && (cf.x * dx + cf.z * dz) / d > .85 && !e.noSlow;
+    if (slow && !e.slow) { tone(200, .7, 'triangle', .16, -130); noise(.5, .08, 900); }
+    e.slow = slow; G.fovOverride = slow ? 46 : 0; if (slow) dt *= .3;
+  } else if (e.slow) { e.slow = false; G.fovOverride = 0; }
+  e.t += dt;
   if (e.hu) { updateHelpUp(dt); return; }
   const driving = e.phase === 'steal';
   if (e.phase !== 'splat' && e.phase !== 'done') movePlayer(dt, driving);
@@ -174,11 +181,7 @@ function updateChase(dt) {
       cart.v = 0; seatGirl(); placeCart(); endChase(); // she catches up and climbs back in
     }
   } else if (e.phase === 'splat') {
-    e.t2 -= dt; cart.v *= Math.pow(.2, dt); cartDrive(dt);
-    cam.pos.y = lerp(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + .25, dt * 4); cam.roll = lerp(cam.roll, 1.3, dt * 3); cam.pitch = lerp(cam.pitch, .5, dt * 2);
-    if (e.skipReq) e.t2 = 0;
-    if (e.t2 <= 0) startHelpUp();
-    return;
+    updateSplat(dt); return;
   }
   // first-person camera on foot or in the cart
   const bob = driving ? 0 : Math.sin((player.bob || 0) * 1.6) * .05;
@@ -269,11 +272,63 @@ function startSteal() {
   cart.v = 0; player.yaw = cart.h + Math.PI;
   showMsg('You stole her cart!', 'W to floor it, A/D to steer', 2); $('chaseHelp').textContent = 'W to floor it, A/D to steer. Keep away from her!';
 }
+/* ---------------- Getting run over: impact, a cartoon knock-back, landing on your back, tweety birds ---------------- */
+const KO = { g: 21, vf: 9, vy: 7.2 };
+function runOverSfx() { sfx.splat(); tone(70, .35, 'sine', .6, -40); noise(.18, .9, 300); tone(420, .5, 'square', .1, 500, .12); tone(300, .25, 'triangle', .18, 300, .38); }
+function koFlash() { const f = $('flash'); f.style.transition = 'opacity .06s'; f.style.background = 'radial-gradient(circle at 50% 50%, #fff 0%, #fff6c8 45%, rgba(255,120,60,.55) 100%)'; f.style.opacity = .9;
+  setTimeout(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; }, 90); const reset = () => { if (+getComputedStyle(f).opacity > .02) return setTimeout(reset, 300); f.style.background = ''; f.style.transition = ''; }; setTimeout(reset, 800); }
 function runOver() {
-  const e = G.enc; e.phase = 'splat'; e.t2 = 1.5; cart.stall = 99; dmgRunOver(); sfx.splat(); say(pick(LINES.splat), 2.6);
-  $('flash').style.opacity = .7; setTimeout(() => $('flash').style.opacity = 0, 300);
-  showMsg('SPLAT! 🛺💥', 'You got run over. You lose your turn (+1 stroke).', 2.4);
-  $('stealPrompt').classList.add('hidden'); $('chaseHud').classList.add('hidden'); chaseGuideHide();
+  const e = G.enc; e.phase = 'splat'; e.sp = 0; e.skipReq = false; e.slow = false; G.fovOverride = 0; cart.stall = 99; dmgRunOver(); runOverSfx(); say(pick(LINES.splat), 2.6); koFlash();
+  showMsg('WHAM! 💥', '', 1.1);
+  $('stealPrompt').classList.add('hidden'); $('chaseHud').classList.add('hidden'); chaseGuideHide(); touchMode('none');
+  // the knock-back path: thrown forward along the cart's heading and a little sideways, landing on your back
+  const cf = cartFwd().setY(0).normalize(), cr = new V3(cf.z, 0, -cf.x), p0 = cam.pos.clone(), gy = heightAt(p0.x, p0.z);
+  let best = null;
+  for (const k of [1, .7, .45, .25]) for (const sd of (Math.random() < .5 ? [1, -1] : [-1, 1])) {
+    const fw = KO.vf * k, sw = 2.3 * k * sd, T = (KO.vy + Math.sqrt(KO.vy * KO.vy + 2 * KO.g * Math.max(.5, p0.y - gy - .3))) / KO.g;
+    const q = p0.clone().addScaledVector(cf, fw * T / 1).addScaledVector(cr, sw * 1); q.y = 0; const sf = surfAt(q.x, q.z);
+    const qb = inBounds(q.clone()); if (Math.abs(qb.x - q.x) > .01 || Math.abs(qb.z - q.z) > .01 || sf === 'water' || sf === 'ob') continue;
+    if ([...trees, ...H.farTrees].some(t => Math.hypot(t.x - q.x, t.z - q.z) < t.tr + 1.2)) continue;
+    best = { k, sd, T, q, fw, sw }; break; }
+  if (!best) { const T = .4; best = { k: 0, sd: 1, T, q: p0.clone().setY(0), fw: 0, sw: 0 }; }
+  e.ko = Object.assign(best, { p0, cf, cr, gy, spin: best.sd, pitch0: cam.pitch, yaw0: cam.yaw });
+  e.ko.land = best.q.clone(); e.ko.slide = cf.clone().multiplyScalar(.5 * best.k + .01); e.ko.landed = false;
+}
+const koEase = k => 1 - Math.pow(1 - clamp(k, 0, 1), 2.4);
+function koPos(sp) { // eye position along the knock-back path
+  const K = e0 => e0, ko = G.enc.ko, T = ko.T;
+  if (sp < T) { const u = sp / T; return new V3(ko.p0.x + (ko.land.x - ko.p0.x) * u, ko.p0.y + KO.vy * sp - .5 * KO.g * sp * sp, ko.p0.z + (ko.land.z - ko.p0.z) * u); }
+  const t = sp - T, sl = 1 - Math.exp(-t * 5), x = ko.land.x + ko.slide.x * sl, z = ko.land.z + ko.slide.z * sl;
+  const hop = t < .5 ? Math.abs(Math.sin(t / .5 * Math.PI)) * .35 * (1 - t / .5) : 0;
+  return new V3(x, heightAt(x, z) + .3 + hop, z);
+}
+function updateSplat(dt) {
+  const e = G.enc, ko = e.ko; e.sp += dt; e.t2 = 0; cart.v *= Math.pow(.2, dt * .25); cartDrive(dt);
+  const sp = e.sp, T = ko.T, after = sp - T;
+  const P = koPos(sp); const gnd = heightAt(P.x, P.z); if (P.y < gnd + .3) P.y = gnd + .3;
+  // camera orientation: keep looking back at the cart while tumbling, then settle on your back looking at the sky
+  const u = clamp(sp / T, 0, 1), tum = koEase(u);
+  const rollEnd = ko.spin * (Math.PI * 2 + .35);
+  cam.roll = sp < T ? rollEnd * tum : lerp(rollEnd, rollEnd, 1);
+  const pitchGoal = sp < T ? lerp(ko.pitch0, 1.25, tum) : lerp(1.25, 1.0, clamp(after / .8, 0, 1));
+  cam.pitch = pitchGoal; cam.yaw = lerpAngle(cam.yaw, ko.yaw0 + Math.sin(sp * 3) * .05, Math.min(1, dt * 4));
+  // shake: strong on impact, thump on landing
+  let sh = .16 * Math.exp(-sp * 6) + (after > 0 ? .1 * Math.exp(-after * 8) : 0);
+  cam.pos.set(P.x + (Math.random() - .5) * sh, P.y + (Math.random() - .5) * sh, P.z + (Math.random() - .5) * sh);
+  const fovT = sp < .2 ? lerp(88, 62, sp / .2) : 62; if (Math.abs(camera.fov - fovT) > .05) { camera.fov = fovT; camera.updateProjectionMatrix(); }
+  if (after > 0 && !ko.landed) { ko.landed = true; tone(60, .25, 'sine', .5, -25); noise(.14, .6, 250); showMsg('You got run over!', 'You lose your turn (+1 stroke).', 2.6); }
+  if (after > 0.35 && after < 0.4 && !ko.sfx2) { ko.sfx2 = true; tone(520, .12, 'sine', .12, 200); tone(660, .12, 'sine', .12, 200, .12); }
+  roStars(true, sp - .2);
+  if (e.skipReq || after > 1.9) { cam.pos.copy(koPos(T + 1.9)); cam.roll = wrap(cam.roll); player.pos.set(cam.pos.x, 0, cam.pos.z); startHelpUp(); }
+}
+/* tweety birds and stars circling your head while you lie there */
+let roStarEl = null;
+function roStars(on, t) {
+  if (!roStarEl) { roStarEl = document.createElement('div'); roStarEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden;transition:opacity .3s;opacity:0';
+    for (let i = 0; i < 6; i++) { const s = document.createElement('span'); s.textContent = i % 2 ? '🐦' : '⭐'; s.style.cssText = 'position:absolute;font-size:min(7vw,38px);text-shadow:0 2px 4px rgba(0,0,0,.4)'; roStarEl.appendChild(s); } document.body.appendChild(roStarEl); }
+  roStarEl.style.opacity = on && t > 0 ? 1 : 0;
+  if (on && t > 0) [...roStarEl.children].forEach((s, i) => { const a = t * 3.2 + i / 6 * Math.PI * 2, rx = Math.min(innerWidth * .2, 220), ry = Math.min(innerHeight * .06, 46);
+    s.style.left = (innerWidth / 2 + Math.cos(a) * rx - 18) + 'px'; s.style.top = (innerHeight * .2 + Math.sin(a) * ry) + 'px'; s.style.transform = `scale(${.8 + .25 * Math.sin(a)}) rotate(${Math.cos(a * 2) * 25}deg)`; s.style.zIndex = Math.sin(a) > 0 ? 1 : 0; });
 }
 function endChase() { cam.roll = 0; endEncounter(); }
 
@@ -312,7 +367,7 @@ function huRideSpot() { // a clear spot just beside the ball, or null if the rid
 }
 function startHelpUp() {
   const e = G.enc; G.strokes += 1; // the run-over penalty, applied exactly once
-  if (e.skipReq) { e.hu = true; e.huT = 0; huFinish(true); return; } // skipped during the splat: fade straight to the ball
+  roStars(false); if (e.skipReq) { e.hu = true; e.huT = 0; huFinish(true); return; } // skipped during the splat: fade straight to the ball
   Object.assign(e, { hu: true, phase: 'hu_out', t: 0, huT: 0, sayQ: null, handOut: false, grab: false, finishing: false, skipReq: false });
   touchMode('none'); $('helpHud').classList.remove('hidden'); $('helpPrompt').classList.add('hidden');
   const L = player.pos.clone(); L.y = heightAt(L.x, L.z); e.lie = L;
@@ -329,7 +384,7 @@ function startHelpUp() {
 function huFinish(fade) {
   const e = G.enc; if (!e || e.finishing) return; e.finishing = true;
   const go = () => {
-    if (G.enc !== e) return;
+    roStars(false); if (G.enc !== e) return;
     cart.v = 0; cart.stall = 0; seatGirl(); placeCart(); e.hu = false; cam.roll = 0;
     $('helpHud').classList.add('hidden'); $('helpPrompt').classList.add('hidden'); bubble.until = 0;
     endChase(); // sends the cart on its way and walks you to your ball
@@ -339,7 +394,7 @@ function huFinish(fade) {
 }
 function updateHelpUp(dt) {
   const e = G.enc, g = cart.girl, u = g.userData;
-  e.huT += dt; huFlush(dt);
+  e.huT += dt; huFlush(dt); roStars(e.phase === 'hu_out' || e.phase === 'hu_walk', e.phase === 'hu_out' ? 1.7 + e.t : e.phase === 'hu_walk' ? 2.8 + e.t : 0);
   if (e.finishing) return;
   if (e.skipReq || e.huT > 80) { huFinish(true); return; }
   const ph = e.phase, gnd = heightAt(e.lie.x, e.lie.z), head = new V3(), hand = new V3();
