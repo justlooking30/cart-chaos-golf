@@ -225,17 +225,17 @@ function isleSolveFog(hex) { // the same trick scene.js uses: pick the fog colou
   const tg = lin(hex), t = [tg.r, tg.g, tg.b]; let f = t.slice(); for (let i = 0; i < 40; i++) { const o = aces(f); f = f.map((q, k) => Math.min(8, q * t[k] / o[k])); } return f;
 }
 function isleEnv(on) {
-  if (!SI.lo) SI.lo = { z: skyU.zenith.value.clone(), m: skyU.mid.value.clone(), h: skyU.horizon.value.clone(), g: skyU.ground.value.clone(), sc: skyU.sunCol.value.clone(), sd: SUN_DIR.clone(), hs: hemi.color.clone(), hg: hemi.groundColor.clone(), hi: hemi.intensity, sunC: sun.color.clone(), sunI: sun.intensity, fog: scene.fog.color.clone(), fd: scene.fog.density, oc: ocean.material.color.clone(), oo: ocean.material.opacity, ons: ocean.material.normalScale.x };
+  if (!SI.lo) SI.lo = { z: skyU.zenith.value.clone(), m: skyU.mid.value.clone(), h: skyU.horizon.value.clone(), g: skyU.ground.value.clone(), sc: skyU.sunCol.value.clone(), sd: SUN_DIR.clone(), hs: hemi.color.clone(), hg: hemi.groundColor.clone(), hi: hemi.intensity, sunC: sun.color.clone(), sunI: sun.intensity, fog: scene.fog.color.clone(), fd: scene.fog.density, osh: oceanU.uShallow.value.clone(), omi: oceanU.uMid.value.clone(), ode: oceanU.uDeep.value.clone() };
   const L = SI.lo;
   if (on) {
     skyU.zenith.value.copy(lin(0x2174c8)); skyU.mid.value.copy(lin(0x62b0e6)); skyU.horizon.value.copy(lin(0xeee0c8)); skyU.ground.value.copy(lin(0xcdbd9f)); skyU.sunCol.value.copy(lin(0xffc070));
     SUN_DIR.set(-.55, .34, -.76).normalize(); skyU.sunDir.value.copy(SUN_DIR); hemi.color.setHex(0xa9cdf2); hemi.groundColor.setHex(0xd9b070); hemi.intensity = .74; sun.color.setHex(0xffc27a); sun.intensity = 2.9;
     const f = isleSolveFog(0xeee0c8); scene.fog.color.setRGB(f[0], f[1], f[2]); scene.fog.density = .00042;
-    ocean.material.color.copy(lin(0x1bb5b7)); ocean.material.opacity = .72; ocean.material.normalScale.setScalar(.1);
+    oceanU.uShallow.value.copy(lin(0x58e0cf)); oceanU.uMid.value.copy(lin(0x1bb5b7)); oceanU.uDeep.value.copy(lin(0x0d6f95)); // the lagoon's turquoise (the ocean is a shader now, ocean.js)
   } else if (SI.envOn) {
     skyU.zenith.value.copy(L.z); skyU.mid.value.copy(L.m); skyU.horizon.value.copy(L.h); skyU.ground.value.copy(L.g); skyU.sunCol.value.copy(L.sc); SUN_DIR.copy(L.sd); skyU.sunDir.value.copy(L.sd);
     hemi.color.copy(L.hs); hemi.groundColor.copy(L.hg); hemi.intensity = L.hi; sun.color.copy(L.sunC); sun.intensity = L.sunI; scene.fog.color.copy(L.fog); scene.fog.density = L.fd;
-    ocean.material.color.copy(L.oc); ocean.material.opacity = L.oo; ocean.material.normalScale.setScalar(L.ons);
+    oceanU.uShallow.value.copy(L.osh); oceanU.uMid.value.copy(L.omi); oceanU.uDeep.value.copy(L.ode);
   }
   SI.envOn = on;
 }

@@ -151,7 +151,7 @@ async function visit(S, label) {
         else { await S.page.locator('#isleTee').click(); await S.frames(.5); await S.page.keyboard.press('Escape'); await S.frames(.3); check(await S.ev(() => $('isleMenuPop').classList.contains('on')), 'golf: Esc opens the island menu'); await S.page.locator('#isleExit').click(); }
       }
       await S.frames(1);
-      const st = await S.ev(() => ({ st: G.state, title: !$('title').classList.contains('hidden'), isle: !!H.isle, on: SI.on, sec: G.secret, course: G.course, fade: $('fade').style.opacity, env: sun.intensity, ph: SIP.phase, bar: $('isleBar').classList.contains('on'), oc: ocean.material.color.getHexString() }));
+      const st = await S.ev(() => ({ st: G.state, title: !$('title').classList.contains('hidden'), isle: !!H.isle, on: SI.on, sec: G.secret, course: G.course, fade: $('fade').style.opacity, env: sun.intensity, ph: SIP.phase, bar: $('isleBar').classList.contains('on'), oc: oceanU.uMid.value.getHexString() }));
       check(st.st === 'title' && st.title && !st.isle && !st.on && !st.sec && st.course === 'coast' && st.ph === '' && !st.bar && +st.fade === 0, `Exit to title from the ${where}: back on the title screen, nothing left over (${JSON.stringify(st)})`);
       await S.ev(() => document.getElementById('driveBtn').click()); await S.frames(1.5);
       check(await S.ev(() => G.state === 'drive' && H.drive && !H.isle), `after exiting from the ${where}, Free Drive starts normally again`);
