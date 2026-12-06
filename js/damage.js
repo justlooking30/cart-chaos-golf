@@ -212,11 +212,22 @@ function dmgPose(girl, T, mode, now) {
 function dmgBuildUI() {
   if (DMG.ui) return;
   const css = document.createElement('style');
-  css.textContent = `#dmgHud { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); min-width: min(330px, 90vw); font: 700 13px var(--display); }
-body:not(.driving) #dmgHud { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 4px); left: 10px; transform: none; min-width: min(300px, 70vw); }
-#dmgHud .r { display: grid; grid-template-columns: 54px 1fr 96px; align-items: center; gap: 8px; margin: 2px 0; } #dmgHud .bar { margin: 0; }
-#dmgHud .t { text-align: right; color: var(--dim); white-space: nowrap; } #dmgHud button { pointer-events: auto; font: 700 12px var(--display); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--pink); color: #fff; cursor: pointer; margin-left: 4px; }
-#dmgHud button[hidden] { display: none; } #dmgCartFill { background: #ffb347; } #dmgYouFill, #dmgDaisyFill { background: #c58bff; }
+  /* Damage indicator: out of the way. Resting = three slim bars tucked against the right edge (cart, you, Daisy), shown only while something is hurt.
+     It opens into the labelled card for ~3.5 s whenever damage changes, then folds back. Repair is a 44px wrench button under it whenever the cart is damaged. */
+  css.textContent = `html body #dmgHud { position: fixed; right: max(4px, env(safe-area-inset-right)); left: auto; top: 36%; bottom: auto; transform: none; z-index: 5; width: 58px; min-width: 0; box-sizing: border-box; padding: 5px 6px; border: 0; border-radius: 8px; background: rgba(10,30,20,.4); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; font: 700 12px var(--display); pointer-events: none; opacity: 1; transition: width .25s, background .25s; }
+#dmgHud.dmgClean { display: none !important; }
+#dmgHud .r { display: block; margin: 0 0 3px; } #dmgHud .r:last-of-type { margin: 0; } #dmgHud .bar { margin: 0; height: 5px; }
+#dmgHud .r > span:first-child, #dmgHud #dmgCartTxt, #dmgHud #dmgYouTxt, #dmgHud #dmgDaisyTxt { display: none; }
+#dmgHud .t { display: block; text-align: right; color: var(--dim); white-space: nowrap; }
+html body #dmgHud.dmgOpen { width: min(210px, 56vw); padding: 6px 9px; background: rgba(18,44,30,.86); }
+#dmgHud.dmgOpen .r { display: grid; grid-template-columns: 52px 1fr 78px; align-items: center; gap: 6px; margin: 2px 0; }
+#dmgHud.dmgOpen .r > span:first-child, #dmgHud.dmgOpen #dmgCartTxt, #dmgHud.dmgOpen #dmgYouTxt, #dmgHud.dmgOpen #dmgDaisyTxt { display: inline; }
+#dmgHud.dmgOpen .bar { height: 8px; }
+#dmgHud button { pointer-events: auto; font: 700 12px var(--display); border: 1px solid var(--line); background: var(--pink); color: #fff; cursor: pointer; }
+#dmgHud #dmgRepair { position: absolute; right: 0; top: calc(100% + 6px); width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; margin: 0; border-radius: 50%; font-size: 0; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+#dmgHud #dmgRepair::before { content: '🔧'; font-size: 22px; line-height: 42px; } #dmgHud #dmgRepair kbd { display: none; }
+#dmgHud.dmgBroke #dmgRepair { animation: dmgPulse .6s infinite alternate; } @keyframes dmgPulse { to { transform: scale(1.12); } }
+#dmgHud button[hidden] { display: none; } #dmgCartFill { background: #ffb347; } #dmgHud.dmgBroke #dmgCartFill { background: #ff5a4d; } #dmgYouFill, #dmgDaisyFill { background: #c58bff; }
 #dmgDizzy { position: fixed; left: 0; right: 0; top: 0; height: 30vh; pointer-events: none; z-index: 5; } #dmgDizzy span { position: absolute; font-size: clamp(22px, 4vw, 38px); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
 #dmgTint { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(255,240,150,0) 35%, rgba(255,225,90,.5) 100%); z-index: 4; }
 #dmgToggle.dmgOn { background: var(--gold); color: #2b1300; border-color: var(--gold); }`;
@@ -229,6 +240,7 @@ body:not(.driving) #dmgHud { top: auto; bottom: calc(max(10px, env(safe-area-ins
   const dz = document.createElement('div'); dz.id = 'dmgDizzy'; dz.className = 'hidden'; for (let i = 0; i < 5; i++) { const s = document.createElement('span'); s.textContent = i % 2 ? '⭐' : '💫'; dz.appendChild(s); } document.body.appendChild(dz);
   const tint = document.createElement('div'); tint.id = 'dmgTint'; document.body.appendChild(tint);
   DMG.ui = { hud, dz, tint, cartFill: $('dmgCartFill'), cartTxt: $('dmgCartTxt'), repair: $('dmgRepair'), youFill: $('dmgYouFill'), youTxt: $('dmgYouTxt'), daisyFill: $('dmgDaisyFill'), daisyTxt: $('dmgDaisyTxt') };
+  $('dmgRepair').setAttribute('aria-label', 'Repair the cart'); $('dmgRepair').title = 'Repair the cart (R)';
   $('dmgRepair').onclick = () => { audioInit(); dmgRepair(); };
   // the title-screen switch, styled like the voice buttons
   const row = document.createElement('div'); row.className = 'voiceRow'; row.innerHTML = '<span>Slapstick mode</span><button id="dmgToggle" type="button" role="switch"></button><span class="sub" style="flex:1 1 180px">Dents, dizzy stars and yelps. Cartoon only, no blood.</span>';
@@ -272,7 +284,8 @@ function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD
     // touch: the meter only shows for ~4s after something changes (hit, run-over, crash, heal), then fades out
     const tot = d + W.player.lvl + W.daisy.lvl, last = DMG.lastTot == null ? tot : DMG.lastTot; // show on new damage or a real heal, not the slow natural recovery
     if (tot > last + .5 || tot < last - 5 || DMG.broken !== DMG.lastBroken) { DMG.hudAt = performance.now(); DMG.lastTot = tot; DMG.lastBroken = DMG.broken; } else if (tot < last) DMG.lastTot = tot;
-    U.hud.classList.toggle('dmgIdle', isTouch && !DMG.broken && performance.now() - (DMG.hudAt || 0) > 4000);
+    const clean = tot < 1 && !DMG.broken && d <= 0; // nothing hurt: no indicator at all; otherwise slim bars, opened for ~3.5 s after each change
+    U.hud.classList.toggle('dmgClean', clean); U.hud.classList.toggle('dmgOpen', !clean && performance.now() - (DMG.hudAt || 0) < 3500); U.hud.classList.toggle('dmgBroke', DMG.broken);
     U.cartFill.style.width = d + '%'; U.cartTxt.textContent = DMG.broken ? 'BROKEN' : Math.round(d) + '%'; U.repair.hidden = d <= 0;
     const ic = w => (w.lvl >= 15 ? '🩹' : '') + (w.ice > 0 ? '🧊' : '') + (w.lvl >= 40 ? '🩼' : '') + (w.stars > 0 ? '💫' : '');
     U.youFill.style.width = W.player.lvl + '%'; U.youTxt.textContent = dmgLevel(W.player.lvl) + ' ' + ic(W.player);
