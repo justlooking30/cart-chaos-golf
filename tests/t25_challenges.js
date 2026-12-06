@@ -114,9 +114,9 @@ const { launch, shot, waitState } = require('./lib');
     const desktop = !dn; const vw = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
     if (sc === 'title') {
       await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} }); await page.reload(); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
-      const t = await page.evaluate(() => { const q = id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }; const sc = document.scrollingElement; return { ttBtn: q('ttBtn'), startBtn: q('startBtn'), driveBtn: q('driveBtn'), scrollable: sc.scrollHeight > sc.clientHeight + 1 || sc.scrollWidth > sc.clientWidth + 1, title: (() => { const e = document.getElementById('title'); return e ? { sh: e.scrollHeight, ch: e.clientHeight } : null; })(), w: innerWidth, h: innerHeight }; });
+      const t = await page.evaluate(() => { const q = id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }; const sc = document.scrollingElement; return { lbBtn: q('lbBtn'), ttBtn: q('ttBtn'), startBtn: q('startBtn'), driveBtn: q('driveBtn'), scrollable: sc.scrollHeight > sc.clientHeight + 1 || sc.scrollWidth > sc.clientWidth + 1, title: (() => { const e = document.getElementById('title'); return e ? { sh: e.scrollHeight, ch: e.clientHeight } : null; })(), w: innerWidth, h: innerHeight }; });
       await shot(page, `26_title_${tag}`);
-      const inView = [t.ttBtn, t.startBtn, t.driveBtn].every(r => r[0] >= 0 && r[2] <= t.w && r[1] >= 0 && r[3] <= t.h);
+      const inView = [t.lbBtn, t.ttBtn, t.startBtn, t.driveBtn].every(r => r[0] >= 0 && r[2] <= t.w && r[1] >= 0 && r[3] <= t.h);
       ok('title.fitsNoScroll', inView && !t.scrollable && (!t.title || t.title.sh <= t.title.ch + 1), t);
       // Time Trial then Start = 2 taps
       const tap = async sel => { const b = await page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel); if (!b) return false; if (desktop) await page.mouse.click(b.x, b.y); else await page.touchscreen.tap(b.x, b.y); return true; };
@@ -131,6 +131,28 @@ const { launch, shot, waitState } = require('./lib');
       const t2 = await tap('#chClose'); await page.waitForTimeout(500); const closed = await page.evaluate(() => ({ open: document.getElementById('chPanel').classList.contains('open'), hold: CH.hold }));
       ok('goals.panelOpensFitsCloses', t1 && panel.open && panel.rows === 7 && panel.r[0] >= -1 && panel.r[2] <= panel.w + 1 && panel.r[1] >= -1 && panel.r[3] <= panel.h + 1 && panel.closeInView && t2 && !closed.open && !closed.hold, { quick, panel, closed });
     }
+  }
+
+  if (sc === 'lb') {
+    const desktop = !dn;
+    await page.evaluate(() => { try { localStorage.clear(); localStorage.setItem('ccg-chal', JSON.stringify({ done: {}, sel: {}, name: 'Zed', tt: { fairway: [{ t: 61.2, name: 'Zed', date: '2026-12-01', splits: [] }, { t: 70.4, name: 'Amy', date: '2026-12-01', splits: [] }], beach: [{ t: 55.5, name: 'Bea', date: '2026-12-02', splits: [] }] }, best: {}, ghost: {} })); } catch (e) {} });
+    await page.reload(); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
+    const tap = async sel => { const b = await page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, sel); if (!b) return false; if (desktop) await page.mouse.click(b.x, b.y); else await page.touchscreen.tap(b.x, b.y); return true; };
+    const t = await page.evaluate(() => { const q = id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }; const sc = document.scrollingElement, e = document.getElementById('title'); return { lbBtn: q('lbBtn'), ttBtn: q('ttBtn'), startBtn: q('startBtn'), scrollable: sc.scrollHeight > sc.clientHeight + 1 || sc.scrollWidth > sc.clientWidth + 1, title: e ? { sh: e.scrollHeight, ch: e.clientHeight } : null, w: innerWidth, h: innerHeight }; }); await shot(page, `26_lb_${tag}_title`);
+    ok('lb.titleNoScrollWithLeaderboardLink', [t.lbBtn, t.ttBtn, t.startBtn].every(r => r[0] >= 0 && r[2] <= t.w && r[1] >= 0 && r[3] <= t.h) && !t.scrollable && (!t.title || t.title.sh <= t.title.ch + 1), t);
+    const a = await tap('#lbBtn'); await page.waitForTimeout(500);
+    const s1 = await page.evaluate(() => ({ open: !document.getElementById('lbSheet').classList.contains('hidden'), txt: document.getElementById('lbSheet').textContent.replace(/\s+/g, ' '), tabs: [...document.querySelectorAll('#lbSheet .lbTabs button')].map(b => b.textContent + ':' + b.getAttribute('aria-selected')) })); await shot(page, `26_lb_${tag}_sheet`);
+    const b = await tap('#lbSheet .lbTabs button:not(.on)'); await page.waitForTimeout(400);
+    const s2 = await page.evaluate(() => ({ txt: document.getElementById('lbSheet').textContent.replace(/\s+/g, ' '), tabs: [...document.querySelectorAll('#lbSheet .lbTabs button')].map(b => b.textContent + ':' + b.getAttribute('aria-selected')) })); await shot(page, `26_lb_${tag}_sheet2`);
+    const fit = await page.evaluate(() => { const p = document.querySelector('#lbSheet .panel'), r = p.getBoundingClientRect(), race = [...document.querySelectorAll('#lbSheet .lbBtns button')].map(b => { const q = b.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom)]; }); return { r: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], race, w: innerWidth, h: innerHeight, scroll: p.scrollHeight > p.clientHeight + 1 }; });
+    ok('lb.sheetShowsLocalBoardAndSwitchesTabs', a && s1.open && /Zed/.test(s1.txt) && /Amy/.test(s1.txt) && b && /Bea/.test(s2.txt) && !/Amy/.test(s2.txt) && s1.tabs.join() !== s2.tabs.join(), { s1, s2 });
+    ok('lb.sheetButtonsReachable', fit.race.every(q => q[0] >= 0 && q[2] <= fit.w && q[1] >= 0 && q[3] <= fit.h), fit);
+    const c = await tap('#lbSheet .lbBtns button.go:not(.alt)'); await page.waitForFunction(() => G.state === 'drive' && TT.run, null, { timeout: 240000 }).catch(() => {});
+    const run = await page.evaluate(() => ({ state: G.state, run: !!TT.run, track: TT.run && TT.run.track, sheetHidden: document.getElementById('lbSheet').classList.contains('hidden') }));
+    ok('lb.raceStartsTheTrial', c && run.state === 'drive' && run.run && run.sheetHidden && run.track === 'beach', run);
+    await page.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); }); await page.waitForTimeout(1500);
+    const mm = await page.evaluate(() => ({ canvases: [...document.querySelectorAll('canvas')].map(c => c.id || c.className || ('c' + c.width + 'x' + c.height)), navMap: Object.keys(NAV).filter(k => /map/i.test(k)), mapFn: typeof navMap, mapEl: !!document.querySelector('[id*="map" i],[class*="mini" i]') }));
+    ok('trial.noMiniMapCanvas', mm.canvases.length <= 1 && mm.navMap.length === 0 && mm.mapFn === 'undefined' && !mm.mapEl, mm); await shot(page, `26_lb_${tag}_trial`);
   }
   R.errors = log.errors; R.frameErrors = log.frame; R.consoleErr = log.console.filter(c => c.startsWith('error') && !/ERR_FAILED|404/.test(c)); R.warnStuck = log.console.filter(c => /stuck in|watchdog/i.test(c));
   console.log(JSON.stringify(R)); await browser.close();
