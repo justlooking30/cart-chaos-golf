@@ -122,7 +122,7 @@ sfx.lighter = () => { tone(2300, .02, 'square', .05); noise(.45, .06, 700); };
 function mixFacing() { const a = MIX.dir * (MIX_TURN.ry + MIX_TURN.sy); return new V3(Math.sin(a), 0, Math.cos(a)); }
 function mixSide(arm) { const a = MIX.dir * (MIX_TURN.ry + MIX_TURN.sy), sx = arm ? 1 : -1; return new V3(sx * Math.cos(a), 0, -sx * Math.sin(a)); }
 function mixPoint(key) {
-  const st = cart.station, gp = cart.girl.position, f = mixFacing(), hold = gp.clone().addScaledVector(f, MIX.stand ? .42 : .4).setY(MIX.stand ? 1.12 : 1.36); // chest height standing at the back, shoulder height in the seat
+  const st = cart.station, gp = cart.girl.position, f = mixFacing(), hold = gp.clone().addScaledVector(f, MIX.stand ? .42 : .4).setY(1.36); // shoulder height, clear of the sign on the back of the cabinet
   const bs = mixSide(MIX.back);
   switch (key) {
     case 'hold': return hold;

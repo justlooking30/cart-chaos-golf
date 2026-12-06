@@ -388,6 +388,12 @@ function cartAttach(root) {
   ['ice_scoop', 'lighter', 'cigar_1', 'cigar_2', 'cigar_3'].forEach(n => { if (by[n]) by[n].visible = false; }); // she animates the procedural ones
   keep.forEach(o => { o.position.y -= CART_GLB.PROP_DROP; });
   for (const k of ['cups', 'tray', 'box', 'lighterAt', 'bin', 'bottles']) st[k].y -= CART_GLB.PROP_DROP;
+  // she works standing behind the cart (z -1.56) and an arm reaches about .5 m, so what she uses moves into the rear half of the cooler:
+  // cups and garnish to the free rear-right corner, the cigar box back a little, the lighter forward in its place; the ice scoop sits in the rear of the bin
+  const mv = (n, dx, dz) => { if (by[n]) { by[n].position.x += dx; by[n].position.z += dz; } };
+  mv('cup_stack', .47, -.51); mv('garnish_tray', .09, -.59); mv('cigar_box', 0, -.2); mv('cigar_box_lid', 0, -.2);
+  st.cigars.forEach(c => { c.position.z -= .2; }); st.lighter.position.z = -.86; st.scoop.position.z = -1.05;
+  st.cups.set(.47, 1.235, -1.2); st.tray.set(.46, 1.105, -1.335); st.box.set(-.38, 1.105, -1.04); st.lighterAt.set(-.38, 1.085, -.86); st.bin.set(-.1, 1.245, -1.05); st.bottles.set(.4, 1.25, -1.12);
   cart.group.add(root);
   CART_GLB.root = root; CART_GLB.wheels = ['wheel_fr', 'wheel_fl', 'wheel_rr', 'wheel_rl'].map(n => by[n]); CART_GLB.steer = by.steering_wheel;
   CART_GLB.wheelY = CART_GLB.wheels.map(w => w.position.y);
