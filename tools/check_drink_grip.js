@@ -21,10 +21,10 @@ fs.mkdirSync(OUT, { recursive: true });
     await p.evaluate(() => {
       const r = renderer, o = r.render.bind(r), V = THREE.Vector3; window.__cu = false; window.__shots = {};
       r.render = (s, c) => { if (window.__cu) { try {
-        const u = cart.girl.userData, i = MIX.holding ? u.holdArm : (MIX.cupArm >= 0 ? MIX.cupArm : MIX.cigArm >= 0 ? MIX.cigArm : MIX.front), t = daisyWrist(i, new V3());
+        const u = cart.girl.userData, i = MIX.holding ? u.holdArm : (MIX.scoopArm >= 0 ? MIX.scoopArm : MIX.bottleArm >= 0 ? MIX.bottleArm : MIX.cupArm >= 0 ? MIX.cupArm : MIX.cigArm >= 0 ? MIX.cigArm : MIX.front), t = daisyWrist(i, new V3());
         const q = cart.girl.getWorldQuaternion(new THREE.Quaternion()), f = new V3(0, 0, 1).applyQuaternion(q).setY(0).normalize(), rt = new V3(f.z, 0, -f.x);
-        c.position.copy(t).addScaledVector(f, .75).addScaledVector(rt, window.__side || -.3).add(new V3(0, .1, 0)); c.up.set(0, 1, 0); c.lookAt(t.clone().add(new V3(0, -.04, 0))); c.fov = 30; c.updateProjectionMatrix(); c.updateMatrixWorld(true); } catch (e) {} } o(s, c);
-        if (window.__cu) { const st = SERVE.on && SERVE.ph === 'walk' && SERVE.t > .5 ? '2walk' : SERVE.on && SERVE.ph === 'give' && SERVE.t > .7 ? '3give' : MIX.active && MIX.props.cup.visible && MIX.steps[MIX.i] && MIX.steps[MIX.i].mode === 'mix' ? '1mix' : null;
+        if (SERVE.on) c.position.copy(t).addScaledVector(f, .75).addScaledVector(rt, -.3).add(new V3(0, .1, 0)); else c.position.copy(t).addScaledVector(f, .1).addScaledVector(rt, -.8).add(new V3(0, .1, 0)); c.up.set(0, 1, 0); c.lookAt(t.clone().add(new V3(0, -.04, 0))); c.fov = 30; c.updateProjectionMatrix(); c.updateMatrixWorld(true); } catch (e) {} } o(s, c);
+        if (window.__cu) { const st = SERVE.on && SERVE.ph === 'walk' && SERVE.t > .5 ? '2walk' : SERVE.on && SERVE.ph === 'give' && SERVE.t > .7 ? '3give' : MIX.active && MIX.scoopArm >= 0 && MIX.steps[MIX.i] && MIX.steps[MIX.i].mode === 'scoop' ? '1scoop' : MIX.active && MIX.bottleArm >= 0 && MIX.props.stream.visible ? '1pour' : MIX.active && (MIX.props.cup.visible || MIX.props.cigar.visible) && MIX.steps[MIX.i] && MIX.steps[MIX.i].mode === 'mix' && MIX.cupArm + MIX.cigArm > -2 ? '1mix' : null;
           if (st && !window.__shots[st]) window.__shots[st] = r.domElement.toDataURL('image/png'); } };
     });
     for (const name of WANT) {
@@ -35,8 +35,8 @@ fs.mkdirSync(OUT, { recursive: true });
       if (got !== true) { console.log('skip', name, got); continue; }
       await p.evaluate(() => { window.__shots = {}; window.__cu = true; }); const t0 = Date.now();
       while (Date.now() - t0 < 200000) {
-        const s = await p.evaluate(() => ({ mix: MIX.active, hold: MIX.holding, on: SERVE.on, ph: SERVE.ph, t: +SERVE.t.toFixed(1), shots: Object.keys(window.__shots) }));
-        if (process.env.TRACE) console.log(Math.round((Date.now() - t0) / 1000), JSON.stringify(s)); if (!s.mix && !s.hold && !s.on && Date.now() - t0 > 6000) break; await p.waitForTimeout(process.env.TRACE ? 4000 : 250);
+        const s = await p.evaluate(() => ({ mix: MIX.active, hold: MIX.holding, on: SERVE.on, asking: MIX.asking, ph: SERVE.ph, t: +SERVE.t.toFixed(1), shots: Object.keys(window.__shots) }));
+        if (s.asking) await p.evaluate(() => { try { answerCigar(true); } catch (e) {} }); if (process.env.TRACE) console.log(Math.round((Date.now() - t0) / 1000), JSON.stringify(s)); if (!s.mix && !s.hold && !s.on && Date.now() - t0 > 6000) break; await p.waitForTimeout(process.env.TRACE ? 4000 : 250);
       }
       const shots = await p.evaluate(() => { window.__cu = false; return window.__shots; }), stages = Object.keys(shots);
       for (const st of stages) fs.writeFileSync(path.join(OUT, `${tag}_${st}.png`), Buffer.from(shots[st].split(',')[1], 'base64'));

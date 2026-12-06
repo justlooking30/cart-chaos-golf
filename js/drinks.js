@@ -482,7 +482,7 @@ function mixFollow(dt) {
   const cupArm = MIX.holding && !MIX.d.cigar ? holdArm : MIX.cupArm, cigArm = MIX.holding && MIX.d.cigar ? holdArm : MIX.cigArm;
   const up = _ikY, rigid = MIX.rigid && DAISY.glb; // with the model on, every carried item is gripped (see gripHold); the stand-in keeps the old wrist offsets
   if (cupArm >= 0) {
-    P.cup.visible = true; const gp = rigid && gripHold(cupArm, up, .05, 'fist'), h = gp ? gp.addScaledVector(up, -.05) : handAt(cupArm, _mv).addScaledVector(reachDir(cupArm), .045);
+    P.cup.visible = true; const gp = rigid && gripHold(cupArm, up, .042, 'fist'), h = gp ? gp.addScaledVector(up, -.05) : handAt(cupArm, _mv).addScaledVector(reachDir(cupArm), .045);
     if (!gp) h.y -= .075; place(P.cup, h); P.cup.rotation.set(0, 0, 0);
     const cu = P.cup.userData; cu.cubes.count = MIX.ice; cu.liquid.scale.y = Math.max(.001, MIX.level * .125);
   }
