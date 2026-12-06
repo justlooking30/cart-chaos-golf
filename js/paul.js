@@ -147,34 +147,39 @@ function resetGuyJoints() { // clear what the golf poses set that poseGirl() doe
   const u = paul.userData; u.pelvis.rotation.set(0, 0, 0); u.arms.forEach(a => a.hand.rotation.set(0, 0, 0)); u.legs.forEach(l => { l.hip.rotation.z = 0; }); u.gc = null; u.cur = null;
 }
 
-/* ---------- optional GLB model (models/paul.glb, MakeHuman "game_engine" rig) ---------- */
-function ensurePaulModel() { // fetch lazily: the file is a few MB, so only when Paul is actually in use
-  if (PAUL.modelRequested) return; PAUL.modelRequested = true;
+/* ---------- optional GLB character models (MakeHuman "game_engine" rig): models/paul.glb and models/daisy.glb ----------
+   One hook for both figures. A model is only used if every mesh is skinned and its skeleton lines up with the body; otherwise the
+   procedural stand-in stays (quietly). The stand-in's joints keep driving the pose: each frame their world rotations are retargeted
+   onto the matching bones, so every existing pose (golf, drive, serve, run, help-up...) works on the GLB without extra code. */
+function glbLoad(fig, cfg, label) { // fetch lazily; failures keep the stand-in
+  if (cfg.modelRequested) return; cfg.modelRequested = true;
   try {
     if (!THREE.GLTFLoader || location.protocol === 'file:') return; // browsers block file:// reads, so keep the stand-in quietly
-    new THREE.GLTFLoader().load(PAUL.GLB_URL, gltf => { try { paulAttachModel(gltf.scene); } catch (e) { console.warn('Paul model not used:', e && e.message); } }, undefined, () => {});
+    new THREE.GLTFLoader().load(cfg.GLB_URL, gltf => { try { glbAttach(fig, cfg, gltf.scene); } catch (e) { console.warn(label + ' model not used:', e && e.message); } }, undefined, () => {});
   } catch (e) {}
 }
+const ensurePaulModel = () => glbLoad(paul, PAUL, 'Paul');
+const ensureDaisyModel = () => glbLoad(cart.girl, DAISY, 'Daisy');
 const PG_BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
 const PG_CHILD = { upperarm_l: 'lowerarm_l', lowerarm_l: 'hand_l', upperarm_r: 'lowerarm_r', lowerarm_r: 'hand_r', thigh_l: 'calf_l', calf_l: 'foot_l', thigh_r: 'calf_r', calf_r: 'foot_r' };
-function paulAttachModel(root) {
-  if (PAUL.glb) return;
+function glbAttach(fig, cfg, root) {
+  if (cfg.glb) return;
   // only trust a model that can actually be posed: every mesh skinned, and a skeleton that sits inside the body
   let loose = 0; root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) loose++; });
   if (loose) throw new Error(loose + ' meshes are not skinned to the rig');
-  const holder = new THREE.Group(); holder.rotation.y = PAUL.GLB_YAW; holder.add(root);
+  const holder = new THREE.Group(); holder.rotation.y = cfg.GLB_YAW; holder.add(root);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), h = box.max.y - box.min.y;
   if (!(h > .05)) throw new Error('empty model');
-  root.scale.multiplyScalar(PAUL.H / h); root.updateMatrixWorld(true); box.setFromObject(root);
-  root.position.x -= (box.min.x + box.max.x) / 2; root.position.z -= (box.min.z + box.max.z) / 2; root.position.y -= box.min.y; // centre him and put his feet on the ground
+  root.scale.multiplyScalar(cfg.H / h); root.updateMatrixWorld(true); box.setFromObject(root);
+  root.position.x -= (box.min.x + box.max.x) / 2; root.position.z -= (box.min.z + box.max.z) / 2; root.position.y -= box.min.y; // centre it and put the feet on the ground
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
-  paul.add(holder); paul.updateMatrixWorld(true);
+  fig.add(holder); fig.updateMatrixWorld(true);
   const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name.toLowerCase()] = o; });
-  if (bones.head && Math.abs(new V3().setFromMatrixPosition(bones.head.matrixWorld).y - PAUL.H * .93) > PAUL.H * .15) { paul.remove(holder); throw new Error('skeleton does not line up with the body'); }
-  const inv = new THREE.Matrix4().copy(paul.matrixWorld).invert(), tq = new THREE.Quaternion(), tv = new V3(), ts = new V3();
+  const inv = new THREE.Matrix4().copy(fig.matrixWorld).invert(), tq = new THREE.Quaternion(), tv = new V3(), ts = new V3();
   const worldQ = b => { new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld).decompose(tv, tq, ts); return tq.clone(); };
   const worldP = b => new V3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld));
+  if (!bones.head || !bones.pelvis || Math.abs(worldP(bones.head).y - cfg.H * .93) > cfg.H * .15) { fig.remove(holder); throw new Error('skeleton does not line up with the body'); }
   const m = { root, holder, bones, rest: {}, corr: {}, side: {}, baseY: root.position.y };
   for (const n of Object.keys(bones)) m.rest[n] = worldQ(bones[n]);
   for (const n of PG_BONES) { // lining a bone up with a hanging arm or leg: rotate its rest direction to straight down
@@ -183,15 +188,15 @@ function paulAttachModel(root) {
   }
   m.corr.hand_l = m.corr.lowerarm_l; m.corr.hand_r = m.corr.lowerarm_r;
   for (const n of ['upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r']) if (bones[n]) m.side[n] = worldP(bones[n]).x > 0 ? 1 : 0; // character-left sits at +x, which is arms[1] / legs[1]
-  // meshes are hidden but the stand-in's joints (and the club) keep driving the pose
-  paul.userData.body.forEach(o => { o.visible = false; });
-  PAUL.glb = m;
+  // the stand-in's meshes are hidden but its joints (and any club or cup in its hands) keep driving the pose
+  fig.userData.body.forEach(o => { o.visible = false; });
+  cfg.glb = m;
 }
-const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qd = new THREE.Quaternion();
-function paulSyncGLB() {
-  const m = PAUL.glb; if (!m || !paul.visible) return;
-  const u = paul.userData, B = m.bones; paul.updateMatrixWorld(true);
-  const gInv = paul.getWorldQuaternion(new THREE.Quaternion()).invert();
+const _q1 = new THREE.Quaternion(), _qi = new THREE.Quaternion();
+function glbSync(fig, cfg) {
+  const m = cfg.glb; if (!m || !fig.visible) return;
+  const u = fig.userData, B = m.bones; fig.updateMatrixWorld(true);
+  const gInv = fig.getWorldQuaternion(new THREE.Quaternion()).invert();
   const D = j => j.getWorldQuaternion(new THREE.Quaternion()).premultiply(gInv);
   const dP = D(u.pelvis), dS = D(u.spine), dH = D(u.head), one = new THREE.Quaternion();
   const d = {
@@ -213,6 +218,8 @@ function paulSyncGLB() {
   }
   m.root.position.y = m.baseY + u.pelvis.position.y;
 }
+const paulAttachModel = root => glbAttach(paul, PAUL, root), paulSyncGLB = () => glbSync(paul, PAUL), daisySyncGLB = () => glbSync(cart.girl, DAISY);
+setTimeout(ensureDaisyModel, 0); // Daisy is in every mode, so start her model right away
 
 /* ---------- Paul's voice: recorded Kokoro clips (voices/voice-paul.js), else a male browser voice ---------- */
 const PAUL_LINES = {
@@ -461,6 +468,7 @@ function paulFrame(dt) {
     u.club.visible = false; u.pelvis.rotation.set(0, 0, 0);
   }
   if (paul.visible) paulSyncGLB();
+  daisySyncGLB();
   // Paul's ball (orange, with a beacon over it); yours stays white
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
   if (vs) {

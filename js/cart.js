@@ -12,6 +12,7 @@ const aimDots = [];
 for (let i = 0; i < 14; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry(.35, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, depthWrite: false })); d.rotation.x = -Math.PI / 2; scene.add(d); aimDots.push(d); }
 
 /* ---------------- The cart and Daisy ---------------- */
+const DAISY = { H: 1.52, S: 1, seat: 0, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
 function makeGirl() {
   const g = new THREE.Group();
   const skin = M(0xd9a487, { roughness: .55 }), shirt = M(0xd8586e, { roughness: .95 }), skort = M(0xf2f2ee, { roughness: .9 });
@@ -65,7 +66,9 @@ function makeGirl() {
     const foot = sph(.05, shoe, .85, .6, 1.9); foot.position.set(0, -.45, .05); knee.add(foot);
     legs.push({ hip, knee });
   }
-  g.userData = { head, arms, legs, pony, pelvis, spine, cur: null, lookYaw: 0, lookPitch: 0, lookT: -9, lastT: 0, serveSide: 1, holdArm: 1, ik: [] };
+  const raw = new THREE.Box3().setFromObject(g).getSize(new V3()).y; DAISY.S = DAISY.H / raw; pelvis.scale.setScalar(DAISY.S); DAISY.seat = .9 * (1 - DAISY.S); // the stand-in was 1.87 m tall: bring her to 5 ft, keep her hips at seat height
+  const body = []; g.traverse(o => { if (o.isMesh && !arms.some(a => a.cup.getObjectById(o.id))) body.push(o); }); // hidden when the GLB loads (the drink cups stay)
+  g.userData = { head, arms, legs, pony, pelvis, spine, body, cur: null, lookYaw: 0, lookPitch: 0, lookT: -9, lastT: 0, serveSide: 1, holdArm: 1, ik: [] };
   return shadowy(g);
 }
 /* Small props for the drinks station and Daisy's hands. Each is built around the point where it is held. */
@@ -125,7 +128,7 @@ function armFK(p, out) { // hand position in shoulder space for [ax, az, ex, ez]
 function ikArm(girl, T, i, P) {
   const u = girl.userData;
   _ikQ.setFromAxisAngle(_ikY, T.ry); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
-  _ikP.set(girl.position.x, girl.position.y + T.py + .92, girl.position.z);
+  _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + .92 * DAISY.S, girl.position.z);
   _ikM.compose(_ikP, _ikQ, _ikS).invert();
   const q = P.clone().applyMatrix4(_ikM); q.x -= (i ? .19 : -.19); q.y -= .52;
   const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.6, .6]];
@@ -230,7 +233,7 @@ function poseGirl(girl, mode, t, ctx = {}) {
   for (const key of POSE_KEYS) u.cur[key] += (T[key] - u.cur[key]) * kk;
   const c = u.cur, [A0, A1] = u.arms, [L0, L1] = u.legs;
   if (inCart) girl.rotation.y = c.ry;
-  u.pelvis.position.y = c.py; u.spine.rotation.set(c.sx, c.sy, c.sz); u.head.rotation.set(c.hx, c.hy, c.hz);
+  u.pelvis.position.y = c.py + (inCart ? DAISY.seat : 0); u.spine.rotation.set(c.sx, c.sy, c.sz); u.head.rotation.set(c.hx, c.hy, c.hz);
   A0.sh.rotation.set(c.a0x, 0, c.a0z); A0.elbow.rotation.set(c.e0x, 0, c.e0z);
   A1.sh.rotation.set(c.a1x, 0, c.a1z); A1.elbow.rotation.set(c.e1x, 0, c.e1z);
   L0.hip.rotation.x = c.l0h; L0.knee.rotation.x = c.l0k; L1.hip.rotation.x = c.l1h; L1.knee.rotation.x = c.l1k;
