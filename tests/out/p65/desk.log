@@ -5,3 +5,5 @@ desktop voices.leavingPackFreed PASS {"V":{"voice":"heart","daisy":["heart"],"pa
 desktop graphics.low PASS {"ls":"low","QUALITY":"low","LOWQ":true,"pr":1,"shadow":"PCF","far":3500,"st":"title","on":["low"],"mem":16}
 desktop graphics.high PASS {"ls":"high","QUALITY":"high","LOWQ":false,"pr":1,"shadow":"PCFSoft","far":6000,"st":"title","on":["high"],"mem":16}
 desktop graphics.auto PASS {"ls":"auto","QUALITY":"auto","LOWQ":false,"pr":1,"shadow":"PCFSoft","far":6000,"st":"title","on":["auto"],"mem":16}
+desktop low.shotPlays PASS "cart"
+CRASH Cannot read properties of undefined (reading 'slice')

@@ -14,3 +14,7 @@ PASS crashes off: no JS errors
 PASS phone, heading 180°: from a standstill to wings in 7.0 s and 211 m (top 125 mph)
 PASS phone, heading 200°: from a standstill to wings in 6.8 s and 200 m (top 123 mph)
 PASS phone, heading 285°: from a standstill to wings in 7.3 s and 214 m (top 123 mph)
+PASS phone, heading 300°: from a standstill to wings in 7.5 s and 223 m (top 125 mph)
+PASS ground: no boost tops out at 30 mph (saw 30.3)
+PASS ground: boost goes past the cap (saw 104.7)
+1 FAILED
