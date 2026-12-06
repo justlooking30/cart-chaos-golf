@@ -1,0 +1,3 @@
+se-portrait drive {"hud":{"x":258,"y":204,"w":58,"h":31},"repair":{"x":206,"y":196,"w":48,"h":48},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+se-portrait golf {"hud":{"x":4,"y":204,"w":58,"h":31},"repair":{"x":66,"y":196,"w":49,"h":49},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+se-portrait range {"hud":{"x":4,"y":204,"w":58,"h":31},"repair":{"x":66,"y":196,"w":48,"h":48},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}

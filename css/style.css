@@ -219,9 +219,6 @@ body.touch #cigarAsk .dBtns button { padding: 8px 20px; font-size: 16px; }
 body.touch #helpPrompt { top: auto; bottom: calc(var(--iy) + 60px); min-height: 48px; width: max-content; max-width: 90vw; box-sizing: border-box; font-size: 22px; line-height: 1.2; }
 body.touch #helpSkip { right: var(--ir); bottom: var(--iy); min-height: 44px; display: flex; align-items: center; padding: 0 18px; }
 body.touch #pbubble { max-width: min(240px, calc(100vw - 24px)); }
-html body.touch #dmgHud { top: calc(max(8px, var(--sat)) + 130px); bottom: auto; left: max(8px, var(--sal)); transform: none; min-width: 0; width: min(300px, calc(100vw - 175px - var(--sal) - var(--sar))); box-sizing: border-box; opacity: 1; transition: opacity .6s; }
-html body.touch #dmgHud.dmgIdle { opacity: 0; pointer-events: none; }
-html body.touch #dmgHud .r { grid-template-columns: 44px 1fr auto; gap: 6px; }
 body.touch #tSteal { opacity: .45; } body.touch #tSteal.ready { opacity: 1; background: rgba(255,97,89,.75); animation: stealPulse .5s infinite alternate; }
 @keyframes stealPulse { to { transform: scale(1.1); } }
 

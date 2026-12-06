@@ -1,0 +1,3 @@
+desktop drive {"hud":{"x":1218,"y":259,"w":58,"h":31},"repair":{"x":1166,"y":250,"w":49,"h":49},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+desktop golf {"hud":{"x":1218,"y":259,"w":58,"h":31},"repair":{"x":1165,"y":250,"w":49,"h":49},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+desktop range {"hud":{"x":1218,"y":259,"w":58,"h":31},"repair":{"x":1166,"y":251,"w":48,"h":48},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}

@@ -1,0 +1,134 @@
+{
+ "pixel7-landscape__drive": {
+  "opened": {
+   "hud": {
+    "x": 8,
+    "y": 138,
+    "w": 300,
+    "h": 98
+   },
+   "repair": {
+    "x": 238,
+    "y": 147,
+    "w": 60,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card"
+  },
+  "resting": {
+   "hud": {
+    "x": 8,
+    "y": 138,
+    "w": 300,
+    "h": 98
+   },
+   "repair": {
+    "x": 238,
+    "y": 147,
+    "w": 60,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ },
+ "pixel7-landscape__golf": {
+  "opened": {
+   "hud": {
+    "x": 8,
+    "y": 138,
+    "w": 300,
+    "h": 98
+   },
+   "repair": {
+    "x": 238,
+    "y": 147,
+    "w": 60,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card"
+  },
+  "resting": {
+   "hud": {
+    "x": 8,
+    "y": 138,
+    "w": 300,
+    "h": 98
+   },
+   "repair": {
+    "x": 238,
+    "y": 147,
+    "w": 60,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ },
+ "pixel7-landscape__range": {
+  "opened": {
+   "hud": {
+    "x": 8,
+    "y": 138,
+    "w": 300,
+    "h": 98
+   },
+   "repair": {
+    "x": 238,
+    "y": 147,
+    "w": 60,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card"
+  },
+  "resting": {
+   "hud": {
+    "x": 8,
+    "y": 138,
+    "w": 300,
+    "h": 98
+   },
+   "repair": {
+    "x": 238,
+    "y": 147,
+    "w": 60,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ }
+}
