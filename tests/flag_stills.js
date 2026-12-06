@@ -13,7 +13,7 @@ const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..'), OUT = path.
       await page.evaluate(([c, h, d]) => {
         G.course = c; G.hole = h; startHole(); G.state = 'aim'; G.meter.phase = 0;
         if (d !== 0) { const dx = d < 0 ? 4 : H.pin[0], dz = d < 0 ? .8 : H.pin[1]; const L = Math.hypot(dx, dz), bx = H.pin[0] - dx / L * Math.abs(d) * (d < 0 ? 1.8 : 1), bz = H.pin[1] - dz / L * Math.abs(d) * (d < 0 ? 1.8 : 1); G.ball.set(bx, heightAt(bx, bz) + BALL_R, bz); G.club = 8; G.aimYaw = yawTo(H.pin[0] - bx, H.pin[1] - bz); }
-        Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); document.getElementById('hud').classList.add('hidden'); document.getElementById('msg').style.opacity = 0; window.__still = 1;
+        Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); { const st = document.createElement('style'); st.textContent = '#hud > :not(#pinMark) { visibility: hidden !important; }'; document.head.appendChild(st); } // keep only the pin marker from the HUD document.getElementById('msg').style.opacity = 0; window.__still = 1;
         const hold = () => { if (window.__still) { Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); setTimeout(hold, 30); } }; hold();
       }, [course, hole, dist]);
       await page.waitForTimeout(2500);
