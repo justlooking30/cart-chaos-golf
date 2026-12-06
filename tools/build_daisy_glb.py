@@ -6,7 +6,7 @@ from mpfb.services.humanservice import HumanService
 from mpfb.services.targetservice import TargetService
 D = '/root/.config/blender/4.0/mpfb/data'
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-macro = {"gender": 0.0, "age": 0.45, "muscle": float(os.environ.get("MUSCLE", "0.5")), "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get("DAISY_H", "0.3")), "cupsize": float(os.environ.get('CUP', '0.68')), "firmness": float(os.environ.get("FIRM", "0.95")),
+macro = {"gender": 0.0, "age": 0.45, "muscle": float(os.environ.get("MUSCLE", "0.5")), "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get("DAISY_H", "0.3")), "cupsize": float(os.environ.get('CUP', '0.9')), "firmness": float(os.environ.get("FIRM", "0.95")),
          "race": {"asian": 0.05, "caucasian": 0.9, "african": 0.05}}
 basemesh = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=0.1, macro_detail_dict=macro)
 basemesh.name = 'Daisy'
@@ -17,9 +17,9 @@ FACE = {'head-oval': .7, 'chin-width-decr': .6, 'chin-triangle': .15, 'mouth-low
         # curvier, more feminine figure
         'hip-scale-horiz-decr': float(os.environ.get('HIPS_H', '.6')), 'buttocks-volume-incr': float(os.environ.get('BUTT', '.8')), 'measure-hips-circ-decr': float(os.environ.get('HIPS_C', '.6')), 'stomach-tone-incr': float(os.environ.get('STOMACH', '.5')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.1')),
         # v8: narrower ribcage / upper torso, smaller underbust and waist (hips and bust kept) -> hourglass
-        'torso-scale-horiz-decr': float(os.environ.get('TORSO_H', '0')), 'measure-shoulder-dist-decr': float(os.environ.get('SHOULDER', '.1')),
+        'torso-scale-horiz-decr': float(os.environ.get('TORSO_H', '0')), 'measure-shoulder-dist-decr': float(os.environ.get('SHOULDER', '1.0')),
         'measure-underbust-circ-decr': float(os.environ.get('UNDERBUST', '.2')), 'measure-waist-circ-decr': float(os.environ.get('WAIST', '0')),
-        'measure-frontchest-dist-decr': float(os.environ.get('FRONTCHEST', '.4')), 'measure-bust-circ-incr': float(os.environ.get('BUST_INCR', '.12')),
+        'measure-frontchest-dist-decr': float(os.environ.get('FRONTCHEST', '.4')), 'measure-bust-circ-incr': float(os.environ.get('BUST_INCR', '.2')),
         # v8: slightly longer legs, slightly shorter torso, slimmer arms
         'upperlegs-height-incr': float(os.environ.get('ULEG', '.2')), 'lowerlegs-height-incr': float(os.environ.get('LLEG', '.2')),
         # v9: fuller, healthy thighs and calves (fat + a little muscle), same height
