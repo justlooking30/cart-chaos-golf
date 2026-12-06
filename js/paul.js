@@ -7,6 +7,7 @@
    In Free Drive he can ride shotgun instead of Daisy (G.pax). His figure is a procedural stand-in (makeGuy) that shares
    Daisy's joint layout; if models/paul.glb loads, its skinned mesh replaces the stand-in and follows the same joints. */
 const PAUL = {
+  glbDrop: .155,          // seated in the cart: the model's bottom rests on the cushion (its pelvis bone sits .16 above the stand-in's hips)
   H: 1.83,                 // his height in metres (stand-in and GLB are both scaled to this)
   GLB_URL: 'models/paul.glb', GLB_YAW: 0, // the model must face +Z (glTF default); GLB_YAW turns it if it does not
   STANCE: 0.95,             // feet-line distance from the ball when addressing it
@@ -224,7 +225,7 @@ function glbSync(fig, cfg) {
     done[n] = _q1.clone();
     if (pw) b.quaternion.copy(_qi.copy(pw).invert().multiply(_q1)); else b.quaternion.copy(_q1);
   }
-  m.root.position.y = m.baseY + u.pelvis.position.y;
+  m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
 }
 const paulAttachModel = root => glbAttach(paul, PAUL, root), paulSyncGLB = () => glbSync(paul, PAUL), daisySyncGLB = () => glbSync(cart.girl, DAISY);
 setTimeout(ensureDaisyModel, 0); // Daisy is in every mode, so start her model right away
@@ -459,7 +460,7 @@ function paulFrame(dt) {
   const u = paul.userData;
   if (ctx !== PAUL.ctx) { // moved between the cart seat, the course and nowhere
     PAUL.ctx = ctx; resetGuyJoints();
-    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(-.3, 0, -.12); paul.rotation.set(0, 0, 0); }
+    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(seatX(-1), 0, -.12); paul.rotation.set(0, 0, 0); }
     else { scene.add(paul); paul.rotation.set(0, 0, 0); }
     u.club.visible = ctx === 'golf';
   }
@@ -489,7 +490,7 @@ function paulFrame(dt) {
     u.club.visible = false; u.pelvis.rotation.set(0, 0, 0);
   }
   if (paul.visible) paulSyncGLB();
-  daisySyncGLB();
+  daisySyncGLB(); cartSyncGLB();
   // Paul's ball (orange, with a beacon over it); yours stays white
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
   if (vs) {
