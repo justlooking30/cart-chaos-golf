@@ -63,9 +63,14 @@ function updateGoodEncounter(dt) {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head);
     updateMix(dt);
   } else if (e.phase === 'serve') {
-    cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, e.t < 2.2 ? 'serve' : 'wave', e.t);
+    cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head);
+    if (e.foot === undefined) e.foot = serveBegin(e.rideBack ? null : cam.pos.clone()); if (e.foot) e.skip = false; // riding along, you sit in the passenger seat: she walks round to your window // a made drink goes to you on foot, see serveBegin in drinks.js
+    if (e.foot) { if (!serveUpdate(dt, e.skip)) { if (e.rideBack) resumeRide(); else endEncounter(); } }
+    else {
+    poseGirl(cart.girl, e.t < 2.2 ? 'serve' : 'wave', e.t);
     if (e.t >= 2.2 && MIX.holding) clearMix(); // handed over
     if (e.t > 3.2) { poseGirl(cart.girl, 'sit', 0); if (e.rideBack) resumeRide(); else endEncounter(); }
+    }
   } else if (e.phase === 'talk') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, 'wave', e.t);
     if (e.t > 3.4 || e.skip) { poseGirl(cart.girl, 'sit', 0); if (!startRide()) endEncounter(); }
@@ -74,11 +79,13 @@ function updateGoodEncounter(dt) {
     const hp = new V3(); cart.girl.userData.head.getWorldPosition(hp);
     const prop = MIX.props.cup.visible ? MIX.props.cup : MIX.props.cigar, pp = new V3(); prop.getWorldPosition(pp);
     // step round to where she faces: beside the cart, looking at her hands and the station
-    const f = mixFacing().addScaledVector(mixSide(MIX.front), .55).normalize(), want = cart.girl.position.clone().addScaledVector(f, 2.9).add(new V3(0, 2.1, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos);
+    const f = MIX.stand ? new V3(.5, 0, -.87) : mixFacing().addScaledVector(mixSide(MIX.front), .55).normalize(), // standing at the back: from behind her and a little to the side
+       want = cart.girl.position.clone().addScaledVector(f, 2.9).add(new V3(0, 2.1, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos);
     want.y = Math.max(want.y, heightAt(want.x, want.z) + 1.4); cam.pos.lerp(want, Math.min(1, dt * 1.4));
     lookAtSmooth(pp.lerp(hp, .3), dt, 2.6);
   } else if (e.rideBack && e.phase === 'menu') { cam.pos.copy(rideSeatCam()); cam.yaw = cart.h + Math.PI; cam.pitch = -.08; cam.roll = 0; } // ordering from the passenger seat
-  else lookAtSmooth(cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5);
+  else if (e.rideBack && SERVE.on) { cam.pos.copy(rideSeatCam()); lookAtSmooth(cart.girl.position.clone().add(new V3(0, 1.3, 0)), dt, 3); } // riding along: she walks up to your window
+  else lookAtSmooth(e.foot && SERVE.on ? cart.girl.position.clone().add(new V3(0, 1.35, 0)) : cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5);
 }
 
 /* ---------------- Ride with Daisy: after a good shot she drives you to your ball from the passenger seat ---------------- */

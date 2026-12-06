@@ -40,6 +40,7 @@ addEventListener('keydown', e => { // capture phase, so a cigar key never also t
   e.preventDefault(); e.stopPropagation(); if (!e.repeat) chooseDrink(DRINKS[i]);
 }, true);
 function showDrinkMenu() {
+  if (G.state !== 'drive') touchMode('none'); // the aim controls (arrows, CLUB, SWING) hide during an order and handover; endEncounter() puts 'aim' back
   const list = $('drinkList'); list.textContent = '';
   DRINKS.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button';
@@ -67,7 +68,7 @@ function chooseDrink(d) {
   const made = !!(d.mix || d.cigar);
   if (G.state === 'drive') {
     say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.4);
-    if (made) startMix(d, () => { DRV.serveT = 2.4; }); else DRV.serveT = 2.4;
+    if (made) startMix(d, () => { if (!serveBegin(null)) DRV.serveT = 2.4; }); else DRV.serveT = 2.4; // on foot when parked (see serveBegin), else across from the seat
     return;
   }
   if (G.enc && G.enc.type === 'order') {
@@ -122,27 +123,28 @@ sfx.lighter = () => { tone(2300, .02, 'square', .05); noise(.45, .06, 700); };
 function mixFacing() { const a = MIX.dir * (MIX_TURN.ry + MIX_TURN.sy); return new V3(Math.sin(a), 0, Math.cos(a)); }
 function mixSide(arm) { const a = MIX.dir * (MIX_TURN.ry + MIX_TURN.sy), sx = arm ? 1 : -1; return new V3(sx * Math.cos(a), 0, -sx * Math.sin(a)); }
 function mixPoint(key) {
-  const st = cart.station, gp = cart.girl.position, f = mixFacing(), hold = gp.clone().addScaledVector(f, .4).setY(1.36);
+  const st = cart.station, gp = cart.girl.position, f = mixFacing(), hold = gp.clone().addScaledVector(f, MIX.stand ? .42 : .4).setY(MIX.stand ? 1.32 : 1.36); // shoulder height, clear of the sign on the back of the cabinet (the cup hangs .075 below the wrist)
   const bs = mixSide(MIX.back);
   switch (key) {
     case 'hold': return hold;
     case 'handoff': return hold.clone().addScaledVector(bs, .05).add(new V3(0, .03, 0));
-    case 'overCup': return hold.clone().addScaledVector(bs, .1).add(new V3(0, .13, 0));
-    case 'pourAt': return hold.clone().addScaledVector(bs, .17).add(new V3(0, .28, 0));
+    case 'overCup': return hold.clone().addScaledVector(bs, .1).add(new V3(0, MIX.stand ? .1 : .13, 0));
+    case 'pourAt': return hold.clone().addScaledVector(bs, .17).add(new V3(0, MIX.stand ? .17 : .28, 0));
     case 'rim': return hold.clone().addScaledVector(bs, .05).add(new V3(0, .12, 0));
     case 'flame': return hold.clone().addScaledVector(bs, .075).add(new V3(0, -.06, 0)); // under the cigar's foot
     case 'cups': return st.cups.clone();
-    case 'bin': return new V3(gp.x * .35, st.bin.y, st.bin.z);
-    case 'bottles': return new V3(gp.x * .25, st.bottles.y, st.bottles.z + .08);
+    case 'bin': return new V3(st.bin.x, st.bin.y, st.bin.z);
+    case 'bottles': return new V3(st.bottles.x, st.bottles.y, st.bottles.z + .08);
     case 'tray': return st.tray.clone();
     case 'box': return st.box.clone();
     case 'lighter': return st.lighterAt.clone();
   }
   return hold;
 }
-function resetMix() {
+function resetMix(keepOut) { // keepOut: drop the props but leave her where she is (the handover on foot)
+  if (!keepOut) serveRestore();
   const P = MIX.props, st = cart.station;
-  MIX.active = MIX.holding = MIX.asking = false; MIX.onDone = null; MIX.smoking = false; MIX.d = null;
+  MIX.active = MIX.holding = MIX.asking = false; MIX.onDone = null; MIX.smoking = false; MIX.d = null; MIX.stand = false;
   MIX.cupArm = MIX.cigArm = MIX.scoopArm = MIX.bottleArm = MIX.lighterArm = -1;
   for (const k of ['cup', 'scoop', 'bottle', 'stream', 'cigar', 'lighter']) P[k].visible = false;
   MIX.falling.forEach(f => { f.on = false; f.m.visible = false; });
@@ -182,6 +184,9 @@ function startMix(d, onDone) {
       S.push({ mode: 'mix', dur: .4, front: 'hold', back: 'tray' });
       S.push({ mode: 'mix', dur: .35, front: 'hold', back: 'rim', end: () => { const gn = makeGarnish(m.garnish); if (m.garnish === 'mint') gn.position.set(-.01, -.01, 0); cu.garnish.add(gn); cu.straw.visible = true; } });
     } else S.push({ mode: 'mix', dur: .3, front: 'hold', back: 'rim', end: () => { cu.straw.visible = true; } });
+  }
+  if (serveCanMix()) { // on land with the cart stopped she gets out and works standing at the back of the cart, where she can reach everything
+    MIX.stand = true; MIX.dir = 0; MIX.front = d.cigar ? 1 : 0; MIX.back = 1 - MIX.front; S.unshift({ custom: serveOutStep, mode: 'carry' });
   }
   if (S[0].on) S[0].on();
 }
@@ -230,11 +235,13 @@ function updateMix(dt, ctx = {}) {
   if (!MIX.active) return false;
   const S = MIX.steps, s = S[MIX.i];
   if (!s) return finishMix();
+  if (MIX.stand) cart.v = 0; // parked while she is out
+  if (s.custom) { if (s.custom(dt)) { MIX.i++; MIX.t = 0; if (MIX.i >= S.length) return finishMix(); if (S[MIX.i].on) S[MIX.i].on(); } return false; }
   if (!s.ask) MIX.t += dt;
   const k = s.dur ? clamp(MIX.t / s.dur, 0, 1) : 0;
   if (s.tick) s.tick(k, dt);
   const u = cart.girl.userData;
-  poseGirl(cart.girl, s.mode, MIX.t, { dir: MIX.dir, frontArm: MIX.front, front: s.front ? mixPoint(s.front) : null, back: s.back ? mixPoint(s.back) : null,
+  poseGirl(cart.girl, s.mode, MIX.t, { stand: MIX.stand, dir: MIX.dir, frontArm: MIX.front, front: s.front ? mixPoint(s.front) : null, back: s.back ? mixPoint(s.back) : null,
     lookYaw: s.ask ? (ctx.lookYaw != null ? ctx.lookYaw : u.lookYaw) : null });
   if (!s.ask && MIX.t >= s.dur) {
     if (s.end) s.end();
@@ -252,17 +259,117 @@ function finishMix() { // ready: she turns to hand it over
   return true;
 }
 function clearMix() { resetMix(); }
+
+/* ---------------- serving on foot: she climbs out, works standing at the back of the cart, carries the drink to you and climbs back in ----------------
+   Only on land with the cart stopped (a golf visit, or Free Drive parked or nearly stopped), and not for Paul. In the water or while moving she works from
+   the seat and hands it across as before. The prop stays in her hand (it follows her wrist every frame, rigidly while she walks) until the handover.
+   Any key or tap skips the walk. Everything is in cart space while she works at the back, in world space while she walks. */
+const SERVE = { on: false, pre: false, ph: '', t: 0, wp: [], bk: [], wi: 0, arm: 1, exit: new V3(), stand: new V3(), rear: new V3(), seatW: new V3(), outFrom: new V3(), dest: new V3(), onDone: null, seatX: .3 };
+const serveSpeed = 1.75, serveGround = p => heightAt(p.x, p.z), serveEase = k => k * k * (3 - 2 * k);
+const serveLP = (lx, lz) => cart.pos.clone().add(huLocal(lx, lz, cart.h)); // a point beside the cart, cart-local offset on the ground
+function serveCanMix() {
+  if (DRV.boat || G.pax === 'paul' || SERVE.on || !cart.group.visible) return false;
+  if (G.state === 'cart') return true;
+  return G.state === 'drive' && Math.abs(cart.v) < 2.5 && DRV.air === 0;
+}
+function serveToCart(g) { cart.group.updateMatrixWorld(true); const lp = cart.group.worldToLocal(g.position.clone()); scene.remove(g); cart.group.add(g); g.position.copy(lp); g.rotation.set(0, wrap(g.rotation.y - cart.h), 0); }
+function serveToWorld(g) { const wp = new V3(); g.getWorldPosition(wp); const yaw = cart.h + g.rotation.y; cart.group.remove(g); scene.add(g); g.position.copy(wp); g.rotation.set(0, yaw, 0); }
+function serveRestore() { // anything that ends the order early puts her back in her seat
+  const g = cart.girl; if (!SERVE.on && !SERVE.pre && !g.userData.standing && g.parent === cart.group) return;
+  SERVE.on = SERVE.pre = false; SERVE.ph = ''; g.userData.standing = false;
+  if (g.parent !== cart.group) { scene.remove(g); cart.group.add(g); }
+  g.position.set(SERVE.seatX, 0, -.12); g.rotation.set(0, 0, 0); g.userData.cur = null;
+}
+// the first step of a standing order: out of the seat, round the back of the cart to the station
+function serveOutStep(dt) {
+  const g = cart.girl, S = SERVE, face = (yaw, r) => { g.rotation.y = lerpAngle(g.rotation.y, yaw, Math.min(1, dt * r)); };
+  if (!S.pre) {
+    S.pre = true; S.ph = 'out'; S.t = 0; S.seatX = g.position.x; const side = Math.sign(g.position.x) || 1; S.side = side;
+    S.exit = serveLP(side * 1.2, -.12); S.exit.y = serveGround(S.exit); S.rear = serveLP(0, -1.56);
+    S.pw = [serveLP(side * 1.3, -1.85), S.rear]; S.pw.forEach(p => { p.y = serveGround(p); }); S.wi = 0;
+    const wp = new V3(); g.getWorldPosition(wp); S.outFrom = wp.clone();
+    cart.group.remove(g); scene.add(g); g.position.copy(wp); g.rotation.set(0, cart.h + g.rotation.y, 0); g.userData.cur = null; g.userData.holdArm = MIX.front;
+  }
+  S.t += dt;
+  const pose = (wk) => poseGirl(g, 'carry', S.t, { walk: wk, arm: MIX.front });
+  if (S.ph === 'out') {
+    const k = serveEase(clamp(S.t / .9, 0, 1)); g.position.lerpVectors(S.outFrom, S.exit, k); g.position.y += Math.sin(k * Math.PI) * .2;
+    face(Math.atan2(S.pw[0].x - S.exit.x, S.pw[0].z - S.exit.z), 6); pose(.6 * k); if (S.t >= .9) { S.ph = 'walk'; S.t = 0; }
+  } else {
+    const to = S.pw[S.wi], d = to.clone().sub(g.position).setY(0), L = d.length();
+    if (L > .06) { g.position.addScaledVector(d.normalize(), Math.min(L, serveSpeed * dt)); g.position.y = serveGround(g.position); face(Math.atan2(d.x, d.z), 9); }
+    pose(1);
+    if (L <= .08) { if (S.wi < S.pw.length - 1) S.wi++; else { // at the station: into the cart's frame, facing it
+      g.rotation.y = lerpAngle(g.rotation.y, cart.h, 1); serveToCart(g); g.rotation.set(0, 0, 0); g.position.set(0, 0, -1.56); g.userData.standing = true; g.userData.cur = null; S.pre = false; S.ph = 'station'; return true; } }
+  }
+  return false;
+}
+function serveBegin(dest, onDone) { // dest: where the customer is (world), for a golfer; null in Free Drive (the driver's side)
+  const g = cart.girl, u = g.userData, S = SERVE; if (!MIX.holding || !MIX.stand || !u.standing) return false;
+  const side = S.side || 1; let custSide = -side;
+  if (dest) { const rel = dest.clone().sub(cart.pos), r = huLocal(1, 0, cart.h); custSide = Math.sign(rel.x * r.x + rel.z * r.z) || side; }
+  if (dest) { const dir = S.exit.clone().sub(dest).setY(0); if (dir.lengthSq() < .01) dir.set(0, 0, 1); S.stand = dest.clone().setY(0).addScaledVector(dir.normalize(), 1.1); S.dest = dest.clone(); }
+  else { S.stand = serveLP(custSide * 1.35, .05); S.dest = serveLP(custSide * .3, 0); }
+  S.wp = [serveLP(custSide * 1.3, -1.85), S.stand];
+  S.bk = custSide === side ? [serveLP(side * 1.3, -1.85), S.exit] : [serveLP(custSide * 1.3, -1.85), serveLP(side * 1.3, -1.85), S.exit];
+  [...S.wp, ...S.bk].forEach(p => { p.y = serveGround(p); }); S.wi = 0;
+  serveToWorld(g); u.standing = false; u.cur = null;
+  const wp = new V3(); g.getWorldPosition(wp); S.arm = MIX.front;
+  Object.assign(S, { on: true, ph: 'walk', t: 0, onDone: onDone || null }); S.seatW = serveSeatWorld();
+  return true;
+}
+function serveSeatWorld() { const l = new V3(SERVE.seatX, 0, -.12); cart.group.updateMatrixWorld(true); return cart.group.localToWorld(l); }
+function serveHand(g, reach) { // world point for the holding hand: the chest, in front and a little to the side of the holding arm; reach 0..1 holds it out
+  const f = new V3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)), r = new V3(Math.cos(g.rotation.y), 0, -Math.sin(g.rotation.y)), sd = SERVE.arm ? 1 : -1;
+  return g.position.clone().addScaledVector(f, lerp(.28, .43, reach)).addScaledVector(r, lerp(.1, .06, reach) * sd).add(new V3(0, lerp(1.06, 1.16, reach), 0)); // held out in front, elbow a little bent
+}
+function serveFinish() {
+  const g = cart.girl; SERVE.on = false; SERVE.ph = '';
+  clearMix(); seatGirl(); g.position.x = SERVE.seatX; poseGirl(g, 'sit', 0); g.userData.cur = null;
+  const cb = SERVE.onDone; SERVE.onDone = null; if (cb) cb();
+}
+// returns true while she is still on foot
+function serveUpdate(dt, skip) {
+  if (!SERVE.on) return false;
+  const g = cart.girl, S = SERVE; S.t += dt; cart.v = 0;
+  if (skip || S.t > 40) { serveFinish(); return false; }
+  const face = (yaw, r) => { g.rotation.y = lerpAngle(g.rotation.y, yaw, Math.min(1, dt * r)); };
+  const walkTo = to => { const d = to.clone().sub(g.position).setY(0), L = d.length(); if (L > .06) { g.position.addScaledVector(d.normalize(), Math.min(L, serveSpeed * dt)); g.position.y = serveGround(g.position); face(Math.atan2(d.x, d.z), 9); } return L; };
+  if (S.ph === 'walk') {
+    const L = walkTo(S.wp[S.wi]); poseGirl(g, 'carry', S.t, { hand: serveHand(g, 0), walk: 1, arm: S.arm });
+    if (L <= .08) { if (S.wi < S.wp.length - 1) S.wi++; else { S.ph = 'give'; S.t = 0; say(pick(MIX_LINES.hand), 2.4); } }
+  } else if (S.ph === 'give') { // turns to face you and holds the drink out
+    face(Math.atan2(S.dest.x - g.position.x, S.dest.z - g.position.z), 7);
+    const k = serveEase(clamp(S.t / .5, 0, 1)), kb = serveEase(clamp((S.t - 1.7) / .35, 0, 1));
+    poseGirl(g, 'present', S.t, { hand: serveHand(g, k * (1 - kb)), walk: 0, arm: S.arm });
+    if (S.t > 1.85 && MIX.holding) resetMix(true); // handed over
+    if (S.t > 2.2) { S.ph = 'back'; S.t = 0; S.wi = 0; }
+  } else if (S.ph === 'back') { // free hands, back to her door
+    const L = walkTo(S.bk[S.wi]); poseGirl(g, 'carry', S.t, { walk: 1, arm: S.arm });
+    if (L <= .08) { if (S.wi < S.bk.length - 1) S.wi++; else { S.ph = 'in'; S.t = 0; S.outFrom = g.position.clone(); S.seatW = serveSeatWorld(); } }
+  } else if (S.ph === 'in') { // climbs back in
+    const k = serveEase(clamp(S.t / .9, 0, 1)); g.position.lerpVectors(S.outFrom, S.seatW, k); g.position.y += Math.sin(k * Math.PI) * .2;
+    face(cart.h, 6); poseGirl(g, 'carry', S.t, { walk: .5 * (1 - k), arm: S.arm });
+    if (S.t >= .9) { serveFinish(); return false; }
+  }
+  return true;
+}
 // every frame: keep the props in her hands, drop the ice, drift the smoke
 const _mv = new V3(), _mw = new V3();
+function daisyWrist(i, out) { // the wrist: the model's own bone when the GLB is on, else the stand-in's joint
+  const m = DAISY.glb;
+  if (m) for (const sd of ['l', 'r']) if ((m.side['upperarm_' + sd] ?? (sd === 'l' ? 1 : 0)) === i && m.bones['hand_' + sd]) return m.bones['hand_' + sd].getWorldPosition(out);
+  return cart.girl.userData.arms[i].hand.getWorldPosition(out);
+}
 function mixFollow(dt) {
   const P = MIX.props, u = cart.girl.userData;
   const any = MIX.active || MIX.holding || MIX.falling.some(f => f.on) || MIX.puffs.some(p => p.age < 2);
   if (!any) return;
   cart.group.updateMatrixWorld(true);
-  const handAt = (i, out) => { u.arms[i].hand.getWorldPosition(out); return cart.group.worldToLocal(out); };
+  const handAt = (i, out) => { daisyWrist(i, out); return cart.group.worldToLocal(out); };
   const reachDir = i => { const h = handAt(i, new V3()), s = u.arms[i].sh.getWorldPosition(new V3()); cart.group.worldToLocal(s); const d = h.sub(s).setY(0); return d.lengthSq() > 1e-6 ? d.normalize() : mixFacing(); };
   const kf = 1 - Math.exp(-dt * 28);
-  const place = (o, target) => { if (o.userData.snap) { o.position.copy(target); o.userData.snap = false; } else o.position.lerp(target, kf); };
+  const place = (o, target) => { if (o.userData.snap || SERVE.on) { o.position.copy(target); o.userData.snap = false; } else o.position.lerp(target, kf); }; // on foot the prop is rigid in her hand, no lag
   const holdArm = MIX.holding ? u.holdArm : -1;
   const cupArm = MIX.holding && !MIX.d.cigar ? holdArm : MIX.cupArm, cigArm = MIX.holding && MIX.d.cigar ? holdArm : MIX.cigArm;
   if (cupArm >= 0) {

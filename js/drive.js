@@ -55,7 +55,8 @@ function updateDrive(dt) {
   // zone, so finger wobble no longer bleeds throttle and drags the cart off line (that kept touch play well under the keyboard's top speed)
   const jy = -joy.y, jThr = Math.abs(jy) < .1 ? 0 : Math.sign(jy) * clamp((Math.abs(jy) - .1) / .3, 0, 1);
   const jDead = .15 + .2 * clamp(jy, 0, 1), jSteer = Math.abs(joy.x) < jDead ? 0 : Math.sign(joy.x) * (Math.abs(joy.x) - jDead) / (1 - jDead);
-  const k = keys, thr = clamp((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + jThr, -1, 1);
+  const parked = MIX.stand && (MIX.active || MIX.holding || SERVE.on); // parked while she is out of the cart
+  const k = keys, thr = parked ? 0 : clamp((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + jThr, -1, 1);
   const steer = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + jSteer, -1, 1);
   const boost = (k.ShiftLeft || k.ShiftRight) && thr > .15; // needs a clear throttle, so joystick noise can't toggle it
   const fishing = DRV.fish.phase !== 'idle';
@@ -128,9 +129,10 @@ function updateDrive(dt) {
   const nowS = performance.now() / 1000; DRV.bump = Math.max(0, (DRV.bump || 0) - dt * 2.5);
   if (bubble.until > nowS || DRV.serveT > 0) { const u = paxFig().userData; u.lookYaw = .85; u.lookPitch = .05; u.lookT = nowS; } // she turns to you when she talks
   DRV.serveT = (DRV.serveT || 0) - dt;
-  if (MIX.active) updateMix(dt, { lookYaw: .85 }); // she makes your drink from the passenger seat, reaching back to the station
+  if (SERVE.on) serveUpdate(dt, !!keys.Enter); // she is out of the cart, carrying your drink to you (Enter skips the walk)
+  else if (MIX.active) updateMix(dt, { lookYaw: .85 }); // she makes your drink from the passenger seat, reaching back to the station
   else poseGirl(paxFig(), 'ride', nowS, { air: DRV.air > .15, lat: clamp((cart.turnRate || 0) * Math.abs(cart.v) / 18, -1.5, 1.5), accel: thr * (DRV.air ? 0 : 1), bump: DRV.bump, serving: DRV.serveT > 0 });
-  if (MIX.holding && !MIX.active && DRV.serveT <= 0) clearMix();
+  if (MIX.holding && !MIX.active && DRV.serveT <= 0 && !SERVE.on) clearMix();
   // Daisy's commentary
   DRV.fast = Math.abs(cart.v) > 30 ? DRV.fast + dt : 0;
   if (DRV.fast > 3) { DRV.fast = -6; say(pick(RIDE_LINES.fast), 2); }

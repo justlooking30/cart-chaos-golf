@@ -126,21 +126,30 @@ function makeLighter() { // stands on its base, flame on top
 /* Two-bone reach: find shoulder and elbow angles that put a hand (its wrist) on a point given in cart space,
    using the pose's target body angles, so the eased joints glide the hand to where it needs to be. */
 const _ikM = new THREE.Matrix4(), _ikQ = new THREE.Quaternion(), _ikQ2 = new THREE.Quaternion(), _ikE = new THREE.Euler(), _ikP = new V3(), _ikS = new V3(1, 1, 1), _ikY = new V3(0, 1, 0), _ikH = new V3();
+const _ikZero = new V3();
+const IK = { L1: .28, L2: .28, useBias: false, off: [null, null], bias: [new V3(), new V3()] };  // bias: how far the model's wrist sits from the stand-in's wrist, fed back each frame so the model's wrist lands on the target
+ // upper-arm and forearm length and shoulder offset in spine space (unscaled units); glbAttach measures the model's own
 function armFK(p, out) { // hand position in shoulder space for [ax, az, ex, ez]
-  const [ax, az, ex, ez] = p, L = .28;
-  const fx = L * Math.sin(ez), fy0 = -L * Math.cos(ez), x = fx, y = fy0 * Math.cos(ex) - L, z = fy0 * Math.sin(ex);
+  const [ax, az, ex, ez] = p, L = IK.L2;
+  const fx = L * Math.sin(ez), fy0 = -L * Math.cos(ez), x = fx, y = fy0 * Math.cos(ex) - IK.L1, z = fy0 * Math.sin(ex);
   const x1 = x * Math.cos(az) - y * Math.sin(az), y1 = x * Math.sin(az) + y * Math.cos(az);
   out.set(x1, y1 * Math.cos(ax) - z * Math.sin(ax), y1 * Math.sin(ax) + z * Math.cos(ax)); return out;
 }
 function ikArm(girl, T, i, P) {
   const u = girl.userData;
-  _ikQ.setFromAxisAngle(_ikY, T.ry); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
-  _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + .92 * DAISY.S, girl.position.z);
+  const seated = girl.parent === cart.group && !u.standing; // in the seat the whole body sits higher (seatY) and turns by T.ry; on foot it turns with the figure itself
+  _ikQ.setFromAxisAngle(_ikY, seated ? T.ry : girl.rotation.y); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
+  _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + (seated ? seatY(u) : 0) + .92 * DAISY.S, girl.position.z);
   _ikM.compose(_ikP, _ikQ, _ikS).invert();
-  const q = P.clone().applyMatrix4(_ikM); q.x -= (i ? .19 : -.19); q.y -= .52;
-  const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.6, .6]];
+  const q = P.clone().sub(IK.useBias && DAISY.glb && girl === cart.girl ? IK.bias[i] : _ikZero).applyMatrix4(_ikM), so = IK.off[i]; if (so) q.sub(so); else { q.x -= (i ? .19 : -.19); q.y -= .52; }
+  const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.12, .12]]; // the elbow is a hinge: flexion only (never hyper-extended), almost no sideways bend
   let st = u.ik[i] ? u.ik[i].slice() : [T[`a${i}x`], T[`a${i}z`], -.8, 0];
-  const cost = p => armFK(p, _ikH).distanceToSquared(q) + .003 * p[3] * p[3];
+  const sgn = i ? 1 : -1; // elbows hang below the shoulder and point out and back, never up or across the chest: a soft pole preference on the elbow position
+  const cost = p => {
+    const c = armFK(p, _ikH).distanceToSquared(q) + .003 * p[3] * p[3];
+    const ey = -IK.L1 * Math.cos(p[1]) * Math.cos(p[0]), ex = IK.L1 * Math.sin(p[1]) * sgn, ez = -IK.L1 * Math.cos(p[1]) * Math.sin(p[0]); // upper-arm end in shoulder space (outward is +ex)
+    return c + .15 * Math.pow(Math.max(0, ey + .3 * IK.L1), 2) + .1 * Math.pow(Math.max(0, .03 - ex), 2) + .03 * Math.pow(Math.max(0, ez - .06), 2); // light: the hand must still land on its target
+  };
   let best = cost(st), step = .35;
   for (let it = 0; it < 70 && step > .003; it++) {
     let better = false;
@@ -160,7 +169,7 @@ function poseGirl(girl, mode, t, ctx = {}) {
   const u = girl.userData, now = performance.now() / 1000, dt = clamp(now - (u.lastT || now), 0, .1); u.lastT = now;
   if (mode === 'sit') mode = 'drive';
   const T = { ry: 0, py: 0, sx: 0, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0, a0x: .05, a0z: -.08, e0x: -.2, e0z: 0, a1x: .05, a1z: .08, e1x: -.2, e1z: 0, l0h: CARTSEAT.legs[0], l0k: CARTSEAT.legs[1], l1h: CARTSEAT.legs[2], l1k: CARTSEAT.legs[3], ponyX: .35, ponyZ: 0 };
-  const inCart = girl.parent === cart.group, talking = bubble.until > now && (inCart || girl === cart.girl);
+  const inCart = girl.parent === cart.group && !girl.userData.standing, talking = bubble.until > now && (inCart || girl === cart.girl);
   const steer = ctx.steer != null ? ctx.steer : inCart ? clamp((cart.turnRate || 0) / 1.6, -1, 1) : 0;
   const wheel = () => { // both hands on the wheel, turning it with the steering
     const a = steer * .35; T.a0x = -1.12 - a; T.a0z = .28; T.e0x = -.45; T.a1x = -1.12 + a; T.a1z = -.28; T.e1x = -.45; T.e0z = .2; T.e1z = -.2;
@@ -196,10 +205,20 @@ function poseGirl(girl, mode, t, ctx = {}) {
     T.l0h = s * .85 - .1; T.l1h = -s * .85 - .1; T.l0k = .25 + Math.max(0, -s) * 1.5; T.l1k = .25 + Math.max(0, s) * 1.5;
     T.a0x = -s * .85; T.a1x = s * .85; T.a0z = -.12; T.a1z = .12; T.e0x = -1.5; T.e1x = -1.5;
     T.sx = .22; T.sy += s * .16; T.hy -= s * .08; T.py = Math.abs(Math.cos(ph)) * .06 - .03; T.ponyX = .35 + Math.cos(ph) * .25;
+  } else if (mode === 'carry' || mode === 'present') { // on foot with the drink in one hand: ctx.hand (world point) for the holding arm, ctx.walk 0..1 for the stride
+    const ha = u.holdArm = ctx.arm != null ? ctx.arm : 1, wk = ctx.walk || 0, s = Math.sin(now * 6.8);
+    T.l0h = wk * s * .5; T.l1h = -wk * s * .5; T.l0k = wk * (.12 + Math.max(0, -s) * .75); T.l1k = wk * (.12 + Math.max(0, s) * .75);
+    const oa = 1 - ha; T[`a${oa}x`] = (oa ? 1 : -1) * wk * s * .38; T[`e${oa}x`] = -.25 - wk * .15; T[`a${oa}z`] = oa ? .1 : -.1;
+    T.sx = .05; T.sy += s * .05 * wk; T.py = -.012 * wk; T.ponyX = .35 + Math.cos(now * 6.8) * .12 * wk;
+    if (ctx.hand) ikArm(girl, T, ha, ctx.hand);
   } else if (MIX_MODES.has(mode)) { // making a drink: swivel on the seat toward the station and work with both hands
     // ctx: dir (+1 turns toward +x, -1 toward -x), frontArm, front/back (cart-space points for each hand), lookYaw (look at the customer)
     const dir = ctx.dir || -1, fa = ctx.frontArm != null ? ctx.frontArm : dir < 0 ? 1 : 0;
     T.ry = dir * MIX_TURN.ry; T.sy = dir * MIX_TURN.sy; T.sz = 0; T.sx = mode === 'reach' ? .3 : .12;
+    if (u.standing) { // working on her feet at the back of the cart: lean in as far as the thing she is reaching for needs
+      T.l0h = T.l0k = T.l1h = T.l1k = 0; T.sx = .2;
+      if (ctx.back) { const d = Math.hypot(ctx.back.x - girl.position.x, ctx.back.z - girl.position.z); T.sx = .2 + .4 * clamp((d - .5) / .45, 0, 1); }
+    }
     T.hy = 0; T.hx = mode === 'reach' ? .2 : .42; T.hz = 0;
     if (mode === 'scoop') { T.sx += .05; T.hz = -dir * .08; }
     if (mode === 'pour') { T.sz = -dir * .05; T.hx = .36; T.hz = dir * .1; }
@@ -249,7 +268,7 @@ function poseGirl(girl, mode, t, ctx = {}) {
   u.pony.rotation.set(c.ponyX, 0, c.ponyZ);
   const holding = mode === 'serve' || ctx.serving;
   A0.cup.visible = holding && (mode === 'serve' ? u.serveSide < 0 : false); A1.cup.visible = holding && (mode === 'serve' ? u.serveSide > 0 : true);
-  u.holdArm = mode === 'serve' ? (u.serveSide < 0 ? 0 : 1) : 1;
+  if (mode !== 'carry' && mode !== 'present') u.holdArm = mode === 'serve' ? (u.serveSide < 0 ? 0 : 1) : 1; // carrying: the arm that holds the drink is set by the mode
   if (MIX.active || MIX.holding) A0.cup.visible = A1.cup.visible = false; // she is holding the drink she made instead
 }
 const MIX_MODES = new Set(['reach', 'scoop', 'pour', 'mix', 'light']);
@@ -369,6 +388,12 @@ function cartAttach(root) {
   ['ice_scoop', 'lighter', 'cigar_1', 'cigar_2', 'cigar_3'].forEach(n => { if (by[n]) by[n].visible = false; }); // she animates the procedural ones
   keep.forEach(o => { o.position.y -= CART_GLB.PROP_DROP; });
   for (const k of ['cups', 'tray', 'box', 'lighterAt', 'bin', 'bottles']) st[k].y -= CART_GLB.PROP_DROP;
+  // she works standing behind the cart (z -1.56) and an arm reaches about .5 m, so what she uses moves into the rear half of the cooler:
+  // cups and garnish to the free rear-right corner, the cigar box back a little, the lighter forward in its place; the ice scoop sits in the rear of the bin
+  const mv = (n, dx, dz) => { if (by[n]) { by[n].position.x += dx; by[n].position.z += dz; } };
+  mv('cup_stack', .47, -.51); mv('garnish_tray', .09, -.59); mv('cigar_box', 0, -.2); mv('cigar_box_lid', 0, -.2);
+  st.cigars.forEach(c => { c.position.z -= .2; }); st.lighter.position.set(-.5, st.lighter.position.y, -1.18); st.scoop.position.z = -1.05;
+  st.cups.set(.47, 1.235, -1.2); st.tray.set(.46, 1.105, -1.335); st.box.set(-.38, 1.105, -1.04); st.lighterAt.set(-.5, 1.085, -1.18); st.bin.set(-.1, 1.245, -1.05); st.bottles.set(.4, 1.25, -1.12);
   cart.group.add(root);
   CART_GLB.root = root; CART_GLB.wheels = ['wheel_fr', 'wheel_fl', 'wheel_rr', 'wheel_rl'].map(n => by[n]); CART_GLB.steer = by.steering_wheel;
   CART_GLB.wheelY = CART_GLB.wheels.map(w => w.position.y);
