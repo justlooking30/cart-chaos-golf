@@ -1,16 +1,30 @@
 # Cart Chaos Golf
 
-`index.html` is a single-file, first-person golf game (no build step) over three holes, built
-with three.js r128 and its Sky shader from cdnjs/jsDelivr. You aim with ← / →, pick a club with ↑ / ↓ and swing with a
+Cart Chaos Golf is a first-person golf game over three holes, built with three.js r128 from cdnjs. There is no build
+step: open `index.html`, which loads `css/style.css` and the game scripts in `js/` (see `js/README.md` for what each
+file holds). You aim with ← / →, pick a club with ↑ / ↓ and swing with a
 three-press meter (start, power, accuracy). After a good shot Daisy, the cart girl, drives up to congratulate you. After a
 bad one (water, sand, out of bounds, the rough, a shank or a tree) she tries to run you over with her golf cart. You can
 escape by hiding behind a tree trunk until she loses track of you, or by stealing her cart (E) while it is slowed down.
-If she runs you over, you lose your turn (+1 stroke). V turns her voice off and M mutes all sound.
+If she runs you over, you lose your turn (+1 stroke), but she feels bad: she climbs out, helps you up off the ground (Space or tap to take her hand) and drives you to your ball in the cart (Space or Esc skips). V turns her voice off and M mutes all sound.
+Daisy has two natural voices, Heart (warm) and Nicole (soft), picked on the title screen; Browser uses the device's
+built-in speech instead. Her lines are pre-recorded MP3 clips in `voices/voice-heart.js` and `voices/voice-nicole.js`,
+generated with the open-source Kokoro-82M text-to-speech model (Apache-2.0), and only the chosen voice is loaded.
 There are two courses, picked on the title screen: Parkland (tree-lined holes with a pond and a dogleg) and Cliffside
 Links, an original clifftop course where the ocean is a hazard. It has a par 3 across a rocky cove from an elevated tee,
 with windswept cypresses, sea stacks and surf. Press O (or the pink button) to order a drink from Daisy at any time:
 she drives over and hands it to you, and it goes on your bar tab. A sports drink doubles your sprint in the next chase
 and cold brew slows the swing meter for your next shot.
+The back of Daisy's cart is now a proper drinks station: an open ice bin full of ice with bottles and cans in it, an ice
+scoop, a stack of clear cups, a garnish tray of lime and lemon, and a cedar cigar box with a lighter. When you order, she
+swivels round on the seat and makes it in front of you: she takes a cup from the stack, scoops ice into it (you hear it
+clink), pours from a bottle in the drink's colour, adds a garnish and a straw, then hands it over. On the course the
+camera steps round to watch; in Free Drive she does it from the passenger seat, reaching back to the station, and the
+chase camera swings round when you slow down. The menu adds Daisy's Special, the Cart Path Cooler (her own invention:
+watermelon, cucumber, honey-lime, a splash of gin and soda, with mint), the Transfusion (vodka, grape juice, ginger ale
+and lime) and a Virgin Transfusion. She also sells a cigar and a premium cigar from her cedar box and asks whether you'd
+like it lit (Y or N): if you say yes she lights it with her lighter and hands it over trailing a little smoke. Everything
+goes on your bar tab. Keys 1 to 9 and 0 pick the first ten menu items; ↑ / ↓ and Enter reach the rest.
 Free drive (on the title screen) skips the golf: you drive Daisy's cart, with her riding shotgun, over a hilly course
 with jump ramps down the fairway and bridges to launch off: a broken bridge over the pond (jump the gap), two bridges to
 nowhere and a high viaduct that ends in mid-air. There is no speed limit. A beach runs along the east side of the map: drive into deep water and the cart sprouts
@@ -18,3 +32,42 @@ pontoons and an outboard and becomes a boat (drive back up the beach to roll out
 again when the bobber dunks, then hold F to reel while keeping the line tension out of the red. Ocean and pond fish
 differ, and your catch count and biggest fish are kept. W/S drive, A/D steer, Shift boosts, C switches between the chase and driver's-seat
 cameras and Esc returns to the menu. Airtime and your best jump are tracked.
+
+**Damage mode (optional, off by default):** switch "Damage & injuries" on from the title screen and the cart picks up dents, a cracked windshield, smoke and sparks (press R or the Repair button to fix it), while you and Daisy get cartoon bruises, dizzy stars, limps and yelps. Everything is slapstick with no blood, and it is all patched up between holes.
+The world has no visible edge: beyond the hand-made course, rolling California hills, meadows and groves are streamed in as terrain chunks around the camera (three levels of detail out to the horizon, fading into the haze). Free drive has no boundary at all, so you can drive for ever, with the coast and ocean continuing along the east side for beach, boat and fishing anywhere; out-of-bounds stakes still apply in golf.
+The title screen has a Difficulty selector: Easy (the default), Normal and Pro, remembered in localStorage. Easy runs the
+swing meter at 0.65x speed with a much wider white zone, gentler hooks and slices, smaller direction errors, shanks only
+on extreme early swings and a slightly longer roll in the rough; Normal is the classic behaviour; Pro is a faster meter
+with a narrow zone and stronger curves. A shot tracer (on by default, switch on the title screen) draws a glowing
+broadcast-style line along the ball's flight and fades a few seconds after it lands.
+Driving range (on the title screen) gives you unlimited balls from a mat: pick any club and the ball resets after every
+shot. A wide mowed landing area has yardage target greens with flags at 50, 100, 150, 200 and 250 yds, distance signs and
+trees along the sides. Each shot shows its carry, total distance, offline distance left or right and the nearest
+target, plus a session summary (shots, longest carry, best accuracy) and the last few shots. Daisy never chases you at the
+range; she only stops by now and then to say something nice. Esc or the Menu button returns to the title.
+
+Paul is a second character, picked on the title screen. "Vs Paul" (Golf partner) makes the round a match: Paul plays his own ball
+(orange, with a marker) and takes a simulated shot after each of yours, using the same ball physics, clubs, hazards and
+penalties. He picks a club for the distance with a little randomness, so he scores around par to bogey. The camera cuts to
+him for a short swing and follows his ball, then returns to you; his strokes show in the HUD and as a second scorecard
+column with the match result at the end. Daisy still only reacts to your shots. "Passenger: Daisy / Paul" (title screen, or
+the button in the Free Drive HUD) swaps who rides shotgun, with the same lean-in-turns and arms-up-in-the-air poses.
+Paul is a procedural stand-in figure (`makeGuy()`, same joint layout as Daisy). To use a real model, drop a skinned glTF at
+`models/paul.glb` (MakeHuman "game_engine" rig, bones such as `pelvis`, `spine_01`..`spine_03`, `upperarm_l`, `thigh_l`;
+faces +Z, any scale: it is resized to 1.83 m with its feet on the ground). It is fetched only when Paul is selected, the
+stand-in's joint rotations are retargeted onto its bones, and if the file is missing or cannot load (for example from
+`file://`) the stand-in is kept silently. Paul is a British man. His lines are Kokoro clips (voice `bm_george`, British English `en-gb`; Kokoro-82M, Apache-2.0) in `voices/voice-paul.js`
+(`window.PAUL_CLIPS`), loaded as soon as you pick him, with an en-GB male browser voice (iOS "Daniel" or "Arthur") as the fallback.
+Rebuild with `tools/build_paul_voice.py` (lines in `tools/paul_lines.json`) and check coverage with `tools/check_paul_voice.js`.
+Paul's white-and-navy golf cap is an original, unbranded model made in `tools/build_paul_glb.py` (crown plus curved brim, weight 1 on
+the head bone; no MakeHuman hat asset is used, so it needs no credit), and the stand-in wears a matching one.
+When Paul hits a bad shot (water, out of bounds, sand, rough, shank or tree), Daisy comes for him (`js/paulrun.js`): spectator camera, a short chase, then about 70% of the time WHAM (+1 stroke for Paul, she helps him up and drives him to his ball) and about 30% he escapes behind a tree. Space, Enter, Esc or a tap skips it.
+
+Leaderboard names are filtered (`js/namefilter.js`): on entry (rejected with "Pick another name", or press the dice button for a random preset such as "Cart Crasher") and again when names are read from the shared board, so a name written by another client shows as a stable "Golfer 1234" while the score stays. Names are normalised (case, spaces, punctuation, repeated letters, leetspeak, Unicode lookalikes) and matched as substrings against a small blocklist, with an allowlist for innocent names like "Cassidy" or "Dickens". The blocklist is trimmed from the LDNOOBW "List of Dirty, Naughty, Obscene, and Otherwise Bad Words" (https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words, CC-BY-4.0), plus added slurs, hate terms and impersonation names. Tests: `node tests/namefilter.test.js` and `node tests/leaderboard-filter.test.js` (headless Playwright).
+
+## CI (optional)
+GitHub Actions smoke tests (`.github/workflows/tests.yml`, Playwright, headless Chromium) are not a required check. Start them from the Actions tab (tests > Run workflow), or add the `needs-ci` label to a pull request that was not tested ahead of time.
+
+## Third-party code
+
+The game has no network dependencies at load. three.js r128 (MIT) and its GLTFLoader, plus the Fredoka and Nunito fonts (SIL OFL 1.1), are vendored under `vendor/`. See `vendor/LICENSES.md` for licence texts.

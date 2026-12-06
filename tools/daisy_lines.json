@@ -1,0 +1,790 @@
+[
+ {
+  "t": "Nice shot, hon! 😍",
+  "angry": false
+ },
+ {
+  "t": "Ooh, look at you go!",
+  "angry": false
+ },
+ {
+  "t": "Wow! Cold drink on the house? 🍹",
+  "angry": false
+ },
+ {
+  "t": "That's going in my highlight reel!",
+  "angry": false
+ },
+ {
+  "t": "Smooth swing, champ!",
+  "angry": false
+ },
+ {
+  "t": "Pure! Did you hear that sound?!",
+  "angry": false
+ },
+ {
+  "t": "Be still my heart... what a strike! 💖",
+  "angry": false
+ },
+ {
+  "t": "You're the best golfer I've seen all day!",
+  "angry": false
+ },
+ {
+  "t": "NO WAY! Drinks are on me! 🎉",
+  "angry": false
+ },
+ {
+  "t": "That's the best thing I've seen all week!",
+  "angry": false
+ },
+ {
+  "t": "Marry me. Kidding! ...mostly. 💍",
+  "angry": false
+ },
+ {
+  "t": "Legend! I'm telling the whole clubhouse!",
+  "angry": false
+ },
+ {
+  "t": "Ew. That was hideous.",
+  "angry": true
+ },
+ {
+  "t": "You call that a golf swing?!",
+  "angry": true
+ },
+ {
+  "t": "That's it. I'm running you over. 🚗💨",
+  "angry": true
+ },
+ {
+  "t": "Prepare to meet my bumper!",
+  "angry": true
+ },
+ {
+  "t": "I've seen better swings on a porch!",
+  "angry": true
+ },
+ {
+  "t": "You owe me a new set of eyes. Hold still.",
+  "angry": true
+ },
+ {
+  "t": "Beep beep! 😈",
+  "angry": true
+ },
+ {
+  "t": "Hold still!",
+  "angry": true
+ },
+ {
+  "t": "Come back here!",
+  "angry": true
+ },
+ {
+  "t": "Nowhere to run, hacker!",
+  "angry": true
+ },
+ {
+  "t": "This cart does 15 mph, baby!",
+  "angry": true
+ },
+ {
+  "t": "FORE! 🏎️",
+  "angry": true
+ },
+ {
+  "t": "Where'd you go?!",
+  "angry": true
+ },
+ {
+  "t": "Hiding like your ball, huh?",
+  "angry": true
+ },
+ {
+  "t": "I know you're out here...",
+  "angry": true
+ },
+ {
+  "t": "OW! Who put a tree there?!",
+  "angry": true
+ },
+ {
+  "t": "My cart! My beautiful cart!",
+  "angry": true
+ },
+ {
+  "t": "HEY! That's MY cart!",
+  "angry": true
+ },
+ {
+  "t": "Get back here, you thief!",
+  "angry": true
+ },
+ {
+  "t": "The drinks are in there!!",
+  "angry": true
+ },
+ {
+  "t": "Gotcha! 💅",
+  "angry": false
+ },
+ {
+  "t": "Fore! ...oops, too late.",
+  "angry": false
+ },
+ {
+  "t": "Next time, hit the fairway. 😘",
+  "angry": false
+ },
+ {
+  "t": "Ugh, fine. You win this time.",
+  "angry": false
+ },
+ {
+  "t": "Hmph. I have drinks to sell anyway.",
+  "angry": false
+ },
+ {
+  "t": "Wheee!",
+  "angry": false
+ },
+ {
+  "t": "Do that again!",
+  "angry": false
+ },
+ {
+  "t": "Hold onto your visor!",
+  "angry": false
+ },
+ {
+  "t": "I'm NOT paid enough for this!",
+  "angry": false
+ },
+ {
+  "t": "Best. Shift. Ever.",
+  "angry": false
+ },
+ {
+  "t": "We have LIFT-OFF!",
+  "angry": false
+ },
+ {
+  "t": "That was HUGE!",
+  "angry": false
+ },
+ {
+  "t": "Okay, I screamed. Do it again!",
+  "angry": false
+ },
+ {
+  "t": "We were flying!!",
+  "angry": false
+ },
+ {
+  "t": "Watch the trees!!",
+  "angry": true
+ },
+ {
+  "t": "My poor cart!",
+  "angry": true
+ },
+ {
+  "t": "Ow! Tree!",
+  "angry": true
+ },
+ {
+  "t": "Easy, speed racer!",
+  "angry": false
+ },
+ {
+  "t": "Who took the speed limit off this thing?!",
+  "angry": false
+ },
+ {
+  "t": "I can't feel my face!",
+  "angry": false
+ },
+ {
+  "t": "We are going WAY too fast!",
+  "angry": false
+ },
+ {
+  "t": "Wait... the cart FLOATS?!",
+  "angry": false
+ },
+ {
+  "t": "I did NOT know it could do that!",
+  "angry": false
+ },
+ {
+  "t": "Anchors aweigh!",
+  "angry": false
+ },
+ {
+  "t": "Ahoy, captain!",
+  "angry": false
+ },
+ {
+  "t": "Back on dry land!",
+  "angry": false
+ },
+ {
+  "t": "Wheels down!",
+  "angry": false
+ },
+ {
+  "t": "Ooh! Something's biting!",
+  "angry": false
+ },
+ {
+  "t": "Bite! Bite! Get it!",
+  "angry": false
+ },
+ {
+  "t": "Now THAT's a fish!",
+  "angry": false
+ },
+ {
+  "t": "We're eating good tonight!",
+  "angry": false
+ },
+ {
+  "t": "I'm telling everyone at the clubhouse!",
+  "angry": false
+ },
+ {
+  "t": "Aww, he is tiny. Cute though!",
+  "angry": false
+ },
+ {
+  "t": "A fish is a fish!",
+  "angry": false
+ },
+ {
+  "t": "Another one of your golf balls, huh?",
+  "angry": false
+ },
+ {
+  "t": "Gross. Toss it back.",
+  "angry": false
+ },
+ {
+  "t": "Aww, you yanked too hard!",
+  "angry": false
+ },
+ {
+  "t": "Snap! There goes the line.",
+  "angry": false
+ },
+ {
+  "t": "The one that got away...",
+  "angry": false
+ },
+ {
+  "t": "Darn, he spat the hook!",
+  "angry": false
+ },
+ {
+  "t": "My shoes are soaked!",
+  "angry": true
+ },
+ {
+  "t": "Not the pond!!",
+  "angry": true
+ },
+ {
+  "t": "The ocean is just past the beach. Drive in, I dare you!",
+  "angry": false
+ },
+ {
+  "t": "Jump the gap on the broken bridge over the pond!",
+  "angry": false
+ },
+ {
+  "t": "That high bridge out west just... ends. Want to try it?",
+  "angry": false
+ },
+ {
+  "t": "Nice day for a ride, huh?",
+  "angry": false
+ },
+ {
+  "t": "Drinks are in the back if you want one.",
+  "angry": false
+ },
+ {
+  "t": "Try the big hills out past the rough!",
+  "angry": false
+ },
+ {
+  "t": "Hit the humps on the fairway fast to catch air!",
+  "angry": false
+ },
+ {
+  "t": "Floor it, I dare you.",
+  "angry": false
+ },
+ {
+  "t": "Ice water, coming right up. Hydration first, hon!",
+  "angry": false
+ },
+ {
+  "t": "One lemonade! Fresh squeezed, just for you.",
+  "angry": false
+ },
+ {
+  "t": "Iced tea! I made it sweet. You're welcome.",
+  "angry": false
+ },
+ {
+  "t": "Half tea, half lemonade. A classic choice.",
+  "angry": false
+ },
+ {
+  "t": "Sports drink! You'll need it if you keep hitting it into the trees.",
+  "angry": false
+ },
+ {
+  "t": "Cold brew, extra strong. Steady hands now!",
+  "angry": false
+ },
+ {
+  "t": "One cold beer. Pace yourself, champ!",
+  "angry": false
+ },
+ {
+  "t": "Lime seltzer! Ooh, fancy.",
+  "angry": false
+ },
+ {
+  "t": "A hot dog! Mustard's already on it.",
+  "angry": false
+ },
+ {
+  "t": "Scoot over, I'll ride shotgun. Let's go!",
+  "angry": false
+ },
+ {
+  "t": "Thirsty? I've got the cooler right here.",
+  "angry": false
+ },
+ {
+  "t": "What can I get you, driver?",
+  "angry": false
+ },
+ {
+  "t": "No worries! Holler if you change your mind.",
+  "angry": false
+ },
+ {
+  "t": "Okay! I'll be around.",
+  "angry": false
+ },
+ {
+  "t": "What can I get you, hon?",
+  "angry": false
+ },
+ {
+  "t": "Somebody order a drink? What sounds good?",
+  "angry": false
+ },
+ {
+  "t": "Cart girl at your service! What are we having?",
+  "angry": false
+ },
+ {
+  "t": "Ugh... did we hit a tree? We hit a tree.",
+  "angry": true
+ },
+ {
+  "t": "I think I left my stomach back there.",
+  "angry": true
+ },
+ {
+  "t": "Everything hurts. Fun, though!",
+  "angry": true
+ },
+ {
+  "t": "Owww. Okay. Okay! I am okay!",
+  "angry": true
+ },
+ {
+  "t": "Why is the sky spinning?",
+  "angry": true
+ },
+ {
+  "t": "Okay, up we get. Brush it off!",
+  "angry": false
+ },
+ {
+  "t": "Everybody in one piece? Great, back in the cart!",
+  "angry": false
+ },
+ {
+  "t": "Dust off and back in. Nobody saw that.",
+  "angry": false
+ },
+ {
+  "t": "I'm fine. Totally fine.",
+  "angry": false
+ },
+ {
+  "t": "Don't mind me, I'm just crawling.",
+  "angry": false
+ },
+ {
+  "t": "This is a perfectly normal way to travel.",
+  "angry": false
+ },
+ {
+  "t": "My hair! My beautiful hair!",
+  "angry": false
+ },
+ {
+  "t": "Wait for me, cart!",
+  "angry": false
+ },
+ {
+  "t": "Nobody saw that, right?",
+  "angry": false
+ },
+ {
+  "t": "Hold on, here we go!",
+  "angry": false
+ },
+ {
+  "t": "I know a shortcut. Okay, I don't.",
+  "angry": false
+ },
+ {
+  "t": "Beep beep! Coming through!",
+  "angry": false
+ },
+ {
+  "t": "You're doing great, hon.",
+  "angry": false
+ },
+ {
+  "t": "Tap FISH to cast your line!",
+  "angry": false
+ },
+ {
+  "t": "Press F to cast your line!",
+  "angry": false
+ },
+ {
+  "t": "There! Now hook it!",
+  "angry": false
+ },
+ {
+  "t": "Hold to reel, let go when it goes red!",
+  "angry": false
+ },
+ {
+  "t": "You caught your first fish! I'm so proud of you!",
+  "angry": false
+ },
+ {
+  "t": "WE'RE FLYING?!",
+  "angry": false
+ },
+ {
+  "t": "I did NOT sign up for this!",
+  "angry": false
+ },
+ {
+  "t": "Wheeee! The ocean looks tiny!",
+  "angry": false
+ },
+ {
+  "t": "Is this legal?! Never mind, do not answer that!",
+  "angry": false
+ },
+ {
+  "t": "Please land it nicely!",
+  "angry": false
+ },
+ {
+  "t": "My visor! Hold onto my visor!",
+  "angry": false
+ },
+ {
+  "t": "Wheels down! That was incredible!",
+  "angry": false
+ },
+ {
+  "t": "Back on the ground! My legs are shaking!",
+  "angry": false
+ },
+ {
+  "t": "Paul! Bad shot!",
+  "angry": true
+ },
+ {
+  "t": "Here we are! Try the fairway this time.",
+  "angry": false
+ },
+ {
+  "t": "Nice swinging, hon!",
+  "angry": false
+ },
+ {
+  "t": "Look at you, a natural!",
+  "angry": false
+ },
+ {
+  "t": "Here, a little something to keep you going.",
+  "angry": false
+ },
+ {
+  "t": "You are doing great out here!",
+  "angry": false
+ },
+ {
+  "t": "That one looked pretty from back here.",
+  "angry": false
+ },
+ {
+  "t": "One footlong! A full twelve inches, mustard's already on it.",
+  "angry": false
+ },
+ {
+  "t": "Move it, pigeons!",
+  "angry": false
+ },
+ {
+  "t": "Honk honk!",
+  "angry": false
+ },
+ {
+  "t": "Care for a cigar to go with that?",
+  "angry": false
+ },
+ {
+  "t": "AAAAAH!",
+  "angry": true
+ },
+ {
+  "t": "WHOOOA!",
+  "angry": true
+ },
+ {
+  "t": "Aaaaaaaah!",
+  "angry": true
+ },
+ {
+  "t": "Thirsty? Let me pull over.",
+  "angry": false
+ },
+ {
+  "t": "Nice lag!",
+  "angry": false
+ },
+ {
+  "t": "Smooth roll, hon.",
+  "angry": false
+ },
+ {
+  "t": "Tap it in!",
+  "angry": false
+ },
+ {
+  "t": "Scoot over, I'll ride shotgun!",
+  "angry": false
+ },
+ {
+  "t": "Oops. Did I do that? There's an ice pack in the cooler!",
+  "angry": false
+ },
+ {
+  "t": "All patched up! Good as new, mostly.",
+  "angry": false
+ },
+ {
+  "t": "My Cart Path Cooler! Watermelon, cucumber and a little gin. I invented it myself.",
+  "angry": false
+ },
+ {
+  "t": "Ooh, that's gonna leave a bruise.",
+  "angry": true
+ },
+ {
+  "t": "Fresh and cold. Enjoy!",
+  "angry": false
+ },
+ {
+  "t": "A big scoop of ice, just how you like it.",
+  "angry": false
+ },
+ {
+  "t": "Here we are. Try to keep this one on the fairway!",
+  "angry": false
+ },
+ {
+  "t": "Ice water does wonders. Feel better?",
+  "angry": false
+ },
+ {
+  "t": "There you go. Blow it away from my cart, please!",
+  "angry": false
+ },
+ {
+  "t": "Hang on, hon, I'm still making the last one!",
+  "angry": false
+ },
+ {
+  "t": "Is it supposed to lean like that?",
+  "angry": true
+ },
+ {
+  "t": "Hop in, I'll give you a ride.",
+  "angry": false
+ },
+ {
+  "t": "Pouring it nice and slow, so it is not all foam.",
+  "angry": false
+ },
+ {
+  "t": "Sure thing. One second.",
+  "angry": false
+ },
+ {
+  "t": "Okay! It's all yours.",
+  "angry": false
+ },
+ {
+  "t": "One cigar, from the cedar box.",
+  "angry": false
+ },
+ {
+  "t": "Okay, maybe that was a bit much...",
+  "angry": false
+ },
+ {
+  "t": "Daisy's Special is on today. Want to try one?",
+  "angry": false
+ },
+ {
+  "t": "Oh no! Are you alive down there?",
+  "angry": false
+ },
+ {
+  "t": "Cheers! Don't spill it on your scorecard.",
+  "angry": false
+ },
+ {
+  "t": "Owwie! That really hurt!",
+  "angry": true
+ },
+ {
+  "t": "No problem. Save it for the nineteenth hole.",
+  "angry": false
+ },
+ {
+  "t": "Extra ice, coming up!",
+  "angry": false
+ },
+ {
+  "t": "Here you go, hon!",
+  "angry": false
+ },
+ {
+  "t": "Oh no, are you okay?",
+  "angry": false
+ },
+ {
+  "t": "Virgin Transfusion! All the grape, none of the vodka.",
+  "angry": false
+ },
+ {
+  "t": "Okay, hold still. Mind the flame.",
+  "angry": false
+ },
+ {
+  "t": "I can mix you something from the back. What sounds good?",
+  "angry": false
+ },
+ {
+  "t": "I'm seeing little stars!",
+  "angry": true
+ },
+ {
+  "t": "Ow! My head!",
+  "angry": true
+ },
+ {
+  "t": "My cart just died! Don't you dare laugh!",
+  "angry": true
+ },
+ {
+  "t": "Uh oh, the cart is smoking!",
+  "angry": true
+ },
+ {
+  "t": "Up you get, champ.",
+  "angry": false
+ },
+ {
+  "t": "All lit. Enjoy the walk.",
+  "angry": false
+ },
+ {
+  "t": "The cart gave up! Press R and I will patch it up.",
+  "angry": true
+ },
+ {
+  "t": "Here, hold this ice pack on it.",
+  "angry": false
+ },
+ {
+  "t": "Want me to light it for you?",
+  "angry": false
+ },
+ {
+  "t": "Here, take my hand. I don't bite. Much.",
+  "angry": false
+ },
+ {
+  "t": "That noise does not sound healthy.",
+  "angry": true
+ },
+ {
+  "t": "Lots of ice. It's hot out here!",
+  "angry": false
+ },
+ {
+  "t": "The premium one! Straight from the cedar box.",
+  "angry": false
+ },
+ {
+  "t": "Ow, ow, ow!",
+  "angry": true
+ },
+ {
+  "t": "I think we're losing a wheel!",
+  "angry": true
+ },
+ {
+  "t": "A Transfusion! Vodka, grape and ginger ale. The back nine favorite.",
+  "angry": false
+ },
+ {
+  "t": "Sparks! There are sparks!",
+  "angry": true
+ },
+ {
+  "t": "Okay, that one might have been my fault.",
+  "angry": false
+ },
+ {
+  "t": "Okay, I'm okay! I think I'm okay!",
+  "angry": true
+ },
+ {
+  "t": "Hang on, I know exactly where your ball is.",
+  "angry": false
+ }
+]

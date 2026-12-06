@@ -1,0 +1,3 @@
+se-landscape drive {"hud":{"x":8,"y":138,"w":300,"h":98},"repair":{"x":238,"y":147,"w":60,"h":44},"overlaps":{"joyBase":"hud"},"opened":{"joyBase":"hud"},"repairTap":"joyZone","errors":0}
+se-landscape golf {"hud":{"x":8,"y":138,"w":300,"h":98},"repair":{"x":238,"y":147,"w":60,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+se-landscape range {"hud":{"x":8,"y":138,"w":300,"h":98},"repair":{"x":238,"y":147,"w":60,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}

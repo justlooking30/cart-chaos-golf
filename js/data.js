@@ -1,0 +1,70 @@
+'use strict';
+// Course data (holes, clubs, surfaces) and Daisy's lines.
+
+/* ---------------- Course data (1 unit = 1 yard; holes run toward +z) ---------------- */
+/* An original clifftop links course. The ocean lies east (+x) of each hole's coastline. */
+const COAST_HOLES = [
+  { name: "Gull's Rest", par: 4, pin: [-3, 376], green: [-4, 374, 14], fw: 19,
+    fairway: [[0, 30], [6, 150], [1, 260], [-4, 350]], coast: [[48, -80], [52, 90], [38, 250], [34, 430]],
+    bunkers: [[-24, 240, 8], [12, 360, 5], [-20, 382, 6]], water: [], seed: 21 },
+  /* The signature hole: a par 3 over a sea inlet. The tee sits on one headland and the green on the next, with crashing surf, sea stacks and sheer
+     cliffs between them. Short or right is the ocean; the safe miss is wide left on the cliff top, round the head of the inlet.
+     opts: sparse = keep the headlands open to the view; aim = where the default aim points; route = a land path round the head of the inlet for
+     Daisy's cart (west side first); carry = how risky Paul finds the carry; stacks = [x, z, radius, tallness] rocks standing in the water. */
+  { name: 'The Leap', par: 3, pin: [23, 140], green: [21.6, 141.1, 12], fw: 13, knoll: [0, -8, 50, 11], seaY: -17, camLift: 0, seed: 31, sparse: true, aim: [21.6, 141.1], carry: 1,
+    tag: 'Carry the inlet. The safe miss is left, round the cliff.',
+    fairway: [[0, 8], [1, 21]], coast: [[39.5, -75.3], [41.4, -9.4], [37.6, 18.8], [24.5, 33.9], [3.8, 43.3], [-18.8, 54.6], [-33.9, 69.6], [-32, 90.3], [-13.2, 107.3], [16.9, 118.6], [41.4, 128], [45.2, 244.6]],
+    route: [[-43.3, 37.6], [-48.9, 80.9], [-37.6, 120.4]],
+    stacks: [[18.8, 75.3, 5.5, 2.8], [-7.5, 90.3, 3.4, 1.9], [33.9, 90.3, 7, 3.4], [54.6, 65.9, 4.5, 2.2], [1.9, 65.9, 2.6, 1.6]],
+    bunkers: [[5.6, 144.9, 5], [10.3, 130.8, 4.2], [34.8, 151.5, 5]], water: [] },
+  { name: 'Long Shore', par: 5, pin: [73, 516], green: [72, 514, 15], fw: 21,
+    fairway: [[0, 30], [0, 200], [25, 330], [58, 440], [70, 494]], coast: [[42, -80], [46, 150], [78, 300], [112, 420], [122, 600]],
+    bunkers: [[-20, 215, 8], [48, 345, 7], [52, 520, 6], [90, 500, 5]], water: [], seed: 27 },
+];
+const HOLES = [
+  { name: 'The Welcome Mat', par: 4, pin: [12, 352], green: [10, 350, 15], fw: 20,
+    fairway: [[0, 30], [0, 130], [14, 240], [10, 330]],
+    bunkers: [[30, 336, 7], [-14, 250, 8], [-8, 366, 6]], water: [[-50, 175, 22]], seed: 3 },
+  { name: 'Splash Zone', par: 3, pin: [2, 166], green: [0, 165, 15], fw: 14,
+    fairway: [[0, 20], [0, 62]],
+    bunkers: [[-19, 171, 6], [19, 158, 6], [0, 186, 5]], water: [[0, 112, 24]], seed: 7 },
+  { name: 'Cart Path Carnage', par: 5, pin: [122, 500], green: [120, 498, 16], fw: 22,
+    fairway: [[0, 30], [0, 230], [55, 330], [105, 430], [118, 478]],
+    bunkers: [[-21, 225, 9], [84, 352, 8], [139, 506, 7], [100, 488, 6]], water: [[45, 262, 24]], seed: 11 },
+];
+const CLUBS = [
+  { name: 'Driver', carry: 245, loft: 12 },
+  { name: '3 Wood', carry: 220, loft: 14 },
+  { name: '5 Iron', carry: 185, loft: 18 },
+  { name: '7 Iron', carry: 160, loft: 24 },
+  { name: '9 Iron', carry: 130, loft: 32 },
+  { name: 'Pitching Wedge', carry: 105, loft: 38 },
+  { name: 'Sand Wedge', carry: 70, loft: 50 },
+  { name: 'Putter', carry: 40, loft: 0 },
+];
+const PUTTER = CLUBS.length - 1;
+const GRAV = 10.7;
+const SURF = {
+  rough:   { decel: 14, rest: .15, keep: .3, lie: .85, label: 'rough' },
+  tee:     { decel: 7, rest: .25, keep: .42, lie: 1, label: 'tee box' },
+  fairway: { decel: 7, rest: .25, keep: .42, lie: 1, label: 'fairway' },
+  fringe:  { decel: 5, rest: .22, keep: .45, lie: .97, label: 'fringe' },
+  green:   { decel: 2.8, rest: .2, keep: .5, lie: 1, label: 'green' },
+  bunker:  { decel: 30, rest: 0, keep: 0, lie: .6, label: 'bunker' },
+  water:   { decel: 99, rest: 0, keep: 0, lie: 0, label: 'water' },
+  ob:      { decel: 13, rest: .2, keep: .45, lie: 0, label: 'out of bounds' },
+};
+const SURF_IDS = [[0, 'rough'], [30, 'tee'], [60, 'fairway'], [110, 'fringe'], [160, 'green'], [210, 'bunker'], [250, 'water']];
+
+/* ---------------- Lines for Daisy ---------------- */
+const LINES = {
+  good: ['Nice shot, hon! 😍', 'Ooh, look at you go!', 'Wow! Cold drink on the house? 🍹', "That's going in my highlight reel!", 'Smooth swing, champ!', 'Pure! Did you hear that sound?!', 'Be still my heart... what a strike! 💖', "You're the best golfer I've seen all day!"],
+  great: ['NO WAY! Drinks are on me! 🎉', "That's the best thing I've seen all week!", 'Marry me. Kidding! ...mostly. 💍', 'Legend! I\'m telling the whole clubhouse!'],
+  bad: ['Ew. That was hideous.', 'You call that a golf swing?!', "That's it. I'm running you over. 🚗💨", 'Prepare to meet my bumper!', "I've seen better swings on a porch!", 'You owe me a new set of eyes. Hold still.'],
+  chase: ['Beep beep! 😈', 'Hold still!', 'Come back here!', 'Nowhere to run, hacker!', 'This cart does 15 mph, baby!', 'FORE! 🏎️'],
+  lost: ["Where'd you go?!", 'Hiding like your ball, huh?', 'I know you\'re out here...'],
+  bonk: ['OW! Who put a tree there?!', 'My cart! My beautiful cart!'],
+  steal: ["HEY! That's MY cart!", 'Get back here, you thief!', 'The drinks are in there!!'],
+  splat: ['Gotcha! 💅', 'Fore! ...oops, too late.', 'Next time, hit the fairway. 😘'],
+  hid: ['Ugh, fine. You win this time.', 'Hmph. I have drinks to sell anyway.'],
+};

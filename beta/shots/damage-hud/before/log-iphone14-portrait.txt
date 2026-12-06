@@ -1,0 +1,3 @@
+iphone14-portrait drive {"hud":{"x":8,"y":138,"w":215,"h":98},"repair":{"x":153,"y":147,"w":60,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+iphone14-portrait golf {"hud":{"x":8,"y":138,"w":215,"h":98},"repair":{"x":153,"y":147,"w":60,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+iphone14-portrait range {"hud":{"x":8,"y":138,"w":215,"h":98},"repair":{"x":153,"y":147,"w":60,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}

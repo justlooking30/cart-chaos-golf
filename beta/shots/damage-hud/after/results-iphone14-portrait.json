@@ -1,0 +1,134 @@
+{
+ "iphone14-portrait__drive": {
+  "opened": {
+   "hud": {
+    "x": 176,
+    "y": 239,
+    "w": 210,
+    "h": 65
+   },
+   "repair": {
+    "x": 126,
+    "y": 250,
+    "w": 44,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    390,
+    664
+   ],
+   "cls": "card dmgOpen"
+  },
+  "resting": {
+   "hud": {
+    "x": 328,
+    "y": 239,
+    "w": 58,
+    "h": 31
+   },
+   "repair": {
+    "x": 276,
+    "y": 231,
+    "w": 47,
+    "h": 47
+   },
+   "overlaps": {},
+   "vp": [
+    390,
+    664
+   ],
+   "cls": "card dmgBroke"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ },
+ "iphone14-portrait__golf": {
+  "opened": {
+   "hud": {
+    "x": 4,
+    "y": 239,
+    "w": 210,
+    "h": 65
+   },
+   "repair": {
+    "x": 220,
+    "y": 250,
+    "w": 44,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    390,
+    664
+   ],
+   "cls": "card dmgOpen"
+  },
+  "resting": {
+   "hud": {
+    "x": 4,
+    "y": 239,
+    "w": 58,
+    "h": 31
+   },
+   "repair": {
+    "x": 67,
+    "y": 231,
+    "w": 47,
+    "h": 47
+   },
+   "overlaps": {},
+   "vp": [
+    390,
+    664
+   ],
+   "cls": "card dmgBroke"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ },
+ "iphone14-portrait__range": {
+  "opened": {
+   "hud": {
+    "x": 4,
+    "y": 239,
+    "w": 210,
+    "h": 65
+   },
+   "repair": {
+    "x": 220,
+    "y": 250,
+    "w": 44,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    390,
+    664
+   ],
+   "cls": "card dmgOpen"
+  },
+  "resting": {
+   "hud": {
+    "x": 4,
+    "y": 239,
+    "w": 58,
+    "h": 31
+   },
+   "repair": {
+    "x": 67,
+    "y": 232,
+    "w": 45,
+    "h": 45
+   },
+   "overlaps": {},
+   "vp": [
+    390,
+    664
+   ],
+   "cls": "card dmgBroke"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ }
+}

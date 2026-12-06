@@ -1,0 +1,458 @@
+[
+ {
+  "t": "Let's play. May the best golfer win.",
+  "angry": false
+ },
+ {
+  "t": "Ready when you are.",
+  "angry": false
+ },
+ {
+  "t": "Nice shot!",
+  "angry": false
+ },
+ {
+  "t": "Great shot!",
+  "angry": false
+ },
+ {
+  "t": "That's a beauty.",
+  "angry": false
+ },
+ {
+  "t": "Well played.",
+  "angry": false
+ },
+ {
+  "t": "Wow, that's close!",
+  "angry": false
+ },
+ {
+  "t": "Okay, now you are just showing off.",
+  "angry": false
+ },
+ {
+  "t": "Beautiful!",
+  "angry": false
+ },
+ {
+  "t": "Not bad for a rookie.",
+  "angry": false
+ },
+ {
+  "t": "Solid enough.",
+  "angry": false
+ },
+ {
+  "t": "Fair enough.",
+  "angry": false
+ },
+ {
+  "t": "Tough break.",
+  "angry": false
+ },
+ {
+  "t": "It happens to the best of us.",
+  "angry": false
+ },
+ {
+  "t": "Ooh, that one got away from you.",
+  "angry": false
+ },
+ {
+  "t": "Oof, that's in the drink.",
+  "angry": false
+ },
+ {
+  "t": "Splash. Happens to everyone.",
+  "angry": false
+ },
+ {
+  "t": "Out of bounds. Ouch.",
+  "angry": false
+ },
+ {
+  "t": "Ooh, that one left the property.",
+  "angry": false
+ },
+ {
+  "t": "Sand. Classic.",
+  "angry": false
+ },
+ {
+  "t": "Welcome to the beach.",
+  "angry": false
+ },
+ {
+  "t": "That tree came out of nowhere.",
+  "angry": false
+ },
+ {
+  "t": "Timber.",
+  "angry": false
+ },
+ {
+  "t": "In the hole. Wow.",
+  "angry": false
+ },
+ {
+  "t": "You made that look easy.",
+  "angry": false
+ },
+ {
+  "t": "Let's see what I can do.",
+  "angry": false
+ },
+ {
+  "t": "Here goes nothing.",
+  "angry": false
+ },
+ {
+  "t": "That's the one.",
+  "angry": false
+ },
+ {
+  "t": "Right where I wanted it.",
+  "angry": false
+ },
+ {
+  "t": "Pure.",
+  "angry": false
+ },
+ {
+  "t": "Fine. That will do.",
+  "angry": false
+ },
+ {
+  "t": "Could be worse.",
+  "angry": false
+ },
+ {
+  "t": "Ah, come on.",
+  "angry": false
+ },
+ {
+  "t": "That's not what I meant.",
+  "angry": false
+ },
+ {
+  "t": "Oof, that's in the drink.",
+  "angry": false
+ },
+ {
+  "t": "Of course. The water.",
+  "angry": false
+ },
+ {
+  "t": "Out of bounds. Great.",
+  "angry": false
+ },
+ {
+  "t": "Well, that went the wrong way.",
+  "angry": false
+ },
+ {
+  "t": "Sand again.",
+  "angry": false
+ },
+ {
+  "t": "Of course it found the bunker.",
+  "angry": false
+ },
+ {
+  "t": "Down she goes!",
+  "angry": false
+ },
+ {
+  "t": "In the hole!",
+  "angry": false
+ },
+ {
+  "t": "Good round. Next one's on me.",
+  "angry": false
+ },
+ {
+  "t": "That was fun. Rematch?",
+  "angry": false
+ },
+ {
+  "t": "Well played. You got me.",
+  "angry": false
+ },
+ {
+  "t": "Okay, that one is yours.",
+  "angry": false
+ },
+ {
+  "t": "A tie. We should settle this.",
+  "angry": false
+ },
+ {
+  "t": "All square. Rematch?",
+  "angry": false
+ },
+ {
+  "t": "Whoa!",
+  "angry": false
+ },
+ {
+  "t": "Now we are flying!",
+  "angry": false
+ },
+ {
+  "t": "Nice air!",
+  "angry": false
+ },
+ {
+  "t": "Hold on!",
+  "angry": false
+ },
+ {
+  "t": "That was huge!",
+  "angry": false
+ },
+ {
+  "t": "Okay, that is a record.",
+  "angry": false
+ },
+ {
+  "t": "We were flying!",
+  "angry": false
+ },
+ {
+  "t": "Watch the trees!",
+  "angry": false
+ },
+ {
+  "t": "Easy on the cart!",
+  "angry": false
+ },
+ {
+  "t": "Ow. Tree.",
+  "angry": false
+ },
+ {
+  "t": "Easy there, speed racer.",
+  "angry": false
+ },
+ {
+  "t": "You know there is a speed limit, right?",
+  "angry": false
+ },
+ {
+  "t": "That is quick for a golf cart.",
+  "angry": false
+ },
+ {
+  "t": "Wait, it floats?",
+  "angry": false
+ },
+ {
+  "t": "A golf cart that floats. Sure.",
+  "angry": false
+ },
+ {
+  "t": "Captain, my captain.",
+  "angry": false
+ },
+ {
+  "t": "Back on dry land.",
+  "angry": false
+ },
+ {
+  "t": "Wheels down.",
+  "angry": false
+ },
+ {
+  "t": "Hey, you got a bite!",
+  "angry": false
+ },
+ {
+  "t": "Bite! Reel it in!",
+  "angry": false
+ },
+ {
+  "t": "Now that's a fish!",
+  "angry": false
+ },
+ {
+  "t": "Dinner is served.",
+  "angry": false
+ },
+ {
+  "t": "I'm telling everyone at the clubhouse.",
+  "angry": false
+ },
+ {
+  "t": "Small, but he is a keeper.",
+  "angry": false
+ },
+ {
+  "t": "A fish is a fish.",
+  "angry": false
+ },
+ {
+  "t": "Looks like one of my old golf balls.",
+  "angry": false
+ },
+ {
+  "t": "Toss it back.",
+  "angry": false
+ },
+ {
+  "t": "Easy, you snapped the line.",
+  "angry": false
+ },
+ {
+  "t": "There goes the line.",
+  "angry": false
+ },
+ {
+  "t": "The one that got away.",
+  "angry": false
+ },
+ {
+  "t": "He spat the hook.",
+  "angry": false
+ },
+ {
+  "t": "My shoes are soaked.",
+  "angry": false
+ },
+ {
+  "t": "Not the pond!",
+  "angry": false
+ },
+ {
+  "t": "Nice day for a drive.",
+  "angry": false
+ },
+ {
+  "t": "Try the big hills out past the rough.",
+  "angry": false
+ },
+ {
+  "t": "Hit the humps on the fairway fast to catch air.",
+  "angry": false
+ },
+ {
+  "t": "Floor it. I dare you.",
+  "angry": false
+ },
+ {
+  "t": "The ocean is just past the beach. Drive in, I dare you.",
+  "angry": false
+ },
+ {
+  "t": "Jump the gap on the broken bridge over the pond.",
+  "angry": false
+ },
+ {
+  "t": "Room for one more? Let's roll.",
+  "angry": false
+ },
+ {
+  "t": "Ow. That was rather more than I bargained for.",
+  "angry": true
+ },
+ {
+  "t": "Right. Remind me to wear a helmet.",
+  "angry": true
+ },
+ {
+  "t": "I am quite alright. I think. Ow.",
+  "angry": true
+ },
+ {
+  "t": "Terribly sorry. I'll be right with you.",
+  "angry": false
+ },
+ {
+  "t": "Dignity. Where did I leave my dignity?",
+  "angry": false
+ },
+ {
+  "t": "Quite alright. Quite alright.",
+  "angry": false
+ },
+ {
+  "t": "Just taking the scenic route.",
+  "angry": false
+ },
+ {
+  "t": "I say, this is rather splendid.",
+  "angry": false
+ },
+ {
+  "t": "Steady on! Oh, this is marvellous.",
+  "angry": false
+ },
+ {
+  "t": "Remarkable. Positively remarkable.",
+  "angry": false
+ },
+ {
+  "t": "Do mind the pigeons.",
+  "angry": false
+ },
+ {
+  "t": "Smooth landing, old chap.",
+  "angry": false
+ },
+ {
+  "t": "Splendid. Absolutely splendid.",
+  "angry": false
+ },
+ {
+  "t": "Daisy, wait!",
+  "angry": false
+ },
+ {
+  "t": "Ow! Fair enough.",
+  "angry": false
+ },
+ {
+  "t": "Ow. I walked into that one.",
+  "angry": false
+ },
+ {
+  "t": "Thanks, Daisy. I think.",
+  "angry": false
+ },
+ {
+  "t": "Cheers. Ow.",
+  "angry": false
+ },
+ {
+  "t": "Ha! Not today.",
+  "angry": false
+ },
+ {
+  "t": "Phew. That was close.",
+  "angry": false
+ },
+ {
+  "t": "Beep beep!",
+  "angry": false
+ },
+ {
+  "t": "Move it, pigeons!",
+  "angry": false
+ },
+ {
+  "t": "Honk honk!",
+  "angry": false
+ },
+ {
+  "t": "AAAAAH!",
+  "angry": true
+ },
+ {
+  "t": "WHOOOA!",
+  "angry": true
+ },
+ {
+  "t": "Aaaaaaaah!",
+  "angry": true
+ }
+]

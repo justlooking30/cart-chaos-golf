@@ -1,0 +1,3 @@
+pixel7-landscape drive {"hud":{"x":853,"y":148,"w":58,"h":31},"repair":{"x":803,"y":142,"w":44,"h":44},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+pixel7-landscape golf {"hud":{"x":4,"y":148,"w":58,"h":31},"repair":{"x":66,"y":140,"w":48,"h":48},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
+pixel7-landscape range {"hud":{"x":4,"y":148,"w":58,"h":31},"repair":{"x":66,"y":140,"w":48,"h":48},"overlaps":{},"opened":{},"repairTap":"dmgRepair","errors":0}
