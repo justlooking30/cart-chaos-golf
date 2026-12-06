@@ -1,0 +1,33 @@
+[
+ {
+  "id": "pixel7_portrait_specific",
+  "label": "Pixel 7 portrait · android-specific",
+  "code": 0,
+  "secs": 62,
+  "checks": {
+   "android.touchUiOnThisDevice": true,
+   "audio.startsOnFirstTapNotBefore": true,
+   "aim.layoutClean": true,
+   "aim.controlsClearOfBackGestureEdges": true,
+   "aim.resizeReflowNoOverlaps": true,
+   "aim.respectsSafeAreaInsets": true,
+   "aim.resizeMidSwingKeepsSwing": true,
+   "drive.layoutCleanAndOffBackGestureEdges": true,
+   "drive.resizeReflowNoOverlaps": true,
+   "drive.joystickWorksAfterResizes": true,
+   "noPageErrors": true
+  },
+  "errors": []
+ },
+ {
+  "id": "pixel7_portrait_flows",
+  "label": "Pixel 7 portrait · flows (eject)",
+  "code": 0,
+  "secs": 65,
+  "checks": {
+   "eject.touchJoystickBoostTree100mph": true,
+   "eject.touch.recovers": true
+  },
+  "errors": []
+ }
+]

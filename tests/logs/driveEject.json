@@ -1,0 +1,17 @@
+{
+ "name": "driveEject",
+ "pass": true,
+ "info": {
+  "drivingSpeed": 2.0876862680119954,
+  "kind": "tree",
+  "phases": [
+   "fly",
+   "down",
+   "crawl"
+  ],
+  "inCart": true,
+  "st": "drive",
+  "bad": []
+ },
+ "sec": 49
+}

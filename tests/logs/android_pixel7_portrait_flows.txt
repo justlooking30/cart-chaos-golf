@@ -1,0 +1,1 @@
+{"device":"Pixel 7","checks":{"eject.touchJoystickBoostTree100mph":{"pass":true,"info":{"ej":{"kind":"tree","mph":94},"peak":89,"boost":true}},"eject.touch.recovers":{"pass":true,"info":{"ejectNull":true,"inCart":true,"state":"drive"}}},"viewport":{"w":412,"h":839,"touch":true,"bodyTouch":true},"errors":[],"frameErrors":[],"consoleErr":[],"warnStuck":[]}
