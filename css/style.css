@@ -185,12 +185,13 @@ body.touch #meterWrap { bottom: calc(var(--iy) + 102px); width: min(420px, calc(
 body.touch #meterHelp { font-size: 12.5px; }
 
 /* Free drive / range / chase HUD */
-body.touch #driveHud, body.touch.driving #driveHud { left: max(8px, var(--sal)); top: max(8px, var(--sat)); bottom: auto; transform: none; width: min(440px, calc(100vw - 175px - var(--sal) - var(--sar))); padding: 6px 9px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.touch #driveHud, body.touch.driving #driveHud { left: max(8px, var(--sal)); top: max(8px, var(--sat)); bottom: auto; transform: none; width: min(440px, calc(100vw - 130px - var(--sal) - var(--sar))); padding: 6px 9px; backdrop-filter: none; -webkit-backdrop-filter: none; }
 body.touch .dRow b { font-size: 20px; } body.touch .dRow span { font-size: 10px; } body.touch .dRow { gap: 3px; }
 body.touch .dTouchKeys { display: block; font-size: 11px; line-height: 14px; margin-top: 4px; color: var(--dim); overflow: hidden; animation: hintGone .6s 9s forwards; }
 @keyframes hintGone { to { opacity: 0; max-height: 0; margin: 0; } }
-body.touch.driving .dBtns { position: fixed; top: calc(max(8px, var(--sat)) + 52px); right: max(8px, var(--sar)); flex-direction: column; gap: 6px; margin: 0; z-index: 3; }
-body.touch.driving .dBtns button { min-width: 96px; background: rgba(18,44,30,.88); }
+body.touch .dBtns { flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: 6px; }
+body.touch .dBtns button { padding: 0 12px; font-size: 13px; background: rgba(255,255,255,.14); }
+body.touch.driving #msg { top: 40%; }
 body.touch.driving #drinkBtn { top: max(8px, var(--sat)); }
 body.touch #fishTitle { font-size: 15px; }
 body.touch #rangeHud { left: max(8px, var(--sal)); top: max(8px, var(--sat)); width: min(250px, calc(100vw - 190px - var(--sal) - var(--sar))); }
@@ -268,3 +269,4 @@ body.touch .seg button { min-height: 44px; } body.touch .linkBtn { min-height: 4
 .seg button { text-align: center; }
 .sheet { background: rgba(10, 30, 20, .94); }
 #muteBtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
+body.touch #cigarAsk .dBtns { justify-content: center; }
