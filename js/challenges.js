@@ -359,7 +359,7 @@ function ttTick(dt, ej) { // ej: thrown out of the cart: the clock keeps running
   } else {
     t.t += dt; t.tAcc += dt; if (t.tAcc >= .25) { t.tAcc = 0; t.trace.push([+cart.pos.x.toFixed(1), +cart.pos.y.toFixed(1), +cart.pos.z.toFixed(1), +cart.h.toFixed(2)]); }
     const g = TT.gates[t.next];
-    if (ej) { el.querySelector('.tm').textContent = chFmt(t.t); return; }
+    if (ej) { el.querySelector('.tm').textContent = chFmt(t.t); chNav(dt, t); return; } // the guide arrow stays up while ejected (over the empty cart you crawl back to)
     if (g && Math.hypot(cart.pos.x - g.x, cart.pos.z - g.z) < 9 && Math.abs(cart.pos.y - g.y) < 10) {
       t.splits.push(t.t); const bs = t.bestSplits && t.bestSplits[t.next]; t.delta = bs != null ? t.t - bs : null; t.deltaT = 2.5; ttGate(t.next); tone(880, .1, 'triangle', .16); tone(1320, .15, 'triangle', .14, 0, .08);
       t.next++; if (t.next >= TT.gates.length) { ttFinish(); return; }
@@ -379,7 +379,7 @@ function ttTick(dt, ej) { // ej: thrown out of the cart: the clock keeps running
 }
 
 /* ---------------- Time-trial navigation: guide arrow, beacon, racing line, edge arrow, flyover ---------------- */
-const NAV = { arrow: null, beacon: null, line: null, yaw: 0, away: 0, bb: null, mapT: 0, hudT: 0, built: false, lineMat: null };
+const NAV = { arrow: null, beacon: null, line: null, line2: null, yaw: 0, away: 0, bb: null, mapT: 0, hudT: 0, built: false, lineMat: null };
 {
   const css = document.createElement('style');
   css.textContent = `
@@ -412,13 +412,16 @@ function navBuild(tr) {
   pil.position.y = core.position.y = 205; b.add(pil, core); b.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; }); b.visible = false; scene.add(b); NAV.beacon = b; NAV.beaconMat = bm; NAV.coreMat = cm;
   // a dotted chevron trail painted on the ground toward the next gate(s)
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 1.1, -1, 0, -.7, 0, 0, -.1, 0, 0, 1.1, 0, 0, -.1, 1, 0, -.7]), 3)); geo.computeVertexNormals();
-  NAV.lineMat = new THREE.MeshBasicMaterial({ color: 0xd8ffe6, transparent: true, opacity: .9, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  NAV.lineMat = new THREE.MeshBasicMaterial({ color: 0xb8ffd0, transparent: true, opacity: 1, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   NAV.lineN = 30; NAV.line = new THREE.InstancedMesh(geo, NAV.lineMat, NAV.lineN); NAV.line.frustumCulled = false; NAV.line.renderOrder = 4; NAV.line.count = 0; scene.add(NAV.line);
+  // a dark, slightly larger chevron under each bright one: the trail stays readable on pale fairway and sand
+  NAV.lineMat2 = new THREE.MeshBasicMaterial({ color: 0x06281a, transparent: true, opacity: .62, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  NAV.line2 = new THREE.InstancedMesh(geo, NAV.lineMat2, NAV.lineN); NAV.line2.frustumCulled = false; NAV.line2.renderOrder = 3; NAV.line2.count = 0; scene.add(NAV.line2);
   const pts = [...tr.gates, tr.start]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; pts.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
   NAV.bb = { x0: x0 - 30, x1: x1 + 30, z0: z0 - 30, z1: z1 + 30 }; NAV.yaw = cart.h; NAV.away = 0; NAV.built = true;
 }
 function navDispose() {
-  for (const k of ['arrow', 'beacon', 'line']) { const o = NAV[k]; if (o) { scene.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); NAV[k] = null; } }
+  for (const k of ['arrow', 'beacon', 'line', 'line2']) { const o = NAV[k]; if (o) { scene.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); NAV[k] = null; } }
   NAV.built = false; chEl('chEdge').classList.remove('on'); chEl('chHint').classList.remove('on'); chEl('chFlyTip').classList.remove('on');
 }
 const _nm = new THREE.Matrix4(), _nq = new THREE.Quaternion(), _ne = new THREE.Euler(), _ns = new V3(), _np = new V3(), _nup = new V3(0, 1, 0);
@@ -428,7 +431,7 @@ function chNav(dt, t) { // called every frame while a trial runs (and during the
   const dx = g.x - cart.pos.x, dz = g.z - cart.pos.z, dist = Math.hypot(dx, dz), want = Math.atan2(dx, dz), rel = wrap(want - cart.h), ar = Math.abs(rel);
   // 1. the arrow
   NAV.yaw += wrap(want - NAV.yaw) * (1 - Math.exp(-dt * 9)); const seat = DRV.camMode === 'seat', f = cartFwd();
-  NAV.arrow.visible = !DRV.eject; NAV.arrow.position.set(cart.pos.x + f.x * (seat ? 3 : .4), cart.pos.y + (seat ? 1.7 : 2.9) + Math.sin(now * 4) * .07, cart.pos.z + f.z * (seat ? 3 : .4)); NAV.arrow.rotation.y = NAV.yaw; NAV.arrow.rotation.x = -.18; NAV.arrow.scale.setScalar(seat ? .5 : 1);
+  NAV.arrow.visible = true; NAV.arrow.position.set(cart.pos.x + f.x * (seat ? 3 : .4), cart.pos.y + (seat ? 1.7 : 2.9) + Math.sin(now * 4) * .07, cart.pos.z + f.z * (seat ? 3 : .4)); NAV.arrow.rotation.y = NAV.yaw; NAV.arrow.rotation.x = -.18; NAV.arrow.scale.setScalar(seat ? .5 : 1);
   NAV.arrowMat.color.setHex(ar < .262 ? 0x44ff88 : ar < 1.4 ? 0xffb020 : 0xff5050);
   // 2. the beacon (and fainter beams on the two gates after it)
   const pulse = .5 + .5 * Math.sin(now * 3.2); NAV.beacon.visible = true; NAV.beacon.position.set(g.x, g.y, g.z);
@@ -443,10 +446,10 @@ function chNav(dt, t) { // called every frame while a trial runs (and during the
     while (seg < path.length - 2 && d > segStart + segLen) { segStart += segLen; seg++; segLen = Math.hypot(path[seg + 1][0] - path[seg][0], path[seg + 1][1] - path[seg][1]); }
     if (d > segStart + segLen) break; const u = (d - segStart) / (segLen || 1), A = path[seg], B = path[seg + 1], x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u;
     if (seg === 0 && Math.hypot(x - g.x, z - g.z) < 7) break;
-    const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), y = heightAt(x, z) + .4, sc = 1.9 + Math.min(.8, d / 160) * .8;
-    _ne.set(0, yaw, 0); _nq.setFromEuler(_ne); _ns.set(sc, 1, sc); _np.set(x, y, z); _nm.compose(_np, _nq, _ns); NAV.line.setMatrixAt(n++, _nm);
+    const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), y = heightAt(x, z) + .45, sc = 3 + Math.min(.8, d / 160) * 1;
+    _ne.set(0, yaw, 0); _nq.setFromEuler(_ne); _ns.set(sc, 1, sc); _np.set(x, y, z); _nm.compose(_np, _nq, _ns); NAV.line.setMatrixAt(n, _nm); _ns.set(sc * 1.35, 1, sc * 1.35); _np.y -= .05; _nm.compose(_np, _nq, _ns); NAV.line2.setMatrixAt(n++, _nm);
   }
-  NAV.line.count = n; NAV.line.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .7 + .25 * pulse;
+  NAV.line.count = NAV.line2.count = n; NAV.line.instanceMatrix.needsUpdate = NAV.line2.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .85 + .15 * pulse;
   // 4. off-screen edge arrow, and a hint if you keep driving away
   const edge = chEl('chEdge'), v = new V3(g.x, g.y + 5, g.z).project(camera), behind = v.z > 1, offscr = behind || Math.abs(v.x) > .9 || Math.abs(v.y) > .86;
   if (offscr && !CH.hold) {

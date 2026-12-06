@@ -97,7 +97,7 @@ function updateDrive(dt) {
       if (!fast && Math.abs(cart.v) > DRV_CAP) cart.v -= Math.sign(cart.v) * (Math.abs(cart.v) - DRV_CAP) * Math.min(1, h * 2.2); // ease back to the limit, never a snap
       const grip = clamp(Math.abs(cart.v) / 4, 0, 1) * Math.sign(cart.v || 1);
       cart.h = wrap(cart.h - steer * (1.7 - Math.min(.8, Math.abs(cart.v) / 30)) * grip * h);
-    } else cart.h = wrap(cart.h - steer * .25 * h); // a little air control
+    } else { cart.h = wrap(cart.h - steer * .25 * h); if (boost && thr > .1 && cart.v > 0) cart.v += 7 * thr * h; } // a little air control; boost keeps pushing in the air, so ramps do not cost the run to 120 mph
     if (n === steps - 1) trackTurn(DRV.hPrev ?? cart.h, dt);
     cart.pos.addScaledVector(cartFwd(), cart.v * h);
     // vertical: the cart only follows the ground while the ground can hold it; over a crest it flies

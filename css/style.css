@@ -309,6 +309,7 @@ body.touch #rangeHud .rBtns { justify-content: stretch; } body.touch #rangeHud .
 @media (orientation: landscape) and (max-height: 520px) {
   body.touch.ranging #meterWrap { top: calc(max(6px, var(--sat)) + 54px); left: calc(max(8px, var(--sal)) + 170px); right: calc(max(8px, var(--sar)) + 170px); }
   body.touch.ranging #rangeHud .rLast { top: calc(100% + 56px); }
+  body.touch.ranging #msg { top: calc(max(6px, var(--sat)) + 118px); font-size: 20px; } body.touch.ranging #msg small { font-size: 12px; margin-top: 2px; } /* under the bar and the swing meter, not behind them */
 }
 /* range: the drink pill sits below the per-shot readout instead of under it */
 body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: auto; left: auto; right: max(8px, var(--sar)); height: 44px; }
