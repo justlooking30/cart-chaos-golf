@@ -127,7 +127,7 @@ function makeLighter() { // stands on its base, flame on top
    using the pose's target body angles, so the eased joints glide the hand to where it needs to be. */
 const _ikM = new THREE.Matrix4(), _ikQ = new THREE.Quaternion(), _ikQ2 = new THREE.Quaternion(), _ikE = new THREE.Euler(), _ikP = new V3(), _ikS = new V3(1, 1, 1), _ikY = new V3(0, 1, 0), _ikH = new V3();
 const _ikZero = new V3();
-const IK = { L1: .28, L2: .28, off: [null, null], bias: [new V3(), new V3()] };  // bias: how far the model's wrist sits from the stand-in's wrist, fed back each frame so the model's wrist lands on the target
+const IK = { L1: .28, L2: .28, useBias: true, off: [null, null], bias: [new V3(), new V3()] };  // bias: how far the model's wrist sits from the stand-in's wrist, fed back each frame so the model's wrist lands on the target
  // upper-arm and forearm length and shoulder offset in spine space (unscaled units); glbAttach measures the model's own
 function armFK(p, out) { // hand position in shoulder space for [ax, az, ex, ez]
   const [ax, az, ex, ez] = p, L = IK.L2;
@@ -141,7 +141,7 @@ function ikArm(girl, T, i, P) {
   _ikQ.setFromAxisAngle(_ikY, seated ? T.ry : girl.rotation.y); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
   _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + (seated ? seatY(u) : 0) + .92 * DAISY.S, girl.position.z);
   _ikM.compose(_ikP, _ikQ, _ikS).invert();
-  const q = P.clone().sub(DAISY.glb && girl === cart.girl ? IK.bias[i] : _ikZero).applyMatrix4(_ikM), so = IK.off[i]; if (so) q.sub(so); else { q.x -= (i ? .19 : -.19); q.y -= .52; }
+  const q = P.clone().sub(IK.useBias && DAISY.glb && girl === cart.girl ? IK.bias[i] : _ikZero).applyMatrix4(_ikM), so = IK.off[i]; if (so) q.sub(so); else { q.x -= (i ? .19 : -.19); q.y -= .52; }
   const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.12, .12]]; // the elbow is a hinge: flexion only (never hyper-extended), almost no sideways bend
   let st = u.ik[i] ? u.ik[i].slice() : [T[`a${i}x`], T[`a${i}z`], -.8, 0];
   const sgn = i ? 1 : -1; // elbows hang below the shoulder and point out and back, never up or across the chest: a soft pole preference on the elbow position

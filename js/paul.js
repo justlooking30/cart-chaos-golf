@@ -199,10 +199,6 @@ function glbAttach(fig, cfg, root) {
   for (const n of ['upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r']) if (bones[n]) m.side[n] = worldP(bones[n]).x > 0 ? 1 : 0; // character-left sits at +x, which is arms[1] / legs[1]
   // the stand-in's meshes are hidden but its joints (and any club or cup in its hands) keep driving the pose
   fig.userData.body.forEach(o => { o.visible = false; });
-  // optional second outfit (Daisy's red lifeguard one-piece): the golf outfit and the swimsuit are separate skinned meshes, one set shown at a time
-  const outs = { golf: [], swim: [] };
-  root.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.name + ' ' + (o.parent ? o.parent.name : ''); if (/swimsuit|feet/i.test(n)) outs.swim.push(o); else if (/tank|skirt|pleat|shoes|tennis/i.test(n)) outs.golf.push(o); }); // bare feet come with the swimsuit, the shoes and socks with the golf outfit
-  if (outs.swim.length && outs.golf.length) { m.outfits = outs; outs.swim.forEach(o => { o.visible = false; }); }
   if (cfg === DAISY) measureArms(fig, m, worldP); // the IK reaches with the model's own arm lengths and shoulders
   cfg.glb = m;
 }
@@ -250,16 +246,6 @@ function glbSync(fig, cfg) {
   }
   m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group && !u.standing ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
 }
-/* Daisy changes into the swimsuit while the cart is a boat (Free Drive water), with a quick white flash to cover the swap. */
-let _outfit = 'golf', _flash = null;
-function daisyOutfit(which) {
-  const m = DAISY.glb; if (!m || !m.outfits || which === _outfit) return; _outfit = which;
-  const other = which === 'swim' ? 'golf' : 'swim';
-  m.outfits[which].forEach(o => { o.visible = true; }); m.outfits[other].forEach(o => { o.visible = false; });
-  if (!_flash) { _flash = document.createElement('div'); _flash.style.cssText = 'position:fixed;inset:0;background:#fff;pointer-events:none;z-index:4;opacity:0'; document.body.appendChild(_flash); }
-  _flash.style.transition = 'none'; _flash.style.opacity = '.75'; void _flash.offsetWidth; _flash.style.transition = 'opacity .5s ease-out'; _flash.style.opacity = '0';
-}
-const daisyOutfitTick = () => daisyOutfit(G.state === 'drive' && DRV.boat ? 'swim' : 'golf');
 const paulAttachModel = root => glbAttach(paul, PAUL, root), paulSyncGLB = () => glbSync(paul, PAUL), daisySyncGLB = () => glbSync(cart.girl, DAISY);
 setTimeout(ensureDaisyModel, 0); // Daisy is in every mode, so start her model right away
 
@@ -523,7 +509,7 @@ function paulFrame(dt) {
     u.club.visible = false; u.pelvis.rotation.set(0, 0, 0);
   }
   if (paul.visible) paulSyncGLB();
-  daisySyncGLB(); cartSyncGLB(); daisyOutfitTick();
+  daisySyncGLB(); cartSyncGLB();
   // Paul's ball (orange, with a beacon over it); yours stays white
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
   if (vs) {
