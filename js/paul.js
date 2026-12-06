@@ -586,11 +586,15 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
   G.club = autoClub();
   const club = CLUBS[G.club], d = Math.max(20, d2(G.ball, H.pinV) - dropK()), lieS = surfAt(G.ball.x, G.ball.z), lie = (SURF[lieS] && SURF[lieS].lie) || 1;
   G.aimYaw = G.club === PUTTER ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes > 0 || H.aim ? smartAim() : yawTo(H.fairway[0][0] - G.ball.x, H.fairway[0][1] - G.ball.z);
-  if (G.club !== PUTTER) G.aimYaw += gauss() * .012;
+  let dAdj = d; // Paul reads the wind and the break roughly: he allows for about 70% of it, give or take
+  if (G.club !== PUTTER) {
+    G.aimYaw += gauss() * .012; const c = clubCarry(G.club) * lie, wd = windDrift(G.club, Math.min(d, c), G.aimYaw), k = .7 + gauss() * .15;
+    G.aimYaw += Math.atan(wd.cross * k / Math.max(30, d)); dAdj = Math.max(20, d - wd.along * k); // a right drift: aim left (yaw up); a tailwind: club down
+  } else { const pb = puttBreak(d, G.aimYaw), k = .7 + gauss() * .2; G.aimYaw += Math.atan(pb.cross * k / Math.max(2, d)); dAdj = Math.max(.5, d - pb.along * k); }
   let power, acc;
-  if (G.club === PUTTER) { power = clamp((d + .45) * (1 + gauss() * .09) / clubCarry(G.club), .04, 1); acc = gauss() * .028; }
+  if (G.club === PUTTER) { power = clamp((dAdj + .45) * (1 + gauss() * .09) / clubCarry(G.club), .04, 1); acc = gauss() * .028; }
   else {
-    power = clamp(d / (clubCarry(G.club) * lie) * (H.carry ? .9 : 1), .45, 1) * (1 + gauss() * .035 * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
+    power = clamp(dAdj / (clubCarry(G.club) * lie) * (H.carry ? .9 : 1), .45, 1) * (1 + gauss() * .035 * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
     let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
     acc = gauss() * sd;
   }

@@ -75,7 +75,7 @@ function frameStep() {
     aimRing.position.copy(G.ball).addScaledVector(f, dist); aimRing.position.y = heightAt(aimRing.position.x, aimRing.position.z) + .08;
     const sc = G.club === PUTTER ? .15 : 1 + dist / 120; aimRing.scale.setScalar(sc);
   }
-  aimGuideUpdate(showAim && !!H);
+  aimGuideUpdate(showAim && !!H); breakHintUpdate();
 
   if (H) worldUpdate(cam.pos, 6);
   skyU.time.value = t; skyDome.position.copy(cam.pos);
