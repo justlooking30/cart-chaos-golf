@@ -23,16 +23,18 @@ from mpfb.services.targetservice import TargetService
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 D2R = math.radians
 
-# ---------------------------------------------------------------- the body: mid-20s K-pop-style idol (an original character), ~1.68 m, athletic dancer's build
+# ---------------------------------------------------------------- the body: mid-20s Latina pop star (an original character), ~1.68 m, curvy athletic dancer's build
 # MPFB macros: gender 0 = female, 1 = male; age 0.5 = 25 years
-macro = {"gender": 0.0, "age": 0.5, "muscle": 0.62, "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get('NOVA_H', '0.62')),
-         "cupsize": 0.5, "firmness": 0.65, "race": {"asian": 0.9, "caucasian": 0.1, "african": 0.0}}
+macro = {"gender": 0.0, "age": 0.5, "muscle": 0.62, "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get('NOVA_H', '0.553')),
+         "cupsize": 0.6, "firmness": 0.7, "race": {"asian": 0.12, "caucasian": 0.6, "african": 0.28}}   # mixed heritage: MakeHuman has only these three
 # feet_on_ground is done by hand below: MPFB's version lifts the mesh but builds the rig from the unlifted joints, so the bones sat ~0.87 m low
 body = HumanService.create_human(mask_helpers=True, detailed_helpers=False, extra_vertex_groups=True, feet_on_ground=False, scale=0.1, macro_detail_dict=macro)
 body.name = 'Nova'
-SHAPE = {'head-oval': .35, 'l-eye-scale-incr': .2, 'r-eye-scale-incr': .2, 'l-cheek-bones-incr': .3, 'r-cheek-bones-incr': .3,
-         'chin-prominent-decr': .15, 'mouth-cupidsbow-incr': .3, 'eyebrows-angle-up': .15,
-         'measure-waist-circ-decr': .35, 'hip-scale-horiz-incr': .12, 'stomach-tone-incr': .6, 'measure-neck-height-incr': .2}
+SHAPE = {'head-oval': .4, 'l-eye-scale-incr': .2, 'r-eye-scale-incr': .2, 'l-cheek-bones-incr': .35, 'r-cheek-bones-incr': .35,
+         'chin-prominent-decr': .15, 'mouth-cupidsbow-incr': .35, 'eyebrows-angle-up': .2, 'nose-scale-horiz-decr': .15,
+         # curvy, athletic figure: defined waist, fuller hips and seat
+         'measure-waist-circ-decr': .5, 'hip-scale-horiz-incr': .3, 'buttocks-volume-incr': .3, 'measure-hips-circ-incr': .2,
+         'stomach-tone-incr': .6, 'measure-neck-height-incr': .2}
 for tname, val in SHAPE.items():
     path = TargetService.target_full_path(tname)
     if path: TargetService.load_target(body, path, weight=val, name=tname)
@@ -47,7 +49,7 @@ bpy.context.view_layer.objects.active = rig; rig.select_set(True); bpy.ops.objec
 for eb in rig.data.edit_bones: eb.head.z += LIFT; eb.tail.z += LIFT
 bpy.ops.object.mode_set(mode='OBJECT'); bpy.context.view_layer.update()
 print('NOVA lifted %.3f' % LIFT)
-HumanService.set_character_skin(f'{D}/skins/young_asian_female/young_asian_female.mhmat', body, skin_type='GAMEENGINE')
+HumanService.set_character_skin(f'{D}/skins/young_caucasian_female/young_caucasian_female.mhmat', body, skin_type='GAMEENGINE')
 ASSETS = {
     'eyes': ('eyes/high-poly/high-poly.mhclo', 'Eyes'),
     'brows': ('eyebrows/eyebrow006/eyebrow006.mhclo', 'Eyebrows'),
@@ -74,7 +76,7 @@ def credit(path):
     if p and not author: author = p.get('author', '')
     if p and not lic: lic = p.get('license', '')
     return name, author or 'makehuman_system', lic
-CREDITS = [credit(f'{D}/skins/young_asian_female/young_asian_female.mhmat')] + [credit(f'{D}/{rel}') for rel, _ in ASSETS.values()]
+CREDITS = [credit(f'{D}/skins/young_caucasian_female/young_caucasian_female.mhmat')] + [credit(f'{D}/{rel}') for rel, _ in ASSETS.values()]
 CREDITS.append(('brown (eye texture)', 'makehuman_system', PACK.get('brown', {}).get('license', 'CC0')))
 CREDITS.append(('MakeHuman base mesh, targets and game_engine rig', 'MakeHuman team', 'CC0'))
 
@@ -110,7 +112,14 @@ for m, node in base_color_images(parts['eyes']): node.image = bpy.data.images.lo
 recolor(parts['top'], (0.03, 0.55, 0.52), lo=.55, hi=1.08, name='top_teal')
 recolor(parts['shorts'], (0.10, 0.24, 0.85), lo=.45, hi=1.1, name='shorts_blue')
 recolor(parts['shoes'], (0.97, 0.97, 0.97), lo=.78, hi=1.03, name='sneakers_white')
-recolor(parts['brows'], (0.16, 0.10, 0.07), lo=.6, hi=1.0, name='brows_soft_brown', alpha=True)   # soft straight brows
+recolor(parts['brows'], (0.07, 0.045, 0.035), lo=.6, hi=1.0, name='brows_dark_brown', alpha=True)   # full dark brows
+def warm_skin(obj, mul=(.86, .64, .47), gain=.9):
+    """Warm the light skin texture to a medium golden-olive tan, keeping its detail."""
+    for m, node in base_color_images(obj):
+        img = node.image; w, h = img.size; px = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)
+        px[:, :3] = np.clip(px[:, :3] * np.array(mul) * gain, 0, 1); new = bpy.data.images.new('skin_tan', w, h, alpha=False)
+        new.pixels.foreach_set(px.ravel()); new.update(); new.file_format = img.file_format; node.image = new
+warm_skin(body)
 
 # ---------------------------------------------------------------- stage makeup painted into the skin texture
 def makeup(body, eyes_obj):
@@ -130,8 +139,8 @@ def makeup(body, eyes_obj):
         d = np.linalg.norm(co - E, axis=1); up = co[:, 2] > E[2] - .001; front = co[:, 1] < E[1] + .008
         shadow = np.maximum(shadow, np.clip(1 - (d - .011) / .012, 0, 1) * (d > .0105) * up * front)
         liner = np.maximum(liner, np.clip(1 - np.abs(d - .0122) / .0018, 0, 1) * (co[:, 2] > E[2] - .006) * (co[:, 1] < E[1] + .004))
-        wing = E + np.array([side * .015, .006, .003]); dw = np.linalg.norm(co - wing, axis=1)
-        liner = np.maximum(liner, np.clip(1 - dw / .0035, 0, 1))                                     # a fine, short wing
+        wing = E + np.array([side * .017, .007, .004]); dw = np.linalg.norm(co - wing, axis=1)
+        liner = np.maximum(liner, np.clip(1 - dw / .0032, 0, 1))                                     # a small wing
         aegyo = np.maximum(aegyo, np.clip(1 - np.abs(d - .0145) / .0035, 0, 1) * (co[:, 2] < E[2] - .004) * front)   # under-eye shimmer
     inner = lipw * np.clip(1.25 - np.linalg.norm(co - lips_c, axis=1) / .02, 0, 1)                    # gradient lip: deeper at the centre
     uvl = body.data.uv_layers.active.data
@@ -155,12 +164,12 @@ def makeup(body, eyes_obj):
         rgb = px[:, :, :3]
         def mix(mask, color, strength):
             a = (np.clip(mask, 0, 1) * strength)[:, :, None]; return rgb * (1 - a) + np.array(color) * a
-        rgb = mix(masks['blush'], (.86, .42, .42), .28)         # peachy-pink blush
-        rgb = mix(masks['shadow'], (.78, .45, .40), .38)        # pink-gold shimmer shadow
-        rgb = mix(masks['aegyo'], (.98, .82, .78), .3)          # aegyo-sal highlight under the eyes
-        rgb = mix(masks['lips'], (.78, .32, .34), .45)          # soft coral on the whole lip...
-        rgb = mix(masks['inner'], (.5, .03, .12), .78)          # ...blooming to berry-red at the centre
-        rgb = mix(masks['liner'], (.06, .035, .03), .8)         # fine dark-brown liner
+        rgb = mix(masks['blush'], (.62, .3, .24), .3)           # warm rose-bronze blush
+        rgb = mix(masks['shadow'], (.6, .4, .24), .32)         # soft bronze shimmer shadow
+        rgb = mix(masks['aegyo'], (.75, .55, .4), .12)          # a soft warm highlight under the eyes
+        rgb = mix(masks['lips'], (.5, .24, .2), .5)             # nude-rose lip...
+        rgb = mix(masks['inner'], (.4, .06, .11), .5)           # ...with a berry centre
+        rgb = mix(masks['liner'], (.05, .03, .025), .65)        # soft dark liner with a small wing
         px[:, :, :3] = np.clip(rgb, 0, 1)
         new = bpy.data.images.new('skin_makeup', w, h, alpha=False); new.pixels.foreach_set(px.ravel()); new.update()
         new.file_format = img.file_format; node.image = new
@@ -288,16 +297,28 @@ for start in list(adj):
 trim = new_mesh('nova_jacket_trim', bmt, [GOLD]); bind(trim)
 bm_src.free()
 
-# ---------------------------------------------------------------- hair: sleek pastel-lavender twin tails tipped in mint and pink, see-through bangs
-HAIR = mat('hair_lavender', (.5, .37, .66), rough=.3)
-MINT = mat('hair_mint', (.33, .8, .62), rough=.3)
-PINK = mat('hair_pink', (.9, .4, .6), rough=.3)
-SCR_MINT = mat('scrunchie_mint', (.55, .95, .8), rough=.7)
-SCR_LILAC = mat('scrunchie_lilac', (.75, .6, 1.), rough=.7)
+# ---------------------------------------------------------------- hair: dark curls, on their own bones so the game can make them sway
+HAIR = mat('hair_dark', (.035, .022, .016), rough=.42)
 HEAD_W = lambda co: {'head': 1.}
 ev = np.array([tuple(v.co) for v in parts['eyes'].data.vertices]); EYE_Z = ev[:, 2].mean(); EYE_Y = ev[:, 1].min()
-BROW_Z = max(v.co.z for v in parts['brows'].data.vertices)
-LIPS_Z = np.array([tuple(body.data.vertices[i].co) for i in range(len(body.data.vertices)) if any(g.group == body.vertex_groups['lips'].index for g in body.data.vertices[i].groups)])[:, 2].mean()
+HC = head_c + Vector((0, .01, -.01))
+# hair bones: two-bone chains on the left, right and back, parented to the head (game: rotate hair_*_01/02 for sway)
+HAIR_BONES = {'l': Vector((.085, HC.y + .02, EYE_Z - .02)), 'r': Vector((-.085, HC.y + .02, EYE_Z - .02)), 'back': Vector((0, HC.y + .1, EYE_Z - .03))}
+bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
+for k, h in HAIR_BONES.items():
+    b1 = rig.data.edit_bones.new(f'hair_{k}_01'); b1.head = h; b1.tail = h + Vector((0, .01, -.1)); b1.parent = rig.data.edit_bones['head']; b1.use_deform = True
+    b2 = rig.data.edit_bones.new(f'hair_{k}_02'); b2.head = b1.tail; b2.tail = b1.tail + Vector((0, .01, -.12)); b2.parent = b1; b2.use_connect = True; b2.use_deform = True
+bpy.ops.object.mode_set(mode='OBJECT'); bpy.context.view_layer.update()
+BONES = [b.name for b in rig.data.bones]
+def hair_w(co):
+    """Head above the ears; below that the nearest hair chain takes over, the lower bone toward the ends."""
+    d = EYE_Z - .02 - co.z
+    if d <= 0: return {'head': 1.}
+    k = 'back' if (co.y > HC.y + .04 and abs(co.x) < .07) else ('l' if co.x > 0 else 'r')
+    a = min(1., d / .05)
+    if d < .1: return {'head': 1 - a, f'hair_{k}_01': a}
+    b_ = min(1., (d - .1) / .06)
+    return {f'hair_{k}_01': 1 - b_, f'hair_{k}_02': b_}
 sc = body.vertex_groups['scalp'].index
 bmc = bmesh.new(); cmap = {}
 bm_src = bmesh.new(); bm_src.from_mesh(body.data)
@@ -305,89 +326,55 @@ for f in bm_src.faces:
     if all(any(g.group == sc for g in body.data.vertices[v.index].groups) for v in f.verts):
         vs = []
         for v in f.verts:
-            if v.index not in cmap: cmap[v.index] = bmc.verts.new(v.co + v.normal * .006)
+            if v.index not in cmap: cmap[v.index] = bmc.verts.new(v.co + v.normal * .012)
             vs.append(cmap[v.index])
         bmc.faces.new(vs)
 bm_src.free()
 bmesh.ops.subdivide_edges(bmc, edges=bmc.edges[:], cuts=1, use_grid_fill=True, smooth=.6)
 bmc.normal_update()
-TIE = [Vector((side * .074, head_c.y + .05, top_z - .03)) for side in (1, -1)]   # where the twin tails are tied, high on the head
-for v in bmc.verts:  # fine strands combed toward the ties
-    t = TIE[0] if v.co.x > 0 else TIE[1]; d = (v.co - t); ang = math.atan2(d.z, d.y) + .3 * math.atan2(d.x, d.y)
-    v.co += v.normal * (.0007 * math.sin(ang * 70) + .0012)
-cap = new_mesh('nova_hair_cap', bmc, [HAIR]); bind(cap, HEAD_W)
-bmk = bmesh.new(); bms = bmesh.new()
-for i, side in enumerate((1, -1)):
-    c = TIE[i]; axis = (c - head_c).normalized()
-    s_ = bmesh.new(); bmesh.ops.create_icosphere(s_, subdivisions=3, radius=.03); bmesh.ops.scale(s_, vec=(1, 1, .8), verts=s_.verts)
-    bmesh.ops.translate(s_, vec=c + axis * .012, verts=s_.verts)
-    me = bpy.data.meshes.new('_k'); s_.to_mesh(me); s_.free(); bmk.from_mesh(me); bpy.data.meshes.remove(me)
-    s_ = bmesh.new()
-    pts = [Vector((math.cos(a) * .026, math.sin(a) * .026, 0)) for a in np.linspace(0, 2 * math.pi, 24, endpoint=False)]
-    tube_into(s_, pts, .009, 8, closed=True)
-    for f in s_.faces: f.material_index = 0 if side > 0 else 1
-    q = axis.to_track_quat('Z', 'Y'); bmesh.ops.transform(s_, matrix=Matrix.Translation(c + axis * .03) @ q.to_matrix().to_4x4(), verts=s_.verts)
-    for v in s_.verts: v.co += Vector(np.random.uniform(-.001, .001, 3))
-    me = bpy.data.meshes.new('_s'); s_.to_mesh(me); s_.free(); bms.from_mesh(me); bpy.data.meshes.remove(me)
-knots = new_mesh('nova_hair_knots', bmk, [HAIR]); bind(knots, HEAD_W)
-scr = new_mesh('nova_scrunchies', bms, [SCR_MINT, SCR_LILAC]); bind(scr, HEAD_W)
-def back_y(z):  # back-surface profile, so the tails hang clear of the shoulders and back
-    sel = V[(np.abs(V[:, 2] - z) < .02) & (np.abs(V[:, 0]) < .16)]
-    return sel[:, 1].max() if len(sel) else head_c.y
-def spline(path, k=10):
-    P = []
-    for j in range(len(path) - 1):
-        p0, p1, p2, p3 = path[max(j - 1, 0)], path[j], path[j + 1], path[min(j + 2, len(path) - 1)]
-        for t in np.linspace(0, 1, k, endpoint=False):
-            P.append(.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
-    return P + [path[-1]]
+for v in bmc.verts:  # a cap of tight curls
+    v.co += v.normal * (.007 * noise.turbulence(v.co * 95, 3, False) - .002)
+cap = new_mesh('nova_hair_cap', bmc, [HAIR]); bind(cap, hair_w)
+# ringlets: spiral curls that fall from the crown, sides and back to the shoulders
+roots = [body.data.vertices[k].co.copy() for k in cmap]
+roots = [r for r in roots if not (r.y < EYE_Y + .045 and r.z < top_z - .03)]          # keep the face and forehead clear
+chosen = [max(roots, key=lambda r: r.y)]
+while len(chosen) < 44:   # spread the roots evenly (farthest-point sampling)
+    chosen.append(max(roots, key=lambda r: min((r - c_).length for c_ in chosen)))
 sh_z = bpos['clavicle_l'][0].z
-bmp = bmesh.new()
-for i, side in enumerate((1, -1)):
-    c = TIE[i] + (TIE[i] - head_c).normalized() * .04
-    tips = (1, 2) if side > 0 else (2, 1)     # left: mint then pink tips, right: pink then mint
-    for j in range(7):  # each tail is a bundle of sleek strands that fan out a little toward the ends
-        a = 2 * math.pi * j / 7 + i; spread = lambda u: (.008 + .03 * u) * Vector((math.cos(a), math.sin(a) * .6, 0))
-        guide = [c, Vector((side * .14, head_c.y + .08, top_z - .14)), Vector((side * .155, back_y(sh_z + .06) + .05, sh_z + .03)),
-                 Vector((side * .145, back_y(sh_z - .1) + .055, sh_z - .12)), Vector((side * .13, back_y(sh_z - .24) + .05, sh_z - .27)),
-                 Vector((side * (.12 + .02 * math.sin(a)), back_y(sh_z - .34) + .05, sh_z - .4))]
-        P = spline(guide, 9)
-        P = [p + spread(k / (len(P) - 1)) * (1 if k else 0) + Vector((0, 0, .006 * math.sin(k * .5 + a))) * (k / len(P)) for k, p in enumerate(P)]
-        rf = lambda u, a_: .0115 * (1 - .75 * u ** 1.5) + .0015
-        tube_into(bmp, P, .01, 8, mi=lambda u, tips=tips: 0 if u < .66 else tips[0] if u < .86 else tips[1], rfun=rf)
-tails = new_mesh('nova_twin_tails', bmp, [HAIR, MINT, PINK])
-def tail_w(co):  # head at the top, spine toward the ends
-    k = max(0., min(1., (top_z - .15 - co.z) / .3))
-    return {'head': 1 - k, 'spine_03': k} if k < 1 else {'spine_03': .8, 'spine_02': .2}
-bind(tails, tail_w)
-# see-through bangs and face-framing strands, laid along the forehead and cheeks
-skin_faces = [p_ for p_ in body.data.polygons if all(vi in BW for vi in p_.vertices)]
-skin_bvh = BVHTree.FromPolygons([v.co for v in body.data.vertices], [tuple(p_.vertices) for p_ in skin_faces])
-HC = head_c + Vector((0, .01, -.01))
-def on_skin(p, gap):  # push a point out from the middle of the head onto the skin surface, plus a gap
-    d = (p - HC).normalized(); o = HC.copy(); last = None
-    for _ in range(12):  # keep going to the outermost surface (skip the mouth and eye sockets)
-        hit = skin_bvh.ray_cast(o, d)
-        if hit[0] is None: break
-        last = hit[0]; o = hit[0] + d * 1e-4
-    if last is None or (last - HC).length > .125: last = HC + d * .118   # past the jaw the ray would reach the shoulders
-    return last + d * gap
-scalp_front = [body.data.vertices[k].co for k in cmap]
-bmb = bmesh.new()
-for x in np.linspace(-.06, .06, 21):  # see-through bangs: thin strands with the forehead showing between them
-    near = [c_ for c_ in scalp_front if abs(c_.x - x) < .01 and c_.z > EYE_Z + .03]
-    if not near: continue
-    S = min(near, key=lambda c_: c_.y)
-    E = Vector((x * 1.06, EYE_Y, BROW_Z + .004 + .006 * (abs(x) / .06) ** 2))
-    P = [on_skin(S.lerp(E, t) + Vector((x * .15 * t, 0, 0)), .006 + .003 * t) for t in np.linspace(0, 1, 12)]
-    tube_into(bmb, P, .003, 6, rfun=lambda u, a_: .0034 * (1 - .75 * u ** 2) + .0006)
-for side in (1, -1):
-    for j in range(4):  # face-framing strands from the temples to the jaw
-        S = Vector((side * (.064 + .004 * j), EYE_Y + .02 + .006 * j, EYE_Z + .05))
-        E = Vector((side * (.07 + .004 * j), EYE_Y + .03 + .008 * j, LIPS_Z + .004 - .007 * j))
-        P = [on_skin(S.lerp(E, t), .008 + .002 * j + .004 * t) for t in np.linspace(0, 1, 14)]
-        tube_into(bmb, P, .004, 6, rfun=lambda u, a_: .0042 * (1 - .6 * u ** 2) + .0008)
-bangs = new_mesh('nova_hair_bangs', bmb, [HAIR]); bind(bangs, HEAD_W)
+bmr = bmesh.new()
+for n_, S in enumerate(chosen):
+    out = (S - HC); out.z *= .3; out.normalize()
+    if out.y < -.3: out = Vector((math.copysign(1, S.x) * .9, .3, 0)).normalized()     # front roots fall to the side, off the face
+    back = S.y > HC.y + .04
+    L = random.uniform(.2, .27) + (.06 if back else 0)
+    end_z = max(sh_z - (.08 if back else -.02), S.z - L)
+    guide = [S, S + (S - HC).normalized() * .03]
+    for t in np.linspace(.15, 1, 6):
+        z = S.z + (end_z - S.z) * t; flare = .045 + .05 * t                                 # volume: curls spring outward
+        p = Vector((HC.x, HC.y, z)) + Vector((out.x, out.y, 0)) * (.1 + flare)
+        if z < EYE_Z - .05: p.y = max(p.y, HC.y - .02 if abs(p.x) > .1 else HC.y + .05)    # behind the jaw and neck
+        guide.append(p)
+    G = []
+    for j in range(len(guide) - 1):
+        p0, p1, p2, p3 = guide[max(j - 1, 0)], guide[j], guide[j + 1], guide[min(j + 2, len(guide) - 1)]
+        for t in np.linspace(0, 1, 7, endpoint=False):
+            G.append(.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    G.append(guide[-1])
+    # resample by length and coil a helix around the guide
+    acc = [0.]
+    for j in range(1, len(G)): acc.append(acc[-1] + (G[j] - G[j - 1]).length)
+    pitch = random.uniform(.034, .044); total = acc[-1]; N = max(24, int(total / pitch * 7)); ph = random.uniform(0, 6.3)   # ~7 points per turn: smooth spirals
+    P = []; ref = Vector((0, 0, 1))
+    for q in range(N):
+        sd = total * q / (N - 1); j = max(1, min(len(G) - 1, next((i for i, a_ in enumerate(acc) if a_ >= sd), len(G) - 1)))
+        t_ = (sd - acc[j - 1]) / max(acc[j] - acc[j - 1], 1e-6); g = G[j - 1].lerp(G[j], t_); T_ = (G[j] - G[j - 1]).normalized()
+        U = T_.cross(ref if abs(T_.z) < .9 else Vector((1, 0, 0))).normalized(); W_ = T_.cross(U)
+        u = q / (N - 1); rc = .005 + .012 * min(1, u * 4)                                    # tight at the root, springy below
+        phi = ph + 2 * math.pi * sd / pitch
+        P.append(g + (U * math.cos(phi) + W_ * math.sin(phi)) * rc)
+    tube_into(bmr, P, .006, 5, rfun=lambda u, a_: .0068 * (1 - .5 * u) + .0015)
+ringlets = new_mesh('nova_hair_curls', bmr, [HAIR]); bind(ringlets, hair_w)
 
 # ---------------------------------------------------------------- gold hoops and a chain with a star pendant
 ears = body.vertex_groups['ears'].index
@@ -455,7 +442,7 @@ bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_apply=True, 
 print('NOVA GLB', GLB, os.path.getsize(GLB))
 with open(os.path.join(os.path.dirname(GLB), 'nova_credits.md'), 'w') as f:
     f.write('# Nova Lux (models/nova.glb): asset credits\n\nBuilt with MPFB (MakeHuman for Blender) by tools/build_nova.py. The jacket, hair, '
-            'scrunchies, hoops and chain are modelled in the script. Nova is an original character, not based on any real performer.\n\n| Asset | Author | Licence |\n| --- | --- | --- |\n')
+            'hoops and chain are modelled in the script. Nova is an original character, not based on any real performer.\n\n| Asset | Author | Licence |\n| --- | --- | --- |\n')
     for n, a, l in CREDITS: f.write(f'| {n} | {a} | {l} |\n')
 for n, a, l in CREDITS: print('CREDIT', n, '|', a, '|', l)
 if NORENDER: sys.exit(0)
@@ -485,7 +472,7 @@ def light(name, kind, energy, loc, rot, col=(1, 1, 1), size=1.):
     o = bpy.data.objects.new(name, l); o.location = loc; o.rotation_euler = [D2R(a) for a in rot]; sc_.collection.objects.link(o); return o
 light('key', 'AREA', 260, (-1.4, -2.4, 2.2), (55, 0, -30), (1, .96, .92), 2.)
 light('fill', 'AREA', 90, (2.2, -1.8, 1.2), (70, 0, 50), (.9, .92, 1.), 2.5)
-light('rim_magenta', 'SPOT', 900, (1.6, 1.8, 2.6), (-40, 0, 140), (1, .25, .7))
+light('rim_magenta', 'SPOT', 550, (1.6, 1.8, 2.6), (-40, 0, 140), (1, .25, .7))
 light('rim_teal', 'SPOT', 800, (-1.7, 1.7, 2.4), (-40, 0, -140), (.2, .95, .9))
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc_.collection.objects.link(cam); sc_.camera = cam
 def shot(name, loc, target, lens, res=(900, 1200)):

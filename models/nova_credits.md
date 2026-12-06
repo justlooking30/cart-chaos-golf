@@ -1,10 +1,10 @@
 # Nova Lux (models/nova.glb): asset credits
 
-Built with MPFB (MakeHuman for Blender) by tools/build_nova.py. The jacket, hair, scrunchies, hoops and chain are modelled in the script. Nova is an original character, not based on any real performer.
+Built with MPFB (MakeHuman for Blender) by tools/build_nova.py. The jacket, hair, hoops and chain are modelled in the script. Nova is an original character, not based on any real performer.
 
 | Asset | Author | Licence |
 | --- | --- | --- |
-| young_asian_female | makehuman_system | CC0 |
+| young_caucasian_female | makehuman_system | CC0 |
 | high-poly | makehuman_system | CC0 |
 | eyebrow006 | makehuman_system | CC0 |
 | eyelashes04 | makehuman_system | CC0 |
