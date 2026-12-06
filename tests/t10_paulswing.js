@@ -1,0 +1,33 @@
+// Paul's swing across 2 holes of Vs Paul: club per shot, ball contact vs impact time, stuck states, page errors. MODELS=404 -> stand-in only.
+const { launch, shot } = require('./lib');
+(async () => {
+  const stand = process.env.MODELS === '404', tag = stand ? 'standin' : 'glb';
+  const { browser, page, log } = await launch(stand ? { blockRe: /\/models\/paul\.glb(\.js)?$/ } : {});
+  await page.click('.partnerBtn[data-partner=paul]'); await page.evaluate(() => $('startBtn').click());
+  await page.waitForFunction(() => G.state === 'aim');
+  if (!stand) await page.waitForFunction(() => PAUL.glb, null, { timeout: 60000 }).catch(() => {});
+  await page.evaluate(() => {
+    window.__rec = []; let cur = null;
+    setInterval(() => {
+      const ph = PAUL.phase;
+      if (ph === 'cam' && !cur && PAUL.plan) { const club = CLUBS[PAUL.plan.club]; cur = { hole: G.hole + 1, club: club.name, putter: PAUL.plan.club === PUTTER, dist: +d2(PAUL.spot, H.pinV).toFixed(1), surf: surfAt(PAUL.spot.x, PAUL.spot.z), start: PAUL.spot.clone(), maxSwing: 0, glb: !!PAUL.glb, power: +(PAUL.plan.power || 0).toFixed(2) }; }
+      if (cur && (ph === 'swing' || ph === 'fly')) { cur.maxSwing = Math.max(cur.maxSwing, PAUL.swingT); if (cur.contactAt == null && paulBallMesh.visible && paulBallMesh.position.distanceTo(cur.start) > .08) cur.contactAt = +PAUL.swingT.toFixed(2); if (cur.flightAt == null && G.state === 'flight') cur.flightAt = +PAUL.swingT.toFixed(2); }
+      if (cur && ph === 'after') { cur.ended = true; delete cur.start; __rec.push(cur); cur = null; }
+    }, 20);
+  });
+  const t0 = Date.now(); let lastSig = '', lastChange = Date.now(), myShots = 0, holesDone = 0, stuck = false, shots = {}, trace = [];
+  while (Date.now() - t0 < 600000 && holesDone < 2) {
+    const s = await page.evaluate(() => ({ st: G.state, pt: G.pturn, ph: PAUL.phase, sw: +PAUL.swingT.toFixed(2), hole: G.hole, ms: G.strokes, ps: G.pstrokes, club: PAUL.plan ? CLUBS[PAUL.plan.club].name : null }));
+    const sig = [s.st, s.pt, s.ph, s.hole, s.ms, s.ps].join('|'); if (sig !== lastSig) { lastSig = sig; lastChange = Date.now(); trace.push(`${s.st}${s.pt ? '/P' : ''}:${s.ph} h${s.hole + 1} y${s.ms} p${s.ps}`); }
+    if (Date.now() - lastChange > 90000) { stuck = true; break; }
+    if (s.pt && s.ph === 'swing' && s.sw > 1.2 && s.club && !shots[s.club]) { shots[s.club] = 1; await shot(page, `12_${tag}_paul_${s.club.replace(/\W+/g, '')}_swing`); }
+    if (s.st === 'card') { holesDone++; if (holesDone < 2) { await page.evaluate(() => $('cardBtn').click()); await page.waitForFunction(() => G.state === 'aim' && G.hole === 1, null, { timeout: 60000 }).catch(() => {}); } continue; }
+    if (s.st === 'dance') { await page.keyboard.press('Space'); }
+    if (s.st === 'aim' && !s.pt) { await page.evaluate(() => { const c = CLUBS[G.club], d = d2(G.ball, H.pinV); G.aimYaw = smartAim(); hit(Math.min(1, d / c.carry), 0); }); myShots++; }
+    await page.waitForTimeout(120);
+  }
+  const rec = await page.evaluate(() => __rec);
+  const fin = await page.evaluate(() => ({ state: G.state, phase: PAUL.phase, swingT: PAUL.swingT, pturn: G.pturn }));
+  console.log(JSON.stringify({ tag, holesDone, myShots, stuck, rec, impact: await page.evaluate(() => PAUL.IMPACT), fin, trace: trace.slice(-12), errors: log.errors, consoleErr: log.console.filter(c => c.startsWith('error') && !/ERR_FAILED|404/.test(c)) }));
+  await browser.close();
+})();
