@@ -476,7 +476,7 @@ function paulFrame(dt) {
     u.club.visible = false; u.pelvis.rotation.set(0, 0, 0);
   }
   if (paul.visible) paulSyncGLB();
-  daisySyncGLB();
+  daisySyncGLB(); cartSyncGLB();
   // Paul's ball (orange, with a beacon over it); yours stays white
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
   if (vs) {
