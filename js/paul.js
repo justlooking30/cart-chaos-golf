@@ -265,7 +265,7 @@ function paulClubPose(mode, now) {
   for (const [k, g] of Object.entries(club.userData.kinds)) g.visible = k === spec.kind;
   const swinging = mode === 'swing' || mode === 'addr';
   paulGrip.on = swinging;
-  if (!swinging) return; // idle, walking, cheering: the club rides in his lead hand (placed in paulClubFollow)
+  if (!swinging) { u.arms.forEach(a => { a.sh.scale.setScalar(1); a.hand.scale.setScalar(1); }); return; } // idle, walking, cheering: the club rides in his lead hand (placed in paulClubFollow)
   const s = paulSwingAt(mode === 'swing' ? PAUL.swingT : 0);
   if (mode === 'addr') s.H.x += Math.sin(now * 9) * .012; // a little waggle while he settles over the ball
   paul.updateMatrixWorld(true);
@@ -276,7 +276,10 @@ function paulClubPose(mode, now) {
   // stand-in arms: lead (left) wrist at the top of the grip, trail (right) wrist just below it; elbows hang toward the ground
   const [A0, A1] = u.arms;
   for (const [arm, tgt] of [[A1, paulGrip.lead], [A0, paulGrip.trail]]) {
+    arm.sh.scale.setScalar(1); arm.hand.scale.setScalar(1); arm.sh.updateMatrixWorld(true);
     const sh = arm.sh.getWorldPosition(new V3()), pole = sh.clone().add(new V3(0, -.6, 0)).addScaledVector(tgt.clone().sub(sh).normalize(), .1);
+    const reach = sh.distanceTo(arm.elbow.getWorldPosition(new V3())) + arm.elbow.getWorldPosition(new V3()).distanceTo(arm.hand.getWorldPosition(new V3())), need = sh.distanceTo(tgt) / .985;
+    if (need > reach) { const k = Math.min(1.25, need / reach); arm.sh.scale.setScalar(k); arm.hand.scale.setScalar(1 / k); arm.sh.updateMatrixWorld(true); } // arms a touch short for the grip: stretch just enough
     ik2(arm.sh, arm.elbow, arm.hand, tgt, pole);
   }
 }
@@ -292,7 +295,10 @@ function paulClubGLB() {
   const m = PAUL.glb, u = paul.userData;
   if (!m) { if (!paulGrip.on) paulClubFollow(u.arms[1].hand); return; }
   const B = m.bones; m.root.updateMatrixWorld(true);
-  if (!paulGrip.on) { if (B.hand_l) paulClubFollow(B.hand_l); return; }
+  if (!paulGrip.on) { // open hands and normal arms again while he walks, idles or cheers
+    for (const s of ['l', 'r']) { for (const n of ['upperarm_', 'hand_']) if (B[n + s]) B[n + s].scale.setScalar(1); for (const k in FINGER_CURL) for (let i = 1; i <= 3; i++) { const b = B[`${k}_0${i}_${s}`]; if (b && b.userData.rest) b.quaternion.copy(b.userData.rest); } }
+    if (B.hand_l) paulClubFollow(B.hand_l); return;
+  }
   if (B.spine_01 && B.upperarm_l && B.upperarm_r) { // match the stand-in's forward bend: point the GLB's shoulder line where the stand-in's is
     const base = B.spine_01.getWorldPosition(new V3()), mid = v => v[0].getWorldPosition(new V3()).add(v[1].getWorldPosition(new V3())).multiplyScalar(.5);
     const want = mid([u.arms[0].sh, u.arms[1].sh]).sub(paul.userData.pelvis.getWorldPosition(new V3()).setY(base.y)).normalize();
@@ -300,10 +306,37 @@ function paulClubGLB() {
   }
   for (const [s, tgt] of [['l', paulGrip.lead], ['r', paulGrip.trail]]) {
     const a = B['upperarm_' + s], b = B['lowerarm_' + s], c = B['hand_' + s]; if (!a || !b || !c) continue;
+    a.scale.setScalar(1); c.scale.setScalar(1); a.updateMatrixWorld(true);
     const sh = a.getWorldPosition(new V3()), pole = sh.clone().add(new V3(0, -.6, 0)).addScaledVector(tgt.clone().sub(sh).normalize(), .1);
+    // his arms are a little short for the grip at the top of the backswing: lengthen the arm (and keep the hand its size) just enough to reach
+    const reach = sh.distanceTo(b.getWorldPosition(new V3())) + b.getWorldPosition(new V3()).distanceTo(c.getWorldPosition(new V3())), need = sh.distanceTo(tgt) / .985;
+    if (need > reach) { const k = Math.min(1.25, need / reach); a.scale.setScalar(k); c.scale.setScalar(1 / k); a.updateMatrixWorld(true); }
     ik2(a, b, c, tgt, pole);
     const f = B['middle_01_' + s]; // turn the hand so the fingers wrap down the grip
     if (f) { const w = c.getWorldPosition(new V3()), fp = f.getWorldPosition(new V3()), fore = w.clone().sub(b.getWorldPosition(new V3())).normalize(); turnToward(c, fp.sub(w), fore.lerp(paulGrip.D, .6)); }
+    paulCurl(B, s, 1);
+  }
+}
+/* closed, gripping hands: curl each finger joint about the local axis (and direction) that pulls the fingertips toward the palm, found once per bone */
+const FINGER_CURL = { index: [.95, 1.25, .8], middle: [1.0, 1.3, .85], ring: [1.0, 1.3, .85], pinky: [1.0, 1.3, .85], thumb: [.35, .5, .4] };
+function paulCurl(B, s, amt) {
+  const hand = B['hand_' + s]; if (!hand) return;
+  for (const [fn, ang] of Object.entries(FINGER_CURL)) {
+    const ch = [1, 2, 3].map(i => B[`${fn}_0${i}_${s}`]); if (!ch[0] || !ch[1] || !ch[2]) continue;
+    if (!ch[0].userData.curl) { // find the curl axis: try local X and Z both ways, keep the one that brings the tip closest to the wrist
+      ch.forEach(b => { b.userData.rest = b.quaternion.clone(); });
+      const w = hand.getWorldPosition(new V3()), out = [];
+      for (let j = 0; j < 3; j++) {
+        const tipB = ch[Math.min(j + 1, 2)]; let best = null, bd = 1e9;
+        for (const ax of [new V3(1, 0, 0), new V3(-1, 0, 0), new V3(0, 0, 1), new V3(0, 0, -1)]) {
+          ch[j].quaternion.copy(ch[j].userData.rest).multiply(new THREE.Quaternion().setFromAxisAngle(ax, .8)); ch[j].updateMatrixWorld(true);
+          const d = tipB.getWorldPosition(new V3()).distanceTo(w) + (j === 2 ? ch[2].getWorldPosition(new V3()).distanceTo(w) : 0); if (d < bd) { bd = d; best = ax; }
+        }
+        ch[j].quaternion.copy(ch[j].userData.rest); ch[j].updateMatrixWorld(true); out.push(best);
+      }
+      out[2] = out[1]; ch[0].userData.curl = out;
+    }
+    ch.forEach((b, j) => { b.quaternion.copy(b.userData.rest).multiply(new THREE.Quaternion().setFromAxisAngle(ch[0].userData.curl[j], ang[j] * amt)); b.updateMatrixWorld(true); });
   }
 }
 function paulClubFollow(hand) { // not swinging: the club hangs from his lead hand, toe down, angled a little forward
