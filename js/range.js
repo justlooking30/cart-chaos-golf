@@ -1,0 +1,159 @@
+'use strict';
+// Difficulty levels, the shot tracer and the driving range.
+
+/* ---------------- Difficulty levels ---------------- */
+/* meter: speed multiplier; zone: half-width of the white zone; err: scales direction error; curve: scales hook/slice curve;
+   shank: |err| above this is a shank; roughDecel: ball slowdown in the rough (lower rolls further) */
+const DIFFS = {
+  easy:   { meter: .65, zone: .09,  err: .6, curve: .7,  shank: .85, roughDecel: .75 },
+  normal: { meter: 1,   zone: .035, err: 1,  curve: 1,   shank: .75, roughDecel: 1 },
+  pro:    { meter: 1.3, zone: .02,  err: 1,  curve: 1.35, shank: .75, roughDecel: 1 },
+};
+const dset = () => DIFFS[G.diff] || DIFFS.easy;
+G.diff = 'easy'; G.tracer = true;
+try { const d = localStorage.getItem('ccg-diff'); if (DIFFS[d]) G.diff = d; } catch (e) {}
+try { if (localStorage.getItem('ccg-tracer') === 'off') G.tracer = false; } catch (e) {}
+function setDiff(d) {
+  if (!DIFFS[d]) return; G.diff = d; try { localStorage.setItem('ccg-diff', d); } catch (e) {}
+  document.querySelectorAll('.diffBtn').forEach(o => { o.classList.toggle('on', o.dataset.diff === d); o.setAttribute('aria-checked', o.dataset.diff === d); });
+}
+function setTracer(on) {
+  G.tracer = on; try { localStorage.setItem('ccg-tracer', on ? 'on' : 'off'); } catch (e) {}
+  const b = $('tracerBtn'); b.classList.toggle('on', on); b.textContent = on ? 'On' : 'Off'; b.setAttribute('aria-checked', on);
+}
+document.querySelectorAll('.diffBtn').forEach(b => b.onclick = () => setDiff(b.dataset.diff));
+$('tracerBtn').onclick = () => setTracer(!G.tracer);
+setDiff(G.diff); setTracer(G.tracer);
+
+/* ---------------- Shot tracer: one reusable camera-facing ribbon ---------------- */
+const TR = { MAXP: 800, n: 0, alpha: 0, hold: 0, active: false, ended: false, pts: new Float32Array(800 * 3) };
+const trGeo = new THREE.BufferGeometry();
+trGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR.MAXP * 6), 3).setUsage(THREE.DynamicDrawUsage));
+trGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TR.MAXP * 6), 3).setUsage(THREE.DynamicDrawUsage));
+{ const idx = new Uint16Array((TR.MAXP - 1) * 6); for (let i = 0; i < TR.MAXP - 1; i++) idx.set([2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2], i * 6); trGeo.setIndex(new THREE.BufferAttribute(idx, 1)); }
+trGeo.setDrawRange(0, 0);
+const trMesh = new THREE.Mesh(trGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+trMesh.frustumCulled = false; trMesh.visible = false; trMesh.renderOrder = 5; scene.add(trMesh);
+function tracerPush(p) {
+  if (TR.n >= TR.MAXP) return;
+  if (TR.n > 0) { const o = (TR.n - 1) * 3; if (Math.hypot(p.x - TR.pts[o], p.y + .15 - TR.pts[o + 1], p.z - TR.pts[o + 2]) < .5) return; }
+  TR.pts.set([p.x, p.y + .15, p.z], TR.n * 3); TR.n++;
+}
+function tracerBegin() { TR.n = 0; TR.alpha = 1; TR.hold = 0; TR.active = true; TR.ended = false; tracerPush(G.ball); }
+function tracerSample(p, s) { if (TR.active && !TR.ended && (s.mode === 'air' || s.putt)) tracerPush(p); }
+function tracerEnd() { if (!TR.active || TR.ended) return; const s = G.sim; tracerPush(s && s.land ? s.land : G.ball); TR.ended = true; TR.hold = 3.2; }
+const trSide = new V3(), trTan = new V3(), trView = new V3();
+function tracerUpdate(dt) {
+  if (!TR.active) return;
+  if (TR.ended) { TR.hold -= dt; if (TR.hold < 0) { TR.alpha = 1 + TR.hold / 1.2; if (TR.alpha <= 0) { TR.active = false; trMesh.visible = false; return; } } }
+  if (TR.n < 2 || !G.tracer) { trMesh.visible = false; return; }
+  const pa = trGeo.attributes.position.array, ca = trGeo.attributes.color.array, P = TR.pts, n = TR.n;
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3, o = i * 3;
+    trTan.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]);
+    trView.set(P[o] - cam.pos.x, P[o + 1] - cam.pos.y, P[o + 2] - cam.pos.z); const dist = trView.length();
+    trSide.crossVectors(trTan, trView); if (trSide.lengthSq() < 1e-9) trSide.set(0, 1, 0); trSide.normalize();
+    const w = clamp(dist * .006, .08, 2.2) * .5;
+    pa.set([P[o] - trSide.x * w, P[o + 1] - trSide.y * w, P[o + 2] - trSide.z * w, P[o] + trSide.x * w, P[o + 1] + trSide.y * w, P[o + 2] + trSide.z * w], i * 6);
+    const t = i / (n - 1), k = (.3 + .7 * t * t) * TR.alpha; // dim, orange tail fading in toward a hot yellow-white head
+    const r = k, g = k * (.45 + .55 * t), bl = k * (.1 + .8 * t * t * t);
+    ca.set([r, g, bl, r, g, bl], i * 6);
+  }
+  trGeo.attributes.position.needsUpdate = true; trGeo.attributes.color.needsUpdate = true;
+  trGeo.setDrawRange(0, (n - 1) * 6); trMesh.visible = true;
+}
+
+/* ---------------- Driving range ---------------- */
+const RANGE_TARGETS = [[50, -16, 8], [100, 18, 10], [150, -6, 12], [200, 22, 14], [250, -14, 16]]; // [yards, x, radius]
+const RANGE_HOLE = { name: 'Driving Range', par: 0, pin: [-6, 150], green: [-6, 150, 12], fw: 40, fairway: [[0, 20], [0, 330]], bunkers: [], water: [], seed: 5, range: true,
+  targets: RANGE_TARGETS.map(([yd, x, r]) => [x, yd, r, yd]) };
+const RANGE_LINES = ['Nice swinging, hon!', 'Look at you, a natural!', 'Here, a little something to keep you going.', 'You are doing great out here!', 'That one looked pretty from back here.'];
+function paintRangeTargets(circle, tex, idc) { // yardage target greens, painted into the course texture and id map
+  for (const [x, z, r] of H.targets) { circle(x, z, r + 2.5, tex ? '#4a8430' : idc(110)); circle(x, z, r, tex ? '#5aa03c' : idc(160)); }
+}
+function signTex(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d');
+  g.fillStyle = '#f4f1e6'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#1d4a2c'; g.fillRect(8, 8, 240, 144);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 92px Fredoka, Trebuchet MS, sans-serif'; g.fillText(text, 128, 66);
+  g.font = '700 28px Fredoka, Trebuchet MS, sans-serif'; g.fillStyle = '#ffd24a'; g.fillText('YARDS', 128, 126);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+}
+function buildRange() { // mat, target rings and flags, distance signs; trees, fairway and sky come from loadHole
+  const grp = holeGroup, hy = (x, z) => heightAt(x, z);
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(2.6, .06, 3.2), M(0x0f4a22, { roughness: .95 })); mat.position.set(0, hy(0, 0) + .03, 0); mat.receiveShadow = true; grp.add(mat);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(2.8, .05, 3.4), M(0xe9e4d2, { roughness: .9 })); edge.position.set(0, hy(0, 0) + .015, 0); grp.add(edge);
+  const bucket = new THREE.Mesh(new THREE.CylinderGeometry(.28, .22, .45, 14), M(0xd8222f, { roughness: .6 })); bucket.position.set(2.2, hy(2.2, .6) + .22, .6); bucket.castShadow = true; grp.add(bucket);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: true });
+  const flagCols = [0xffd24a, 0xff5fa2, 0xd8222f, 0x4aa8ff, 0xffffff];
+  H.targets.forEach(([tx, tz, tr, yd], k) => {
+    for (const f of [.3, .62, .96]) { // conform each ring to the ground so it never clips
+      const ring = new THREE.RingGeometry(tr * f - tr * .05, tr * f, 64); ring.rotateX(-Math.PI / 2); ring.translate(tx, 0, tz);
+      const pa = ring.attributes.position; for (let i = 0; i < pa.count; i++) pa.setY(i, hy(pa.getX(i), pa.getZ(i)) + .07);
+      const m = new THREE.Mesh(ring, ringMat); grp.add(m);
+    }
+    if (tx === H.pin[0] && tz === H.pin[1]) return; // the standard pin and flag already stand here
+    const py = hy(tx, tz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.6, 6), M(0xffffff)); pole.position.set(tx, py + 1.3, tz); grp.add(pole);
+    const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(1.1, -.32); shape.lineTo(0, -.64);
+    const fl = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: flagCols[k % flagCols.length], side: THREE.DoubleSide, roughness: .8 })); fl.position.set(tx, py + 2.58, tz); grp.add(fl);
+  });
+  const postGeo = new THREE.CylinderGeometry(.07, .07, 2.4, 6), postMat = M(0x8a6a44, { roughness: .9 }), boardGeo = new THREE.PlaneGeometry(3.4, 2.1);
+  for (let yd = 50; yd <= 300; yd += 50) {
+    const tex = signTex(String(yd)), bm = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+    for (const sx of [-1, 1]) {
+      const x = sx * (H.fw + 4), y = hy(x, yd);
+      const post = new THREE.Mesh(postGeo, postMat); post.position.set(x, y + 1.2, yd); post.castShadow = true; grp.add(post);
+      const board = new THREE.Mesh(boardGeo, bm); board.position.set(x, y + 2.6, yd); board.rotation.y = Math.PI + sx * .35; grp.add(board); // angled in toward the tee
+    }
+  }
+}
+function rangeHudUpdate() {
+  const R = G.rng, last = R.shots[R.shots.length - 1];
+  const offTxt = o => Math.abs(o) < .5 ? 'on line' : Math.abs(o).toFixed(0) + ' ' + (o > 0 ? 'R' : 'L');
+  $('rLast').innerHTML = last ? `<b>${last.carry}</b> carry · <b>${last.total}</b> total<br>${offTxt(last.off)} offline · nearest ${last.target} yd target (${last.tdist.toFixed(0)} away)` : 'Pick a club and hit one.';
+  $('rShots').textContent = R.shots.length; $('rLong').textContent = R.longest || '-'; $('rAcc').textContent = R.bestOff == null ? '-' : R.bestOff.toFixed(1) + ' yd';
+  $('rList').innerHTML = R.shots.slice(-5).reverse().map(s => `<li><span>${s.club}</span><span>${s.carry} / ${s.total} · ${offTxt(s.off)}</span></li>`).join('');
+}
+function startRange() {
+  audioInit(); document.body.classList.remove('driving'); document.body.classList.add('ranging');
+  cart.active = false; cart.group.visible = false; seatGirl(); G.enc = null; G.range = true; G.hole = 0; G.scores = [];
+  G.rng = { shots: [], longest: 0, bestOff: null, sinceDaisy: 0, prevClub: 0 };
+  loadHole(0, { range: true }); G.ballHidden = false; G.strokes = 0; G.club = 0; G.aimYaw = Math.PI;
+  G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
+  Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
+  $('title').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden');
+  $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
+  rangeHudUpdate(); enterAim();
+  showMsg('Driving Range', 'Unlimited balls · up/down picks a club · Esc for the menu', 4);
+}
+function exitRange() {
+  G.range = false; document.body.classList.remove('ranging'); G.enc = null; G.sim = null; TR.active = false; trMesh.visible = false;
+  G.state = 'title'; cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl(); bubble.until = 0;
+  $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); touchMode('none');
+  loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
+}
+$('rMenu').onclick = () => { if (G.range) exitRange(); };
+function rangeReset() { // a fresh ball on the mat
+  G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.strokes = 0; G.ballHidden = false; enterAim();
+}
+function rangeBallStop(res) {
+  const s = G.sim, f = G.shotFrom, b = G.ball, rt = rightOf(G.aimYaw), R = G.rng;
+  const dx = b.x - f.x, dz = b.z - f.z, total = Math.hypot(dx, dz), off = dx * rt.x + dz * rt.z;
+  const carry = s.putt || !s.landed ? total : s.carry;
+  let near = null, nd = 1e9;
+  for (const [tx, tz, , yd] of H.targets) { const d = Math.hypot(b.x - tx, b.z - tz); if (d < nd) { nd = d; near = yd; } }
+  const rec = { club: CLUBS[G.club].name, carry: Math.round(carry), total: Math.round(total), off, target: near, tdist: nd, res };
+  R.shots.push(rec); R.longest = Math.max(R.longest, rec.carry);
+  if (rec.carry > 15 && (R.bestOff == null || Math.abs(off) < R.bestOff)) R.bestOff = Math.abs(off);
+  rangeHudUpdate(); G.strokes = 0;
+  showMsg(`${rec.carry} yd carry`, `${rec.total} total · ${Math.abs(off) < .5 ? 'on line' : Math.abs(off).toFixed(0) + ' yds ' + (off > 0 ? 'right' : 'left')}${res === 'ob' ? ' · out of bounds' : ''}`, 3);
+  R.sinceDaisy++;
+  if (R.sinceDaisy >= 4 && Math.random() < G.rangeDaisyP) { R.sinceDaisy = 0; startEncounter('good', pick(RANGE_LINES)); return; } // calm: she only ever stops by to be nice
+  G.state = 'rwait'; G.waitT = 3.4;
+}
+function rangeWait(dt) { lookAtSmooth(G.ball, dt, 2); G.waitT -= dt; if (G.waitT <= 0) rangeReset(); }
+G.rangeDaisyP = .15;
+function rangeTick() { // the putter has no place on a driving range
+  if (G.club === PUTTER) G.club = G.rng.prevClub === PUTTER - 1 ? 0 : PUTTER - 1;
+  G.rng.prevClub = G.club;
+}

@@ -1,0 +1,182 @@
+'use strict';
+// Game state, starting holes, aiming, the swing meter and ball flight.
+
+/* ---------------- Game state ---------------- */
+const G = {
+  state: 'title', hole: 0, strokes: 0, scores: [], club: 0, aimYaw: Math.PI,
+  ball: new V3(), shotFrom: new V3(), sim: null, meter: { phase: 0, v: 0, dir: 1, power: 0 },
+  enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'parkland', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
+};
+const cam = { pos: new V3(), yaw: Math.PI, pitch: -.15, roll: 0 };
+const player = { pos: new V3(), yaw: 0, stamina: 2.5 };
+const bubble = { text: '', until: 0, angry: false };
+
+function showMsg(text, sub = '', secs = 2.6) { $('msg').innerHTML = text + (sub ? `<small>${sub}</small>` : ''); $('msg').style.opacity = 1; G.msgT = secs; }
+function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry; speak(text, angry ? 'angry' : 'happy'); }
+function relName(n) { if (n === 0) return 'E'; return n > 0 ? '+' + n : String(n); }
+function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles()[i].par); return s; }
+
+function aimCamFor(ballPos, yaw) {
+  const f = fwdOf(yaw), p = ballPos.clone().addScaledVector(f, -3); p.y = Math.max(heightAt(p.x, p.z), ballPos.y - BALL_R) + 1.8;
+  const ahead = ballPos.clone().addScaledVector(f, 11.5);
+  return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) };
+}
+function autoClub() {
+  const d = d2(G.ball, H.pinV); const s = surfAt(G.ball.x, G.ball.z);
+  if (s === 'green' || (s === 'fringe' && d < 30)) return PUTTER;
+  const lie = SURF[s] ? SURF[s].lie || 1 : 1;
+  let best = 0; for (let i = 0; i < PUTTER; i++) if (CLUBS[i].carry * lie >= d * .92) best = i;
+  return best;
+}
+
+function startGame() {
+  document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
+  audioInit(); G.hole = 0; G.scores = []; startHole();
+  $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
+}
+function startHole() {
+  dmgBetweenHoles();
+  loadHole(G.hole); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0;
+  G.aimYaw = yawTo(H.fairway[0][0], H.fairway[0][1]);
+  Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
+  showMsg(`Hole ${G.hole + 1}: ${H.name}`, `Par ${H.par} · ${H.length} yds`, 3);
+  enterAim(); popOnHole();
+}
+function canopyBlocks(a, bx, bz) { // does a tree crown sit across the straight line from a to (bx,bz)?
+  const dx = bx - a.x, dz = bz - a.z, L2 = dx * dx + dz * dz || 1;
+  return trees.some(t => { const u = ((t.x - a.x) * dx + (t.z - a.z) * dz) / L2; return u > .03 && u < .97 && Math.hypot(a.x + dx * u - t.x, a.z + dz * u - t.z) < t.cr * .8; });
+}
+function smartAim() { // aim at the pin, or down the fairway if trees are in the way (doglegs)
+  const toPin = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z);
+  if (!canopyBlocks(G.ball, H.pin[0], H.pin[1])) return toPin;
+  const dBall = d2(G.ball, H.pinV); let best = null, bestD = 1e9;
+  for (const [x, z] of H.fairway) { const dp = Math.hypot(x - H.pin[0], z - H.pin[1]); if (dp < dBall - 10 && dp < bestD && !canopyBlocks(G.ball, x, z)) { best = [x, z]; bestD = dp; } }
+  return best ? yawTo(best[0] - G.ball.x, best[1] - G.ball.z) : toPin;
+}
+function enterAim() {
+  scatterGrass(G.ball);
+  G.state = 'aim'; G.meter.phase = 0; G.meter.v = 0;
+  if (!G.range) G.club = autoClub();
+  if (G.club === PUTTER) G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z);
+  else if (G.strokes > 0) G.aimYaw = smartAim();
+  bubble.until = 0;
+  touchMode('aim');
+}
+
+/* --- swing meter: needle goes up for power, then back down through the accuracy zone --- */
+const METER_MIN = -.25;
+const meterX = v => ((v - METER_MIN) / (1 - METER_MIN)) * 100;
+function swingPress() {
+  if (G.state !== 'aim') return;
+  const m = G.meter;
+  if (m.phase === 0) { m.phase = 1; m.v = 0; m.dir = 1; sfx.meter(); }
+  else if (m.phase === 1) { m.phase = 2; m.power = Math.max(.05, m.v); sfx.meter(); }
+  else if (m.phase === 2) { hit(m.power, m.v); }
+}
+function updateMeter(dt) {
+  const m = G.meter;
+  const steady = (G.perks.steady ? .7 : 1) * dset().meter;
+  if (m.phase === 1) { m.v += m.dir * dt * .95 * steady; if (m.v >= 1) { m.v = 1; m.dir = -1; } if (m.v <= 0 && m.dir < 0) { m.phase = 0; m.v = 0; } }
+  else if (m.phase === 2) { m.v -= dt * 1.25 * steady; if (m.v <= METER_MIN) hit(m.power, METER_MIN); }
+}
+
+function hit(power, acc) {
+  G.meter.phase = 0; G.perks.steady = false;
+  const D = dset(), err = Math.abs(acc) < D.zone ? 0 : clamp(acc / .25 * D.err, -1, 1); // + = early (hook left), - = late (slice right)
+  const club = CLUBS[G.club];
+  const lieS = surfAt(G.ball.x, G.ball.z);
+  G.shotFrom.copy(G.ball); G.shotStartDist = d2(G.ball, H.pinV); G.strokes++;
+  const sim = { mode: 'air', vel: new V3(), side: new V3(), putt: false, shank: Math.abs(err) > D.shank, tree: false, carry: 0, err, landed: false, hitTrees: new Set(), t: 0 };
+  const yaw = G.aimYaw + err * (club.loft ? .05 : .12);
+  const dir = fwdOf(yaw);
+  if (G.club === PUTTER) {
+    const dist = club.carry * power; const dec = SURF[lieS].decel || 6;
+    sim.mode = 'roll'; sim.putt = true; sim.vel.copy(dir).multiplyScalar(Math.sqrt(2 * dec * dist)); sfx.putt();
+  } else {
+    let lie = (SURF[lieS] && SURF[lieS].lie) || 1; if (lieS === 'bunker' && club.name === 'Sand Wedge') lie = .92;
+    let carry = club.carry * power * lie; if (sim.shank) carry *= .5;
+    const th = club.loft * Math.PI / 180; const v = Math.sqrt(carry * GRAV / Math.sin(2 * th));
+    sim.vel.copy(dir).multiplyScalar(v * Math.cos(th)); sim.vel.y = v * Math.sin(th);
+    const t = 2 * v * Math.sin(th) / GRAV;
+    sim.side.copy(rightOf(yaw)).multiplyScalar(-err * 2 * .24 * D.curve * carry / (t * t));
+    sfx.thwack();
+  }
+  G.sim = sim; G.state = 'flight'; touchMode('none'); popCoachHit(power, acc, err); tracerBegin();
+}
+
+function stepBall(dt) {
+  const s = G.sim, b = G.ball; tracerSample(b, s);
+  if (s.mode === 'air') {
+    s.vel.addScaledVector(s.side, dt); s.vel.y -= GRAV * dt; b.addScaledVector(s.vel, dt);
+    for (const t of trees) { // trees knock the ball down
+      if (s.hitTrees.has(t)) continue; const dd = Math.hypot(b.x - t.x, b.z - t.z);
+      const ty = b.y - t.y;
+      if ((dd < t.cr * .85 && ty > t.h * .45 && ty < t.h) || (dd < t.tr + .1 && ty < t.h * .45)) {
+        s.hitTrees.add(t); s.tree = true; s.vel.x *= -.15; s.vel.z *= -.15; s.vel.y = Math.min(s.vel.y, 0) * .2; s.side.set(0, 0, 0); sfx.thud();
+      }
+    }
+    const gy = heightAt(b.x, b.z) + BALL_R;
+    if (b.y <= gy) {
+      b.y = gy; const surf = surfAt(b.x, b.z);
+      if (!s.landed) { s.landed = true; s.carry = d2(b, G.shotFrom); s.landSurf = surf; s.land = b.clone(); }
+      s.side.set(0, 0, 0);
+      if (surf === 'water') return ballStop('water');
+      if (surf === 'ob') return ballStop('ob');
+      const S = SURF[surf];
+      if (Math.abs(s.vel.y) > 1.5 && S.rest > 0) { s.vel.y = -s.vel.y * S.rest; s.vel.x *= S.keep; s.vel.z *= S.keep; sfx.thud(); }
+      else { s.vel.y = 0; s.mode = 'roll'; if (surf === 'bunker') { s.vel.set(0, 0, 0); } }
+    }
+  } else {
+    const surf = surfAt(b.x, b.z);
+    if (surf === 'water') return ballStop('water');
+    if (surf === 'ob') return ballStop('ob');
+    // slopes pull the ball downhill; friction slows it
+    const hx = (heightAt(b.x + .25, b.z) - heightAt(b.x - .25, b.z)) * 2, hz = (heightAt(b.x, b.z + .25) - heightAt(b.x, b.z - .25)) * 2;
+    const slopeA = Math.hypot(hx, hz) * GRAV * .7, dec = SURF[surf].decel * (surf === 'rough' ? dset().roughDecel : 1);
+    s.vel.x -= hx * GRAV * .7 * dt; s.vel.z -= hz * GRAV * .7 * dt;
+    const sp = Math.hypot(s.vel.x, s.vel.z), ns = Math.max(0, sp - dec * dt);
+    s.rollT = (s.rollT || 0) + dt;
+    if ((ns <= .05 && slopeA < dec) || s.rollT > 30) { s.vel.set(0, 0, 0); b.y = heightAt(b.x, b.z) + BALL_R; return ballStop('rest'); }
+    if (sp > 0) s.vel.multiplyScalar(ns / sp); b.addScaledVector(s.vel, dt); b.y = heightAt(b.x, b.z) + BALL_R;
+    const dc = d2(b, H.pinV);
+    if (dc < .17) { if (ns < 3.6) return ballStop('holed'); s.vel.x += (Math.random() - .5) * 1.2; s.vel.z += (Math.random() - .5) * 1.2; s.vel.multiplyScalar(.7); }
+  }
+}
+
+function dropFromWater() {
+  // walk back from where the ball went in, toward where it was hit from, until we're on dry land
+  const dir = G.shotFrom.clone().sub(G.ball).setY(0); const L = dir.length(); dir.normalize();
+  const p = G.ball.clone();
+  for (let d = 0; d < L; d += 1) { p.copy(G.ball).addScaledVector(dir, d); const s = surfAt(p.x, p.z); if (s !== 'water' && s !== 'ob') { p.addScaledVector(dir, 2); break; } }
+  if (surfAt(p.x, p.z) === 'water') p.copy(G.shotFrom);
+  G.ball.set(p.x, heightAt(p.x, p.z) + BALL_R, p.z);
+}
+
+function holeScoreName(n, strokes) {
+  if (strokes === 1) return 'HOLE IN ONE!';
+  return ({ '-3': 'ALBATROSS!', '-2': 'EAGLE!', '-1': 'BIRDIE!', '0': 'Par', '1': 'Bogey', '2': 'Double bogey' })[n] || (n > 0 ? `+${n}` : `${n}`);
+}
+
+function ballStop(res) {
+  const s = G.sim; G.sim.result = res; tracerEnd();
+  if (G.range) return rangeBallStop(res);
+  let good = true, great = false, title = '', sub = '';
+  const surf = res === 'rest' ? surfAt(G.ball.x, G.ball.z) : res;
+  const dPin = d2(G.ball, H.pinV);
+  if (res === 'holed') { great = true; sfx.cup(); G.ballHidden = true; title = holeScoreName(G.strokes - H.par, G.strokes); sub = `${G.strokes} stroke${G.strokes > 1 ? 's' : ''}`; }
+  else if (res === 'water') { good = false; sfx.splash(); G.strokes++; dropFromWater(); title = 'SPLASH! 💦'; sub = 'Water hazard · +1 penalty stroke'; }
+  else if (res === 'ob') { good = false; G.strokes++; G.ball.copy(G.shotFrom); title = 'Out of bounds!'; sub = 'Stroke and distance · +1'; }
+  else if (s.putt) { if (dPin > 3) { good = false; title = 'Yikes.'; sub = `Putt left ${dPin.toFixed(1)} yds away`; } else { title = 'Tap-in range'; sub = `${(dPin * 3).toFixed(0)} ft left`; } }
+  else if (s.shank) { good = false; title = 'SHANK!'; sub = 'That one went sideways'; }
+  else if (surf === 'bunker') { good = false; title = 'In the sand'; sub = 'Bunker'; }
+  else if (s.tree) { good = false; title = 'Timber!'; sub = 'You hit a tree'; }
+  else if (G.shotStartDist > 15 && dPin > G.shotStartDist * .8) { good = false; title = 'Barely moved it...'; sub = `${Math.round(d2(G.ball, G.shotFrom))} yds`; }
+  else if (surf === 'rough' && s.carry > 60) { good = false; title = 'In the rough'; sub = `${Math.round(d2(G.ball, G.shotFrom))} yds`; }
+  else if (dPin < 4) { great = true; title = 'Stuck it close!'; sub = `${(dPin * 3).toFixed(0)} ft from the pin`; }
+  else { title = `${Math.round(d2(G.ball, G.shotFrom))} yds`; sub = `On the ${SURF[surf].label} · ${Math.round(dPin)} to go`; }
+  showMsg(title, sub, 3);
+  G.holed = res === 'holed';
+  if (good) { if (great) sfx.cheer(); startEncounter('good', pick(great ? LINES.great : LINES.good)); }
+  else startEncounter('bad', pick(LINES.bad));
+  popCoachStop(res, dPin);
+}

@@ -1,0 +1,36 @@
+# Game code
+
+The game has no build step. These are plain `<script>` files (not ES modules), so the game still runs when
+`index.html` is opened straight from disk. Their top-level `const`, `let` and `function` declarations share one global
+scope, so code in one file can use anything declared in another. `index.html` loads them in this order:
+
+| File | What it holds |
+| --- | --- |
+| `core.js` | Small shared helpers: `$`, `clamp`, `lerp`, `wrap`, `rng`, direction vectors |
+| `data.js` | Course data (`HOLES`, `COAST_HOLES`, `CLUBS`, `SURF`) and Daisy's lines (`LINES`) |
+| `scene.js` | Renderer, camera, sky dome, lights, procedural textures, distant hills |
+| `course.js` | Building a hole: terrain heights, bridges, hills, coast, trees, grass, water, rocks, `loadHole()` |
+| `world.js` | Endless world: terrain chunks streamed around the viewer (`W`, `worldUpdate()`) |
+| `cart.js` | Ball, aim guide, the cart and Daisy (`makeGirl()`, `poseGirl()`, `cartDrive()`) |
+| `audio.js` | Sound effects, Daisy's voice packs (`voices/*.js`) and browser speech (`speak()`, `say()`) |
+| `golf.js` | Game state `G`, starting holes, aiming, the swing meter, ball flight and scoring a shot |
+| `encounters.js` | Daisy between shots: congratulations, chases, running you over, stealing her cart |
+| `drive.js` | Free Drive physics, airtime and jumps |
+| `drinks.js` | Drinks on demand and Daisy's drinks station: cups, ice, pours, garnishes, cigars |
+| `fishing.js` | The amphibious cart (pontoons, outboard, wake) and fishing from the boat |
+| `ui.js` | Scorecard, keyboard/mouse/touch input, HUD |
+| `damage.js` | Optional damage mode: dents, injuries, yelps, smoke and stars |
+| `popstar.js` | Nova Lux: her model and poses, her track, the dance break, the golf coach (`window.__pop`) |
+| `range.js` | Difficulty levels (`DIFFS`), the shot tracer and the driving range (`startRange()`) |
+| `main.js` | Main loop (`frame()`) and start-up; also exposes `window.__golf` for tests |
+
+## Load order rules
+
+A file can call functions from any file inside functions and event handlers, because those run after everything has
+loaded. Code that runs at the top level of a file, while it loads, can only use what earlier files (or earlier lines of
+the same file) declared. For example, `scene.js` can build textures with `canvasTex()` only because it is declared
+above that code. Event handlers set up while loading must wrap calls into later files, as `ui.js` does with
+`$('rangeBtn').onclick = () => startRange();` (assigning `startRange` directly would fail, because `range.js` has not
+loaded yet). Keep start-up code (`loadHole(0)`, `requestAnimationFrame(frame)`) in `main.js`, which loads last.
+
+When adding a file, add its `<script>` tag to `index.html` in the right place and start it with `'use strict';`.

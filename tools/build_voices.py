@@ -2,11 +2,11 @@ import sys, json, re, base64, subprocess, io, numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 K, LINES, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 EMOJI = re.compile('[\U0001F000-\U0001FFFF☀-➿️]')
-def clean(t):  # must match speak() in index.html
+def clean(t):  # must match speak() in js/audio.js
     t = EMOJI.sub('', t).replace('...', ', ')
     t = re.sub(r'\b([A-Z]{2,})\b', lambda m: m.group(1) if m.group(1) == 'I' else m.group(1).lower(), t)
     return re.sub(r'\s+', ' ', t).strip()
-def key(t):  # FNV-1a over UTF-16 code units, same as voiceKey() in index.html
+def key(t):  # FNV-1a over UTF-16 code units, same as voiceKey() in js/audio.js
     h = 0x811c9dc5
     b = t.encode('utf-16-le')
     for i in range(0, len(b), 2):
