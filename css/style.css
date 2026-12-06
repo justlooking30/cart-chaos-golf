@@ -270,3 +270,8 @@ body.touch .seg button { min-height: 44px; } body.touch .linkBtn { min-height: 4
 .sheet { background: rgba(10, 30, 20, .94); }
 #muteBtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
 body.touch #cigarAsk .dBtns { justify-content: center; }
+@media (max-width: 360px) {
+  #tAimL, #tAimR { width: 52px; height: 52px; } #tAimR { left: calc(var(--il) + 60px); }
+  #tClub { right: calc(var(--ir) + 90px); width: 54px; height: 54px; } #tSwing { width: 80px; height: 80px; font-size: 16px; }
+  #joyBase { width: 116px; height: 116px; } #tSprint { width: 76px; height: 76px; } #tFish { right: calc(var(--ir) + 84px); }
+}
