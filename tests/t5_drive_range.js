@@ -3,7 +3,7 @@ const { launch, shot, waitState } = require('./lib');
   const out = {};
   { const { browser, page, log } = await launch();
     out.diffDefault = await page.evaluate(() => ({ G: G.diff, on: [...document.querySelectorAll('.diffBtn.on')].map(b => b.dataset.diff) }));
-    await page.click('.paxBtn[data-pax=paul]');
+    await page.evaluate(() => document.querySelector('.paxBtn[data-pax=paul]').click());
     await page.evaluate(() => $('driveBtn').click());
     await waitState(page, 'drive');
     await page.keyboard.down('KeyW'); await page.waitForTimeout(4000);

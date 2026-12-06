@@ -1,7 +1,7 @@
 const { launch, shot } = require('./lib');
 (async () => {
   const { browser, page, log } = await launch();
-  await page.click('.partnerBtn[data-partner=paul]');
+  await page.evaluate(() => document.querySelector('.partnerBtn[data-partner=paul]').click());
   await page.evaluate(() => { $('startBtn').click(); });
   await page.waitForFunction(() => __golf.G.state === 'aim');
   const info = await page.evaluate(() => ({ vs: G.vsPaul, hole: G.hole }));
