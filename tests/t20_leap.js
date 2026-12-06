@@ -10,7 +10,8 @@ const { launch, shot } = require('./lib');
   const playHole = async (budgetMs) => { // play the current hole to its scorecard
     const t0 = Date.now(); let pk = false;
     while (Date.now() - t0 < budgetMs) {
-      const s = await page.evaluate(() => ({ st: G.state, pt: G.pturn, ph: G.enc && G.enc.phase }));
+      const s = await page.evaluate(() => ({ st: G.state, pt: G.pturn, ph: G.enc && G.enc.phase, hole: G.hole, ms: G.strokes, ps: G.pstrokes, ball: [G.ball.x | 0, G.ball.z | 0], pp: typeof PAUL !== 'undefined' ? PAUL.phase : '' }));
+      if (Date.now() - (playHole.lastLog || 0) > 30000) { playHole.lastLog = Date.now(); console.error('[' + scen + ']', JSON.stringify(s)); }
       if (s.st === 'card') return true;
       if (s.st === 'aim' && !s.pt) await page.evaluate(() => { const c = CLUBS[G.club], d = Math.max(20, d2(G.ball, H.pinV) - Math.max(0, G.ball.y - H.pinV.y) * 1.1); G.aimYaw = smartAim(); hit(Math.min(1, d / c.carry), 0); });
       if (s.st === 'cart' && /^rd_/.test(s.ph || '')) await page.keyboard.press('Space');
