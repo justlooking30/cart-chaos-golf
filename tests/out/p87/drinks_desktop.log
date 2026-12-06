@@ -1,0 +1,3 @@
+desktop desktop moving: menu opens (unchanged) PASS {"menu":true,"msg":"","dim":false}
+desktop stopped: menu opens PASS {"menu":true,"dim":false}
+desktop noJsErrors PASS {"e":[],"f":[]}

@@ -1,0 +1,3 @@
+iphone moving: menu stays closed, "Stop the cart first", button dimmed PASS {"menu":false,"msg":"Stop the cart first · Then tap 🍹 to order a drink","dim":true}
+iphone stopped: menu opens PASS {"menu":true,"dim":false}
+iphone noJsErrors PASS {"e":[],"f":[]}
