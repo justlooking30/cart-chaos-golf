@@ -224,7 +224,7 @@ function updateHud(dt) {
   if (!H) return;
   $('holeTitle').textContent = `Hole ${G.hole + 1} · ${H.name}`;
   $('holeSub').textContent = `Par ${H.par} · ${H.length} yds`;
-  $('strokes').textContent = Math.min(G.strokes, H.par + 6); // the scorecard counts at most par + 6 a hole: show the same number $('total').textContent = relName(totalRel());
+  $('strokes').textContent = Math.min(G.strokes, H.par + 6); $('total').textContent = relName(totalRel()); // strokes: the scorecard counts at most par + 6 a hole, show the same number
   $('clubName').textContent = CLUBS[G.club].name + (G.club === PUTTER ? '' : ` · ${CLUBS[G.club].carry}y`);
   $('toPin').textContent = Math.round(d2(G.ball, H.pinV));
   const lie = surfAt(G.ball.x, G.ball.z); $('lie').textContent = 'Lie: ' + (SURF[lie] ? SURF[lie].label : lie);
