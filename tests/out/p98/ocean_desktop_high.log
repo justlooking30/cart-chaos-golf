@@ -1,0 +1,9 @@
+desktop_high hole0: ocean is a ShaderMaterial, shoreline depth baked PASS {"cls":"ShaderMaterial","vis":true,"depthOn":1,"rect":[-56,-230,0,0],"near":0.2,"lowq":false,"prog":19}
+desktop_high leap: depth baked PASS 
+desktop_high flight 60 m: still flying, near plane grew, ripples faded PASS {"near":2.055651846052241,"rip":0.5900182115680965,"on":true,"alt":65}
+desktop_high flight 120 m: still flying, near plane grew, ripples faded PASS {"near":3,"rip":0.30000000000000004,"on":true,"alt":119}
+desktop_high after landing: near plane and ripples restored PASS {"n":0.2,"r":1}
+desktop_high no GL error PASS 0
+desktop_high no shader/program warnings or errors PASS []
+desktop_high 0 http requests (blocked count) PASS {"a":[],"f":[]}
+desktop_high noJsErrors PASS {"e":[],"f":[]}
