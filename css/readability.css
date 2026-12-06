@@ -23,6 +23,6 @@ body.touch #tl .sub b, body.touch #tl .kv b, body.touch #tr .kv b { white-space:
 .tsBtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
 
 /* the hole-intro banner clears the corner cards, the drink button and the landscape power meter, and stays off the desktop range card */
-#msg { top: max(22%, 150px); max-width: min(92vw, 640px); }
-@media (orientation: landscape) and (max-height: 520px) { #msg { top: 38%; } }
+#msg { top: max(22%, 170px); max-width: min(92vw, 560px); }
+@media (orientation: landscape) and (max-height: 520px) { #msg { top: 44%; font-size: calc(22px * var(--ts, 1)); } #msg small { font-size: calc(12.5px * var(--ts, 1)); } }
 body:not(.driving):not(.touch) #drinkBtn { top: calc(max(10px, env(safe-area-inset-top)) + 96px * var(--ts, 1)); }
