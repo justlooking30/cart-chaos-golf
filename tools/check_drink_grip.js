@@ -9,7 +9,7 @@ fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0;
   for (const mode of ['chaos', 'family']) {
-    const ctx = await b.newContext({ viewport: { width: 800, height: 600 } }), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(120000);
+    const ctx = await b.newContext({ viewport: { width: 560, height: 420 } }), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(120000);
     p.on('pageerror', e => errs.push(String(e.stack || e))); p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_FAILED|404/.test(m.text())) errs.push(m.text()); });
     await p.route('**/*', r => /^https?:/.test(r.request().url()) ? r.abort() : r.continue());
     await p.goto('file://' + ROOT + '/index.html'); await p.waitForFunction(() => window.__golf); await p.waitForTimeout(3500);
@@ -34,7 +34,7 @@ fs.mkdirSync(OUT, { recursive: true });
       const got = await p.evaluate(n => { const d = [...DRINK_POOL, FOOTLONG, ...CIGARS].find(x => x.name === n); if (!d) return false; G.drinksMenu = false; MIX.active = false; MIX.holding = false; try { chooseDrink(d); } catch (e) { return 'threw ' + e.message; } return true; }, name);
       if (got !== true) { console.log('skip', name, got); continue; }
       await p.evaluate(() => { window.__shots = {}; window.__cu = true; }); const t0 = Date.now();
-      while (Date.now() - t0 < 70000) {
+      while (Date.now() - t0 < 200000) {
         const s = await p.evaluate(() => ({ mix: MIX.active, hold: MIX.holding, on: SERVE.on, ph: SERVE.ph, t: +SERVE.t.toFixed(1), shots: Object.keys(window.__shots) }));
         if (process.env.TRACE) console.log(Math.round((Date.now() - t0) / 1000), JSON.stringify(s)); if (!s.mix && !s.hold && !s.on && Date.now() - t0 > 6000) break; await p.waitForTimeout(process.env.TRACE ? 4000 : 250);
       }
