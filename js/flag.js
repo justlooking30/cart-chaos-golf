@@ -57,7 +57,7 @@ function flagUpdate(t) {
   const view = Math.atan2(-(gp.z - cam.pos.z), gp.x - cam.pos.x); let m = wrap((w.mph ? Math.atan2(-w.z, w.x) : view + 1.2) - view);
   if (Math.abs(m) <= Math.PI / 2) m = (m < 0 ? -1 : 1) * Math.max(Math.abs(m), .96); else m = (m < 0 ? -1 : 1) * Math.min(Math.abs(m), Math.PI - .96);
   st.yaw = lerpAngle(st.yaw, view + m, .1); st.cloth.rotation.y = st.yaw + Math.sin(t * .6 + st.phase) * .06 * (1 - s * .5);
-  st.cloth.scale.setScalar(Math.min(2, 1 + Math.max(0, dist - 40) / 300));         // a little bigger at distance, so it still reads from the tee
+  st.cloth.scale.setScalar(Math.min(4, 1 + Math.max(0, dist - 40) / 80));         // a little bigger at distance, so it still reads from the tee
   if (dist > (LOWQ ? 260 : 600)) return;                                             // too far to see the ripples: skip the vertex wave
   const p = st.geo.attributes.position, b = st.base, n = p.count, W = FLAG_W, Hh = FLAG_HT, om = 2.4 + 6 * k, amp = .05 + .2 * k, drape = (1 - s) * .38 + .06;
   for (let i = 0; i < n; i++) {
