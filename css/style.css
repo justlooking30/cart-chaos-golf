@@ -344,6 +344,13 @@ body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: 
    meter, so it moves to the top-right corner, just under the To-pin card */
 @media (max-width: 380px) { body.touch:not(.driving):not(.ranging) #drinkBtn { top: calc(max(8px, var(--sat)) + 92px); bottom: auto; left: auto; right: max(8px, var(--sar)); } }
 
+/* About & credits sheet */
+#aboutSheet .panel { max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: left; }
+#aboutSheet h3 { font: 700 16px var(--display); margin: 12px 0 4px; color: var(--gold); }
+#aboutSheet p, #aboutSheet li { font-size: 13px; line-height: 1.4; margin: 4px 0; overflow-wrap: anywhere; }
+#aboutSheet .credList { padding-left: 18px; margin: 4px 0; }
+#aboutSheet a { color: var(--gold); }
+
 /* wind readout (#44): one small line under Lie in the top-right card */
 #windRow, #breakRow { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #windRow b { color: var(--gold, #ffd54a); }
