@@ -3,7 +3,7 @@
    usage: node tools/check_drink_grip.js OUTDIR LABEL [drink,drink,...]        (LABEL is a filename prefix, e.g. before / after)
    Needs Playwright. Prints the frames taken and any JS errors; exit 1 on errors. */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), OUT = path.resolve(process.argv[2] || '.'), LABEL = process.argv[3] || 'grip';
+const ROOT = path.resolve(process.env.GAME_ROOT || path.join(__dirname, '..')), OUT = path.resolve(process.argv[2] || '.'), LABEL = process.argv[3] || 'grip';
 const WANT = (process.argv[4] || 'Ice water,Sports drink,Beer,Hard seltzer,Daisy\'s Special: Cart Path Cooler,Footlong hot dog,Cigar').split(',');
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
@@ -14,6 +14,7 @@ fs.mkdirSync(OUT, { recursive: true });
     await p.route('**/*', r => /^https?:/.test(r.request().url()) ? r.abort() : r.continue());
     await p.goto('file://' + ROOT + '/index.html'); await p.waitForFunction(() => window.__golf); await p.waitForTimeout(3500);
     await p.evaluate(m => { setMode(m, true); try { document.getElementById('modePick').classList.add('hidden'); } catch (e) {} document.getElementById('startBtn').click(); }, mode);
+    if (mode === 'family') { await p.waitForFunction(() => DAISY_FAM.glb, null, { timeout: 60000 }).catch(() => {}); await p.evaluate(() => daisyOutfit()); }
     await p.waitForFunction(() => G.state === 'aim'); await p.evaluate(() => { startDrive(); }); await p.waitForFunction(() => G.state === 'drive'); await p.waitForTimeout(1500);
     console.log(mode, 'outfit', await p.evaluate(() => DAISY.outfit));
     // close-up camera: look at the hand that holds the prop (the wrist bone, or the cup when it is up), from in front and to the side
@@ -22,7 +23,7 @@ fs.mkdirSync(OUT, { recursive: true });
       r.render = (s, c) => { if (window.__cu) { try {
         const u = cart.girl.userData, i = MIX.holding ? u.holdArm : (MIX.cupArm >= 0 ? MIX.cupArm : MIX.cigArm >= 0 ? MIX.cigArm : MIX.front), t = daisyWrist(i, new V3());
         const q = cart.girl.getWorldQuaternion(new THREE.Quaternion()), f = new V3(0, 0, 1).applyQuaternion(q).setY(0).normalize(), rt = new V3(f.z, 0, -f.x);
-        c.position.copy(t).addScaledVector(f, .55).addScaledVector(rt, window.__side || .25).add(new V3(0, .12, 0)); c.up.set(0, 1, 0); c.lookAt(t.clone().add(new V3(0, -.03, 0))); c.fov = 38; c.updateProjectionMatrix(); c.updateMatrixWorld(true); } catch (e) {} } o(s, c); };
+        c.position.copy(t).addScaledVector(f, .75).addScaledVector(rt, window.__side || .3).add(new V3(0, .1, 0)); c.up.set(0, 1, 0); c.lookAt(t.clone().add(new V3(0, -.04, 0))); c.fov = 30; c.updateProjectionMatrix(); c.updateMatrixWorld(true); } catch (e) {} } o(s, c); };
     });
     for (const name of WANT) {
       if (mode === 'family' && /beer|seltzer|special|cigar/i.test(name)) continue; // alcohol and cigars are off in Family mode
@@ -34,8 +35,8 @@ fs.mkdirSync(OUT, { recursive: true });
       while (Date.now() - t0 < 60000) {
         const s = await p.evaluate(() => ({ mix: MIX.active, hold: MIX.holding, ph: SERVE.on ? SERVE.ph : '', t: SERVE.t, cup: MIX.props.cup.visible, bottle: MIX.props.bottle.visible, cig: MIX.props.cigar.visible, step: MIX.steps[MIX.i] && MIX.steps[MIX.i].mode }));
         if (s.mix && s.cup && s.step === 'mix' && !stages.has('mix')) { stages.add('mix'); await snap('1mix'); }
-        if (s.ph === 'walk' && s.t > 1.2 && !stages.has('walk')) { stages.add('walk'); await snap('2walk'); }
-        if (s.ph === 'give' && s.t > 1.0 && !stages.has('give')) { stages.add('give'); await snap('3give'); }
+        if (s.ph === 'walk' && s.t > .5 && !stages.has('walk')) { stages.add('walk'); await snap('2walk'); }
+        if (s.ph === 'give' && s.t > .7 && !stages.has('give')) { stages.add('give'); await snap('3give'); }
         if (!s.mix && !s.hold && !s.ph && stages.size) break;
         if (!s.mix && !s.hold && !s.ph && Date.now() - t0 > 8000) break;
         await p.waitForTimeout(150);
