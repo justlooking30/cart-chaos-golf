@@ -9,6 +9,8 @@ exports.launch = async (opt = {}) => {
   const ipd = (() => { const { defaultBrowserType, ...ip } = devices['iPhone 14']; return { ...ip, deviceScaleFactor: 1 }; })();
   const named = opt.deviceName ? (() => { const { defaultBrowserType, ...d } = devices[opt.deviceName]; return { ...d, deviceScaleFactor: 1 }; })() : null;
   const ctx = await browser.newContext(named ? named : opt.device === 'iphone' ? ipd : { viewport: { width: +(process.env.VW||640), height: +(process.env.VH||360) }, deviceScaleFactor: 1 });
+  // the first-launch mode choice would sit on top of the title screen: the tests start in Full chaos unless CCG_MODE / opt.mode says otherwise
+  await ctx.addInitScript(m => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', m); } catch (e) {} }, opt.mode || process.env.CCG_MODE || 'chaos');
   const page = await ctx.newPage(); page.setDefaultTimeout(300000);
   const log = { errors: [], console: [], aborted: [], failed: [] };
   page.on('response', r => { if (r.status() >= 400) log.failed.push(r.status() + ' ' + r.url().split('/').slice(-2).join('/')); });

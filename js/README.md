@@ -24,6 +24,7 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `eject.js` | Free Drive crashes at 60 mph or more: passengers and the camera are thrown out, tumble as a simple ragdoll, get up and rejoin the cart |
 | `damage.js` | Optional damage mode: dents, injuries, yelps, smoke and stars |
 | `range.js` | Difficulty levels (`DIFFS`), the shot tracer and the driving range (`startRange()`) |
+| `family.js` | Family / Classic golf: swaps Daisy's lines and text when the mode changes (`famApply`) and shows the first-launch choice. The mode, the parent gate and the adult toggles live in `adult.js` (`famOn()`, `setMode()`) |
 | `main.js` | Main loop (`frame()`) and start-up; also exposes `window.__golf` for tests |
 
 ## Load order rules
