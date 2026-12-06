@@ -29,7 +29,7 @@ function frameStep() {
     const a = aimCamFor(G.ball, G.aimYaw); cam.pos.lerp(a.pos, Math.min(1, dt * 10)); cam.yaw = lerpAngle(cam.yaw, a.yaw, dt * 10); cam.pitch = lerp(cam.pitch, a.pitch, dt * 6); cam.roll = 0;
   } else if (G.state === 'flight') {
     const steps = 4; for (let i = 0; i < steps && G.state === 'flight'; i++) stepBall(dt * 1.3 / steps);
-    if (G.state === 'flight') lookAtSmooth(G.ball, dt, 4);
+    if (G.state === 'flight') flightCam(dt);
   } else if (G.state === 'cart') {
     updateGoodEncounter(dt);
   } else if (G.state === 'chase') {

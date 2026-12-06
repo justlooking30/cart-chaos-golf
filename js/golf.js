@@ -28,7 +28,10 @@ function autoClub() {
   if (s === 'green' || (s === 'fringe' && d < 30)) return PUTTER;
   const lie = SURF[s] ? SURF[s].lie || 1 : 1;
   const yw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); // a tailwind / headwind changes which club reaches
-  let best = 0; for (let i = 0; i < PUTTER; i++) { const c = clubCarry(i) * lie; if (c + windDrift(i, c, yw).along >= d * .92) best = i; }
+  // water in front: the ball must CARRY it all the way to the pin, so no 8% grace and the club's carry (not its roll) counts
+  const wf = waterAhead(G.ball, H.pin[0], H.pin[1], d + 20), need = wf ? Math.max(d2(G.ball, H.pinV) - 3, wf + 4) : d * .92; // (the drop to a low green doesn't shorten a water carry: club for the full distance)
+  let best = 0; for (let i = 0; i < PUTTER; i++) { const c = clubCarry(i) * lie; if (c + windDrift(i, c, yw).along >= need) best = i; }
+  if (wf && clubCarry(0) * lie + windDrift(0, clubCarry(0) * lie, yw).along < need) best = 0; // nothing reaches: the longest club
   return best;
 }
 
@@ -86,6 +89,7 @@ function updateMeter(dt) {
 }
 
 function hit(power, acc) {
+  swingTutDone();
   G.meter.phase = 0; G.perks.steady = false;
   const D = dset(), err = Math.abs(acc) < D.zone ? 0 : clamp(acc / .25 * D.err, -1, 1); // + = early (hook left), - = late (slice right)
   const club = CLUBS[G.club];
