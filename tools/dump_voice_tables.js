@@ -5,11 +5,14 @@ const T = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAWL','R
   const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
   const p = await b.newPage();
   const mime = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' };
+  // three.js is vendored (vendor/three) and loaded from file://; only an older checkout that still points at a CDN gets the local copy: the repo's vendor/three, else $CCG_THREE or /opt/ccg
+  const V = path.resolve(root) + '/vendor/three', O = process.env.CCG_THREE || '/opt/ccg/three128/package';
+  const pick = (a, b) => fs.existsSync(a) ? a : b;
   await p.route('**/*', r => {
     const u = new URL(r.request().url());
-    if (/three\.min\.js|r128/.test(u.href)) return r.fulfill({ path: '/opt/ccg/three128/package/build/three.min.js', contentType: 'text/javascript' });
-    if (/GLTFLoader/.test(u.href)) return r.fulfill({ path: '/opt/ccg/three128/package/examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' });
     if (u.protocol === 'file:') return r.continue();
+    if (/GLTFLoader/.test(u.href)) return r.fulfill({ path: pick(V + '/GLTFLoader.js', O + '/examples/js/loaders/GLTFLoader.js'), contentType: 'text/javascript' });
+    if (/three(\.min)?\.js|r128/.test(u.href)) return r.fulfill({ path: pick(V + '/three.min.js', O + '/build/three.min.js'), contentType: 'text/javascript' });
     return r.abort();
   });
   p.on('pageerror', e => console.error('pageerror', e.message));
