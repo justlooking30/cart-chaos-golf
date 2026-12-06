@@ -25,14 +25,14 @@ const { launch, shot } = require('./lib');
     const rideStart = await waitKey('^cart:rd_board:good', 120000); ok('ride.boards', rideStart, {});
     if (scen === 'ride') {
       await waitKey('^cart:rd_ride:good', 60000); await shot(page, '17_ride_ride'); const arrived = await waitKey('^cart:rd_arrive:good', 120000); await shot(page, '17_ride_arrive');
-      const done = await backToAim(); const k = await keys(); const t = await trace(); const aimT = t.filter(x => x.k === 'aim::').pop() || {}, arr = t.find(x => x.arriveCamBall != null) || {};
-      const iBoard = k.findIndex(x => /rd_board/.test(x)), iRide = k.findIndex(x => /rd_ride/.test(x)), iArr = k.findIndex(x => /rd_arrive/.test(x)), iWalk = k.findLastIndex(x => /^walk/.test(x)), iAim = k.lastIndexOf('aim::');
+      const done = await backToAim(); const k = await keys(); const t = await trace(); const aimT = t.filter(x => x.k === 'aim:').pop() || {}, arr = t.find(x => x.arriveCamBall != null) || {};
+      const iBoard = k.findIndex(x => /rd_board/.test(x)), iRide = k.findIndex(x => /rd_ride/.test(x)), iArr = k.findIndex(x => /rd_arrive/.test(x)), iWalk = k.findLastIndex(x => /^walk/.test(x)), iAim = k.lastIndexOf('aim:');
       ok('ride.sequence.board_ride_arrive_aim', iBoard >= 0 && iRide > iBoard && iArr > iRide && iAim > iArr, { keys: k });
       ok('ride.cameraNearBallAtAim', done && aimT.camBall > 2 && aimT.camBall < 6, { camBallAtAim: aimT.camBall, cartToBallAtRideStart: (await page.evaluate(() => __marks.cartBall)), arriveCamBall: arr.arriveCamBall });
     }
     if (scen === 'skip') {
       await waitKey('^cart:rd_ride:good', 60000); await page.keyboard.press('Space'); const fade = await waitKey('^cart:rd_fade:good', 30000); const done = await backToAim(); const k = await keys();
-      ok('skip.space.fade_then_aim', fade && done && k.indexOf('cart:rd_fade:good') > k.findIndex(x => /rd_ride/.test(x)) && k.lastIndexOf('aim::') > k.indexOf('cart:rd_fade:good'), { keys: k, maxFade: await page.evaluate(() => __marks.maxFade), fadeNow: await page.evaluate(() => $('fade').style.opacity) });
+      ok('skip.space.fade_then_aim', fade && done && k.indexOf('cart:rd_fade:good') > k.findIndex(x => /rd_ride/.test(x)) && k.lastIndexOf('aim:') > k.indexOf('cart:rd_fade:good'), { keys: k, maxFade: await page.evaluate(() => __marks.maxFade), fadeNow: await page.evaluate(() => $('fade').style.opacity) });
     }
     if (scen === 'drink') {
       await waitKey('^cart:rd_ride:good', 60000); await page.keyboard.press('KeyO'); const menu = await page.waitForFunction(() => G.drinksMenu, null, { timeout: 30000 }).then(() => true).catch(() => false);
@@ -63,6 +63,6 @@ const { launch, shot } = require('./lib');
     }
   }
   R.errors = log.errors; R.frameErrors = log.frame; R.consoleErr = log.console.filter(c => c.startsWith('error') && !/ERR_FAILED|404/.test(c)); R.warnStuck = (await page.evaluate(() => __w)).filter(w => /stuck in/.test(w)).concat(log.console.filter(c => /stuck in/.test(c)));
-  R.tail = (await trace()).slice(-14).map(t => t.k);
+  R.trace = await trace(); R.tail = (await trace()).slice(-14).map(t => t.k);
   console.log(JSON.stringify(R)); await browser.close();
 })();
