@@ -54,6 +54,7 @@ ASSETS = {
     'eyes': ('eyes/high-poly/high-poly.mhclo', 'Eyes'),
     'brows': ('eyebrows/eyebrow006/eyebrow006.mhclo', 'Eyebrows'),
     'lashes': ('eyelashes/eyelashes04/eyelashes04.mhclo', 'Eyelashes'),
+    'hair': ('hair/long01/long01.mhclo', 'Hair'),
     'top': ('clothes/punkduck_high_neck_crop_top/punkduck_high_neck_crop_top.mhclo', 'Clothes'),
     'shorts': ('clothes/punkduck_female_short_jeans/punkduck_female_short_jeans.mhclo', 'Clothes'),
     'shoes': ('clothes/punkduck_comfortable_sneakers/punkduck_comfortable_sneakers.mhclo', 'Clothes'),
@@ -153,7 +154,18 @@ def makeup(body, eyes_obj):
     inner = lipw * np.clip(1.25 - np.linalg.norm(co - lips_c, axis=1) / .02, 0, 1)                    # gradient lip: deeper at the centre
     uvl = body.data.uv_layers.active.data
     lipw = np.clip((lipw - .45) * 4, 0, 1); inner = np.minimum(inner, lipw)        # colour stays inside the lip line
-    effects = {'lips': lipw, 'inner': inner, 'blush': blush, 'shadow': shadow, 'liner': liner, 'aegyo': aegyo}
+    scg = body.vertex_groups['scalp'].index; scalp = np.zeros(len(co))
+    for v in body.data.vertices:
+        for g in v.groups:
+            if g.group == scg: scalp[v.index] = g.weight
+    sc_pts = co[scalp > .5]; from mathutils.kdtree import KDTree as _KD
+    skd = _KD(len(sc_pts))
+    for i_, p_ in enumerate(sc_pts): skd.insert(p_, i_)
+    skd.balance()
+    for i_ in range(len(co)):  # extend the hair colour ~1.2 cm past the scalp edge for a natural hairline
+        if scalp[i_] < .5 and co[i_][2] > eyes_c[0][2] + .02:
+            d_ = skd.find(co[i_])[2]; scalp[i_] = max(scalp[i_], np.clip(1 - d_ / .012, 0, 1))
+    effects = {'lips': lipw, 'inner': inner, 'scalp': scalp, 'blush': blush, 'shadow': shadow, 'liner': liner, 'aegyo': aegyo}
     for m, node in base_color_images(body):
         img = node.image; w, h = img.size
         px = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)
@@ -175,6 +187,7 @@ def makeup(body, eyes_obj):
         rgb = px[:, :, :3]
         def mix(mask, color, strength):
             a = (np.clip(mask, 0, 1) * strength)[:, :, None]; return rgb * (1 - a) + np.array(color) * a
+        rgb = mix(masks['scalp'], (.1, .065, .045), .92)        # dark roots on the scalp: no skin shows between the hair cards
         rgb = mix(masks['blush'], (.62, .3, .24), .3)           # warm rose-bronze blush
         rgb = mix(masks['shadow'], (.6, .4, .24), .32)         # soft bronze shimmer shadow
         rgb = mix(masks['aegyo'], (.75, .55, .4), .12)          # a soft warm highlight under the eyes
@@ -186,7 +199,7 @@ def makeup(body, eyes_obj):
         new.file_format = img.file_format; node.image = new
 makeup(body, parts['eyes'])
 for sl in parts['eyes'].material_slots:   # wet, glossy eyes: MPFB's roughness 0.7 leaves a grey haze over the iris
-    sl.material.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .22
+    sl.material.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .12
 
 # ---------------------------------------------------------------- binding helpers: everything we model is weighted like the nearest skin
 BONES = [b.name for b in rig.data.bones]
@@ -319,8 +332,7 @@ for start in list(adj):
 trim = new_mesh('nova_jacket_trim', bmt, [GOLD]); bind(trim)
 bm_src.free()
 
-# ---------------------------------------------------------------- hair: dark curls, on their own bones so the game can make them sway
-HAIR = mat('hair_dark', (.035, .022, .016), rough=.42)
+# ---------------------------------------------------------------- hair: long, voluminous honey-caramel waves (MakeHuman long01 strand cards, CC0)
 HEAD_W = lambda co: {'head': 1.}
 ev = np.array([tuple(v.co) for v in parts['eyes'].data.vertices]); EYE_Z = ev[:, 2].mean(); EYE_Y = ev[:, 1].min()
 HC = head_c + Vector((0, .01, -.01))
@@ -328,8 +340,8 @@ HC = head_c + Vector((0, .01, -.01))
 HAIR_BONES = {'l': Vector((.085, HC.y + .02, EYE_Z - .02)), 'r': Vector((-.085, HC.y + .02, EYE_Z - .02)), 'back': Vector((0, HC.y + .1, EYE_Z - .03))}
 bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
 for k, h in HAIR_BONES.items():
-    b1 = rig.data.edit_bones.new(f'hair_{k}_01'); b1.head = h; b1.tail = h + Vector((0, .01, -.1)); b1.parent = rig.data.edit_bones['head']; b1.use_deform = True
-    b2 = rig.data.edit_bones.new(f'hair_{k}_02'); b2.head = b1.tail; b2.tail = b1.tail + Vector((0, .01, -.12)); b2.parent = b1; b2.use_connect = True; b2.use_deform = True
+    b1 = rig.data.edit_bones.new(f'hair_{k}_01'); b1.head = h; b1.tail = h + Vector((0, .015, -.15)); b1.parent = rig.data.edit_bones['head']; b1.use_deform = True
+    b2 = rig.data.edit_bones.new(f'hair_{k}_02'); b2.head = b1.tail; b2.tail = b1.tail + Vector((0, .02, -.24)); b2.parent = b1; b2.use_connect = True; b2.use_deform = True
 bpy.ops.object.mode_set(mode='OBJECT'); bpy.context.view_layer.update()
 BONES = [b.name for b in rig.data.bones]
 def hair_w(co):
@@ -337,66 +349,51 @@ def hair_w(co):
     d = EYE_Z - .02 - co.z
     if d <= 0: return {'head': 1.}
     k = 'back' if (co.y > HC.y + .04 and abs(co.x) < .07) else ('l' if co.x > 0 else 'r')
-    a = min(1., d / .05)
-    if d < .1: return {'head': 1 - a, f'hair_{k}_01': a}
-    b_ = min(1., (d - .1) / .06)
+    if d < .15: a = min(1., d / .06); return {'head': 1 - a, f'hair_{k}_01': a}
+    b_ = min(1., (d - .15) / .1)
     return {f'hair_{k}_01': 1 - b_, f'hair_{k}_02': b_}
-sc = body.vertex_groups['scalp'].index
-bmc = bmesh.new(); cmap = {}
-bm_src = bmesh.new(); bm_src.from_mesh(body.data)
-for f in bm_src.faces:
-    if all(any(g.group == sc for g in body.data.vertices[v.index].groups) for v in f.verts):
-        vs = []
-        for v in f.verts:
-            if v.index not in cmap: cmap[v.index] = bmc.verts.new(v.co + v.normal * .012)
-            vs.append(cmap[v.index])
-        bmc.faces.new(vs)
-bm_src.free()
-bmesh.ops.subdivide_edges(bmc, edges=bmc.edges[:], cuts=1, use_grid_fill=True, smooth=.6)
-bmc.normal_update()
-for v in bmc.verts:  # a cap of tight curls
-    v.co += v.normal * (.007 * noise.turbulence(v.co * 95, 3, False) - .002)
-cap = new_mesh('nova_hair_cap', bmc, [HAIR]); bind(cap, hair_w)
-# ringlets: spiral curls that fall from the crown, sides and back to the shoulders
-roots = [body.data.vertices[k].co.copy() for k in cmap]
-roots = [r for r in roots if not (r.y < EYE_Y + .045 and r.z < top_z - .03)]          # keep the face and forehead clear
-chosen = [max(roots, key=lambda r: r.y)]
-while len(chosen) < 44:   # spread the roots evenly (farthest-point sampling)
-    chosen.append(max(roots, key=lambda r: min((r - c_).length for c_ in chosen)))
-sh_z = bpos['clavicle_l'][0].z
-bmr = bmesh.new()
-for n_, S in enumerate(chosen):
-    out = (S - HC); out.z *= .3; out.normalize()
-    if out.y < -.3: out = Vector((math.copysign(1, S.x) * .9, .3, 0)).normalized()     # front roots fall to the side, off the face
-    back = S.y > HC.y + .04
-    L = random.uniform(.2, .27) + (.06 if back else 0)
-    end_z = max(sh_z - (.08 if back else -.02), S.z - L)
-    guide = [S, S + (S - HC).normalized() * .03]
-    for t in np.linspace(.15, 1, 6):
-        z = S.z + (end_z - S.z) * t; flare = .045 + .05 * t                                 # volume: curls spring outward
-        p = Vector((HC.x, HC.y, z)) + Vector((out.x, out.y, 0)) * (.1 + flare)
-        if z < EYE_Z - .05: p.y = max(p.y, HC.y - .02 if abs(p.x) > .1 else HC.y + .05)    # behind the jaw and neck
-        guide.append(p)
-    G = []
-    for j in range(len(guide) - 1):
-        p0, p1, p2, p3 = guide[max(j - 1, 0)], guide[j], guide[j + 1], guide[min(j + 2, len(guide) - 1)]
-        for t in np.linspace(0, 1, 7, endpoint=False):
-            G.append(.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
-    G.append(guide[-1])
-    # resample by length and coil a helix around the guide
-    acc = [0.]
-    for j in range(1, len(G)): acc.append(acc[-1] + (G[j] - G[j - 1]).length)
-    pitch = random.uniform(.034, .044); total = acc[-1]; N = max(24, int(total / pitch * 7)); ph = random.uniform(0, 6.3)   # ~7 points per turn: smooth spirals
-    P = []; ref = Vector((0, 0, 1))
-    for q in range(N):
-        sd = total * q / (N - 1); j = max(1, min(len(G) - 1, next((i for i, a_ in enumerate(acc) if a_ >= sd), len(G) - 1)))
-        t_ = (sd - acc[j - 1]) / max(acc[j] - acc[j - 1], 1e-6); g = G[j - 1].lerp(G[j], t_); T_ = (G[j] - G[j - 1]).normalized()
-        U = T_.cross(ref if abs(T_.z) < .9 else Vector((1, 0, 0))).normalized(); W_ = T_.cross(U)
-        u = q / (N - 1); rc = .005 + .012 * min(1, u * 4)                                    # tight at the root, springy below
-        phi = ph + 2 * math.pi * sd / pitch
-        P.append(g + (U * math.cos(phi) + W_ * math.sin(phi)) * rc)
-    tube_into(bmr, P, .006, 5, rfun=lambda u, a_: .0068 * (1 - .5 * u) + .0015)
-ringlets = new_mesh('nova_hair_curls', bmr, [HAIR]); bind(ringlets, hair_w)
+hair = parts['hair']; hair.name = 'nova_hair'
+hme = hair.data
+# shape: loose layered waves and more volume toward the ends, kept clear of the face and body
+LEN = EYE_Z - min(v.co.z for v in hme.vertices)
+for v in hme.vertices:
+    c = v.co; t = max(0., min(1., (EYE_Z + .02 - c.z) / LEN))
+    r = Vector((c.x - HC.x, c.y - HC.y, 0)); rl = max(r.length, 1e-4); rd = r / rl; tg = Vector((-rd.y, rd.x, 0))
+    ang = math.atan2(r.y, r.x)
+    top = max(0., min(1., (c.z - EYE_Z) / .12))                                       # crown: lift it off the head for body
+    wave = math.sin(c.z * 17 + ang * 3) * .04 * t ** .7                               # loose, beachy waves
+    c += rd * (.014 * top + .01 + rl * 1.1 * t ** 1.1 + wave) + tg * math.cos(c.z * 15 + ang * 2) * .022 * t
+    c.z -= .2 * t ** 1.6                                                              # longer: to the middle of the back
+    if c.z < EYE_Z - .04 and (c - HC).y < -.03 and abs(c.x - HC.x) < .1: c.x += math.copysign(.02 * t, c.x)   # keep the face open
+    co_, vi, d = kd.find(c); bv = body.data.vertices[vi]; gap = (c - bv.co).dot(bv.normal)
+    if gap < .012: c += bv.normal * (.012 - gap)
+hme.update()
+for g in list(hair.vertex_groups): hair.vertex_groups.remove(g)
+for m in list(hair.modifiers):
+    if m.type == 'ARMATURE': hair.modifiers.remove(m)
+bind(hair, hair_w)
+recolor(hair, (1., 1., 1.), lo=.5, hi=1.1, name='hair_strands', alpha=True)            # grey strand detail; the colour comes from the vertex gradient
+hme.name = 'nova_hair'
+# root-to-tip colour: dark brown roots, caramel lengths, golden-honey balayage on the ends (COLOR_0, multiplied with the texture)
+col = hme.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
+ROOT, MID, END = Vector((.16, .095, .06)), Vector((.56, .34, .17)), Vector((.9, .66, .36))   # dark-brown roots, caramel lengths, golden-honey ends
+for v in hme.vertices:
+    t = max(0., min(1., (top_z - .04 - v.co.z) / (LEN + .06)))
+    c = ROOT.lerp(MID, min(1, t / .35)) if t < .35 else MID.lerp(END, (t - .35) / .65)
+    streak = max(0., noise.noise(Vector((math.atan2(v.co.y - HC.y, v.co.x - HC.x) * 2.2, 0, .5)))) * min(1, t * 2)   # lighter balayage ribbons
+    c = c.lerp(Vector((.98, .78, .46)), streak * .7)
+    col.data[v.index].color = (min(1, c.x), min(1, c.y), min(1, c.z), 1)
+hme.color_attributes.active_color = col
+# a second, slightly larger layer of the same cards, turned a few degrees so the strands interleave: more volume
+vol = hair.copy(); vol.data = hme.copy(); vol.name = 'nova_hair_volume'; vol.data.name = 'nova_hair_volume'; bpy.context.scene.collection.objects.link(vol)
+rot = Matrix.Rotation(D2R(7), 3, 'Z')
+for v in vol.data.vertices:
+    c = v.co; t = max(0., min(1., (EYE_Z + .02 - c.z) / (LEN + .2)))
+    r = Vector((c.x - HC.x, c.y - HC.y, 0)); rd = r.normalized() if r.length > 1e-4 else Vector((0, 1, 0))
+    c.xy = (HC.xy + (rot @ Vector((r.x, r.y, 0))).xy); c += rd * (.006 + .035 * t) + Vector((0, 0, -.02 * t))
+vol.data.update()
+for sl in hair.material_slots:   # cut-out strand cards: glTF alphaMode MASK, which three r128 draws without sorting artefacts
+    if sl.material: sl.material.blend_method = 'CLIP'; sl.material.alpha_threshold = .45; sl.material.use_backface_culling = False
 
 # ---------------------------------------------------------------- gold hoops and a chain with a star pendant
 ears = body.vertex_groups['ears'].index
@@ -454,13 +451,17 @@ for k in ('brows', 'lashes'):
     for m, n in base_color_images(parts[k]): alpha_imgs.add(n.image.name)
 for img in bpy.data.images:
     if img.size[0] == 0: continue
-    nm = img.name.lower(); target = 256 if 'eye' in nm and 'lash' not in nm else 512 if ('norm' in nm or 'brow' in nm or 'lash' in nm) else 1024
+    nm = img.name.lower(); target = 256 if 'eye' in nm and 'lash' not in nm else 512 if ('norm' in nm or 'brow' in nm or 'lash' in nm or 'hair' in nm) else 1024
     if max(img.size) > target: s = target / max(img.size); img.scale(max(1, int(img.size[0] * s)), max(1, int(img.size[1] * s)))
+    if 'hair' in nm:   # binary alpha (the cards are cut out) and 24 colour levels: a far smaller PNG
+        px_ = np.empty(img.size[0] * img.size[1] * 4, np.float32); img.pixels.foreach_get(px_); px_ = px_.reshape(-1, 4)
+        px_[:, 3] = (px_[:, 3] > .45).astype(np.float32); px_[:, :3] = np.round(px_[:, :3] @ np.array([.299, .587, .114]) * 12)[:, None] / 12
+        img.pixels.foreach_set(px_.ravel()); img.update()
     img.file_format = 'PNG' if img.name in alpha_imgs else 'JPEG'
 os.makedirs(os.path.dirname(GLB), exist_ok=True)
 bpy.ops.object.select_all(action='DESELECT')
 bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_apply=True, export_skins=True, export_morph=False, export_animations=False,
-                          export_yup=True, export_image_format='JPEG', export_jpeg_quality=82, export_cameras=False, export_lights=False)
+                          export_yup=True, export_image_format='JPEG', export_jpeg_quality=76, export_cameras=False, export_lights=False)
 print('NOVA GLB', GLB, os.path.getsize(GLB))
 with open(os.path.join(os.path.dirname(GLB), 'nova_credits.md'), 'w') as f:
     f.write('# Nova Lux (models/nova.glb): asset credits\n\nBuilt with MPFB (MakeHuman for Blender) by tools/build_nova.py. The jacket, hair, '
@@ -478,6 +479,10 @@ for o in meshes:  # a touch of subsurface on the skin
         for sl in o.material_slots:
             bs = next((n for n in sl.material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if sl.material and sl.material.use_nodes else None
             if bs and 'Subsurface Weight' in bs.inputs: bs.inputs['Subsurface Weight'].default_value = .1
+for m in {s_.material for o_ in (hair, vol) for s_ in o_.material_slots if s_.material}:   # (the two layers share one material)
+    nt = m.node_tree; bsdf = nt.nodes['Principled BSDF']; tex = bsdf.inputs['Base Color'].links[0].from_node
+    ca = nt.nodes.new('ShaderNodeVertexColor'); ca.layer_name = 'Col'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'
+    mx.inputs['Factor'].default_value = 1; nt.links.new(tex.outputs['Color'], mx.inputs[6]); nt.links.new(ca.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], bsdf.inputs['Base Color'])
 world = bpy.data.worlds.new('w'); sc_.world = world; world.use_nodes = True
 wn = world.node_tree.nodes; grad = wn.new('ShaderNodeTexGradient'); tc = wn.new('ShaderNodeTexCoord'); ramp = wn.new('ShaderNodeValToRGB')
 mp = wn.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, D2R(90), 0)
@@ -492,7 +497,7 @@ def light(name, kind, energy, loc, rot, col=(1, 1, 1), size=1.):
     if kind == 'AREA': l.size = size
     if kind == 'SPOT': l.spot_size = D2R(40); l.spot_blend = .6
     o = bpy.data.objects.new(name, l); o.location = loc; o.rotation_euler = [D2R(a) for a in rot]; sc_.collection.objects.link(o); return o
-light('key', 'AREA', 260, (-1.4, -2.4, 2.2), (55, 0, -30), (1, .96, .92), 2.)
+light('key', 'AREA', 260, (-1.4, -2.4, 2.2), (55, 0, -30), (1, .96, .92), .9)   # smaller key: a small catchlight in the eyes
 light('fill', 'AREA', 90, (2.2, -1.8, 1.2), (70, 0, 50), (.9, .92, 1.), 2.5)
 light('rim_magenta', 'SPOT', 550, (1.6, 1.8, 2.6), (-40, 0, 140), (1, .25, .7))
 light('rim_teal', 'SPOT', 800, (-1.7, 1.7, 2.4), (-40, 0, -140), (.2, .95, .9))
