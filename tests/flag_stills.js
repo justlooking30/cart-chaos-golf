@@ -7,7 +7,8 @@ const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..'), OUT = path.
   await page.route('**/*', r => /^https?:/.test(r.request().url()) ? r.abort() : r.continue());
   await page.goto('file://' + ROOT + '/index.html'); await page.waitForFunction(() => window.__golf);
   await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim');
-  for (const [course, hole] of [['coast', 0], ['coast', 1], ['parkland', 0]]) {
+  const HOLES_ = process.env.ONLY ? process.env.ONLY.split(',').map(x => { const [c, h] = x.split(':'); return [c, +h]; }) : [['coast', 0], ['coast', 1], ['parkland', 0]];
+  for (const [course, hole] of HOLES_) {
     for (const [view, dist] of [['close', 9], ['mid', 70], ['approach', 150], ['tee', 0], ['side', -1]]) {
       await page.evaluate(([c, h, d]) => {
         G.course = c; G.hole = h; startHole(); G.state = 'aim'; G.meter.phase = 0;

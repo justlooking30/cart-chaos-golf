@@ -1,7 +1,7 @@
 'use strict';
 // Realistic flagstick, flag and cup (#78). Built by loadHole() through buildPin(); the flag waves from the game's wind (wind.js) each frame via flagUpdate().
 // Only free, local assets: the pole bands, the hole-number cloth and the cup are drawn on canvases. Low quality / phones get a simpler version.
-const FLAG_COLS = { coast: 0xffc400, parkland: 0xff2a3a }, FLAG_HOLE_COLS = { 'The Leap': 0xff5200 }; // per course; named holes can override
+const FLAG_COLS = { coast: 0xffb000, parkland: 0xff2a3a }, FLAG_HOLE_COLS = { 'The Leap': 0xff5200 }; // per course; named holes can override
 const POLE_H = 2.7, FLAG_W = 1.35, FLAG_HT = .84;
 const flagState = { cloth: null, geo: null, base: null, group: null, seg: [0, 0], phase: 0, yaw: 0 };
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -17,6 +17,7 @@ function clothTex(col, num) { // cloth colour, soft seam shading at the hoist, a
   x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(0, 0, 14, 160); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(14, 0, 2, 160); // hoist sleeve
   if (num) { x.font = '800 96px "Arial Black", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.35)'; x.strokeText(String(num), 140, 84); x.fillStyle = '#fff'; x.fillText(String(num), 140, 84); }
   for (let i = 0; i < 700; i++) { x.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.05)'; x.fillRect(Math.random() * 256, Math.random() * 160, 1, 2 + Math.random() * 3); } // weave
+  x.strokeStyle = 'rgba(35,18,0,.7)'; x.lineWidth = 7; x.strokeRect(3.5, 3.5, 249, 153); // a dark edge: the flag reads against sky and foliage
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
 }
 function cupTex() { // white plastic liner rim, crisp edge, dark interior with a lit far wall
@@ -47,7 +48,7 @@ function buildPin(holeGroup, holeIdx) {
   const mk = (map, side) => new THREE.MeshStandardMaterial({ map, side, roughness: .85, metalness: 0, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .55 }); // lit by its own texture too: stays bright in shade
   const fr = new THREE.Mesh(geo, mk(front, THREE.FrontSide)), bk = new THREE.Mesh(geo, mk(back, THREE.BackSide)); fr.castShadow = bk.castShadow = !low;
   const cloth = new THREE.Group(); cloth.position.set(.035, POLE_H - .04, 0); cloth.add(fr, bk); g.add(cloth);
-  Object.assign(st, { cloth, geo, base: geo.attributes.position.array.slice(), group: g, col, seg: [sx, sy], phase: Math.random() * 6 });
+  Object.assign(st, { cloth, geo, base: geo.attributes.position.array.slice(), group: g, col, cup, seg: [sx, sy], phase: Math.random() * 6 });
   flag = cloth; // legacy global: main.js only checks it exists
 }
 function flagUpdate(t) {
@@ -57,7 +58,8 @@ function flagUpdate(t) {
   const view = Math.atan2(-(gp.z - cam.pos.z), gp.x - cam.pos.x); let m = wrap((w.mph ? Math.atan2(-w.z, w.x) : view + 1.2) - view);
   if (Math.abs(m) <= Math.PI / 2) m = (m < 0 ? -1 : 1) * Math.max(Math.abs(m), .96); else m = (m < 0 ? -1 : 1) * Math.min(Math.abs(m), Math.PI - .96);
   st.yaw = lerpAngle(st.yaw, view + m, .1); st.cloth.rotation.y = st.yaw + Math.sin(t * .6 + st.phase) * .06 * (1 - s * .5);
-  st.cloth.scale.setScalar(Math.min(4, 1 + Math.max(0, dist - 40) / 80));         // a little bigger at distance, so it still reads from the tee
+  const sc = Math.min(7, 1 + Math.pow(Math.max(0, dist - 40) / 100, 1.35));       // the whole pin grows with distance (about x2 at 150 yd, x4 at 280, x6 from a long tee), so it still reads from the tee
+  st.group.scale.setScalar(sc); st.cup.scale.setScalar(1 / sc); pinMarkUpdate(dist, sc);
   if (dist > (LOWQ ? 260 : 600)) return;                                             // too far to see the ripples: skip the vertex wave
   const p = st.geo.attributes.position, b = st.base, n = p.count, W = FLAG_W, Hh = FLAG_HT, om = 2.4 + 6 * k, amp = .05 + .2 * k, drape = (1 - s) * .38 + .06;
   for (let i = 0; i < n; i++) {
@@ -68,4 +70,15 @@ function flagUpdate(t) {
     p.array[i * 3 + 2] = wave;
   }
   p.needsUpdate = true; if (!LOWQ) st.geo.computeVertexNormals();                  // real cloth shading on desktop; phones keep the baked texture shading
+}
+
+/* Pin marker: from far away a small flag icon in the course colour floats above the pin, like the ball marker, and fades out inside ~150 yd */
+const pinMark = document.createElement('div'); pinMark.id = 'pinMark'; pinMark.textContent = '\u2691'; pinMark.setAttribute('aria-hidden', 'true'); $('hud').appendChild(pinMark);
+function pinMarkUpdate(dist, sc) {
+  const show = H && !H.range && !H.drive && (G.state === 'aim' || G.state === 'flight' || G.state === 'paul' || G.state === 'walk') && dist > 150;
+  if (!show) { if (pinMark.style.display !== 'none') pinMark.style.display = 'none'; return; }
+  const gp = flagState.group.position, p = project(new V3(gp.x, gp.y + POLE_H * sc + 1.5 * sc, gp.z));
+  if (p.behind) { pinMark.style.display = 'none'; return; }
+  pinMark.style.display = 'block'; pinMark.style.left = p.x + 'px'; pinMark.style.top = p.y + 'px'; pinMark.style.opacity = clamp((dist - 150) / 110, 0, 1) * .95;
+  pinMark.style.color = '#' + flagState.col.toString(16).padStart(6, '0');
 }
