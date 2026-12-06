@@ -2,7 +2,7 @@
 
 Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.
 
-Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-best-air, ccg-best-fish, ccg-chal, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-pax, ccg-quick-done, ccg-quiet, ccg-tracer, ccg-tt-seen, ccg-voice. Together they hold your voice, passenger, difficulty and adult-content settings, your best times, your leaderboard name, challenge progress and which tips you have already seen.
+Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-chal, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-swing-tut, ccg-tracer, ccg-tt-seen, ccg-voice. Together they hold your voice, passenger, difficulty, graphics quality and adult-content settings, your best times, your leaderboard name, challenge progress and which tips you have already seen.
 
 The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.
 
