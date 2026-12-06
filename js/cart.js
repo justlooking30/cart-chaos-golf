@@ -266,8 +266,10 @@ function poseGirl(girl, mode, t, ctx = {}) {
   L0.hip.rotation.order = L1.hip.rotation.order = 'YXZ'; const legIn = inCart ? .13 : 0; // knees together: bring both thighs toward the centre line while seated
   L0.hip.rotation.set(c.l0h, legYaw, legIn); L0.knee.rotation.x = c.l0k; L1.hip.rotation.set(c.l1h, legYaw, -legIn); L1.knee.rotation.x = c.l1k;
   u.pony.rotation.set(c.ponyX, 0, c.ponyZ);
-  const holding = mode === 'serve' || ctx.serving;
-  A0.cup.visible = holding && (mode === 'serve' ? u.serveSide < 0 : false); A1.cup.visible = holding && (mode === 'serve' ? u.serveSide > 0 : true);
+  const holding = !!(mode === 'serve' || ctx.serving); // strictly boolean: three.js only skips an object whose visible === false, so an undefined here drew the cup
+  // the little cup in her hand is only for the seated hand-across; never while she is on foot (help-up, walking, carrying a made drink) or out of the cart
+  const cupOk = holding && girl.parent === cart.group && !u.standing && !(mode === 'stand' || mode === 'walk' || mode === 'reachdown' || mode === 'pullup' || mode === 'beckon' || mode === 'carry' || mode === 'present');
+  A0.cup.visible = !!(cupOk && (mode === 'serve' ? u.serveSide < 0 : false)); A1.cup.visible = !!(cupOk && (mode === 'serve' ? u.serveSide > 0 : true));
   if (mode !== 'carry' && mode !== 'present') u.holdArm = mode === 'serve' ? (u.serveSide < 0 ? 0 : 1) : 1; // carrying: the arm that holds the drink is set by the mode
   if (MIX.active || MIX.holding) A0.cup.visible = A1.cup.visible = false; // she is holding the drink she made instead
 }
