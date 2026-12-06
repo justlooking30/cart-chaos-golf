@@ -90,14 +90,14 @@ def make_capris(body, rig):
     import bmesh
     bi = body.vertex_groups['body'].index
     bones = [g.name for g in body.vertex_groups]
-    leg = {bones.index(n) for n in ('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r') if n in bones}
+    leg = {bones.index(n) for n in ('pelvis', 'spine_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r') if n in bones}
     bm = bmesh.new(); bm.from_mesh(body.data); bm.transform(body.matrix_world); dl = bm.verts.layers.deform.verify()
     keep = lambda v: v[dl].get(bi, 0) > .5 and sum(w for g, w in v[dl].items() if g in leg) > .5
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not all(keep(v) for v in f.verts)], context='FACES')
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
     B = rig.data.bones; wz = lambda n: (rig.matrix_world @ B[n].head_local).z
     knee, foot, hip, spine = wz('calf_l'), wz('foot_l'), wz('thigh_l'), wz('spine_01')
-    hem = knee - float(os.environ.get('CAPRI_HEM', '.42')) * (knee - foot); top = hip + float(os.environ.get('CAPRI_TOP', '.62')) * (spine - hip)
+    hem = knee - float(os.environ.get('CAPRI_HEM', '.42')) * (knee - foot); top = hip + float(os.environ.get('CAPRI_TOP', '.9')) * (spine - hip)
     print('CAPRI hem z', round(hem, 3), 'waist z', round(top, 3), 'knee', round(knee, 3), 'foot', round(foot, 3))
     for co, no, inner in (((0, 0, hem), (0, 0, 1), 'inner'), ((0, 0, top), (0, 0, -1), 'inner')):
         g = bm.verts[:] + bm.edges[:] + bm.faces[:]
