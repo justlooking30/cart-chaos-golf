@@ -786,5 +786,77 @@
  {
   "t": "Hang on, I know exactly where your ball is.",
   "angry": false
+ },
+ {
+  "t": "Nice shot! 🌟",
+  "angry": false
+ },
+ {
+  "t": "What a strike! Great job!",
+  "angry": false
+ },
+ {
+  "t": "Hole in one energy! Amazing!",
+  "angry": false
+ },
+ {
+  "t": "Oof! Shake it off, you've got this.",
+  "angry": false
+ },
+ {
+  "t": "Happens to everyone, hon. The next one's yours!",
+  "angry": false
+ },
+ {
+  "t": "Tough break! Let's get you back out there.",
+  "angry": false
+ },
+ {
+  "t": "Whoops! The course got you that time.",
+  "angry": false
+ },
+ {
+  "t": "No worries! Hop in and I'll give you a ride.",
+  "angry": false
+ },
+ {
+  "t": "Cart coming through!",
+  "angry": false
+ },
+ {
+  "t": "Beep beep!",
+  "angry": false
+ },
+ {
+  "t": "Where'd you go?",
+  "angry": false
+ },
+ {
+  "t": "Oops! Tree!",
+  "angry": false
+ },
+ {
+  "t": "Hey, that is my cart!",
+  "angry": false
+ },
+ {
+  "t": "Oops! Are you okay?",
+  "angry": false
+ },
+ {
+  "t": "Okay! See you at the next tee.",
+  "angry": false
+ },
+ {
+  "t": "One footlong hot dog, mustard's on it!",
+  "angry": false
+ },
+ {
+  "t": "Today's special is a cold one. Want to try it?",
+  "angry": false
+ },
+ {
+  "t": "Sports drink! Cold and fruity.",
+  "angry": false
  }
 ]
