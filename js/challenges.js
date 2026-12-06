@@ -311,7 +311,7 @@ const TT = { run: null, gates: [], group: null, ghost: null, ghostTrace: null };
 const chFmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; };
 function chBoard(track) { return (CHS.tt[track] = CHS.tt[track] || []); }
 function ttBuild(track) {
-  ttClear(); const tr = TRACKS[track]; TT.group = new THREE.Group(); scene.add(TT.group); TT.gates = [];
+  ttClear(); const tr = TRACKS[track]; TT.group = new THREE.Group(); scene.add(TT.group); TT.gates = []; navBuild(tr);
   const pts = [...tr.gates, tr.start]; // the last gate is the finish, back at the tee
   pts.forEach(([x, z], i) => {
     const y = heightAt(x, z), nx = pts[(i + 1) % pts.length], dir = i === pts.length - 1 ? new V3(tr.gates[0][0] - x, 0, tr.gates[0][1] - z) : new V3(nx[0] - x, 0, nx[1] - z);
@@ -322,7 +322,7 @@ function ttBuild(track) {
     TT.group.add(g); TT.gates.push({ x, z, y, g, ring, beam, finish: i === pts.length - 1 });
   });
 }
-function ttClear() { if (TT.group) { scene.remove(TT.group); TT.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); TT.group = null; } TT.gates = []; if (TT.ghost) TT.ghost.visible = false; }
+function ttClear() { navDispose(); if (TT.group) { scene.remove(TT.group); TT.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); TT.group = null; } TT.gates = []; if (TT.ghost) TT.ghost.visible = false; }
 function ttGhostMake() {
   if (TT.ghost) return; const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0x9be7ff, transparent: true, opacity: .38, depthWrite: false });
   const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, .7, 2.6), m); body.position.y = .65; g.add(body); const roof = new THREE.Mesh(new THREE.BoxGeometry(1.3, .08, 1.6), m); roof.position.set(0, 2.1, -.1); g.add(roof);
@@ -338,9 +338,9 @@ function ttStart(track) {
   const best = chBoard(track)[0];
   TT.run = { track, next: 0, t: 0, count: 3.2, splits: [], last: null, trace: [], tAcc: 0, best, bestSplits: best && best.splits, delta: null, deltaT: 0 };
   TT.ghostTrace = CHS.ghost[track] || null; if (TT.ghostTrace) { ttGhostMake(); }
-  chEl('chTT').classList.add('on'); showMsg(TRACKS[track].name, 'Drive through every glowing ring, then back to the tee', 2.6);
+  chEl('chTT').classList.add('on'); showMsg(TRACKS[track].name, 'Follow the green arrow and the light pillar', 2.6); chFlyStart();
 }
-function ttStop() { TT.run = null; ttClear(); chEl('chTT').classList.remove('on'); chEl('chCount').style.display = 'none'; }
+function ttStop() { if (CH.hold === 'fly') { CH.hold = null; CH.fly = null; } TT.run = null; ttClear(); chEl('chTT').classList.remove('on'); chEl('chCount').style.display = 'none'; }
 function ttGate(i) { const t = TT.run, g = TT.gates[i]; if (g) { g.g.visible = false; } t.last = { x: g ? g.x : 0, z: g ? g.z : 0, h: cart.h }; }
 function ttResetToGate() { // thrown out of the cart: back to the last gate (or the start)
   const t = TT.run, tr = TRACKS[t.track], from = t.last ? [t.last.x, t.last.z] : tr.start, to = TT.gates[t.next] || { x: tr.start[0], z: tr.start[1] };
@@ -372,9 +372,134 @@ function ttTick(dt, ej) { // ej: thrown out of the cart: the clock keeps running
     const dx = g.x - cart.pos.x, dz = g.z - cart.pos.z, rel = wrap(Math.atan2(dx, dz) - cart.h); el.querySelector('.arr').style.transform = `rotate(${-rel * 57.3}deg)`; el.querySelector('.gt').textContent = (g.finish ? 'FINISH ' : `GATE ${t.next + 1}/${TT.gates.length - 1} `) + Math.round(Math.hypot(dx, dz)) + ' yd';
   }
   const sp = el.querySelector('.sp'); if (t.deltaT > 0) { t.deltaT -= dt; sp.textContent = t.delta == null ? 'split' : (t.delta <= 0 ? '' : '+') + t.delta.toFixed(1); sp.className = 'sp ' + (t.delta == null ? '' : t.delta <= 0 ? 'good' : 'bad'); } else sp.textContent = '';
+  chNav(dt, t);
   // the ghost: best run replayed, translucent
   if (TT.ghost && TT.ghostTrace && t.count <= 0) { const tr = TT.ghostTrace, k = t.t / .25, a = Math.floor(k); if (a >= tr.length - 1) TT.ghost.visible = false; else { const A = tr[a], B = tr[a + 1], f = k - a; TT.ghost.visible = true; TT.ghost.position.set(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f); TT.ghost.rotation.y = A[3] + wrap(B[3] - A[3]) * f; } }
 }
+
+/* ---------------- Time-trial navigation: guide arrow, beacon, racing line, mini-map, edge arrow, flyover ---------------- */
+const NAV = { arrow: null, beacon: null, line: null, yaw: 0, away: 0, bb: null, mapT: 0, hudT: 0, built: false, lineMat: null };
+{
+  const css = document.createElement('style');
+  css.textContent = `
+#chMap { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 64px; z-index: 5; display: none; pointer-events: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+body.driving #chMap.on { display: block; }
+#chEdge { position: fixed; left: 0; top: 0; z-index: 6; display: none; pointer-events: none; width: 54px; height: 54px; margin: -27px 0 0 -27px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+#chEdge svg { width: 100%; height: 100%; } #chEdge.on { display: block; }
+#chHint { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 7; display: none; pointer-events: none; background: rgba(255,90,60,.92); color: #fff; font: 900 20px var(--display, system-ui); padding: 8px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.4); white-space: nowrap; max-width: 92vw; }
+#chHint.on { display: block; animation: chPulse .8s ease-in-out infinite alternate; } @keyframes chPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
+#chFlyTip { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: none; pointer-events: none; background: rgba(14,38,30,.8); color: #fff; font: 700 14px var(--display, system-ui); padding: 6px 14px; border-radius: 999px; }
+#chFlyTip.on { display: block; }
+`;
+  document.head.appendChild(css);
+  const mapc = document.createElement('canvas'); mapc.id = 'chMap';
+  const edge = document.createElement('div'); edge.id = 'chEdge'; edge.innerHTML = '<svg viewBox="0 0 54 54"><path d="M27 4 L48 46 L27 36 L6 46 Z" fill="#ffd24a" stroke="#2b1300" stroke-width="3" stroke-linejoin="round"/></svg>';
+  const hint = document.createElement('div'); hint.id = 'chHint'; hint.textContent = '↩ Turn around! The next gate is behind you';
+  const tip = document.createElement('div'); tip.id = 'chFlyTip'; tip.textContent = 'Route preview · tap or press any key to skip';
+  document.body.append(mapc, edge, hint, tip);
+}
+function navBuild(tr) {
+  navDispose();
+  // a big arrow that floats above the hood, always on top of the scene
+  const mat = new THREE.MeshBasicMaterial({ color: 0x44ff88, transparent: true, opacity: .93, depthTest: false, depthWrite: false, fog: false });
+  const sh = new THREE.Shape(); [[0, 2], [1.05, .35], [.42, .35], [.42, -1.6], [-.42, -1.6], [-.42, .35], [-1.05, .35]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath();
+  const ag = new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false }); ag.rotateX(Math.PI / 2); ag.translate(0, .15, 0);
+  const omat = new THREE.MeshBasicMaterial({ color: 0x0b2a1d, transparent: true, opacity: .85, depthTest: false, depthWrite: false, fog: false });
+  const a = new THREE.Group(), top = new THREE.Mesh(ag, mat), rim = new THREE.Mesh(ag, omat); rim.scale.set(1.2, 1.12, 1.2); rim.position.y = -.05; a.add(rim, top); a.rotation.order = 'YXZ'; a.traverse(o => { o.renderOrder = 20; o.frustumCulled = false; });
+  a.visible = false; scene.add(a); NAV.arrow = a; NAV.arrowMat = mat;
+  // a tall pulsing pillar of light on the next gate, with a bright core
+  const bm = new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const b = new THREE.Group(), pil = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 420, 16, 1, true), bm), core = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 420, 8, 1, true), cm);
+  pil.position.y = core.position.y = 205; b.add(pil, core); b.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; }); b.visible = false; scene.add(b); NAV.beacon = b; NAV.beaconMat = bm; NAV.coreMat = cm;
+  // a dotted chevron trail painted on the ground toward the next gate(s)
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 1.1, -1, 0, -.7, 0, 0, -.1, 0, 0, 1.1, 0, 0, -.1, 1, 0, -.7]), 3)); geo.computeVertexNormals();
+  NAV.lineMat = new THREE.MeshBasicMaterial({ color: 0xbfffd8, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  NAV.lineN = 30; NAV.line = new THREE.InstancedMesh(geo, NAV.lineMat, NAV.lineN); NAV.line.frustumCulled = false; NAV.line.renderOrder = 4; NAV.line.count = 0; scene.add(NAV.line);
+  const pts = [...tr.gates, tr.start]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; pts.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
+  NAV.bb = { x0: x0 - 30, x1: x1 + 30, z0: z0 - 30, z1: z1 + 30 }; NAV.yaw = cart.h; NAV.away = 0; NAV.built = true;
+}
+function navDispose() {
+  for (const k of ['arrow', 'beacon', 'line']) { const o = NAV[k]; if (o) { scene.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); NAV[k] = null; } }
+  NAV.built = false; chEl('chMap').classList.remove('on'); chEl('chEdge').classList.remove('on'); chEl('chHint').classList.remove('on'); chEl('chFlyTip').classList.remove('on');
+}
+const _nm = new THREE.Matrix4(), _nq = new THREE.Quaternion(), _ne = new THREE.Euler(), _ns = new V3(), _np = new V3(), _nup = new V3(0, 1, 0);
+function chNav(dt, t) { // called every frame while a trial runs (and during the flyover)
+  if (!NAV.built || !t) return;
+  const g = TT.gates[t.next], now = performance.now() / 1000; if (!g) return;
+  const dx = g.x - cart.pos.x, dz = g.z - cart.pos.z, dist = Math.hypot(dx, dz), want = Math.atan2(dx, dz), rel = wrap(want - cart.h), ar = Math.abs(rel);
+  // 1. the arrow
+  NAV.yaw += wrap(want - NAV.yaw) * (1 - Math.exp(-dt * 9)); const seat = DRV.camMode === 'seat', f = cartFwd();
+  NAV.arrow.visible = !DRV.eject; NAV.arrow.position.set(cart.pos.x + f.x * (seat ? 3 : .4), cart.pos.y + (seat ? 1.7 : 2.9) + Math.sin(now * 4) * .07, cart.pos.z + f.z * (seat ? 3 : .4)); NAV.arrow.rotation.y = NAV.yaw; NAV.arrow.rotation.x = -.18; NAV.arrow.scale.setScalar(seat ? .5 : 1);
+  NAV.arrowMat.color.setHex(ar < .262 ? 0x44ff88 : ar < 1.4 ? 0xffb020 : 0xff5050);
+  // 2. the beacon (and fainter beams on the two gates after it)
+  const pulse = .5 + .5 * Math.sin(now * 3.2); NAV.beacon.visible = true; NAV.beacon.position.set(g.x, g.y, g.z);
+  const col = g.finish ? 0xffd24a : 0x7dffb0; NAV.beaconMat.color.setHex(col); NAV.beaconMat.opacity = .22 + .2 * pulse; NAV.coreMat.opacity = .4 + .3 * pulse; NAV.beacon.children[0].scale.setScalar(1 + .12 * pulse, 1, 1 + .12 * pulse);
+  g.beam.visible = false;
+  TT.gates.forEach((q, i) => { if (!q.g.visible) return; const k = i - t.next; if (k === 1 || k === 2) { q.beam.visible = true; q.beam.material.opacity = k === 1 ? .12 : .07; } else if (!q.finish && i !== t.next) q.beam.visible = false; });
+  // 3. the racing line: chevrons marching toward the gate, continuing to the one after
+  const path = [[cart.pos.x, cart.pos.z], [g.x, g.z]], g2 = TT.gates[t.next + 1]; if (g2 && g2.g) path.push([g2.x, g2.z]);
+  let n = 0, travelled = (now * 7) % 5, seg = 0, segLen = Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]), segStart = 0;
+  const maxD = 125;
+  for (let d = travelled + 6; d < maxD && n < NAV.lineN; d += 5) {
+    while (seg < path.length - 2 && d > segStart + segLen) { segStart += segLen; seg++; segLen = Math.hypot(path[seg + 1][0] - path[seg][0], path[seg + 1][1] - path[seg][1]); }
+    if (d > segStart + segLen) break; const u = (d - segStart) / (segLen || 1), A = path[seg], B = path[seg + 1], x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u;
+    if (seg === 0 && Math.hypot(x - g.x, z - g.z) < 7) break;
+    const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), y = heightAt(x, z) + .4, sc = 1 + Math.min(.8, d / 160) * .6;
+    _ne.set(0, yaw, 0); _nq.setFromEuler(_ne); _ns.set(sc, 1, sc); _np.set(x, y, z); _nm.compose(_np, _nq, _ns); NAV.line.setMatrixAt(n++, _nm);
+  }
+  NAV.line.count = n; NAV.line.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .5 + .25 * pulse;
+  // 4. the mini-map (redrawn about 15 times a second)
+  NAV.mapT -= dt; if (NAV.mapT <= 0) { NAV.mapT = .066; navMap(t, g); }
+  // 5. off-screen edge arrow, and a hint if you keep driving away
+  const edge = chEl('chEdge'), v = new V3(g.x, g.y + 5, g.z).project(camera), behind = v.z > 1, offscr = behind || Math.abs(v.x) > .9 || Math.abs(v.y) > .86;
+  if (offscr && !CH.hold) {
+    let ex = v.x, ey = v.y; if (behind) { ex = -ex; ey = -ey; if (Math.abs(ex) < .01 && Math.abs(ey) < .01) ey = -1; } const m = Math.max(Math.abs(ex) / .86, Math.abs(ey) / .8, 1e-3); ex /= m; ey /= m;
+    const W = innerWidth, Hh = innerHeight, coarse = matchMedia('(pointer: coarse)').matches, topPad = coarse ? 130 : 70, botPad = coarse ? 150 : 200;
+    const px = clamp((ex + 1) / 2 * W, 34, W - 34), py = clamp((1 - ey) / 2 * Hh, topPad, Hh - botPad);
+    edge.style.left = px + 'px'; edge.style.top = py + 'px'; edge.firstChild.style.transform = `rotate(${Math.atan2(ex, ey) * 57.2958}deg)`; edge.classList.add('on');
+  } else edge.classList.remove('on');
+  if (ar > 1.9 && Math.abs(cart.v) > 2.5 && t.count <= 0) NAV.away += dt; else NAV.away = Math.max(0, NAV.away - dt * 2);
+  chEl('chHint').classList.toggle('on', NAV.away > 3 && !CH.hold);
+}
+function navMap(t, g) {
+  const c = chEl('chMap'), dpr = Math.min(2, devicePixelRatio || 1), coarse = matchMedia('(pointer: coarse)').matches;
+  const sz = Math.round(clamp(Math.min(innerWidth * .22, innerHeight * .34), 84, 170)); if (c._sz !== sz || c._dpr !== dpr) { c._sz = sz; c._dpr = dpr; c.width = c.height = Math.round(sz * dpr); c.style.width = c.style.height = sz + 'px'; }
+  NAV.hudT -= 1; if (NAV.hudT <= 0) { NAV.hudT = 20; const hud = document.getElementById('driveHud'), r = hud && hud.getBoundingClientRect(); const top = coarse && r && r.top < innerHeight / 2 ? r.bottom + 6 : coarse ? 8 : 64; c.style.top = Math.max(8, top) + 'px'; }
+  c.classList.toggle('on', G.state === 'drive' && CH.hold !== 'ui');
+  const x = c.getContext('2d'), S = c.width, pad = 6 * dpr, b = NAV.bb, sc = Math.min((S - 2 * pad) / (b.x1 - b.x0), (S - 2 * pad) / (b.z1 - b.z0)), ox = (S - (b.x1 - b.x0) * sc) / 2, oz = (S - (b.z1 - b.z0) * sc) / 2;
+  const mx = X => ox + (X - b.x0) * sc, mz = Z => S - (oz + (Z - b.z0) * sc); // +z is up the map
+  x.clearRect(0, 0, S, S); x.fillStyle = 'rgba(10,32,26,.74)'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, S, S, 12 * dpr) : x.rect(0, 0, S, S); x.fill(); x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = dpr; x.stroke();
+  const tr = TRACKS[t.track], pts = [tr.start, ...tr.gates, tr.start];
+  x.lineWidth = 2.2 * dpr; x.lineJoin = 'round'; x.strokeStyle = 'rgba(255,255,255,.32)'; x.beginPath(); pts.forEach(([X, Z], i) => i ? x.lineTo(mx(X), mz(Z)) : x.moveTo(mx(X), mz(Z))); x.stroke();
+  x.strokeStyle = 'rgba(125,255,176,.95)'; x.lineWidth = 2.6 * dpr; x.setLineDash([4 * dpr, 3 * dpr]); x.beginPath(); x.moveTo(mx(cart.pos.x), mz(cart.pos.z)); x.lineTo(mx(g.x), mz(g.z)); x.stroke(); x.setLineDash([]);
+  const pulse = .5 + .5 * Math.sin(performance.now() / 260);
+  TT.gates.forEach((q, i) => { const done = i < t.next, nxt = i === t.next, r = (nxt ? 5.2 + 1.6 * pulse : q.finish ? 4.2 : 3.2) * dpr;
+    x.beginPath(); if (q.finish) { x.rect(mx(q.x) - r, mz(q.z) - r, r * 2, r * 2); } else x.arc(mx(q.x), mz(q.z), r, 0, 7);
+    x.fillStyle = nxt ? '#ffd24a' : done ? 'rgba(160,170,165,.8)' : q.finish ? '#ffd24a88' : '#46e0ff'; x.fill(); if (nxt) { x.strokeStyle = '#fff'; x.lineWidth = 1.6 * dpr; x.stroke(); } });
+  const cx = mx(cart.pos.x), cz = mz(cart.pos.z), hx = Math.sin(cart.h), hz = -Math.cos(cart.h), r = 6 * dpr; // heading triangle
+  x.save(); x.translate(cx, cz); x.rotate(Math.atan2(hx, -hz)); x.beginPath(); x.moveTo(0, -r * 1.2); x.lineTo(r * .8, r * .8); x.lineTo(-r * .8, r * .8); x.closePath(); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = '#102'; x.lineWidth = 1.3 * dpr; x.stroke(); x.restore();
+}
+/* the pre-start flyover: 2-3 s over the first few gates, then in behind the cart (any key or tap skips it) */
+function chFlyStart() {
+  const t = TT.run, tr = TRACKS[t.track], P = [tr.start, ...tr.gates.slice(0, 3)].map(([x, z]) => new V3(x, heightAt(x, z), z)); let L = 0; const cum = [0];
+  for (let i = 1; i < P.length; i++) { L += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); cum.push(L); }
+  CH.hold = 'fly'; CH.fly = { t: 0, dur: 3.2, P, cum, L }; chEl('chFlyTip').classList.add('on');
+}
+function chFlyAt(F, s) { s = clamp(s, 0, F.L); let i = 1; while (i < F.P.length - 1 && s > F.cum[i]) i++; const A = F.P[i - 1], B = F.P[i], u = (s - F.cum[i - 1]) / Math.max(1e-3, F.cum[i] - F.cum[i - 1]); return new V3(A.x + (B.x - A.x) * u, A.y + (B.y - A.y) * u, A.z + (B.z - A.z) * u); }
+function chFlyStep(dt) {
+  const F = CH.fly; if (!F) { CH.hold = null; return; } F.t += dt; const u = clamp(F.t / F.dur, 0, 1), e = u * u * (3 - 2 * u);
+  const s = e * F.L, p = chFlyAt(F, s - 22), q = chFlyAt(F, s + 40); p.y = Math.max(p.y + 26, heightAt(p.x, p.z) + 14); q.y = heightAt(q.x, q.z) + 2;
+  const f = cartFwd(), back = cart.pos.clone().addScaledVector(f, -7.5); back.y += 3.2; const look = cart.pos.clone().addScaledVector(f, 4); look.y += 1.2;
+  const k = clamp((u - .78) / .22, 0, 1), kk = k * k * (3 - 2 * k); cam.pos.lerpVectors(p, back, kk); const lk = q.lerp(look, kk), ddx = lk.x - cam.pos.x, ddy = lk.y - cam.pos.y, ddz = lk.z - cam.pos.z;
+  cam.yaw = yawTo(ddx, ddz); cam.pitch = Math.atan2(ddy, Math.hypot(ddx, ddz)); cam.roll = 0;
+  if (TT.run) chNav(dt, TT.run);
+  if (u >= 1) chFlyEnd();
+}
+function chFlyEnd() { if (CH.hold !== 'fly') return; CH.hold = null; CH.fly = null; chEl('chFlyTip').classList.remove('on'); const f = cartFwd(); cam.pos.copy(cart.pos).addScaledVector(f, -7.5); cam.pos.y += 3.2; cam.yaw = cart.h + Math.PI; cam.pitch = -.15; cam.roll = 0; }
+addEventListener('keydown', e => { if (CH.hold === 'fly' && !e.repeat) { e.preventDefault(); e.stopPropagation(); chFlyEnd(); } }, true);
+addEventListener('pointerdown', e => { if (CH.hold === 'fly') chFlyEnd(); }, true);
+
 function ttFinish() {
   const t = TT.run, track = t.track, total = t.t, board = chBoard(track); tone(1046, .3, 'triangle', .2); chFanfare();
   const rank = board.filter(e => e.t < total).length, qualifies = rank < 10 || (!!SB.db && !CHS.name), prevBest = board[0] && board[0].t, newBest = !board.length || total < prevBest;
@@ -390,7 +515,7 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace) {
   ${qualifies ? `<div class="chBtns" style="justify-content:center;margin-top:10px"><label for="chName">Your name</label><input id="chName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters" value="${(CHS.name || '').replace(/"/g, '')}"><button class="pri" id="chSaveBtn" type="button">Save time</button></div><div id="chNameErr" style="text-align:center;color:#ff9a9a;font-size:13px;min-height:18px"></div>` : ''}
   <div data-shnote="1" style="text-align:center;font-size:12.5px;opacity:.85;min-height:16px"></div>
   <h3>Splits</h3><div style="font-size:13px;opacity:.85">${entry.splits.map((s, i) => `G${i + 1} ${chFmt(s)}`).join(' · ')}</div>
-  <h3>Top 10</h3><div id="chLb"></div><div class="chBtns" style="justify-content:center;margin-top:12px"><button id="chRetry" type="button">Retry</button><button class="pri" id="chDone" type="button">Keep driving</button></div></div>`;
+  <h3>Top 10</h3><div id="chLb"></div><div class="chBtns" style="justify-content:center;margin-top:12px"><button id="chRetry" type="button">Retry</button><button id="chOther" type="button">Other track</button><button id="chMenu" type="button">Main menu</button><button class="pri" id="chDone" type="button">Keep driving</button></div></div>`;
   el.classList.add('open'); chLbRender(chEl('chLb'), track, qualifies && rank < 10 ? entry : null);
   const finish = () => { chFinishClose(); }, save = () => {
     if (qualifies) { const nm = chEl('chName').value.trim(); if (nm.length < 3 || nm.length > 12) { chEl('chNameErr').textContent = 'Please use 3 to 12 characters'; return false; } entry.name = nm.replace(/[<>&"]/g, ''); CHS.name = entry.name; if (rank < 10) { board.push(entry); board.sort((a, b) => a.t - b.t); board.length = Math.min(board.length, 10); } }
@@ -401,6 +526,8 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace) {
   chShNote(''); let saved = !qualifies; if (!qualifies) save();
   chEl('chDone').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); };
   chEl('chRetry').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); ttStart(track); };
+  chEl('chOther').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); const ks = Object.keys(TRACKS), nx = ks[(ks.indexOf(track) + 1) % ks.length]; if (TRACKS[nx].course !== tr.course) { exitDrive(); ttStartFromTitle(nx); } else ttStart(nx); };
+  chEl('chMenu').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); exitDrive(); };
   if (qualifies) { chEl('chSaveBtn').onclick = () => { if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } }; setTimeout(() => { try { chEl('chName').focus(); chEl('chName').select(); } catch (e) {} }, 50); }
 }
 function chFinishClose() { chEl('chFinish').classList.remove('open'); if (CH.hold === 'ui') CH.hold = null; }
@@ -422,7 +549,7 @@ function chLbRender(el, track, pending, mark) {
   if (!rows.length) { const r = tbl.insertRow(), c = r.insertCell(); c.colSpan = 4; c.style.opacity = .6; c.textContent = 'No times yet. Be the first!'; }
   el.append(note, tbl);
 }
-function chLbRefresh() { document.querySelectorAll('[data-lb-track]').forEach(el => { if (el.isConnected) chLbRender(el, el.dataset.lbTrack); }); }
+function chLbRefresh() { if (typeof chSharedRefreshPicker === 'function') chSharedRefreshPicker(); document.querySelectorAll('[data-lb-track]').forEach(el => { if (el.isConnected) chLbRender(el, el.dataset.lbTrack); }); }
 
 /* ---------------- The challenges panel ---------------- */
 function chRefreshQuick() {
@@ -475,11 +602,70 @@ addEventListener('keydown', e => {
 // the Free Drive menu row gets a Goals button too
 { const row = document.querySelector('#driveHud .dBtns'); if (row && !document.getElementById('dChal')) { const b = document.createElement('button'); b.id = 'dChal'; b.type = 'button'; b.textContent = '🏆 Goals'; b.onclick = () => (CH.panelOpen ? chPanelClose() : chPanelOpen()); row.insertBefore(b, row.lastElementChild); } }
 
+
+/* ---------------- Title screen: Time Trial as a main mode, with a track picker ---------------- */
+{
+  const css = document.createElement('style');
+  css.textContent = `
+body #title .goRow { grid-template-columns: 1fr 1fr; }
+body #title .goRow #startBtn { grid-column: auto; }
+@media (max-width: 520px) { body #title .goRow { grid-template-columns: 1fr 1fr; } body #title .goRow #startBtn { grid-column: auto; } }
+@media (max-height: 500px) { body #title .goRow { grid-template-columns: 1fr 1fr; } }
+#title .goRow button.go { position: relative; }
+.newBadge { position: absolute; top: -7px; right: -2px; background: #ffd24a; color: #2b1300; font: 900 10px var(--display, system-ui); font-style: normal; letter-spacing: .06em; padding: 2px 6px; border-radius: 999px; box-shadow: 0 2px 0 #b8860b; transform: rotate(8deg); pointer-events: none; }
+.newBadge[hidden] { display: none; }
+#ttSheet .panel { max-width: 640px; padding: 16px 18px 14px; }
+#ttSheet h2 { margin: 0 0 8px; }
+.ttCards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ttCard { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ttCard b { font: 800 19px var(--display, system-ui); color: #ffd24a; } .ttCard .d { font-size: 12.5px; opacity: .8; line-height: 1.25; }
+.ttCard .best { font: 800 15px var(--display, system-ui); margin-top: 2px; } .ttCard ol { margin: 0; padding: 0; list-style: none; font-size: 13px; min-height: 3.9em; } .ttCard li { display: flex; justify-content: space-between; gap: 8px; margin: 1px 0; opacity: .9; } .ttCard li.me { color: #ffd24a; font-weight: 800; } .ttCard li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ttCard .st { margin-top: auto; font: 900 20px var(--display, system-ui); color: #2b1300; background: #ffd24a; border: 0; border-radius: 999px; min-height: 50px; padding: 8px 14px; cursor: pointer; box-shadow: 0 4px 0 #b8860b; touch-action: manipulation; }
+.ttCard .st:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8860b; }
+@media (max-width: 560px) and (orientation: portrait) { .ttCards { grid-template-columns: 1fr; } .ttCard { padding: 8px 12px 10px; } .ttCard .d { display: none; } .ttCard ol { min-height: 0; } }
+@media (max-height: 500px) { #ttSheet .panel { padding: 10px 14px 10px; } .ttCard .d { display: none; } .ttCard ol { min-height: 0; } .ttCard .st { min-height: 42px; } #ttSheet h2 { font-size: 20px; margin-bottom: 4px; } #ttSheet .sheetClose { margin-top: 6px; } }
+`;
+  document.head.appendChild(css);
+}
+let ttSeen = false; try { ttSeen = !!localStorage.getItem('ccg-tt-seen'); } catch (e) {}
+if (ttSeen) chEl('ttNew').hidden = true;
+function ttPickRows(track) { // top 3: the shared board when it is live, otherwise this device's
+  const course = TRACKS[track].course, shared = (SB.status === 'live' || SB.status === 'cached') && SB.db;
+  return (shared ? chSharedEntries(course).map(e => ({ name: e.name, t: e.t, me: e.me })) : chBoard(track).map(e => ({ name: e.name, t: e.t, me: true }))).slice(0, 3);
+}
+function ttPickRender() {
+  const panel = chEl('ttSheet').firstElementChild; panel.textContent = '';
+  const h = document.createElement('h2'); h.textContent = '⏱ Time Trial'; const sub = document.createElement('p'); sub.className = 'sub'; sub.style.margin = '0 0 8px'; sub.textContent = 'Race through every glowing gate and back to the tee. Pick a track:'; panel.append(h, sub);
+  const cards = document.createElement('div'); cards.className = 'ttCards';
+  for (const k of Object.keys(TRACKS)) {
+    const tr = TRACKS[k], c = document.createElement('div'), best = chBoard(k)[0]; c.className = 'ttCard';
+    const nm = document.createElement('b'); nm.textContent = tr.name; const d = document.createElement('span'); d.className = 'd'; d.textContent = tr.desc;
+    const bs = document.createElement('div'); bs.className = 'best'; bs.textContent = best ? 'Your best ' + chFmt(best.t) : 'No time yet';
+    const ol = document.createElement('ol'); const rows = ttPickRows(k);
+    rows.forEach((r, i) => { const li = document.createElement('li'); if (r.me) li.className = 'me'; const a = document.createElement('span'), b = document.createElement('span'); a.textContent = `${i + 1}. ${r.name || '—'}`; b.textContent = chFmt(r.t); li.append(a, b); ol.appendChild(li); });
+    if (!rows.length) { const li = document.createElement('li'); li.style.opacity = '.6'; li.textContent = 'Be the first on the board!'; ol.appendChild(li); }
+    const st = document.createElement('button'); st.type = 'button'; st.className = 'st'; st.textContent = 'Start ▶'; st.onclick = () => ttStartFromTitle(k);
+    c.append(nm, d, bs, ol, st); cards.appendChild(c);
+  }
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'go alt sheetClose'; close.textContent = 'Back'; close.onclick = ttPickClose;
+  panel.append(cards, close);
+}
+function ttPickOpen() { ttPickRender(); chEl('ttSheet').classList.remove('hidden'); chEl('ttNew').hidden = true; try { localStorage.setItem('ccg-tt-seen', '1'); } catch (e) {} }
+function ttPickClose() { chEl('ttSheet').classList.add('hidden'); }
+function ttStartFromTitle(track) { // Free Drive straight into the trial: flyover, then 3-2-1
+  ttPickClose(); G.course = TRACKS[track].course === 'coast' ? 'coast' : 'parkland';
+  document.querySelectorAll('.courseBtn').forEach(o => { const on = o.dataset.course === G.course; o.classList.toggle('on', on); o.setAttribute('aria-checked', on); });
+  startDrive(); ttStart(track);
+}
+chEl('ttBtn').onclick = ttPickOpen;
+addEventListener('keydown', e => { if (e.code === 'Escape' && !chEl('ttSheet').classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); ttPickClose(); } }, true);
+function chSharedRefreshPicker() { if (!chEl('ttSheet').classList.contains('hidden')) ttPickRender(); }
+
 /* ---------------- Per-frame ---------------- */
 function chEnterDrive() { chRefreshQuick(); chApplyPaint(); CH.prevJumps = 0; CH.jumpTimes = []; CH.prevBoat = false; CH.prevEject = false; REC.buf.length = 0; REC.ejStart = -1; CH.nitro = 1; CH.nitroOn = 0; if (chHas('radio') && CHS.sel.radio) radPlay(true); }
 function chLeaveDrive() { radPlay(false); ttStop(); chPanelClose(); chFinishClose(); CH.hold = null; if (CH.rp) { try { chReplayEnd(); } catch (e) {} } if (TR2.pts) TR2.pts.visible = false; }
 function chHoldActive() { return !!CH.hold; }
-function chHoldStep(dt) { if (CH.hold === 'replay') chReplayStep(dt); cart.v = cart.v; }
+function chHoldStep(dt) { if (CH.hold === 'replay') chReplayStep(dt); else if (CH.hold === 'fly') chFlyStep(dt); cart.v = cart.v; }
 function chTick(dt) {
   CH.clock += dt; chToastTick(dt);
   const inDrive = G.state === 'drive';
