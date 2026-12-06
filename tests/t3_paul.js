@@ -7,7 +7,7 @@ const { launch, shot } = require('./lib');
   const info = await page.evaluate(() => ({ vs: G.vsPaul, hole: G.hole }));
   await page.evaluate(() => { window.__ts = []; window.__sawDance = false; setInterval(() => { if (G.state === 'dance') window.__sawDance = true; }, 30); setInterval(() => { const t = G.pturn ? 'paul' : 'you'; if (['aim', 'flight', 'paul'].includes(G.state) && __ts[__ts.length - 1] !== t) __ts.push(t); }, 30); });
   const trace = []; let shotDance = false, myShots = 0, t0 = Date.now(), lastSt = '';
-  while (Date.now() - t0 < 420000) {
+  while (Date.now() - t0 < 900000) {
     const s = await page.evaluate(() => ({ st: G.state, pturn: G.pturn, ms: G.strokes, ps: G.pstrokes }));
     const k = s.st + (s.pturn ? '/P' : '');
     if (k !== lastSt) { trace.push(`${k} y${s.ms} p${s.ps}`); lastSt = k; }
