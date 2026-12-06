@@ -52,7 +52,7 @@ const { launch, shot } = require('./lib');
   }
   if (scen === 'sweep') { // which club and power put a perfect shot on The Leap's green?
     await start(); const res = [];
-    for (const [cn, pw] of [['7 Iron', .9], ['7 Iron', .95], ['7 Iron', 1], ['5 Iron', .78], ['5 Iron', .82], ['9 Iron', 1]]) {
+    for (const [cn, pw] of (process.env.SWEEP ? JSON.parse(process.env.SWEEP) : [['7 Iron', .9], ['7 Iron', .95], ['7 Iron', 1], ['5 Iron', .78], ['5 Iron', .82], ['9 Iron', 1]])) {
       await gotoHole(1); await page.evaluate(([cn, pw]) => { G.club = CLUBS.findIndex(c => c.name === cn); window.__land = null; hit(pw, 0); }, [cn, pw]);
       await page.waitForFunction(() => G.state !== 'flight', null, { timeout: 200000 }).catch(() => {}); await page.waitForTimeout(300);
       res.push({ cn, pw, ...(await page.evaluate(() => ({ surf: surfAt(G.ball.x, G.ball.z), dPin: +d2(G.ball, H.pinV).toFixed(1), z: +G.ball.z.toFixed(0), x: +G.ball.x.toFixed(0), enc: G.enc ? G.enc.type : null, st: G.state }))) });
