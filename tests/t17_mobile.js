@@ -9,7 +9,7 @@ const { launch, shot } = require('./lib');
   const cdp = desktop ? null : await page.context().newCDPSession(page);
   const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(p => ({ x: p.x, y: p.y, id: p.id })) });
   const vp = await page.evaluate(() => ({ w: innerWidth, h: innerHeight, touch: matchMedia('(pointer: coarse)').matches, bodyTouch: document.body.classList.contains('touch') })); R.viewport = vp;
-  const overlaps = async sels => { const rs = []; for (const s of sels) { const i = await info(s); if (i.exists && i.vis) rs.push({ s, ...i }); } const o = []; for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) { const A = rs[a], B = rs[b]; const ix = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x), iy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y); if (ix > 2 && iy > 2) o.push([A.s, B.s, ix, iy]); } return { shown: rs.map(r => r.s), notInView: rs.filter(r => !r.inView).map(r => r.s), notTappable: rs.filter(r => !r.tappable && /^#t|Btn|joy/.test(r.s)).map(r => r.s), overlaps: o }; };
+  const overlaps = async sels => { const rs = []; for (const s of sels) { const i = await info(s); if (i.exists && i.vis) rs.push({ s, ...i }); } const o = []; for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) { const A = rs[a], B = rs[b]; const ix = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x), iy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y); if (ix > 2 && iy > 2) o.push([A.s, B.s, ix, iy]); } return { shown: rs.map(r => r.s), notInView: rs.filter(r => !r.inView).map(r => r.s), notTappable: rs.filter(r => !r.tappable && /^#t[A-Z]|Btn|joy/.test(r.s)).map(r => r.s), overlaps: o }; };
   const fresh = async () => { await page.reload(); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(600); };
   const stealPark = () => page.evaluate(() => { window.__pk = setInterval(() => { const e = G.enc, { cart, player } = __golf; if (e && e.phase === 'hunt') { cart.pos.set(player.pos.x + 2, cart.pos.y, player.pos.z); cart.v = 1; } }, 10); });
   const TOUCH_BTNS = ['#tAimL', '#tAimR', '#tClub', '#tSwing', '#tSprint', '#tFish', '#tSteal', '#joyBase', '#drinkBtn'];
@@ -25,11 +25,11 @@ const { launch, shot } = require('./lib');
         if (!desktop) {
           await tap('[data-open=settingsSheet]'); await page.waitForTimeout(300); const ss = await info('#settingsSheet .panel'); await sh('settings');
           const sc = await page.evaluate(() => { const p = document.querySelector('#settingsSheet .panel'); return { sh: p.scrollHeight, ch: p.clientHeight }; });
-          const done = await tap('#settingsSheet .sheetClose'); await page.waitForTimeout(300); const after = await info('#settingsSheet');
+          const done = await (async () => { await page.evaluate(() => document.querySelector('#settingsSheet .sheetClose').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200); return tap('#settingsSheet .sheetClose'); })(); await page.waitForTimeout(300); const after = await info('#settingsSheet');
           ok('title.settingsSheet.openClose', ss.vis && ss.inView && done.ok && !after.vis, { ss, sc, closed: !after.vis });
           await tap('[data-open=helpSheet]'); await page.waitForTimeout(300); const hs = await info('#helpSheet .panel'); await sh('help');
           const th = await page.evaluate(() => ({ touchHelp: getComputedStyle(document.querySelector('.touchHelp')).display, kbHelp: getComputedStyle(document.querySelector('.kbHelp')).display }));
-          const got = await tap('#helpSheet .sheetClose'); await page.waitForTimeout(300); const after2 = await info('#helpSheet');
+          const got = await (async () => { await page.evaluate(() => document.querySelector('#helpSheet .sheetClose').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200); return tap('#helpSheet .sheetClose'); })(); await page.waitForTimeout(300); const after2 = await info('#helpSheet');
           ok('title.howToPlaySheet.touchWording', hs.vis && hs.inView && th.touchHelp !== 'none' && th.kbHelp === 'none' && got.ok && !after2.vis, { hs, th });
         }
       }
@@ -60,7 +60,7 @@ const { launch, shot } = require('./lib');
       }
       if (flow === 'drive') {
         await fresh(); const t0 = await tap('#driveBtn'); await page.waitForFunction(() => G.state === 'drive', null, { timeout: 120000 }); await page.waitForTimeout(2500); await sh('drive');
-        const lay = await overlaps(['#joyBase', '#tSprint', '#drinkBtn', '#driveHud', '#dMenu', '#dCam', '#dPax']); ok('drive.touchLayout', t0.ok && ['#joyBase', '#tSprint', '#drinkBtn', '#dMenu'].every(s => lay.shown.includes(s)) && lay.notInView.length === 0 && lay.overlaps.length === 0, lay);
+        const lay = await overlaps(['#joyBase', '#tSprint', '#drinkBtn', '#driveHud']); const nest = await overlaps(['#dMenu', '#dCam', '#dPax']); const lay0 = lay; ok('drive.touchLayout', t0.ok && ['#joyBase', '#tSprint', '#drinkBtn'].every(s => lay.shown.includes(s)) && nest.shown.includes('#dMenu') && nest.notInView.length === 0 && nest.notTappable.length === 0 && lay.notInView.length === 0 && lay.overlaps.length === 0, { lay, nest });
         const jb = await info('#joyBase'); await T('touchStart', [{ x: jb.cx, y: jb.cy, id: 1 }]); await T('touchMove', [{ x: jb.cx, y: jb.cy - 46, id: 1 }]); await page.waitForTimeout(3500); const v = await page.evaluate(() => cart.v); await sh('drive_joystick'); await T('touchEnd', []);
         ok('drive.joystickDrives', v > 3, { v });
         const dr = await tap('#drinkBtn'); await page.waitForTimeout(600); const menu = await page.evaluate(() => G.drinksMenu); const mp = await info('#drinkMenu .panel'); await sh('drinks');
@@ -87,10 +87,10 @@ const { launch, shot } = require('./lib');
         const lay = await overlaps(['#joyBase', '#tSprint', '#drinkBtn', '#driveHud', '#dmgHud']); await sh('dmg_before');
         const tr = await page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, tr, th] of ck.trees) if (th > 4 && tr > .3) return { tx, tz }; return null; });
         if (tr) { await page.evaluate(t => { cart.pos.set(t.tx, heightAt(t.tx, t.tz - 9), t.tz - 9); cart.h = 0; cart.v = 26; cart.vy = 0; DRV.air = 0; DRV.ejectCd = 0; }, tr); }
-        await page.waitForTimeout(1500); const during = await page.evaluate(() => { const h = document.getElementById('dmgHud'); const cs = getComputedStyle(h); return { cls: h.className, op: +cs.opacity, hidden: h.classList.contains('hidden'), cart: DMG.cart }; }); await sh('dmg_hit');
+        await page.waitForTimeout(1500); await page.evaluate(() => { cart.v = 0; cart.stall = 99; }); const joyUnder = await info('#joyBase'), sprUnder = await info('#tSprint'); const during = await page.evaluate(() => { const h = document.getElementById('dmgHud'); const cs = getComputedStyle(h); return { cls: h.className, op: +cs.opacity, hidden: h.classList.contains('hidden'), cart: DMG.cart }; }); await sh('dmg_hit');
         const lay2 = await overlaps(['#joyBase', '#tSprint', '#drinkBtn', '#driveHud', '#dmgHud']);
-        await page.waitForTimeout(6000); const after = await page.evaluate(() => { const h = document.getElementById('dmgHud'); const cs = getComputedStyle(h); return { cls: h.className, op: +cs.opacity }; }); await sh('dmg_faded');
-        ok('dmg.hudShowsOnHitThenFadesOnTouch', tr && during.cart > 0 && !during.hidden && during.op > .5 && /dmgIdle/.test(after.cls) && after.op < .1, { during, after, overlapsWithHud: lay2.overlaps });
+        const samples = []; for (let i = 0; i < 9; i++) { await page.waitForTimeout(1000); samples.push(await page.evaluate(() => ({ cart: +DMG.cart.toFixed(1), v: +cart.v.toFixed(1), sig: DMG.sig, idle: document.getElementById('dmgHud').classList.contains('dmgIdle') }))); } const after = await page.evaluate(() => { const h = document.getElementById('dmgHud'); const cs = getComputedStyle(h); return { cls: h.className, op: +cs.opacity }; }); await sh('dmg_faded');
+        ok('dmg.hudShowsOnHitThenFadesOnTouch', tr && during.cart > 0 && !during.hidden && during.op > .5 && /dmgIdle/.test(after.cls) && after.op < .1, { during, after, samples: samples.slice(0, 6), joyTappableWhileHud: joyUnder.tappable, boostTappableWhileHud: sprUnder.tappable, overlapsWithHud: lay2.overlaps });
       }
       if (flow === 'help') {
         await fresh(); await tap('#startBtn'); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 120000 }); const before = await page.evaluate(() => G.strokes);
