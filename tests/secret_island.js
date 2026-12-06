@@ -11,6 +11,7 @@ let failures = 0; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAI
 
 async function session(browser, port, { phone, dt = 1 / 20 }) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // (skips the first-launch Family / Classic choice)
   const page = await ctx.newPage(); page.setDefaultTimeout(180000); const errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/GPU stall|WebGL|favicon/i.test(m.text())) errors.push(m.text()); });
   await page.goto(`http://localhost:${port}/`); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
@@ -29,20 +30,20 @@ function inputs(S) {
   const k = S.page.keyboard, pe = (id, type, pid, x, y) => S.page.evaluate(([id, type, pid, x, y]) => document.getElementById(id).dispatchEvent(new PointerEvent(type, { pointerId: pid, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: pid === 1 })), [id, type, pid, x, y]);
   let jc = null, boostOn = false;
   return {
-    // st = [turn (right +), pitch (nose up +)], boost on/off
+    // st = [turn (right +), forward (+: W / stick up; in the air that climbs)], boost on/off
     async set(st, boost) {
-      if (!S.phone) { for (const [key, on] of [['ArrowLeft', st[0] < -.1], ['ArrowRight', st[0] > .1], ['KeyS', st[1] > .1], ['KeyW', st[1] < -.1], ['ShiftLeft', boost]]) await (on ? k.down(key) : k.up(key)); return; }
+      if (!S.phone) { for (const [key, on] of [['ArrowLeft', st[0] < -.1], ['ArrowRight', st[0] > .1], ['KeyW', st[1] > .1], ['KeyS', st[1] < -.1], ['ShiftLeft', boost]]) await (on ? k.down(key) : k.up(key)); return; }
       if (!jc || await S.ev(() => joy.id === null)) { jc = await S.ev(() => { const r = document.getElementById('joyBase').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await pe('joyZone', 'pointerdown', 1, jc[0], jc[1]); }
       const b = await S.page.locator('#tSprint').boundingBox(), bx = b.x + b.width / 2, by = b.y + b.height / 2;
       if (boost && !boostOn) await pe('tSprint', 'pointerdown', 2, bx, by); if (!boost && boostOn) await pe('tSprint', 'pointerup', 2, bx, by); boostOn = boost;
-      await pe('joyZone', 'pointermove', 1, jc[0] + st[0] * 60, jc[1] + st[1] * 60);
+      await pe('joyZone', 'pointermove', 1, jc[0] + st[0] * 60, jc[1] - st[1] * 60);
     },
     async release() { await this.set([0, 0], false); },
   };
 }
 // the real flight: take off at the long clear run south, then steer like a player: toward the smoke, up over the crater, down onto the lagoon
 async function flyThere(S, IN, opts = {}) {
-  await S.ev(() => { cart.h = Math.PI; }); await IN.set([0, -1], true); const took = await until(S, () => FL.on, 40); if (!took) return { took: false };
+  await S.ev(() => { cart.h = Math.PI; }); await IN.set([0, 1], true); const took = await until(S, () => FL.on, 40); if (!took) return { took: false };
   let phase = 'volcano', t0 = await S.ev(() => clock.elapsedTime), log = [];
   for (;;) {
     const r = await S.ev(() => ({ t: clock.elapsedTime, x: cart.pos.x, z: cart.pos.z, y: cart.pos.y - H.seaY, h: cart.h, on: FL.on, isle: !!H.isle, ph: SIP.phase, ej: !!DRV.eject, boat: DRV.boat }));
@@ -92,7 +93,7 @@ async function visit(S, label) {
   const fit = await S.ev(() => [...document.querySelectorAll('#isleBar button')].filter(b => !b.hidden).map(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.height >= 38; }));
   check(fit.length >= 2 && fit.every(Boolean), tag + `the island buttons fit the screen and are finger-sized (${fit.length})`);
   // the lock: no boost, no flight, Flo says no; Fly home says no too
-  await IN.set([0, -1], true); await S.frames(6); await S.shot('05-locked');
+  await IN.set([0, 1], true); await S.frames(6); await S.shot('05-locked');
   const lk = await S.ev(() => ({ fl: FL.on, mph: Math.abs(cart.v) * 2.045, line: bubble.text, locked: siLocked(), flo: FLO_LINES.locked.includes(bubble.text) }));
   check(lk.locked && !lk.fl && lk.flo, tag + `locked: BOOST does nothing and Flo says "${lk.line}" (${Math.round(lk.mph)} mph, flying ${lk.fl})`);
   check(lk.mph < 33, tag + `locked: still limited to 30 mph on the island (${Math.round(lk.mph)})`);
@@ -109,7 +110,7 @@ async function visit(S, label) {
   await S.page.locator('#cardBtn').click(); await S.frames(1);
   check(await S.ev(() => G.state === 'drive' && SI.on && !siLocked() && !G.secret), tag + 'back on the island in Free Drive, no longer locked');
   await S.shot('09-cosmetics');
-  await IN.set([0, -1], true); await S.frames(4); const ub = await S.ev(() => ({ mph: Math.abs(cart.v) * 2.045 })); await IN.release();
+  await IN.set([0, 1], true); await S.frames(4); const ub = await S.ev(() => ({ mph: Math.abs(cart.v) * 2.045 })); await IN.release();
   check(ub.mph > 33, tag + `unlocked: BOOST works again (${Math.round(ub.mph)} mph)`);
   await S.page.locator('#isleFly').click(); await S.frames(1.2);
   check(await until(S, () => !SI.on && H.drive && FL.on, 20), tag + 'Fly home: back over the sea in Free Drive with the wings out');
