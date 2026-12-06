@@ -1,0 +1,10 @@
+title.fontsLoadedFromVendor PASS
+golf.realSwingToRest PASS
+paul.oneTurn PASS
+drive.boostFlightDeploys PASS
+drive.noseDiveEjects PASS
+drinks.menuAndVoiceClip PASS
+fishing.castBiteReel PASS
+noJsErrors PASS
+noBlockedRequests PASS
+{"vp":"phone","checks":{"title.fontsLoadedFromVendor":{"pass":true,"info":{"f":["Fredoka 500 unloaded","Fredoka 700 loaded","Nunito 400 loaded","Nunito 700 unloaded"],"fred":true,"nun":true,"disp":"Fredoka, \"Trebuchet MS\", system-ui, sans-serif","body":"Nunito, system-ui, -apple-system, sans-serif"}},"golf.realSwingToRest":{"pass":true,"info":{"b0":{"x":0,"z":0,"strokes":0},"b1":{"x":-7.092183691370894,"z":103.9370509407218,"strokes":1,"st":"cart"}}},"paul.oneTurn":{"pass":true,"info":{"ph":"after","glb":true}},"drive.boostFlightDeploys":{"pass":true,"info":{"mph":187,"k":1}},"drive.noseDiveEjects":{"pass":true},"drinks.menuAndVoiceClip":{"pass":true,"info":{"fit":{"sh":844,"ch":844,"vh":844},"vo":{"plays":["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwL","data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwL"],"fb":[],"voice":"heart","clips":["heart"]}}},"fishing.castBiteReel":{"pass":true,"info":{"catches":1,"boat":true}},"noJsErrors":{"pass":true,"info":{"e":[],"f":[]}},"noBlockedRequests":{"pass":true,"info":{"a":[],"f":[]}}},"blocked":[],"failed":[],"pageErrors":[],"frame":[],"consoleErr":[]}

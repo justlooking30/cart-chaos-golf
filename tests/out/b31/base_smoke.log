@@ -1,0 +1,4 @@
+FAIL  drinks  (172s)  {"items":5,"menu":false,"inCart":true,"st":"drive","bad":[]}
+FAIL  driveEject  (433s)  {"exception":"TimeoutError: page.waitForFunction: Timeout 400000ms exceeded."}
+
+0/2 passed
