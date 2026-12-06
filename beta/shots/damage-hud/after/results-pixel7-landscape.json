@@ -1,0 +1,134 @@
+{
+ "pixel7-landscape__drive": {
+  "opened": {
+   "hud": {
+    "x": 701,
+    "y": 148,
+    "w": 210,
+    "h": 65
+   },
+   "repair": {
+    "x": 651,
+    "y": 159,
+    "w": 44,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card dmgOpen"
+  },
+  "resting": {
+   "hud": {
+    "x": 853,
+    "y": 148,
+    "w": 58,
+    "h": 31
+   },
+   "repair": {
+    "x": 803,
+    "y": 142,
+    "w": 44,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card dmgBroke"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ },
+ "pixel7-landscape__golf": {
+  "opened": {
+   "hud": {
+    "x": 4,
+    "y": 148,
+    "w": 210,
+    "h": 65
+   },
+   "repair": {
+    "x": 220,
+    "y": 159,
+    "w": 44,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card dmgOpen"
+  },
+  "resting": {
+   "hud": {
+    "x": 4,
+    "y": 148,
+    "w": 58,
+    "h": 31
+   },
+   "repair": {
+    "x": 66,
+    "y": 140,
+    "w": 48,
+    "h": 48
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card dmgBroke"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ },
+ "pixel7-landscape__range": {
+  "opened": {
+   "hud": {
+    "x": 4,
+    "y": 148,
+    "w": 210,
+    "h": 65
+   },
+   "repair": {
+    "x": 220,
+    "y": 159,
+    "w": 44,
+    "h": 44
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card dmgOpen"
+  },
+  "resting": {
+   "hud": {
+    "x": 4,
+    "y": 148,
+    "w": 58,
+    "h": 31
+   },
+   "repair": {
+    "x": 66,
+    "y": 140,
+    "w": 48,
+    "h": 48
+   },
+   "overlaps": {},
+   "vp": [
+    915,
+    412
+   ],
+   "cls": "card dmgBroke"
+  },
+  "repairTap": "dmgRepair",
+  "errors": []
+ }
+}
