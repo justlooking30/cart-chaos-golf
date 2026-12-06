@@ -301,5 +301,5 @@ body.touch #rangeHud .rBtns { justify-content: stretch; } body.touch #rangeHud .
   body.touch.ranging #rangeHud .rLast { top: calc(100% + 56px); }
 }
 /* range: the drink pill sits below the per-shot readout instead of under it */
-body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); }
-@media (orientation: landscape) and (max-height: 520px) { body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 160px); } }
+body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: auto; left: auto; right: max(8px, var(--sar)); height: 44px; }
+@media (orientation: landscape) and (max-height: 520px) { body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 160px); bottom: auto; } }
