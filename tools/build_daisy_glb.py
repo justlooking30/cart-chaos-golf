@@ -6,7 +6,7 @@ from mpfb.services.humanservice import HumanService
 from mpfb.services.targetservice import TargetService
 D = '/root/.config/blender/4.0/mpfb/data'
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-macro = {"gender": 0.0, "age": 0.45, "muscle": 0.35, "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get("DAISY_H", "0.3")), "cupsize": float(os.environ.get('CUP', '0.2')), "firmness": 0.82,
+macro = {"gender": 0.0, "age": 0.45, "muscle": float(os.environ.get("MUSCLE", "0.5")), "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get("DAISY_H", "0.3")), "cupsize": float(os.environ.get('CUP', '0.42')), "firmness": 0.82,
          "race": {"asian": 0.05, "caucasian": 0.9, "african": 0.05}}
 basemesh = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=0.1, macro_detail_dict=macro)
 basemesh.name = 'Daisy'
@@ -15,15 +15,17 @@ FACE = {'head-oval': .7, 'chin-width-decr': .6, 'chin-triangle': .15, 'mouth-low
         'nose-scale-horiz-decr': .35, 'nose-point-width-decr': .45, 'nose-nostrils-width-decr': .3, 'l-eye-scale-incr': .25, 'r-eye-scale-incr': .25,
         'l-cheek-volume-incr': .15, 'r-cheek-volume-incr': .15, 'head-scale-horiz-decr': .12,
         # curvier, more feminine figure
-        'hip-scale-horiz-incr': float(os.environ.get('HIPS_H', '.15')), 'buttocks-volume-incr': float(os.environ.get('BUTT', '.85')), 'measure-hips-circ-incr': float(os.environ.get('HIPS_C', '.15')), 'stomach-tone-incr': float(os.environ.get('STOMACH', '.3')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.1')),
+        'hip-scale-horiz-incr': float(os.environ.get('HIPS_H', '.15')), 'buttocks-volume-incr': float(os.environ.get('BUTT', '.55')), 'measure-hips-circ-incr': float(os.environ.get('HIPS_C', '.15')), 'stomach-tone-incr': float(os.environ.get('STOMACH', '.6')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.1')),
         # v8: narrower ribcage / upper torso, smaller underbust and waist (hips and bust kept) -> hourglass
-        'torso-scale-horiz-decr': float(os.environ.get('TORSO_H', '.4')), 'measure-shoulder-dist-decr': float(os.environ.get('SHOULDER', '.5')),
-        'measure-underbust-circ-decr': float(os.environ.get('UNDERBUST', '.3')), 'measure-waist-circ-decr': float(os.environ.get('WAIST', '.25')),
-        'measure-frontchest-dist-decr': float(os.environ.get('FRONTCHEST', '.4')), 'measure-bust-circ-decr': float(os.environ.get('BUST_DECR', '.35')),
+        'torso-scale-horiz-decr': float(os.environ.get('TORSO_H', '.3')), 'measure-shoulder-dist-decr': float(os.environ.get('SHOULDER', '.1')),
+        'measure-underbust-circ-decr': float(os.environ.get('UNDERBUST', '.3')), 'measure-waist-circ-decr': float(os.environ.get('WAIST', '.12')),
+        'measure-frontchest-dist-decr': float(os.environ.get('FRONTCHEST', '.4')), 'measure-bust-circ-decr': float(os.environ.get('BUST_DECR', '.1')),
         # v8: slightly longer legs, slightly shorter torso, slimmer arms
         'upperlegs-height-incr': float(os.environ.get('ULEG', '.2')), 'lowerlegs-height-incr': float(os.environ.get('LLEG', '.2')),
         # v9: fuller, healthy thighs and calves (fat + a little muscle), same height
-        **{f'{sd}-{part}-{kind}-incr': float(os.environ.get(k, v)) for sd in 'lr' for part, kind, k, v in (('upperleg', 'fat', 'THIGH_FAT', '.45'), ('upperleg', 'muscle', 'THIGH_MUS', '.25'), ('lowerleg', 'fat', 'CALF_FAT', '.35'), ('lowerleg', 'muscle', 'CALF_MUS', '.3'))},
+        **{f'{sd}-{part}-{kind}-incr': float(os.environ.get(k, v)) for sd in 'lr' for part, kind, k, v in (('upperleg', 'fat', 'THIGH_FAT', '.45'), ('upperleg', 'muscle', 'THIGH_MUS', '.4'), ('lowerleg', 'fat', 'CALF_FAT', '.35'), ('lowerleg', 'muscle', 'CALF_MUS', '.4'))},
+        # v10: lifeguard / swimsuit-model build: subtle arm tone
+        **{f'{sd}-upperarm-muscle-incr': float(os.environ.get('ARM_MUS', '.3')) for sd in 'lr'},
         'measure-napetowaist-dist-decr': float(os.environ.get('NAPE', '.2')),
         'measure-upperarm-circ-decr': .4, 'l-lowerarm-scale-horiz-decr': .15, 'r-lowerarm-scale-horiz-decr': .15,
         'l-lowerarm-scale-depth-decr': .15, 'r-lowerarm-scale-depth-decr': .15,
