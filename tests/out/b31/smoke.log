@@ -1,0 +1,11 @@
+PASS  load  (20s)
+PASS  aimSwing  (32s)
+PASS  helpUp  (234s)
+PASS  vsPaul  (257s)
+PASS  glb404  (23s)
+PASS  titleIphone14  (13s)
+PASS  titlePixel7  (13s)
+FAIL  drinks  (177s)  {"items":5,"menu":false,"inCart":true,"st":"drive","bad":[]}
+FAIL  driveEject  (438s)  {"exception":"TimeoutError: page.waitForFunction: Timeout 400000ms exceeded."}
+
+7/9 passed

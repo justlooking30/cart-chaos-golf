@@ -11,3 +11,10 @@ PASS phone dive: holding a full nose-dive into the ground ejects (a clear player
 PASS crashes off: wings out at 120 mph by holding forward + BOOST (122 mph, 26.7 s game time)
 PASS crashes off: the same nose-dive lands instead of ejecting [[["fold","land",12.133333333333516]]]
 PASS crashes off: no JS errors 
+PASS phone, heading 180°: from a standstill to wings in 8.3 s and 245 m (top 124 mph)
+PASS phone, heading 200°: from a standstill to wings in 7.5 s and 211 m (top 124 mph)
+PASS phone, heading 285°: from a standstill to wings in 9.3 s and 250 m (top 124 mph)
+PASS phone, heading 300°: from a standstill to wings in 9.4 s and 254 m (top 124 mph)
+PASS ground: no boost tops out at 30 mph (saw 30.3)
+PASS ground: boost goes past the cap (saw 104.7)
+ALL PASSED
