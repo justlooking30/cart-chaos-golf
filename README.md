@@ -44,3 +44,13 @@ or the Skip button jumps straight to the scorecard, and M mutes it. "Coach" (off
 gives plain-language golf tips after each shot, covering timing (early hooks, late slices), tempo, club choice and putt pace.
 The coach is also exposed as `PopCoach.start(scene, position, facing)`, `PopCoach.onShot({ club, power, acc, err, carry,
 total, offline, holed })` and `PopCoach.stop()` so a driving range can reuse her. Both settings are saved in localStorage.
+The title screen has a Difficulty selector: Easy (the default), Normal and Pro, remembered in localStorage. Easy runs the
+swing meter at 0.65x speed with a much wider white zone, gentler hooks and slices, smaller direction errors, shanks only
+on extreme early swings and a slightly longer roll in the rough; Normal is the classic behaviour; Pro is a faster meter
+with a narrow zone and stronger curves. A shot tracer (on by default, switch on the title screen) draws a glowing
+broadcast-style line along the ball's flight and fades a few seconds after it lands.
+Driving range (on the title screen) gives you unlimited balls from a mat: pick any club and the ball resets after every
+shot. A wide mowed landing area has yardage target greens with flags at 50, 100, 150, 200 and 250 yds, distance signs and
+trees along the sides. Each shot shows its carry, total distance, offline distance left or right and the nearest
+target, plus a session summary (shots, longest carry, best accuracy) and the last few shots. Daisy never chases you at the
+range; she only stops by now and then to say something nice. Esc or the Menu button returns to the title.
