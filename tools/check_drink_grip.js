@@ -19,11 +19,13 @@ fs.mkdirSync(OUT, { recursive: true });
     console.log(mode, 'outfit', await p.evaluate(() => DAISY.outfit));
     // close-up camera: look at the hand that holds the prop (the wrist bone, or the cup when it is up), from in front and to the side
     await p.evaluate(() => {
-      const r = renderer, o = r.render.bind(r), V = THREE.Vector3; window.__cu = false;
+      const r = renderer, o = r.render.bind(r), V = THREE.Vector3; window.__cu = false; window.__shots = {};
       r.render = (s, c) => { if (window.__cu) { try {
         const u = cart.girl.userData, i = MIX.holding ? u.holdArm : (MIX.cupArm >= 0 ? MIX.cupArm : MIX.cigArm >= 0 ? MIX.cigArm : MIX.front), t = daisyWrist(i, new V3());
         const q = cart.girl.getWorldQuaternion(new THREE.Quaternion()), f = new V3(0, 0, 1).applyQuaternion(q).setY(0).normalize(), rt = new V3(f.z, 0, -f.x);
-        c.position.copy(t).addScaledVector(f, .75).addScaledVector(rt, window.__side || .3).add(new V3(0, .1, 0)); c.up.set(0, 1, 0); c.lookAt(t.clone().add(new V3(0, -.04, 0))); c.fov = 30; c.updateProjectionMatrix(); c.updateMatrixWorld(true); } catch (e) {} } o(s, c); };
+        c.position.copy(t).addScaledVector(f, .75).addScaledVector(rt, window.__side || -.3).add(new V3(0, .1, 0)); c.up.set(0, 1, 0); c.lookAt(t.clone().add(new V3(0, -.04, 0))); c.fov = 30; c.updateProjectionMatrix(); c.updateMatrixWorld(true); } catch (e) {} } o(s, c);
+        if (window.__cu) { const st = SERVE.on && SERVE.ph === 'walk' && SERVE.t > .5 ? '2walk' : SERVE.on && SERVE.ph === 'give' && SERVE.t > .7 ? '3give' : MIX.active && MIX.props.cup.visible && MIX.steps[MIX.i] && MIX.steps[MIX.i].mode === 'mix' ? '1mix' : null;
+          if (st && !window.__shots[st]) window.__shots[st] = r.domElement.toDataURL('image/png'); } };
     });
     for (const name of WANT) {
       if (mode === 'family' && /beer|seltzer|special|cigar/i.test(name)) continue; // alcohol and cigars are off in Family mode
@@ -31,18 +33,15 @@ fs.mkdirSync(OUT, { recursive: true });
       await p.evaluate(() => { window.__cu = false; cart.v = 0; });
       const got = await p.evaluate(n => { const d = [...DRINK_POOL, FOOTLONG, ...CIGARS].find(x => x.name === n); if (!d) return false; G.drinksMenu = false; MIX.active = false; MIX.holding = false; try { chooseDrink(d); } catch (e) { return 'threw ' + e.message; } return true; }, name);
       if (got !== true) { console.log('skip', name, got); continue; }
-      const stages = new Set(), t0 = Date.now(); let n = 0; const snap = async st => { await p.evaluate(() => { window.__cu = true; }); await p.waitForTimeout(120); await p.screenshot({ path: path.join(OUT, `${tag}_${st}.png`) }); n++; };
-      while (Date.now() - t0 < 60000) {
-        const s = await p.evaluate(() => ({ mix: MIX.active, hold: MIX.holding, ph: SERVE.on ? SERVE.ph : '', t: SERVE.t, cup: MIX.props.cup.visible, bottle: MIX.props.bottle.visible, cig: MIX.props.cigar.visible, step: MIX.steps[MIX.i] && MIX.steps[MIX.i].mode }));
-        if (s.mix && s.cup && s.step === 'mix' && !stages.has('mix')) { stages.add('mix'); await snap('1mix'); }
-        if (s.ph === 'walk' && s.t > .5 && !stages.has('walk')) { stages.add('walk'); await snap('2walk'); }
-        if (s.ph === 'give' && s.t > .7 && !stages.has('give')) { stages.add('give'); await snap('3give'); }
-        if (!s.mix && !s.hold && !s.ph && stages.size) break;
-        if (!s.mix && !s.hold && !s.ph && Date.now() - t0 > 8000) break;
-        await p.waitForTimeout(150);
+      await p.evaluate(() => { window.__shots = {}; window.__cu = true; }); const t0 = Date.now();
+      while (Date.now() - t0 < 70000) {
+        const s = await p.evaluate(() => ({ mix: MIX.active, hold: MIX.holding, on: SERVE.on }));
+        if (!s.mix && !s.hold && !s.on && Date.now() - t0 > 6000) break; await p.waitForTimeout(250);
       }
-      await p.evaluate(() => { window.__cu = false; try { serveFinish(); } catch (e) {} clearMix(); }); await p.waitForTimeout(500);
-      console.log(tag, [...stages].join(','));
+      const shots = await p.evaluate(() => { window.__cu = false; return window.__shots; }), stages = Object.keys(shots);
+      for (const st of stages) fs.writeFileSync(path.join(OUT, `${tag}_${st}.png`), Buffer.from(shots[st].split(',')[1], 'base64'));
+      await p.evaluate(() => { try { serveFinish(); } catch (e) {} clearMix(); }); await p.waitForTimeout(500);
+      console.log(tag, stages.join(','));
     }
     console.log(mode, 'errors', errs.length, errs.slice(0, 3)); if (errs.length) bad++; await ctx.close();
   }
