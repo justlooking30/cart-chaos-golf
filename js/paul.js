@@ -203,7 +203,17 @@ function glbAttach(fig, cfg, root) {
   const outs = { golf: [], swim: [] };
   root.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.name + ' ' + (o.parent ? o.parent.name : ''); if (/swimsuit|feet/i.test(n)) outs.swim.push(o); else if (/tank|skirt|pleat|shoes|tennis/i.test(n)) outs.golf.push(o); }); // bare feet come with the swimsuit, the shoes and socks with the golf outfit
   if (outs.swim.length && outs.golf.length) { m.outfits = outs; outs.swim.forEach(o => { o.visible = false; }); }
+  if (cfg === DAISY) measureArms(fig, m, worldP); // the IK reaches with the model's own arm lengths and shoulders
   cfg.glb = m;
+}
+function measureArms(fig, m, worldP) {
+  const B = m.bones, S = DAISY.S || 1, out = [null, null]; let L1 = 0, L2 = 0, n = 0;
+  for (const s of ['l', 'r']) {
+    const sh = B['upperarm_' + s], el = B['lowerarm_' + s], ha = B['hand_' + s]; if (!sh || !el || !ha) return;
+    const ai = m.side['upperarm_' + s] ?? (s === 'l' ? 1 : 0), ps = worldP(sh), pe = worldP(el), ph = worldP(ha);
+    out[ai] = new V3(ps.x / S, (ps.y - .92 * S) / S, ps.z / S); L1 += ps.distanceTo(pe) / S; L2 += pe.distanceTo(ph) / S; n++;
+  }
+  IK.L1 = L1 / n; IK.L2 = L2 / n; IK.off = out; console.log('Daisy IK arms', IK.L1.toFixed(3), IK.L2.toFixed(3), out.map(v => v && v.toArray().map(x => +x.toFixed(3))));
 }
 const _q1 = new THREE.Quaternion(), _qi = new THREE.Quaternion();
 function glbSync(fig, cfg) {
@@ -229,7 +239,7 @@ function glbSync(fig, cfg) {
     done[n] = _q1.clone();
     if (pw) b.quaternion.copy(_qi.copy(pw).invert().multiply(_q1)); else b.quaternion.copy(_q1);
   }
-  m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
+  m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group && !u.standing ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
 }
 /* Daisy changes into the swimsuit while the cart is a boat (Free Drive water), with a quick white flash to cover the swap. */
 let _outfit = 'golf', _flash = null;

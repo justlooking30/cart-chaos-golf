@@ -76,7 +76,8 @@ function updateGoodEncounter(dt) {
     const hp = new V3(); cart.girl.userData.head.getWorldPosition(hp);
     const prop = MIX.props.cup.visible ? MIX.props.cup : MIX.props.cigar, pp = new V3(); prop.getWorldPosition(pp);
     // step round to where she faces: beside the cart, looking at her hands and the station
-    const f = mixFacing().addScaledVector(mixSide(MIX.front), .55).normalize(), want = cart.girl.position.clone().addScaledVector(f, 2.9).add(new V3(0, 2.1, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos);
+    const f = MIX.stand ? new V3(.5, 0, -.87) : mixFacing().addScaledVector(mixSide(MIX.front), .55).normalize(), // standing at the back: from behind her and a little to the side
+       want = cart.girl.position.clone().addScaledVector(f, 2.9).add(new V3(0, 2.1, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos);
     want.y = Math.max(want.y, heightAt(want.x, want.z) + 1.4); cam.pos.lerp(want, Math.min(1, dt * 1.4));
     lookAtSmooth(pp.lerp(hp, .3), dt, 2.6);
   } else lookAtSmooth(e.foot && SERVE.on ? cart.girl.position.clone().add(new V3(0, 1.35, 0)) : cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5);

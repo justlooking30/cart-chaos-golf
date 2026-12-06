@@ -126,19 +126,20 @@ function makeLighter() { // stands on its base, flame on top
 /* Two-bone reach: find shoulder and elbow angles that put a hand (its wrist) on a point given in cart space,
    using the pose's target body angles, so the eased joints glide the hand to where it needs to be. */
 const _ikM = new THREE.Matrix4(), _ikQ = new THREE.Quaternion(), _ikQ2 = new THREE.Quaternion(), _ikE = new THREE.Euler(), _ikP = new V3(), _ikS = new V3(1, 1, 1), _ikY = new V3(0, 1, 0), _ikH = new V3();
+const IK = { L1: .28, L2: .28, off: [null, null] }; // upper-arm and forearm length and shoulder offset in spine space (unscaled units); glbAttach measures the model's own
 function armFK(p, out) { // hand position in shoulder space for [ax, az, ex, ez]
-  const [ax, az, ex, ez] = p, L = .28;
-  const fx = L * Math.sin(ez), fy0 = -L * Math.cos(ez), x = fx, y = fy0 * Math.cos(ex) - L, z = fy0 * Math.sin(ex);
+  const [ax, az, ex, ez] = p, L = IK.L2;
+  const fx = L * Math.sin(ez), fy0 = -L * Math.cos(ez), x = fx, y = fy0 * Math.cos(ex) - IK.L1, z = fy0 * Math.sin(ex);
   const x1 = x * Math.cos(az) - y * Math.sin(az), y1 = x * Math.sin(az) + y * Math.cos(az);
   out.set(x1, y1 * Math.cos(ax) - z * Math.sin(ax), y1 * Math.sin(ax) + z * Math.cos(ax)); return out;
 }
 function ikArm(girl, T, i, P) {
   const u = girl.userData;
-  const seated = girl.parent === cart.group; // in the seat the whole body sits higher (seatY) and turns by T.ry; on foot it turns with the figure itself
+  const seated = girl.parent === cart.group && !u.standing; // in the seat the whole body sits higher (seatY) and turns by T.ry; on foot it turns with the figure itself
   _ikQ.setFromAxisAngle(_ikY, seated ? T.ry : girl.rotation.y); _ikQ2.setFromEuler(_ikE.set(T.sx, T.sy, T.sz)); _ikQ.multiply(_ikQ2);
   _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + (seated ? seatY(u) : 0) + .92 * DAISY.S, girl.position.z);
   _ikM.compose(_ikP, _ikQ, _ikS).invert();
-  const q = P.clone().applyMatrix4(_ikM); q.x -= (i ? .19 : -.19); q.y -= .52;
+  const q = P.clone().applyMatrix4(_ikM), so = IK.off[i]; if (so) q.sub(so); else { q.x -= (i ? .19 : -.19); q.y -= .52; }
   const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.6, .6]];
   let st = u.ik[i] ? u.ik[i].slice() : [T[`a${i}x`], T[`a${i}z`], -.8, 0];
   const cost = p => armFK(p, _ikH).distanceToSquared(q) + .003 * p[3] * p[3];
@@ -161,7 +162,7 @@ function poseGirl(girl, mode, t, ctx = {}) {
   const u = girl.userData, now = performance.now() / 1000, dt = clamp(now - (u.lastT || now), 0, .1); u.lastT = now;
   if (mode === 'sit') mode = 'drive';
   const T = { ry: 0, py: 0, sx: 0, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0, a0x: .05, a0z: -.08, e0x: -.2, e0z: 0, a1x: .05, a1z: .08, e1x: -.2, e1z: 0, l0h: CARTSEAT.legs[0], l0k: CARTSEAT.legs[1], l1h: CARTSEAT.legs[2], l1k: CARTSEAT.legs[3], ponyX: .35, ponyZ: 0 };
-  const inCart = girl.parent === cart.group, talking = bubble.until > now && (inCart || girl === cart.girl);
+  const inCart = girl.parent === cart.group && !girl.userData.standing, talking = bubble.until > now && (inCart || girl === cart.girl);
   const steer = ctx.steer != null ? ctx.steer : inCart ? clamp((cart.turnRate || 0) / 1.6, -1, 1) : 0;
   const wheel = () => { // both hands on the wheel, turning it with the steering
     const a = steer * .35; T.a0x = -1.12 - a; T.a0z = .28; T.e0x = -.45; T.a1x = -1.12 + a; T.a1z = -.28; T.e1x = -.45; T.e0z = .2; T.e1z = -.2;
@@ -207,6 +208,7 @@ function poseGirl(girl, mode, t, ctx = {}) {
     // ctx: dir (+1 turns toward +x, -1 toward -x), frontArm, front/back (cart-space points for each hand), lookYaw (look at the customer)
     const dir = ctx.dir || -1, fa = ctx.frontArm != null ? ctx.frontArm : dir < 0 ? 1 : 0;
     T.ry = dir * MIX_TURN.ry; T.sy = dir * MIX_TURN.sy; T.sz = 0; T.sx = mode === 'reach' ? .3 : .12;
+    if (u.standing) { T.l0h = T.l0k = T.l1h = T.l1k = 0; T.sx += .08; } // working on her feet at the back of the cart
     T.hy = 0; T.hx = mode === 'reach' ? .2 : .42; T.hz = 0;
     if (mode === 'scoop') { T.sx += .05; T.hz = -dir * .08; }
     if (mode === 'pour') { T.sz = -dir * .05; T.hx = .36; T.hz = dir * .1; }

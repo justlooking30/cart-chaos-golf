@@ -48,7 +48,7 @@ function cartGround(x, z) { // ground (or bridge deck) under the four wheels
 }
 function updateDrive(dt) {
   dmgTick(dt);
-  const k = keys, thr = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - joy.y;
+  const k = keys, thr = MIX.stand && (MIX.active || MIX.holding || SERVE.on) ? 0 : (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) - joy.y; // parked while she is out of the cart
   const steer = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + joy.x;
   const boost = (k.ShiftLeft || k.ShiftRight) && thr > .15; // needs a clear throttle, so joystick noise can't toggle it
   const fishing = DRV.fish.phase !== 'idle';
