@@ -1,0 +1,4 @@
+swing btn true { x: 732, y: 260, width: 90, height: 90 }
+{ st: 'flight', msg: 'Hole 1: The Welcome MatPar 4 · 352 yds' }
+{ st: 'chase', msg: 'In the rough210 yds' }
+[]

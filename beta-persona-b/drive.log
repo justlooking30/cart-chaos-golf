@@ -1,0 +1,15 @@
+0 {"st":"drive","mph":"12","air":"–","best":"–","msg":"Free DriveW / S drive · A / D steer · Shift boost · C camera · Esc menu","bub":"Scoot over, I'll ride shotgun. Let's go!"}
+1 {"st":"drive","mph":"24","air":"–","best":"–","msg":"Free DriveW / S drive · A / D steer · Shift boost · C camera · Esc menu","bub":"Scoot over, I'll ride shotgun. Let's go!"}
+2 {"st":"drive","mph":"44","air":"–","best":"–","msg":"Free DriveW / S drive · A / D steer · Shift boost · C camera · Esc menu","bub":"Scoot over, I'll ride shotgun. Let's go!"}
+3 {"st":"drive","mph":"51","air":"–","best":"–","msg":"Free DriveW / S drive · A / D steer · Shift boost · C camera · Esc menu","bub":"Scoot over, I'll ride shotgun. Let's go!"}
+4 {"st":"drive","mph":"52","air":"1.0s","best":"–","msg":"Free DriveW / S drive · A / D steer · Shift boost · C camera · Esc menu","bub":"Scoot over, I'll ride shotgun. Let's go!"}
+5 {"st":"drive","mph":"52","air":"1.6s","best":"–","msg":"Free DriveW / S drive · A / D steer · Shift boost · C camera · Esc menu","bub":"Scoot over, I'll ride shotgun. Let's go!"}
+6 {"st":"drive","mph":"52","air":"2.8s","best":"–","msg":"Free DriveW / S drive · A / D steer · Shift boost · C camera · Esc menu","bub":"Scoot over, I'll ride shotgun. Let's go!"}
+7 {"st":"drive","mph":"53","air":"–","best":"3.3s","msg":"New best: 3.3s of air!","bub":"Okay, I screamed. Do it again!"}
+8 {"st":"drive","mph":"62","air":"0.5s","best":"3.3s","msg":"New best: 3.3s of air!","bub":"Okay, I screamed. Do it again!"}
+9 {"st":"drive","mph":"62","air":"1.2s","best":"3.3s","msg":"New best: 3.3s of air!","bub":"Okay, I screamed. Do it again!"}
+10 {"st":"drive","mph":"62","air":"2.4s","best":"3.3s","msg":"New best: 3.3s of air!","bub":"Okay, I screamed. Do it again!"}
+11 {"st":"drive","mph":"1","air":"–","best":"3.3s","msg":"EJECTED! 💥62 mph · everyone out","bub":"AAAAAH!"}
+12 {"st":"drive","mph":"0","air":"–","best":"3.3s","msg":"EJECTED! 💥62 mph · everyone out","bub":"AAAAAH!"}
+13 {"st":"drive","mph":"0","air":"–","best":"3.3s","msg":"EJECTED! 💥62 mph · everyone out","bub":"AAAAAH!"}
+[]

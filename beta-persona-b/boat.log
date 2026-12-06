@@ -1,0 +1,62 @@
+[ 0, 2.525645521251124, 9.994031627953536 ]
+0 {
+  mph: '0',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+1 {
+  mph: '5',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+2 {
+  mph: '8',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+3 {
+  mph: '18',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+4 {
+  mph: '21',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+5 {
+  mph: '23',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+6 {
+  mph: '28',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+7 {
+  mph: '30',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+8 {
+  mph: '31',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+9 {
+  mph: '34',
+  x: 260,
+  y: -1,
+  msg: 'Boat mode!F to fish · drive back onto land to roll'
+}
+[]
