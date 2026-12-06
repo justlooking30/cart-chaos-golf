@@ -227,7 +227,7 @@ function updateHud(dt) {
   $('strokes').textContent = G.strokes; $('total').textContent = relName(totalRel());
   $('clubName').textContent = CLUBS[G.club].name + (G.club === PUTTER ? '' : ` · ${Math.round(clubCarry(G.club))}y`);
   $('toPin').textContent = Math.round(d2(G.ball, H.pinV));
-  const lie = surfAt(G.ball.x, G.ball.z); $('lie').textContent = 'Lie: ' + (SURF[lie] ? SURF[lie].label : lie);
+  const lie = surfAt(G.ball.x, G.ball.z); $('lie').textContent = 'Lie: ' + (SURF[lie] ? SURF[lie].label : lie); windHudUpdate(lie === 'green' && G.state === 'aim' && !G.range ? 'Putt ' + breakWord() : '');
   // meter
   const showMeter = G.state === 'aim';
   $('meterWrap').classList.toggle('hidden', !showMeter);

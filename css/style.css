@@ -342,3 +342,9 @@ body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: 
 /* narrow phones (380 px and below): no room in the bottom control row, and lifting the button lands on the swing
    meter, so it moves to the top-right corner, just under the To-pin card */
 @media (max-width: 380px) { body.touch:not(.driving):not(.ranging) #drinkBtn { top: calc(max(8px, var(--sat)) + 92px); bottom: auto; left: auto; right: max(8px, var(--sar)); } }
+
+/* wind readout (#44): one small line under Lie in the top-right card */
+#windRow, #breakRow { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#windRow b { color: var(--gold, #ffd54a); }
+#windArrow { display: inline-block; width: 1em; text-align: center; font-weight: bold; transition: transform .25s; }
+body.touch #tr #windRow, body.touch #tr #breakRow { display: inline-block; white-space: nowrap; overflow: visible; }
