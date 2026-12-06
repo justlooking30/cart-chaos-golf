@@ -98,7 +98,6 @@ const { launch, shot, waitState } = require('./lib');
     // C toggles the camera when the menu is closed (sanity)
     await page.keyboard.press('KeyC'); await page.waitForTimeout(200); ok('cameraKey.closedMenu.toggles', (await page.evaluate(() => DRV.camMode)) !== cam0, {});
     // tree bonk: place the cart before a real tree at speed
-    const tr = await page.evaluate(() => { const c = cart; for (let k = 0; k < 40; k++) { c.pos.set(((k % 7) - 3) * 60, 0, 40 + Math.floor(k / 7) * 60); worldUpdate && worldUpdate(0.016, true); } return W.maps[0].size; });
     const found = await page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees && ck.trees.length) { for (const [tx, tz, ty, tr, th] of ck.trees) { if (th > 3 && surfAt(tx, tz) !== 'water') return { tx, tz, ty, tr, th }; } } return null; });
     if (found) {
       await page.evaluate(t => { cart.pos.set(t.tx, t.ty, t.tz - 9); cart.h = 0; cart.v = 12; DRV.air = 0; window.__msgs = []; window.__vs = []; setInterval(() => { __msgs.push($('msg').textContent); __vs.push(cart.v); }, 30); }, found);
