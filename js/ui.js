@@ -274,6 +274,7 @@ function updateHud(dt) {
   document.body.classList.toggle('chasing', G.state === 'chase'); document.body.classList.toggle('boat', G.state === 'drive' && !!DRV.boat); if (G.range) $('rClub').textContent = $('clubName').textContent;
   if (isTouch) $('tFish').classList.toggle('hidden', !(G.state === 'drive' && DRV.boat));
   if (isTouch) $('tSteal').classList.toggle('ready', !$('stealPrompt').classList.contains('hidden'));
+  $('drinkBtn').classList.toggle('moving', isTouch && drinkMoving()); // dimmed while the cart moves: it opens only when stopped
   $('drinkBtn').classList.toggle('hidden', !((G.state === 'aim' && G.meter.phase === 0) || G.state === 'drive') || G.drinksMenu);
   $('tab').textContent = '$' + G.tab; $('perk').textContent = G.perks.steady ? ' · steady hands (coffee)' : G.perks.sprint ? ' · extra sprint (sports drink)' : '';
   { const ff = G.state === 'flight' && G.flightT >= 1 && !G.ff; $('ffHint').classList.toggle('hidden', !ff); if (ff) $('ffHint').textContent = isTouch ? 'Tap to fast-forward' : 'Space or click to fast-forward'; }
