@@ -61,14 +61,14 @@ const { launch, shot } = require('./lib');
       }
       if (flow === 'drive') {
         await fresh(); const t0 = await tap('#driveBtn'); await page.waitForFunction(() => G.state === 'drive', null, { timeout: 120000 }); await page.waitForTimeout(2500); await sh('drive');
-        const lay = await overlaps(['#joyBase', '#tSprint', '#drinkBtn', '#driveHud']); const nest = await overlaps(['#dMenu', '#dCam', '#dPax']); const lay0 = lay; ok('drive.touchLayout', t0.ok && ['#joyBase', '#tSprint', '#drinkBtn'].every(s => lay.shown.includes(s)) && nest.shown.includes('#dMenu') && nest.notInView.length === 0 && nest.notTappable.length === 0 && lay.notInView.length === 0 && lay.overlaps.length === 0, { lay, nest });
+        const lay = await overlaps(['#joyBase', '#tSprint', '#drinkBtn', '#driveHud']); const mi = await info('#dMore'); if (mi.exists && mi.vis) { await tap('#dMore'); await page.waitForTimeout(400); } const nest = await overlaps(['#dMenu', '#dCam', '#dPax']); if (mi.exists && mi.vis) { await tap('#dMore'); await page.waitForTimeout(300); } const lay0 = lay; ok('drive.touchLayout', t0.ok && ['#joyBase', '#tSprint', '#drinkBtn'].every(s => lay.shown.includes(s)) && nest.shown.includes('#dMenu') && nest.notInView.length === 0 && nest.notTappable.length === 0 && lay.notInView.length === 0 && lay.overlaps.length === 0, { lay, nest });
         const jb = await info('#joyBase'); await T('touchStart', [{ x: jb.cx, y: jb.cy, id: 1 }]); await T('touchMove', [{ x: jb.cx, y: jb.cy - 46, id: 1 }]); await page.waitForTimeout(3500); const v = await page.evaluate(() => cart.v); await sh('drive_joystick'); await T('touchEnd', []);
         ok('drive.joystickDrives', v > 3, { v });
         const dr = await tap('#drinkBtn'); await page.waitForTimeout(600); const menu = await page.evaluate(() => G.drinksMenu); const mp = await info('#drinkMenu .panel'); await sh('drinks');
         const sc = await page.evaluate(() => { const p = document.querySelector('#drinkMenu .panel'); return { sh: p.scrollHeight, ch: p.clientHeight }; });
         const item = await info('#drinkList button'); const picked = await tap('#drinkList button'); await page.waitForTimeout(800); const closed = !(await page.evaluate(() => G.drinksMenu));
         ok('drive.drinksMenu.tap', dr.ok && menu && mp.vis && mp.inView && item.tappable && picked.ok && closed, { menu, panel: mp, scroll: sc, closed });
-        await page.waitForFunction(() => !MIX.active, null, { timeout: 90000 }).catch(() => {}); const mn = await tap('#dMenu'); await page.waitForTimeout(800); ok('drive.menuButtonLeaves', mn.ok && (await page.evaluate(() => G.state)) === 'title', {});
+        await page.waitForFunction(() => !MIX.active, null, { timeout: 90000 }).catch(() => {}); const mi2 = await info('#dMore'); if (mi2.exists && mi2.vis) { await tap('#dMore'); await page.waitForTimeout(400); } const mn = await tap('#dMenu'); await page.waitForTimeout(800); ok('drive.menuButtonLeaves', mn.ok && (await page.evaluate(() => G.state)) === 'title', {});
       }
       if (flow === 'card') {
         await fresh(); await tap('#startBtn'); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 120000 });
