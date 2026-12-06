@@ -30,7 +30,7 @@ const st = page => page.evaluate(() => __golf.G.state);
 async function titleFits(page, tag) { // everything in the title panel is on screen, nothing scrolls, no buttons overlap
   return page.evaluate(() => {
     const vw = innerWidth, vh = innerHeight, p = document.querySelector('#title .tmain').getBoundingClientRect();
-    const bs = [...document.querySelectorAll('#title .tmain button')].filter(b => b.offsetParent).map(b => ({ id: b.id || b.textContent.trim(), r: b.getBoundingClientRect() }));
+    const bs = [...document.querySelectorAll('#title .tmain button')].filter(b => b.offsetParent && !b.closest('details:not([open])')).map(b => ({ id: b.id || b.textContent.trim(), r: b.getBoundingClientRect() }));
     const inside = bs.every(b => b.r.left >= 0 && b.r.right <= vw && b.r.top >= 0 && b.r.bottom <= vh) && p.top >= 0 && p.bottom <= vh;
     let overlap = ''; for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i].r, c = bs[j].r; if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) overlap += bs[i].id + '/' + bs[j].id + ' '; }
     const bd = document.querySelector('#quickBadge').getBoundingClientRect(), tt = document.querySelector('#title .tHead').getBoundingClientRect();

@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hudclean.css">
 <link rel="stylesheet" href="css/readability.css">
+<link rel="stylesheet" href="css/title.css">
 </head>
 <body>
 <div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
@@ -172,7 +173,18 @@
     <button class="go alt sheetClose" type="button" data-close="aboutSheet">Done</button>
   </div></div>
   <div class="panel tmain">
-    <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">Three holes. One very opinionated cart girl.</p></div>
+    <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">One very opinionated cart girl.</p></div>
+    <div class="tPrimary">
+      <button class="go" id="resumeBtn" type="button" hidden>Resume round</button>
+      <button class="go" id="quickBtn" title="One short hole with Daisy, about two minutes. A good first game.">Quick round <small>One short hole · about 2 minutes</small><i class="newBadge" id="quickBadge" hidden>New? Start here</i></button>
+    </div>
+    <div class="tSecondary" role="group" aria-label="More ways to play">
+      <button class="go alt" id="startBtn" title="Three holes on the course you pick below.">Full round</button>
+      <button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button>
+      <button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button>
+      <button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button>
+    </div>
+    <details class="tOptions" id="tOptions"><summary>Round options <span id="optSummary"></span></summary>
     <div class="tOpts">
       <div class="segRow"><span class="segLabel">Course</span><div class="seg" role="radiogroup" aria-label="Course">
         <button type="button" class="courseBtn" data-course="parkland" role="radio" aria-checked="false" title="Tree-lined holes, a pond and a dogleg">Parkland</button><button type="button" class="courseBtn on" data-course="coast" role="radio" aria-checked="true" title="Clifftop holes over the ocean, cypress and surf">Cliffside</button></div></div>
@@ -181,8 +193,13 @@
       <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
         <button type="button" class="partnerBtn on" data-partner="solo" role="radio" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
     </div>
-    <div class="goRow"><button class="go" id="resumeBtn" type="button" hidden>Resume round</button><button class="go" id="quickBtn" title="One easy hole with Daisy, about two minutes. A good first game.">Quick round <small>(1 hole)</small><i class="newBadge" id="quickBadge" hidden>New? Start here</i></button><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button><button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button><button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button></div>
-    <div class="tLinks"><button type="button" class="linkBtn" id="lbBtn">🏆 Leaderboard</button><button type="button" class="linkBtn" data-open="helpSheet">How to play</button><button type="button" class="linkBtn" data-open="settingsSheet">⚙ Settings</button><button type="button" class="linkBtn" data-open="aboutSheet">About</button></div>
+    </details>
+    <div class="tIcons" role="group" aria-label="More">
+      <button type="button" class="iconBtn" id="lbBtn" aria-label="Leaderboard" title="Leaderboard"><b>🏆</b><span>Scores</span></button>
+      <button type="button" class="iconBtn" data-open="helpSheet" aria-label="How to play" title="How to play"><b>❓</b><span>Help</span></button>
+      <button type="button" class="iconBtn" data-open="settingsSheet" aria-label="Settings" title="Settings"><b>⚙</b><span>Settings</span></button>
+      <button type="button" class="iconBtn" data-open="aboutSheet" aria-label="About" title="About"><b>ⓘ</b><span>About</span></button>
+    </div>
   </div>
 </div>
 <div id="drinkMenu" class="overlay hidden"><div class="panel">
@@ -200,6 +217,8 @@
 <script src="js/adult.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/oceantex.js"></script>
+<script src="js/ocean.js"></script>
 <script src="js/course.js"></script>
 <script src="js/world.js"></script>
 <script src="js/cart.js"></script>
@@ -225,6 +244,7 @@
 <script src="js/isleplay.js"></script>
 <script src="js/family.js"></script>
 <script src="js/textsize.js"></script>
+<script src="js/titleui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

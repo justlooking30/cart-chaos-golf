@@ -223,3 +223,7 @@ Source: Google Fonts. SIL Open Font License 1.1:
     DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
     FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
     OTHER DEALINGS IN THE FONT SOFTWARE.
+
+## waternormals.jpg (js/oceantex.js)
+
+Source: three.js r128 examples/textures/waternormals.jpg (three.js repository, MIT licence as above), resized to 512x512 and embedded as a data URI in js/oceantex.js.

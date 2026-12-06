@@ -35,7 +35,7 @@ function worldColor(x, z, h, slope, fine, out) {
   wmix(WC.rough, out, sstep(0, 180, q), out);
   if (slope > .12) wmix(out, WC.rock, sstep(.12, .45, slope) * .7, out);
   if (H.coastal) {
-    const d = coastX(z) - x; wmix(out, WC.burnt, (1 - sstep(10, 45, d)) * .55, out);
+    const d0 = coastX(z) - x, d = d0 + (H.beach ? (vnoise(x / 11 + 3.3, z / 11) * 5 + vnoise(x / 3.7, z / 3.7 + 8) * 1.6) * sstep(2, 14, d0) : 0); // a ragged sand-to-grass edge wmix(out, WC.burnt, (1 - sstep(10, 45, d)) * .55, out);
     if (H.beach) {
       if (d < 24) { wmix(out, WC.sand, sstep(24, 15, d), out); wmix(out, WC.wet, sstep(5, 1, d), out); wmix(out, WC.shallow, sstep(0, -4, d), out); wmix(out, WC.mid, sstep(-8, -14, d), out); wmix(out, WC.deep, sstep(-22, -30, d), out); }
     } else if (d < 8) { wmix(out, WC.cliff, sstep(8, 3, d), out); wmix(out, WC.deep, sstep(0, -6, d), out); }
@@ -70,12 +70,13 @@ function worldMaterials() {
     const hole = new THREE.Vector4(1e9, 1e9, -1e9, -1e9);
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide, polygonOffset: L > 0, polygonOffsetFactor: L * 2, polygonOffsetUnits: L * 2 });
     m.onBeforeCompile = sh => {
-      sh.uniforms.uHole = { value: hole }; sh.uniforms.detailMap = { value: grassDetailTex }; sh.uniforms.macroMap = { value: grassMacroTex };
+      sh.uniforms.uSea = oceanU.uSea; sh.uniforms.uTime = oceanU.uTime; sh.uniforms.uHole = { value: hole }; sh.uniforms.detailMap = { value: grassDetailTex }; sh.uniforms.macroMap = { value: grassMacroTex };
       sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform vec4 uHole;\nuniform sampler2D detailMap;\nuniform sampler2D macroMap;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.fragmentShader = 'uniform vec4 uHole;\nuniform float uSea, uTime;\nuniform sampler2D detailMap;\nuniform sampler2D macroMap;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (vWP.x > uHole.x && vWP.z > uHole.y && vWP.x < uHole.z && vWP.z < uHole.w) discard;
   float fdet = 1.0 - smoothstep(50.0, 220.0, length(vWP.xz - cameraPosition.xz));
   { float mc = texture2D(macroMap, vWP.xz / 61.0).r * .55 + texture2D(macroMap, vWP.xz / 19.7 + .21).r * .45; diffuseColor.rgb *= mix(vec3(.84, .98, .88), vec3(1.16, 1.03, .7), smoothstep(.38, .72, mc)); } // blotchy damp and dry patches, no visible tiling
+  { float wy = vWP.y - uSea; float wl = .45 + .3 * sin(uTime * .85 + vWP.z * .045 + vWP.x * .02); float wet = (1.0 - smoothstep(0.0, wl, wy)) * smoothstep(-2.5, -.2, wy) * .45 + (1.0 - smoothstep(wl, wl + 1.2, wy)) * smoothstep(-.2, .3, wy) * .12; diffuseColor.rgb *= 1.0 - wet; } // damp sand at the waterline, wetter where the swash reaches
   if (fdet > .01) { float dtl = texture2D(detailMap, vWP.xz / 1.3).r * .6 + texture2D(detailMap, vWP.xz / 9.5).r * .4; diffuseColor.rgb *= mix(1.0, .5 + dtl * 1.05, fdet); }`);
     };
     m.userData.hole = hole; W.mats.push(m);
