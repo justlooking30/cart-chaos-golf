@@ -12,6 +12,7 @@ function frameStep() {
   const dt = Math.min(clock.getDelta(), .1);
   const t = clock.elapsedTime;
   stateWatchdog(dt);
+  if (!LOAD.finished && G.state !== 'title') LOAD.finish(); // someone started a mode while the models were still loading: don't keep the screen up
   if (flag) flag.rotation.y = Math.sin(t * 2) * .35;
   surfUpdate(t); gullUpdate(t);
   rippleTex.offset.set(t * .012, t * .007); oceanTex.offset.set(t * .004, t * .0025);
@@ -27,8 +28,9 @@ function frameStep() {
     updateMeter(dt);
     const a = aimCamFor(G.ball, G.aimYaw); cam.pos.lerp(a.pos, Math.min(1, dt * 10)); cam.yaw = lerpAngle(cam.yaw, a.yaw, dt * 10); cam.pitch = lerp(cam.pitch, a.pitch, dt * 6); cam.roll = 0;
   } else if (G.state === 'flight') {
-    const steps = 4; for (let i = 0; i < steps && G.state === 'flight'; i++) stepBall(dt * 1.3 / steps);
-    if (G.state === 'flight') lookAtSmooth(G.ball, dt, 4);
+    G.flightT = (G.flightT || 0) + dt; // real seconds in the air: a tap or Space fast-forwards after 1 s (same physics, 5x the steps per frame)
+    const steps = G.ff ? 20 : 4; for (let i = 0; i < steps && G.state === 'flight'; i++) stepBall(dt * 1.3 / 4);
+    if (G.state === 'flight') flightCam(dt);
   } else if (G.state === 'cart') {
     updateGoodEncounter(dt);
   } else if (G.state === 'chase') {
@@ -70,12 +72,12 @@ function frameStep() {
   aimRing.visible = showAim;
   if (showAim && H) {
     const club = CLUBS[G.club]; const lie = (SURF[surfAt(G.ball.x, G.ball.z)] || {}).lie || 1;
-    const dist = G.club === PUTTER ? Math.min(d2(G.ball, H.pinV), club.carry) : club.carry * lie;
+    const dist = G.club === PUTTER ? Math.min(d2(G.ball, H.pinV), clubCarry(G.club)) : clubCarry(G.club) * lie;
     const f = fwdOf(G.aimYaw);
     aimRing.position.copy(G.ball).addScaledVector(f, dist); aimRing.position.y = heightAt(aimRing.position.x, aimRing.position.z) + .08;
     const sc = G.club === PUTTER ? .15 : 1 + dist / 120; aimRing.scale.setScalar(sc);
   }
-  aimGuideUpdate(showAim && !!H);
+  aimGuideUpdate(showAim && !!H); breakHintUpdate();
 
   if (H) worldUpdate(cam.pos, 6);
   skyU.time.value = t; skyDome.position.copy(cam.pos);
@@ -86,6 +88,9 @@ function frameStep() {
   }
   chTick(dt);
   paulFrame(dt);
+  if (famOn() && (G.state === 'cart' || (G.state === 'drive' && (MIX.active || MIX.holding || SERVE.on)))) { // Family mode: eye-level cameras while she serves or gives a ride; never looking up from the ground or from low behind her
+    cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.6); cam.pitch = Math.min(cam.pitch, .04);
+  }
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
   chaseGuideUpdate(dt);
   dmgFrame(dt);
@@ -125,6 +130,17 @@ function stateWatchdog(dt) {
       if (cells.length > 1) cells[1].textContent = par;
     } catch (err) { console.error('scorecard', err); }
   };
+}
+syncResume(); // ui.js loads before range.js (DIFFS), so the title's Resume button is set here
+/* Auto quality: if the first few seconds on the title screen average under ~20 fps, remember Low for the next start and drop the pixel ratio now. */
+if (QUALITY === 'auto' && !LOWQ) {
+  const qw = { n: 0, sum: 0, last: 0 };
+  const watch = now => {
+    if (qw.last && G.state === 'title') { qw.sum += now - qw.last; qw.n++; } qw.last = now;
+    if (qw.n < 90) { if (now < 15000) requestAnimationFrame(watch); return; }
+    if (qw.sum / qw.n > 50) { try { localStorage.setItem('ccg-autolow', '1'); } catch (e) {} renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); }
+  };
+  setTimeout(() => requestAnimationFrame(watch), 2000);
 }
 loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
 requestAnimationFrame(frame);

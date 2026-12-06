@@ -122,7 +122,7 @@ function makeHills() { // free-drive only: big rolling hills everywhere, plus a 
   }
   for (let k = 0; k < H.fairway.length - 1; k++) { // ramps: short, steep humps you can jump off at speed
     const [ax, az] = H.fairway[k], [bx, bz] = H.fairway[k + 1], L = Math.hypot(bx - ax, bz - az);
-    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) out.push([x, z, 6 + r() * 2.5, 2.4 + r() * 1.1, true]); }
+    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) { const rr = 6 + r() * 2.5, hh = 2.4 + r() * 1.1, first = !out.some(o => o[4]); out.push(first ? [x, z, 5.4, 4.4, true] : [x, z, rr, hh, true]); } } // the very first ramp is taller and steeper: at the speeds you reach it (about 35 mph) it is a real launch, not a hop
   }
   return out;
 }
@@ -392,7 +392,7 @@ grassMat.onBeforeCompile = sh => { // static blades, lit like leaves: dark at th
     reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.55, .62, .16) * tr * vGh * .55; }`);
   sh.uniforms.gSunDir = grassSunView;
 };
-const GRASS_R = LOWQ ? 26 : 36, GCELL = LOWQ ? .7 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
+const GRASS_R = LOWQ ? 24 : 36, GCELL = LOWQ ? .8 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 function makeGrassLayer(R, cell, salt) {
   const N = Math.ceil(R * 2 / cell), count = N * N, mesh = new THREE.InstancedMesh(bladeGeo, grassMat, count);
@@ -573,7 +573,7 @@ function loadHole(i, opts = {}) {
   if (H.range) buildRange();
 }
 let flag = null;
-const oceanTex = rippleTex.clone(); oceanTex.needsUpdate = true; oceanTex.repeat.set(320, 320);
+const oceanTex = rippleTex.clone(); oceanTex.needsUpdate = true; oceanTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); oceanTex.repeat.set(320, 320);
 const ocean = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x0e3a52).convertSRGBToLinear(), roughness: .22, metalness: .05, normalMap: oceanTex, normalScale: new THREE.Vector2(.16, .16), transparent: true, opacity: .94, envMapIntensity: .55 }));
 ocean.rotation.x = -Math.PI / 2; ocean.position.set(2500, -7, 250); ocean.visible = false; ocean.receiveShadow = true; scene.add(ocean);
 const rockMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5e564c).convertSRGBToLinear(), roughness: .95 });
@@ -597,9 +597,9 @@ const foamTex = (() => {
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
 })();
 const foamTexB = foamTex.clone(); foamTexB.needsUpdate = true;
-const foamMatA = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .85 });
-const foamMatB = new THREE.MeshBasicMaterial({ map: foamTexB, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .6 });
-const foamRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5 });
+const foamMatA = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // the foam layers are 2 cm apart: a depth bias (which scales with distance) keeps them from z-fighting from the air
+const foamMatB = new THREE.MeshBasicMaterial({ map: foamTexB, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+const foamRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 let foamRings = [];
 function buildSurf() {
   if (!H.coastal || H.beach) return;

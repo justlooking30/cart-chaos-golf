@@ -17,7 +17,8 @@ const CARTSEAT = { top: .86, legs: [-1.84, .86, -1.76, .96], inboard: 0 }; // in
 const seatY = u => CARTSEAT.top + .08 - .9 * u.pelvis.scale.x;
 const seatX = side => side * (.3 - CARTSEAT.inboard);
 const SEAT_TOP = CARTSEAT.top;
-const DAISY = { H: 1.52, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
+const DAISY_FAM = { H: 1.52, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy_family.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true }; // Family mode outfit (capri pants and a polo): same MPFB rig, models/daisy_family.glb.js -> window.CCG_MODELS.daisy_family
+const DAISY = { H: 1.52, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true, std: null }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
 function makeGirl() {
   const g = new THREE.Group();
   const skin = M(0xd9a487, { roughness: .55 }), shirt = M(0xd8586e, { roughness: .95 }), skort = M(0xf2f2ee, { roughness: .9 });
@@ -368,15 +369,15 @@ const CART_GLB = { root: null, wheels: [], steer: null, requested: false, PROP_D
 function ensureCartModel() {
   if (CART_GLB.requested) return; CART_GLB.requested = true;
   try {
-    if (!THREE.GLTFLoader) return;
-    const s = document.createElement('script'); s.src = 'models/cart.glb.js'; s.onerror = () => {};
+    if (!THREE.GLTFLoader) { LOAD.step('cart'); return; }
+    const s = document.createElement('script'); s.src = 'models/cart.glb.js'; s.onerror = () => LOAD.step('cart');
     s.onload = () => {
-      const b64 = (window.CCG_MODELS || {}).cart; if (!b64) return;
+      const b64 = (window.CCG_MODELS || {}).cart; if (!b64) { LOAD.step('cart'); return; }
       const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS.cart;
-      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { cartAttach(gltf.scene); } catch (e) { console.warn('cart model not used:', e && e.message); } }, () => {});
+      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { cartAttach(gltf.scene); } catch (e) { console.warn('cart model not used:', e && e.message); } LOAD.step('cart'); }, () => LOAD.step('cart'));
     };
     document.head.appendChild(s);
-  } catch (e) {}
+  } catch (e) { LOAD.step('cart'); }
 }
 function cartAttach(root) {
   const by = {}; root.traverse(o => { by[o.name] = o; });

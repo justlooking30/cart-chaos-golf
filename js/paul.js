@@ -371,24 +371,24 @@ function resetGuyJoints() { // clear what the golf poses set that poseGirl() doe
 function glbLoad(fig, cfg, label) { // fetch lazily; failures keep the stand-in
   if (cfg.modelRequested) return; cfg.modelRequested = true;
   try {
-    if (!THREE.GLTFLoader) return;
+    if (!THREE.GLTFLoader) { LOAD.step(cfg === DAISY ? 'daisy' : 'paul'); return; }
     // the model ships as <name>.glb.js (base64 in window.CCG_MODELS), which loads from file:// and from hosts that don't serve .glb
     const key = cfg.GLB_URL.replace(/^.*\//, '').replace(/\.glb$/, '');
     const use = () => {
-      const b64 = (window.CCG_MODELS || {})[key]; if (!b64) return;
+      const b64 = (window.CCG_MODELS || {})[key]; if (!b64) { LOAD.step(key); return; }
       const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
       delete window.CCG_MODELS[key]; // free the base64 copy
-      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { glbAttach(fig, cfg, gltf.scene); } catch (e) { console.warn(label + ' model not used:', e && e.message); } }, () => {});
+      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { glbAttach(fig, cfg, gltf.scene); } catch (e) { console.warn(label + ' model not used:', e && e.message); } LOAD.step(key); }, () => LOAD.step(key));
     };
-    const s = document.createElement('script'); s.src = cfg.GLB_URL + '.js'; s.onload = use; s.onerror = () => {}; document.head.appendChild(s);
-  } catch (e) {}
+    const s = document.createElement('script'); s.src = cfg.GLB_URL + '.js'; s.onload = use; s.onerror = () => LOAD.step(key); document.head.appendChild(s);
+  } catch (e) { LOAD.step(cfg === DAISY ? 'daisy' : 'paul'); }
 }
 const ensurePaulModel = () => glbLoad(paul, PAUL, 'Paul');
 const ensureDaisyModel = () => glbLoad(cart.girl, DAISY, 'Daisy');
 const PG_BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'];
 const PG_CHILD = { upperarm_l: 'lowerarm_l', lowerarm_l: 'hand_l', upperarm_r: 'lowerarm_r', lowerarm_r: 'hand_r', thigh_l: 'calf_l', calf_l: 'foot_l', thigh_r: 'calf_r', calf_r: 'foot_r' };
 function glbAttach(fig, cfg, root) {
-  if (cfg.glb) return;
+  if (cfg === DAISY ? DAISY.std : cfg.glb) return;
   // only trust a model that can actually be posed: every mesh skinned, and a skeleton that sits inside the body
   let loose = 0; root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) loose++; });
   if (loose) throw new Error(loose + ' meshes are not skinned to the rig');
@@ -415,8 +415,9 @@ function glbAttach(fig, cfg, root) {
   for (const n of ['upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r']) if (bones[n]) m.side[n] = worldP(bones[n]).x > 0 ? 1 : 0; // character-left sits at +x, which is arms[1] / legs[1]
   // the stand-in's meshes are hidden but its joints (and any club or cup in its hands) keep driving the pose
   fig.userData.body.forEach(o => { o.visible = false; });
-  if (cfg === DAISY) measureArms(fig, m, worldP); // the IK reaches with the model's own arm lengths and shoulders
-  cfg.glb = m;
+  if (cfg.isDaisy) measureArms(fig, m, worldP); // the IK reaches with the model's own arm lengths and shoulders
+  cfg.glb = m; if (cfg === DAISY) DAISY.std = m;
+  if (cfg.isDaisy) daisyOutfit(); // shows the right one of her two outfits
 }
 function measureArms(fig, m, worldP) {
   const B = m.bones, S = DAISY.S || 1, out = [null, null]; let L1 = 0, L2 = 0, n = 0;
@@ -463,6 +464,15 @@ function glbSync(fig, cfg) {
   m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group && !u.standing ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
 }
 const paulAttachModel = root => glbAttach(paul, PAUL, root), paulSyncGLB = () => glbSync(paul, PAUL), daisySyncGLB = () => glbSync(cart.girl, DAISY);
+/* Daisy's two outfits share one rig: the everyday model (DAISY.std) and, in Family mode, models/daisy_family.glb.js (DAISY_FAM: capri pants and a polo) when it exists.
+   DAISY.glb is always the outfit in use, so glbSync / mixAfterSync / daisyWrist retarget onto whichever one is showing. Without the family file the everyday model stays. */
+const ensureFamilyModel = () => glbLoad(cart.girl, DAISY_FAM, 'Daisy (family)');
+function daisyOutfit() {
+  const want = famOn() && DAISY_FAM.glb ? DAISY_FAM.glb : DAISY.std;
+  for (const m of [DAISY.std, DAISY_FAM.glb]) if (m) m.holder.visible = m === want;
+  if (want) DAISY.glb = want;
+  DAISY.outfit = want && want === DAISY_FAM.glb ? 'family' : 'standard';
+}
 setTimeout(ensureDaisyModel, 0); // Daisy is in every mode, so start her model right away
 
 /* ---------- Paul's voice: recorded Kokoro clips (voices/voice-paul.js), else a male browser voice ---------- */
@@ -586,11 +596,15 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
   G.club = autoClub();
   const club = CLUBS[G.club], d = Math.max(20, d2(G.ball, H.pinV) - dropK()), lieS = surfAt(G.ball.x, G.ball.z), lie = (SURF[lieS] && SURF[lieS].lie) || 1;
   G.aimYaw = G.club === PUTTER ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes > 0 || H.aim ? smartAim() : yawTo(H.fairway[0][0] - G.ball.x, H.fairway[0][1] - G.ball.z);
-  if (G.club !== PUTTER) G.aimYaw += gauss() * .012;
+  let dAdj = d; // Paul reads the wind and the break roughly: he allows for about 70% of it, give or take
+  if (G.club !== PUTTER) {
+    G.aimYaw += gauss() * .012; const c = clubCarry(G.club) * lie, wd = windDrift(G.club, Math.min(d, c), G.aimYaw), k = .7 + gauss() * .15;
+    G.aimYaw += Math.atan(wd.cross * k / Math.max(30, d)); dAdj = Math.max(20, d - wd.along * k); // a right drift: aim left (yaw up); a tailwind: club down
+  } else { const pb = puttBreak(d, G.aimYaw), k = .7 + gauss() * .2; G.aimYaw += Math.atan(pb.cross * k / Math.max(2, d)); dAdj = Math.max(.5, d - pb.along * k); }
   let power, acc;
-  if (G.club === PUTTER) { power = clamp((d + .45) * (1 + gauss() * .09) / club.carry, .04, 1); acc = gauss() * .028; }
+  if (G.club === PUTTER) { power = clamp((dAdj + .45) * (1 + gauss() * .09) / clubCarry(G.club), .04, 1); acc = gauss() * .028; }
   else {
-    power = clamp(d / (club.carry * lie) * (H.carry ? .9 : 1), .45, 1) * (1 + gauss() * .035 * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
+    power = clamp(dAdj / (clubCarry(G.club) * lie) * (H.carry ? .9 : 1), .45, 1) * (1 + gauss() * .035 * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
     let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
     acc = gauss() * sd;
   }
@@ -642,6 +656,10 @@ function updatePaul(dt) { // the camera work and phase changes while it is Paul'
     if (PAUL.t > 2.6) paulFinish();
   }
 }
+function paulSkip() { // Space / tap: straight to his swing, or straight back to you
+  if (PAUL.phase === 'cam') { PAUL.t = Math.max(PAUL.t, 1.8); PAUL.off = PAUL.STANCE; }
+  else if (PAUL.phase === 'after') PAUL.t = Math.max(PAUL.t, 2.6);
+}
 function paulShoot() { // the moment his club meets the ball
   if (!PAUL.plan) return;
   paulSwapIn(); const p = PAUL.plan; G.club = p.club; G.aimYaw = p.aim; hit(p.power, p.acc); G.state = 'flight';
@@ -659,7 +677,7 @@ function paulBallStop(res) { // Paul's ball has stopped: apply penalties, tally,
   }
   if (!G.pdone && G.strokes >= H.par + 6) { G.pdone = true; kind = 'ok'; title = 'Paul picks up'; sub = `Max ${H.par + 6} strokes on this hole`; }
   const res2 = PAUL.plan; paulSwapOut(); PAUL.plan = res2;
-  if (!G.pdone && (kind === 'water' || kind === 'ob' || kind === 'sand' || kind === 'bad') && typeof paulRunoverStart === 'function') { // a bad shot: Daisy comes for him (js/paulrun.js)
+  if (!G.pdone && !famOn() && (kind === 'water' || kind === 'ob' || kind === 'sand' || kind === 'bad') && typeof paulRunoverStart === 'function') { // a bad shot: Daisy comes for him (js/paulrun.js)
     showMsg(title, sub, 1.6); paulRunoverStart(kind); return;
   }
   showMsg(title, sub, 2.4);
@@ -762,6 +780,7 @@ function paulFrame(dt) {
 function paulHud() {
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive';
   $('paulHud').style.display = vs ? '' : 'none';
+  document.body.classList.toggle('paulTurn', !!vs && (G.state === 'paul' || G.pturn)); // his turn: the club / to-pin box (yours) is hidden
   if (vs) {
     $('pStrokes').textContent = G.pturn ? G.strokes : G.pstrokes; $('pTotal').textContent = relName(paulRel());
     if (G.pturn) { $('strokes').textContent = PAUL.saved.strokes; $('clubName').textContent = 'Paul · ' + CLUBS[G.club].name; }
@@ -770,7 +789,8 @@ function paulHud() {
   if (vs && PAUL.pb.until > now && paul.visible) {
     const hp = new V3(); u_head().getWorldPosition(hp); hp.y += .45; const p = project(hp);
     if (!p.behind) { bb.classList.remove('hidden'); $('pbubbleText').textContent = PAUL.pb.text; bb.style.left = clamp(p.x, 130, innerWidth - 130) + 'px'; bb.style.top = clamp(p.y, 90, innerHeight - 20) + 'px'; }
-    else { bb.classList.remove('hidden'); $('pbubbleText').textContent = '(behind you!) ' + PAUL.pb.text; bb.style.left = innerWidth / 2 + 'px'; bb.style.top = (innerHeight - 140) + 'px'; }
+    else if (cart.group.visible) bb.classList.add('hidden'); // behind you while Daisy's cart is on screen: his line would sit on top of her cart, so stay quiet
+    else { bb.classList.remove('hidden'); $('pbubbleText').textContent = '(behind you!) ' + PAUL.pb.text; bb.style.left = innerWidth / 2 + 'px'; bb.style.top = Math.min(innerHeight * .3, 200) + 'px'; } // pinned near the top, clear of the bottom controls and Daisy's own bubble
   } else bb.classList.add('hidden');
   const showMark = vs && paulBallMesh.visible && G.state !== 'aim' && G.state !== 'chase' && G.state !== 'cart';
   if (showMark) { const p = project(paulBallMesh.position), dist = cam.pos.distanceTo(paulBallMesh.position); mk.style.display = (!p.behind && dist > 12) ? 'block' : 'none'; mk.style.left = p.x + 'px'; mk.style.top = (p.y - 6) + 'px'; }

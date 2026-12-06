@@ -1,8 +1,8 @@
 # Tools
 
 Scripts used to build Cart Chaos Golf's assets. Install the tooling with `setup_env.sh`: Blender, the MakeHuman
-add-on (MPFB) with free CC0 and CC-BY asset packs, the Kokoro text-to-speech model, and three.js r128 for headless
-tests.
+add-on (MPFB) with free CC0 and CC-BY asset packs, and the Kokoro text-to-speech model. three.js r128 is vendored in `vendor/three`, so the headless tests need nothing
+from `/opt`.
 
 - `build_daisy.py`: builds Daisy in Blender with MakeHuman and exports a rigged `.glb` and preview renders.
   Run it with `DAISY_H=0.42 HAIR=ponytail01 blender -b --factory-startup --python tools/build_daisy.py -- OUTDIR`.
@@ -44,3 +44,4 @@ All from the MakeHuman community asset packs (http://www.makehumancommunity.org/
   When you add or change a spoken line, add it to `daisy_lines.json` / `paul_lines.json` (with the right `angry` flag) and rebuild.
 - `tests/voice_fallback.test.js`: loads the game headless, orders every drink (Footlong included), speaks every scripted line and fails if any of
   them falls back to the browser voice. `node tests/voice_fallback.test.js [game root]`.
+- `tests/voice_coverage.test.js`: fails if any spoken line (static literals in speech calls, plus every line table incl. the Family set) has no recorded clip.

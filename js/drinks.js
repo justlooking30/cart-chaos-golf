@@ -63,9 +63,11 @@ function showDrinkMenu() {
   $('drinkMenu').classList.remove('hidden'); G.drinksMenu = true;
 }
 function hideDrinkMenu() { $('drinkMenu').classList.add('hidden'); G.drinksMenu = false; }
+const drinkMoving = () => G.state === 'drive' && !DRV.boat && (Math.abs(cart.v) > 1.5 || DRV.air > 0);
 function openDrinks() {
   if (G.drinksMenu) return;
   if (G.state === 'drive') {
+    if (isTouch && drinkMoving()) { showMsg('Stop the cart first', 'Then tap 🍹 to order a drink', 1.8); return; } // on a phone the menu covers the stick: only while parked
     if (MIX.active || MIX.holding) { say(MIX_LINES.busy[0], 2); return; }
     say(pick(["Thirsty? I've got the cooler right here.", 'What can I get you, driver?', ...MIX_LINES.greetDrive]), 60); showDrinkMenu(); return;
   }
@@ -373,7 +375,7 @@ function serveFinish() {
 function serveUpdate(dt, skip) {
   if (!SERVE.on) return false;
   const g = cart.girl, S = SERVE; S.t += dt; cart.v = 0;
-  if (skip || S.t > 40) { serveFinish(); return false; }
+  if (skip || S.skipReq || S.t > 40) { S.skipReq = false; serveFinish(); return false; }
   const face = (yaw, r) => { g.rotation.y = lerpAngle(g.rotation.y, yaw, Math.min(1, dt * r)); };
   const walkTo = to => { const d = to.clone().sub(g.position).setY(0), L = d.length(); if (L > .06) { g.position.addScaledVector(d.normalize(), Math.min(L, serveSpeed * dt)); g.position.y = serveGround(g.position); face(Math.atan2(d.x, d.z), 9); } return L; };
   if (S.ph === 'walk') {
