@@ -1,5 +1,8 @@
 # Daisy v8: model-like golfer. Blender + MPFB (MakeHuman). CC0 + CC-BY assets (credited in README).
+# FAMILY=1 builds the Family-mode Daisy instead (default MakeHuman proportions, polo shirt + capri pants): see tools/build_daisy_family.sh
 import bpy, sys, os, math, addon_utils, numpy as np
+FAMILY = os.environ.get('FAMILY') == '1'
+NAME = 'daisy_family' if FAMILY else 'daisy'
 OUT = sys.argv[sys.argv.index('--') + 1]
 addon_utils.enable('mpfb', default_set=True, persistent=True)
 from mpfb.services.humanservice import HumanService
@@ -8,6 +11,8 @@ D = '/root/.config/blender/4.0/mpfb/data'
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 macro = {"gender": 0.0, "age": 0.45, "muscle": float(os.environ.get("MUSCLE", "0.5")), "weight": 0.42, "proportions": 1.0, "height": float(os.environ.get("DAISY_H", "0.3")), "cupsize": float(os.environ.get('CUP', '0.45')), "firmness": float(os.environ.get("FIRM", "0.95")),
          "race": {"asian": 0.05, "caucasian": 0.9, "african": 0.05}}
+if FAMILY:  # MakeHuman's own neutral adult macros: no bust, hip, waist or leg-length targets are added below
+    macro.update({"age": 0.5, "muscle": 0.5, "weight": 0.5, "proportions": 0.5, "height": float(os.environ.get("DAISY_H", "0.4")), "cupsize": 0.5, "firmness": 0.5})
 basemesh = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True, feet_on_ground=True, scale=0.1, macro_detail_dict=macro)
 basemesh.name = 'Daisy'
 # a softer, more feminine face: oval head, narrow jaw, fuller lips, slimmer nose, slightly larger eyes
@@ -35,6 +40,8 @@ FACE = {'head-oval': .7, 'chin-width-decr': .6, 'chin-triangle': .15, 'mouth-low
         'measure-neck-circ-decr': .6, 'neck-scale-horiz-decr': .35, 'measure-neck-height-incr': .25,
         'head-invertedtriangular': .3, 'chin-prominent-decr': .3, 'chin-bones-decr': .3, 'l-cheek-bones-incr': .3, 'r-cheek-bones-incr': .3,
         'mouth-cupidsbow-incr': .4, 'mouth-angles-up': .2, 'eyebrows-angle-up': .2, 'eyebrows-trans-up': .15}
+if FAMILY:  # keep the face and neck shaping only; the figure stays at the default proportions
+    FACE = {k: v for k, v in FACE.items() if k.startswith(('head-', 'chin-', 'mouth-', 'nose-', 'l-eye', 'r-eye', 'l-cheek', 'r-cheek', 'eyebrows-', 'measure-neck', 'neck-'))}
 for tname, val in FACE.items():
     path = TargetService.target_full_path(tname)
     if path: TargetService.load_target(basemesh, path, weight=val, name=tname)
@@ -51,8 +58,8 @@ parts = {
     'brows': add('eyebrows/eyebrow010/eyebrow010.mhclo', 'Eyebrows'),
     'lashes': add('eyelashes/eyelashes04/eyelashes04.mhclo', 'Eyelashes'),
     'hair': add(f"hair/{os.environ.get('HAIR', 'ponytail01')}/{os.environ.get('HAIR', 'ponytail01')}.mhclo", 'Hair'),
-    'polo': add('clothes/elvs_ladies_tank1/elvs_ladies_tank1.mhclo', 'Clothes'),
-    'skirt': add('clothes/mtknife_pleated_mini_skirt/mtknife_pleated_mini_skirt.mhclo', 'Clothes'),
+    'polo': add('clothes/namuhekam_male_polo_shirt/namuhekam_male_polo_shirt.mhclo' if FAMILY else 'clothes/elvs_ladies_tank1/elvs_ladies_tank1.mhclo', 'Clothes'),
+    **({} if FAMILY else {'skirt': add('clothes/mtknife_pleated_mini_skirt/mtknife_pleated_mini_skirt.mhclo', 'Clothes')}),
     'shoes': add('clothes/punkduck_tennis_shoes/punkduck_tennis_shoes.mhclo', 'Clothes'),
     'visor': add('clothes/punkduck_sun_visor_sports_visor/punkduck_sun_visor_sports_visor.mhclo', 'Clothes'),
     'shades': add('clothes/elvs_ladies_sunglass1/elvs_ladies_sunglass1.mhclo', 'Clothes'),
@@ -77,7 +84,44 @@ def push_out(body, cloth, margin, zrange=None):
         if depth < margin:
             v.co = inv @ (loc + nor * margin); n += 1
     bm.free(); print('PUSH_OUT', cloth.name, n)
-push_out(basemesh, parts['skirt'], float(os.environ.get('SKIRT_GAP', '.004')))
+def make_capris(body, rig):
+    """Original geometry: capri pants are a copy of the body's own hip-to-mid-calf surface, pushed out a little along the normals and
+    given the body's skin weights, so they bend at the hips and knees exactly like the legs they cover (nothing to clip when seated)."""
+    import bmesh
+    bi = body.vertex_groups['body'].index
+    bones = [g.name for g in body.vertex_groups]
+    leg = {bones.index(n) for n in ('pelvis', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r') if n in bones}
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.transform(body.matrix_world); dl = bm.verts.layers.deform.verify()
+    keep = lambda v: v[dl].get(bi, 0) > .5 and sum(w for g, w in v[dl].items() if g in leg) > .5
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not all(keep(v) for v in f.verts)], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    B = rig.data.bones; wz = lambda n: (rig.matrix_world @ B[n].head_local).z
+    knee, foot, hip, spine = wz('calf_l'), wz('foot_l'), wz('thigh_l'), wz('spine_01')
+    hem = knee - float(os.environ.get('CAPRI_HEM', '.42')) * (knee - foot); top = hip + float(os.environ.get('CAPRI_TOP', '.62')) * (spine - hip)
+    print('CAPRI hem z', round(hem, 3), 'waist z', round(top, 3), 'knee', round(knee, 3), 'foot', round(foot, 3))
+    for co, no, inner in (((0, 0, hem), (0, 0, 1), 'inner'), ((0, 0, top), (0, 0, -1), 'inner')):
+        g = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=g, plane_co=co, plane_no=no, clear_inner=True, clear_outer=False, dist=1e-5)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if False], context='FACES')
+    bm.normal_update()
+    gap = float(os.environ.get('CAPRI_GAP', '.007'))
+    for v in bm.verts:  # a touch of room at the calf, and the hem flares slightly
+        t = max(0.0, min(1.0, (top - v.co.z) / max(top - hem, 1e-6))); v.co += v.normal * (gap + .004 * t)
+    me = bpy.data.meshes.new('Capris'); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new('Capris', me); bpy.context.scene.collection.objects.link(ob)
+    for g in body.vertex_groups: ob.vertex_groups.new(name=g.name)
+    sm = ob.modifiers.new('Solidify', 'SOLIDIFY'); sm.thickness = -.004; sm.offset = 1
+    bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier=sm.name)
+    for p in me.polygons: p.use_smooth = True
+    mat = bpy.data.materials.new('capri_khaki'); mat.use_nodes = True; bs = mat.node_tree.nodes['Principled BSDF']
+    bs.inputs['Base Color'].default_value = (.10, .15, .28, 1); bs.inputs['Roughness'].default_value = .85; ob.data.materials.append(mat)
+    keepg = {b.name for b in rig.data.bones}
+    for g in [g for g in ob.vertex_groups if g.name not in keepg]: ob.vertex_groups.remove(g)  # only bone groups are skin weights
+    ob.parent = rig; ob.matrix_parent_inverse = rig.matrix_world.inverted()
+    am = ob.modifiers.new('Armature', 'ARMATURE'); am.object = rig
+    return ob
+if FAMILY: parts['capris'] = make_capris(basemesh, rig)
+if not FAMILY: push_out(basemesh, parts['skirt'], float(os.environ.get('SKIRT_GAP', '.004')))
 def calm_skirt(skirt, f):
     """A seated skirt has to ride up over the lap with the thighs (f > 1 gives the thighs more of its weight; the exporter renormalises), or the thighs poke through the front."""
     g = skirt.vertex_groups; pel = g.get('pelvis') or g.new(name='pelvis'); th = [g[n] for n in ('thigh_l', 'thigh_r') if n in g]
@@ -93,8 +137,9 @@ def flare_skirt(skirt, k):
     for v in skirt.data.vertices:
         w = skirt.matrix_world @ v.co; t = (top - w.z) / max(top - bot, 1e-6)
         w.x = cx + (w.x - cx) * (1 + k * t); w.y *= 1 + .6 * k * t; v.co = inv @ w
-flare_skirt(parts['skirt'], float(os.environ.get('SKIRT_FLARE', '0')))
-calm_skirt(parts['skirt'], float(os.environ.get('SKIRT_THIGH', '.55')))
+if not FAMILY:
+    flare_skirt(parts['skirt'], float(os.environ.get('SKIRT_FLARE', '0')))
+    calm_skirt(parts['skirt'], float(os.environ.get('SKIRT_THIGH', '.55')))
 push_out(basemesh, parts['polo'], float(os.environ.get('TANK_GAP', '.002')))
 
 def base_color_images(obj):
@@ -246,8 +291,10 @@ def makeup(body, eyes_obj):
 makeup(basemesh, parts['eyes'])
 recolor(parts['hair'], (0.80, 0.62, 0.36), lo=.5, hi=1.08, name='hair_dirty_blonde')  # dirty blonde: darker, honey-brown roots and shadows, still blonde
 recolor(parts['brows'], (0.50, 0.38, 0.25), lo=.45, hi=1.0, name='brows_honey')        # visible honey-brown brows
-recolor(parts['polo'], (0.97, 0.50, 0.68), lo=.95, hi=1.0, name='tank_pink')          # pink tank top (flattens the original camo print)
-recolor(parts['skirt'], (0.97, 0.97, 0.96), lo=.70, hi=1.04, name='skirt_white')       # white golf skirt
+if FAMILY: recolor(parts['polo'], (0.14, 0.34, 0.66), lo=.80, hi=1.05, name='polo_cartblue')  # cart-staff blue, the trim colour of the cart (0x2357a8)
+else:
+    recolor(parts['polo'], (0.97, 0.50, 0.68), lo=.95, hi=1.0, name='tank_pink')          # pink tank top (flattens the original camo print)
+    recolor(parts['skirt'], (0.97, 0.97, 0.96), lo=.70, hi=1.04, name='skirt_white')       # white golf skirt
 recolor(parts['visor'], (0.98, 0.98, 0.98), lo=.75, hi=1.02, name='visor_white')
 print('OBJECTS', [(o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '') for o in bpy.data.objects])
 print('BONES', [b.name for b in rig.data.bones][:60])
@@ -268,7 +315,7 @@ def decimate(obj, ratio):
     bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = obj; obj.select_set(True)
     m = obj.modifiers.new('dec', 'DECIMATE'); m.ratio = ratio; m.use_collapse_triangulate = True
     n0 = len(obj.data.vertices); bpy.ops.object.modifier_apply(modifier=m.name); print('DECIMATE', obj.name, n0, '->', len(obj.data.vertices))
-decimate(parts['shades'], float(os.environ.get('DEC_SHADES', '.1'))); decimate(parts['polo'], float(os.environ.get('DEC_TANK', '.2')))
+decimate(parts['shades'], float(os.environ.get('DEC_SHADES', '.1'))); decimate(parts['polo'], float(os.environ.get('DEC_TANK', '.55' if FAMILY else '.2')))
 # every mesh must be bound to the rig: armature modifier + parent + at least one weighted vertex
 for o in bpy.data.objects:
     if o.type != 'MESH': continue
@@ -294,13 +341,13 @@ for img in bpy.data.images:
     if img.size[0] > target: img.scale(target, max(1, int(img.size[1] * target / img.size[0])))
     img.file_format = 'PNG' if img.name in alpha_imgs else 'JPEG'
 bpy.ops.object.select_all(action='DESELECT')
-bpy.ops.export_scene.gltf(filepath=f'{OUT}/daisy.glb', export_format='GLB', export_apply=True, export_skins=True, export_morph=False,
+bpy.ops.export_scene.gltf(filepath=f'{OUT}/{NAME}.glb', export_format='GLB', export_apply=True, export_skins=True, export_morph=False,
                           export_animations=False, export_yup=True, export_image_format='AUTO', export_jpeg_quality=85)
 # re-encode textures (JPEG for opaque, small PNG for alpha cut-outs), set alpha modes: tools/glbslim.py sits next to this script
 import subprocess
-subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'glbslim.py'), f'{OUT}/daisy.glb', f'{OUT}/daisy.slim.glb'], check=True)
-os.replace(f'{OUT}/daisy.slim.glb', f'{OUT}/daisy.glb')
-print('GLB', os.path.getsize(f'{OUT}/daisy.glb'))
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'glbslim.py'), f'{OUT}/{NAME}.glb', f'{OUT}/{NAME}.slim.glb'], check=True)
+os.replace(f'{OUT}/{NAME}.slim.glb', f'{OUT}/{NAME}.glb')
+print('GLB', os.path.getsize(f'{OUT}/{NAME}.glb'))
 
 if os.environ.get('NOPREVIEW', '1') == '1': sys.exit(0)
 # ---- preview: relaxed standing pose and studio light ----
