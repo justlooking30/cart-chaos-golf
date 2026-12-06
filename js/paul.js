@@ -735,7 +735,7 @@ function paulFrame(dt) {
   }
   if (paul.visible) paulSyncGLB();
   if (paul.visible && ctx === 'golf') paulClubGLB(); // the same grip on the GLB's own arms
-  daisySyncGLB(); cartSyncGLB();
+  daisySyncGLB(); cartSyncGLB(); mixAfterSync(); // props ride this frame's wrist
   // Paul's ball (orange, with a beacon over it); yours stays white
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
   if (vs) {

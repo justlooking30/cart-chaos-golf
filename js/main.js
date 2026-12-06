@@ -67,14 +67,13 @@ function frameStep() {
   // ball & aim guide
   ballMesh.position.copy(G.ball); ballMesh.visible = !!H && !G.ballHidden;
   const showAim = G.state === 'aim';
-  aimRing.visible = showAim; aimDots.forEach(d => d.visible = showAim);
+  aimRing.visible = showAim;
   if (showAim && H) {
     const club = CLUBS[G.club]; const lie = (SURF[surfAt(G.ball.x, G.ball.z)] || {}).lie || 1;
     const dist = G.club === PUTTER ? Math.min(d2(G.ball, H.pinV), club.carry) : club.carry * lie;
     const f = fwdOf(G.aimYaw);
     aimRing.position.copy(G.ball).addScaledVector(f, dist); aimRing.position.y = heightAt(aimRing.position.x, aimRing.position.z) + .08;
     const sc = G.club === PUTTER ? .15 : 1 + dist / 120; aimRing.scale.setScalar(sc);
-    aimDots.forEach((d, i) => { d.position.copy(G.ball).addScaledVector(f, dist * Math.pow((i + 1) / (aimDots.length + 1), 1.5)); d.position.y = heightAt(d.position.x, d.position.z) + .07; d.scale.setScalar(G.club === PUTTER ? .2 : .6 + dist * (i + 1) / (aimDots.length + 1) / 60); });
   }
   aimGuideUpdate(showAim && !!H);
 
@@ -85,6 +84,7 @@ function frameStep() {
     const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62);
     if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
   }
+  chTick(dt);
   paulFrame(dt);
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
   chaseGuideUpdate(dt);
