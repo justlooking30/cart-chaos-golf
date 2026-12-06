@@ -12,6 +12,7 @@ function frameStep() {
   const dt = Math.min(clock.getDelta(), .1);
   const t = clock.elapsedTime;
   stateWatchdog(dt);
+  if (!LOAD.finished && G.state !== 'title') LOAD.finish(); // someone started a mode while the models were still loading: don't keep the screen up
   if (flag) flag.rotation.y = Math.sin(t * 2) * .35;
   surfUpdate(t); gullUpdate(t);
   rippleTex.offset.set(t * .012, t * .007); oceanTex.offset.set(t * .004, t * .0025);
@@ -125,6 +126,16 @@ function stateWatchdog(dt) {
       if (cells.length > 1) cells[1].textContent = par;
     } catch (err) { console.error('scorecard', err); }
   };
+}
+/* Auto quality: if the first few seconds on the title screen average under ~20 fps, remember Low for the next start and drop the pixel ratio now. */
+if (QUALITY === 'auto' && !LOWQ) {
+  const qw = { n: 0, sum: 0, last: 0 };
+  const watch = now => {
+    if (qw.last && G.state === 'title') { qw.sum += now - qw.last; qw.n++; } qw.last = now;
+    if (qw.n < 90) { if (now < 15000) requestAnimationFrame(watch); return; }
+    if (qw.sum / qw.n > 50) { try { localStorage.setItem('ccg-autolow', '1'); } catch (e) {} renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); }
+  };
+  setTimeout(() => requestAnimationFrame(watch), 2000);
 }
 loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
 requestAnimationFrame(frame);

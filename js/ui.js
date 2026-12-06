@@ -136,6 +136,10 @@ $('voiceSel').addEventListener('change', e => { voice = voices.find(v => v.name 
 $('voiceTest').onclick = () => setDaisyVoice(daisyVoice, true);
 document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => setDaisyVoice(b.dataset.v, true));
 setDaisyVoice(daisyVoice, false);
+document.querySelectorAll('.qBtn').forEach(b => {
+  const on = b.dataset.q === QUALITY; b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+  b.onclick = () => { if (b.dataset.q === QUALITY) return; try { localStorage.setItem('ccg-quality', b.dataset.q); localStorage.removeItem('ccg-autolow'); } catch (e) {} location.reload(); };
+});
 addEventListener('keydown', e => { if (e.target && e.target.id === 'voiceSel') e.stopPropagation(); }, true);
 
 // touch controls

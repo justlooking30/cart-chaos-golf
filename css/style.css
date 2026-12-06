@@ -68,7 +68,7 @@ table.sc td:first-child, table.sc th:first-child { text-align: left; }
 .voiceRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .voiceRow select { font: 15px var(--body); max-width: 100%; min-width: 0; flex: 1 1 200px; padding: 6px; border-radius: 8px; }
 .voiceRow[hidden] { display: none; }
-.vbtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
+.vbtn.on, .qBtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
 .voiceRow button { font: 700 14px var(--display); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.12); color: var(--ink); cursor: pointer; }
 #driveHud { display: none; position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, 92vw); text-align: center; }
 body.driving #driveHud { display: block; }
