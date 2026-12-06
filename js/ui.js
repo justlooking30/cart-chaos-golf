@@ -25,12 +25,18 @@ function holeDone() {
 }
 
 /* ---------------- Input ---------------- */
+function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
+function toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); syncMute(); }
+function openSheet(id) { $(id).classList.remove('hidden'); const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); }
+const sheetOpen = () => !!document.querySelector('#title .sheet:not(.hidden)');
 const keys = {};
 const joy = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 addEventListener('keydown', e => {
   if (e.repeat && e.code === 'Space') { e.preventDefault(); return; }
   keys[e.code] = true; audioInit();
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (G.state === 'title' && sheetOpen()) { if (e.code === 'Escape') closeSheets(); return; }
   if (G.state === 'title' && e.target && /^(BUTTON|SELECT)$/.test(e.target.tagName)) return; // let focused buttons handle their own keys
   if (G.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
   if (G.state === 'card' && (e.code === 'Space' || e.code === 'Enter')) { $('cardBtn').click(); return; }
@@ -48,7 +54,7 @@ addEventListener('keydown', e => {
   }
   if (MIX.asking && (e.code === 'KeyY' || e.code === 'KeyN')) { answerCigar(e.code === 'KeyY'); return; }
   if (e.code === 'KeyO') openDrinks();
-  if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); }
+  if (e.code === 'KeyM') toggleMute();
   if (G.state === 'drive') { if (e.code === 'KeyF' && !e.repeat) fishPress(); if (e.code === 'KeyC') DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; if (e.code === 'Escape') exitDrive(); }
   if (G.range && e.code === 'Escape') exitRange();
   if (e.code === 'KeyV') { voiceOn = !voiceOn; if (!voiceOn) stopClip(); if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); showMsg(voiceOn ? "Daisy's voice on" : "Daisy's voice off", '', 1.2); }
@@ -70,6 +76,10 @@ addEventListener('pointerup', e => {
 });
 $('helpPrompt').onclick = () => helpUpPress('Tap'); $('helpSkip').onclick = () => helpUpPress('Escape');
 $('startBtn').onclick = startGame;
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSheet(b.dataset.open));
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
+document.querySelectorAll('#title .sheet').forEach(s => s.addEventListener('pointerdown', e => { if (e.target === s) closeSheets(); }));
+$('muteBtn').onclick = toggleMute; syncMute();
 document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => { G.course = b.dataset.course; document.querySelectorAll('.courseBtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b); }); });
 $('driveBtn').onclick = startDrive; $('rangeBtn').onclick = () => startRange(); // startRange is in range.js, which loads later
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
@@ -92,27 +102,66 @@ document.querySelectorAll('.tbtn').forEach(b => {
     if (k === 'KeyF' && G.state === 'drive') fishPress();
   });
   // keep the press until the finger actually lifts; sliding a little off the button no longer releases it
-  b.addEventListener('pointerdown', e => { try { b.setPointerCapture(e.pointerId); } catch (err) {} });
-  const up = () => { keys[k] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('pointerdown', e => { b._t = (b._t || 0) + 1; try { b.setPointerCapture(e.pointerId); } catch (err) {} });
+  const up = () => { const t = b._t; requestAnimationFrame(() => requestAnimationFrame(() => { if (b._t === t) keys[k] = false; })); }; /* held for at least a frame so a quick tap is never missed */ b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
 });
-const jz = $('joyZone'), knob = $('joyKnob');
-jz.addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; knob.style.display = 'block'; knob.style.left = e.clientX + 'px'; knob.style.top = (e.clientY - (innerHeight - jz.offsetHeight)) + 'px'; jz.setPointerCapture(e.pointerId); });
-jz.addEventListener('pointermove', e => { if (e.pointerId !== joy.id) return; const dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, L = Math.hypot(dx, dy), m = Math.min(L, 50); joy.x = L ? dx / L * m / 50 : 0; joy.y = L ? dy / L * m / 50 : 0; knob.style.transform = `translate(${joy.x * 30}px, ${joy.y * 30}px)`; });
-const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.display = 'none'; knob.style.transform = ''; };
-jz.addEventListener('pointerup', joyEnd); jz.addEventListener('pointercancel', joyEnd);
+const jz = $('joyZone'), jb = $('joyBase'), knob = $('joyKnob'), JR = 46, JDEAD = .12;
+function joyMove(e) {
+  const dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, L = Math.hypot(dx, dy), m = Math.min(L, JR);
+  const v = m / JR, s = v < JDEAD ? 0 : (v - JDEAD) / (1 - JDEAD);
+  joy.x = L ? dx / L * s : 0; joy.y = L ? dy / L * s : 0;
+  knob.style.transform = L ? `translate(${dx / L * m}px, ${dy / L * m}px)` : '';
+}
+function joyReset() { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; jb.classList.remove('act'); jb.style.left = jb.style.bottom = ''; }
+jz.addEventListener('pointerdown', e => {
+  e.preventDefault(); if (joy.id !== null) return; audioInit();
+  const r = jb.getBoundingClientRect(); let cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  if (Math.hypot(e.clientX - cx, e.clientY - cy) > r.width * .85) { // touched away from the ring: it floats under the finger
+    const z = jz.getBoundingClientRect(); cx = clamp(e.clientX, z.left + r.width / 2, z.right - r.width / 2); cy = clamp(e.clientY, z.top + r.height / 2, z.bottom - r.height / 2);
+    jb.style.left = (cx - r.width / 2 - z.left) + 'px'; jb.style.bottom = (z.bottom - cy - r.height / 2) + 'px';
+  }
+  joy.id = e.pointerId; joy.ox = cx; joy.oy = cy; jb.classList.add('act'); try { jz.setPointerCapture(e.pointerId); } catch (err) {} joyMove(e);
+});
+jz.addEventListener('pointermove', e => { if (e.pointerId === joy.id) joyMove(e); });
+const joyEnd = e => { if (e.pointerId === joy.id) joyReset(); };
+jz.addEventListener('pointerup', joyEnd); jz.addEventListener('pointercancel', joyEnd); jz.addEventListener('lostpointercapture', joyEnd);
 function touchMode(mode) {
   if (!isTouch) return; $('touch').classList.toggle('hidden', mode === 'none');
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   ['tAimL', 'tAimR', 'tClub', 'tSwing'].forEach(id => show(id, mode === 'aim'));
   ['joyZone', 'tSprint'].forEach(id => show(id, mode === 'chase' || mode === 'drive'));
-  show('tSteal', mode === 'chase'); show('tFish', mode === 'drive');
+  show('tSteal', mode === 'chase'); show('tFish', false); // FISH is shown by updateHud only while the cart is a boat
   $('tSprint').textContent = mode === 'drive' ? 'BOOST' : 'SPRINT';
+  if (mode !== 'chase' && mode !== 'drive') joyReset();
+  for (const k of ['ArrowLeft', 'ArrowRight', 'KeyQ', 'Space', 'ShiftLeft', 'KeyF', 'KeyE']) keys[k] = false; // a button hidden mid-press never gets its pointerup
+}
+if (isTouch) {
+  document.body.classList.add('touch');
+  // no page zoom, scroll or pull-to-refresh during play; the title / drinks / scorecard panels still scroll
+  addEventListener('gesturestart', e => e.preventDefault());
+  addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest || !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
+  addEventListener('contextmenu', e => e.preventDefault());
+  $('drinkBtn').textContent = '🍹 Drink';
+  const TSUB = { 'W / S drive · A / D steer · Shift boost · C camera · Esc menu': 'Joystick to drive and steer · BOOST for speed · Menu in the top panel',
+    'Unlimited balls · up/down picks a club · Esc for the menu': 'Unlimited balls · CLUB picks a club · Menu to leave', 'Press R (or Repair) to fix the cart': 'Tap Repair to fix the cart', 'W to floor it, A/D to steer': 'Stick up to floor it, left / right to steer' };
+  const showMsg0 = showMsg; showMsg = (text, sub = '', secs) => showMsg0(text, TSUB[sub] || sub, secs);
+  const ch = $('chaseHelp'), fixCh = () => { const t = ch.textContent; let n = t;
+    if (/^Run to the glowing tree/.test(t)) n = 'Drag the stick to the glowing tree and keep its trunk between you and Daisy · STEAL her cart when it is slow';
+    else if (/^Hide behind/.test(t)) n = 'Drag the stick to run · hide behind a tree · STEAL her cart when it is slow';
+    else if (/^W to floor/.test(t)) n = 'Stick up to floor it, left / right to steer. Keep away from her!';
+    if (n !== t) ch.textContent = n; };
+  new MutationObserver(fixCh).observe(ch, { childList: true, characterData: true, subtree: true }); fixCh();
+  const hp = $('helpPrompt'); if (hp) hp.textContent = 'Tap to take her hand';
+  const hs = $('helpSkip'); if (hs) hs.textContent = 'Skip';
 }
 
 /* ---------------- HUD ---------------- */
 const tmpV = new V3();
 function project(p) { tmpV.copy(p).project(camera); return { x: (tmpV.x + 1) / 2 * innerWidth, y: (1 - tmpV.y) / 2 * innerHeight, behind: tmpV.z > 1 }; }
 function updateHud(dt) {
+  document.body.classList.toggle('chasing', G.state === 'chase');
+  if (isTouch) $('tFish').classList.toggle('hidden', !(G.state === 'drive' && DRV.boat));
+  if (isTouch) $('tSteal').classList.toggle('ready', !$('stealPrompt').classList.contains('hidden'));
   $('drinkBtn').classList.toggle('hidden', !((G.state === 'aim' && G.meter.phase === 0) || G.state === 'drive') || G.drinksMenu);
   $('tab').textContent = '$' + G.tab; $('perk').textContent = G.perks.steady ? ' · steady hands (coffee)' : G.perks.sprint ? ' · extra sprint (sports drink)' : '';
   if (!H) return;
@@ -131,8 +180,8 @@ function updateHud(dt) {
     { const z = dset().zone; $('meterZone').style.left = meterX(-z) + '%'; $('meterZone').style.width = (meterX(z) - meterX(-z)) + '%'; }
     $('meterNeedle').style.left = `calc(${meterX(m.phase ? m.v : 0)}% - 2px)`;
     $('meterPow').style.display = m.phase === 2 ? 'block' : 'none'; $('meterPow').style.left = meterX(m.power) + '%';
-    $('meterHelp').innerHTML = m.phase === 0 ? (isTouch ? '◀ ▶ aim · CLUB · tap SWING' : '<kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> club · <kbd>Space</kbd> to swing')
-      : m.phase === 1 ? 'Press again to set POWER' : 'Press again in the WHITE zone!';
+    $('meterHelp').innerHTML = m.phase === 0 ? (isTouch ? 'Drag or ◀ ▶ to aim · CLUB · tap SWING' : '<kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> club · <kbd>Space</kbd> to swing')
+      : m.phase === 1 ? (isTouch ? 'Tap SWING again to set POWER' : 'Press again to set POWER') : (isTouch ? 'Tap SWING in the WHITE zone!' : 'Press again in the WHITE zone!');
   }
   // ball marker
   const mk = $('ballMark');

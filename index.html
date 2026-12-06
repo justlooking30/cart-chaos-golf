@@ -38,6 +38,7 @@
   <div id="driveHud" class="card">
     <div class="dRow"><div><b id="dSpeed">0</b><span>mph</span></div><div><b id="dAir">–</b><span>air</span></div><div><b id="dBest">–</b><span>best air</span></div><div><b id="dJumps">0</b><span>jumps</span></div><div><b id="dFish">0</b><span>fish</span></div></div>
     <div id="fishHud" class="hidden"><div id="fishTitle" class="big">Waiting for a bite...</div><div class="sub" id="fishHelp"></div><div class="bar tension"><div id="tenFill"></div></div><div class="bar"><div id="reelFill"></div></div></div>
+    <div class="dTouchKeys">Stick: up gas · down brake / reverse · left / right steer<br>BOOST for speed · FISH in a boat</div>
     <div class="dKeys"><span id="dBoost">BOOST</span> <kbd>W</kbd><kbd>S</kbd> drive · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Shift</kbd> boost · <kbd>C</kbd> camera · <kbd>F</kbd> fish (in a boat)</div>
     <div class="dBtns"><button id="dCam" type="button">Camera</button><button id="dPax" type="button">Passenger: Daisy</button><button id="dMenu" type="button">Menu</button></div>
   </div>
@@ -52,9 +53,9 @@
     <div class="big" id="chaseTitle">RUN!</div>
     <div class="sub" id="chaseHelp">Hide behind a tree trunk, or steal her cart while it's slow (<kbd>E</kbd>).</div>
     <div class="sub" style="text-align:left;margin-top:6px">Hidden</div><div class="bar"><div id="hideFill"></div></div>
-    <div class="sub" style="text-align:left">Sprint (<kbd>Shift</kbd>)</div><div class="bar"><div id="stamFill"></div></div>
+    <div class="sub" style="text-align:left">Sprint <span class="kbOnly">(<kbd>Shift</kbd>)</span></div><div class="bar"><div id="stamFill"></div></div>
   </div>
-  <div id="stealPrompt" class="hidden">Press E to steal the cart!</div>
+  <div id="stealPrompt" class="hidden"><span class="kbOnly">Press E to steal the cart!</span><span class="touchOnly">Tap STEAL to take the cart!</span></div>
   <div id="helpHud" class="hidden"><div id="helpPrompt" class="hidden">Press Space / tap to take her hand</div><div id="helpSkip">Skip <kbd>Space</kbd> / <kbd>Esc</kbd></div></div>
 </div>
 <div id="vignette"></div>
@@ -62,55 +63,66 @@
 <div id="fade"></div>
 
 <div id="touch" class="hidden">
-  <div id="joyZone"><div id="joyKnob"></div></div>
-  <div class="tbtn" id="tAimL" data-key="ArrowLeft" style="left:16px;bottom:100px">◀</div>
-  <div class="tbtn" id="tAimR" data-key="ArrowRight" style="left:92px;bottom:100px">▶</div>
-  <div class="tbtn" id="tClub" data-key="KeyQ" style="left:54px;bottom:24px;width:56px;height:56px">CLUB</div>
-  <div class="tbtn" id="tSwing" data-key="Space" style="right:22px;bottom:40px;width:86px;height:86px;font-size:18px">SWING</div>
-  <div class="tbtn" id="tSprint" data-key="ShiftLeft" style="right:22px;bottom:40px;width:76px;height:76px">SPRINT</div>
-  <div class="tbtn" id="tFish" data-key="KeyF" style="right:110px;bottom:46px">FISH</div>
-  <div class="tbtn" id="tSteal" data-key="KeyE" style="right:28px;bottom:140px">STEAL</div>
+  <div id="joyZone"><div id="joyBase"><i class="ja up">▲</i><i class="ja dn">▼</i><i class="ja lf">◀</i><i class="ja rt">▶</i><div id="joyKnob"></div></div></div>
+  <div class="tbtn" id="tAimL" data-key="ArrowLeft" role="button" aria-label="Aim left">◀</div>
+  <div class="tbtn" id="tAimR" data-key="ArrowRight" role="button" aria-label="Aim right">▶</div>
+  <div class="tbtn" id="tClub" data-key="KeyQ" role="button" aria-label="Change club">CLUB</div>
+  <div class="tbtn" id="tSwing" data-key="Space" role="button" aria-label="Swing">SWING</div>
+  <div class="tbtn" id="tSprint" data-key="ShiftLeft" role="button">SPRINT</div>
+  <div class="tbtn" id="tFish" data-key="KeyF" role="button" aria-label="Fish">FISH</div>
+  <div class="tbtn" id="tSteal" data-key="KeyE" role="button" aria-label="Steal the cart">STEAL</div>
 </div>
 
 <div id="title" class="overlay">
-  <div class="panel">
-    <h1>Cart Chaos Golf ⛳</h1>
-    <p class="sub">Three holes. One very opinionated cart girl.</p>
-    <p>Meet <b style="color:var(--pink)">Daisy</b>, who runs the drinks cart. Hit a good shot and she'll roll up to tell you how great you are. Hit a <i>bad</i> shot (water, sand, out of bounds, the rough, a shank, a tree) and she'll try to <b>run you over with her golf cart</b>.</p>
-    <p>When she comes for you: <b>hide</b> behind a tree trunk until she loses track of you, or <b>steal her cart</b> while she's slowed down to turn. Get run over and you lose your turn (+1 stroke).</p>
-    <ul>
-      <li><b>Aim:</b> <kbd>←</kbd> <kbd>→</kbd> or drag · <b>Club:</b> <kbd>↑</kbd> <kbd>↓</kbd></li>
-      <li><b>Swing:</b> <kbd>Space</kbd> (or click) once to start, again to set power, again in the white zone for accuracy. Early hooks, late slices.</li>
-      <li><b>Running:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>←</kbd> <kbd>→</kbd> or drag to look, <kbd>Shift</kbd> sprint, <kbd>E</kbd> steal the cart</li>
-      <li><kbd>V</kbd> Daisy's voice on/off · <kbd>M</kbd> mute</li>
-    </ul>
+  <div id="settingsSheet" class="overlay sheet hidden"><div class="panel">
+    <h2>Settings</h2>
     <div class="voiceRow" role="radiogroup" aria-label="Daisy's voice"><span>Daisy's voice</span>
       <button type="button" class="vbtn" data-v="heart" role="radio">Heart</button><button type="button" class="vbtn" data-v="nicole" role="radio">Nicole</button><button type="button" class="vbtn" data-v="browser" role="radio">Browser</button>
       <button id="voiceTest" type="button">Test</button></div>
     <div class="voiceRow" id="browserVoiceRow" hidden><label for="voiceSel">Browser voice</label> <select id="voiceSel"></select></div>
-    <p class="sub" style="margin-top:2px">Heart (warm) and Nicole (soft) are natural AI voices recorded with the free, open-source Kokoro model. Browser uses your device's built-in voices.</p>
-    <div class="courseRow" role="radiogroup" aria-label="Course">
-      <button type="button" class="courseBtn on" data-course="parkland"><b>Parkland</b><span>Tree-lined holes, a pond and a dogleg</span></button>
-      <button type="button" class="courseBtn" data-course="coast"><b>Cliffside Links</b><span>Clifftop holes over the ocean, cypress and surf</span></button>
-    </div>
-    <div class="courseRow" role="radiogroup" aria-label="Difficulty">
-      <button type="button" class="diffBtn on" data-diff="easy" role="radio"><b>Easy</b><span>Slow meter, big white zone, gentle curves</span></button>
-      <button type="button" class="diffBtn" data-diff="normal" role="radio"><b>Normal</b><span>The classic meter</span></button>
-      <button type="button" class="diffBtn" data-diff="pro" role="radio"><b>Pro</b><span>Fast meter, tiny zone, big hooks and slices</span></button>
+    <p class="sub" style="margin:2px 0 0">Heart and Nicole are natural AI voices (Kokoro). Browser uses your device's own voices.</p>
+    <div class="courseRow" role="radiogroup" aria-label="Free drive passenger">
+      <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
+      <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
     </div>
     <div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="on" role="switch" aria-checked="true">On</button></div>
-    <div class="rowLabel">Golf partner</div>
-    <div class="courseRow" role="radiogroup" aria-label="Golf partner">
-      <button type="button" class="partnerBtn on" data-partner="solo" role="radio"><b>Solo</b><span>Just you, the course and Daisy</span></button>
-      <button type="button" class="partnerBtn" data-partner="paul" role="radio"><b>Vs Paul</b><span>Match play: you and Paul alternate shots</span></button>
+    <div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" role="switch" aria-checked="true">On</button></div>
+    <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
+  </div></div>
+  <div id="helpSheet" class="overlay sheet hidden"><div class="panel">
+    <h2>How to play</h2>
+    <p>Meet <b style="color:var(--pink)">Daisy</b>, who runs the drinks cart. Hit a good shot and she'll roll up to tell you how great you are. Hit a <i>bad</i> shot (water, sand, out of bounds, the rough, a shank, a tree) and she'll try to <b>run you over with her golf cart</b>.</p>
+    <p>When she comes for you: <b>hide</b> behind a tree trunk until she loses track of you, or <b>steal her cart</b> while she's slowed down to turn. Get run over and you lose your turn (+1 stroke).</p>
+    <ul class="kbHelp">
+      <li><b>Aim:</b> <kbd>←</kbd> <kbd>→</kbd> or drag · <b>Club:</b> <kbd>↑</kbd> <kbd>↓</kbd></li>
+      <li><b>Swing:</b> <kbd>Space</kbd> (or click) once to start, again to set power, again in the white zone for accuracy. Early hooks, late slices.</li>
+      <li><b>Running:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>←</kbd> <kbd>→</kbd> or drag to look, <kbd>Shift</kbd> sprint, <kbd>E</kbd> steal the cart</li>
+      <li><kbd>O</kbd> order a drink from Daisy (while aiming or driving)</li>
+      <li><b>Free drive:</b> <kbd>W</kbd><kbd>S</kbd> gas / brake, <kbd>A</kbd><kbd>D</kbd> steer, <kbd>Shift</kbd> boost, <kbd>C</kbd> camera, <kbd>F</kbd> fish (in a boat), <kbd>Esc</kbd> menu. No golf, no getting run over.</li>
+      <li><b>Driving range:</b> unlimited balls, <kbd>↑</kbd> <kbd>↓</kbd> picks a club, <kbd>Esc</kbd> for the menu</li>
+      <li><kbd>V</kbd> Daisy's voice on/off · <kbd>M</kbd> mute</li>
+    </ul>
+    <ul class="touchHelp">
+      <li><b>Aim:</b> drag on the screen or hold <b>◀</b> <b>▶</b>. <b>CLUB</b> changes club.</li>
+      <li><b>Swing:</b> tap <b>SWING</b> once to start, again to set power, and a third time in the white zone for accuracy. Early hooks, late slices.</li>
+      <li><b>Running and driving:</b> use the <b>joystick</b> bottom left (up = forward or gas, down = back or brake, left / right = steer or turn). Drag the screen to look around. <b>SPRINT</b> / <b>BOOST</b> and <b>STEAL</b> are on the right.</li>
+      <li><b>Drinks:</b> tap <b>🍹 Drink</b> while aiming or driving. <b>Free drive:</b> stick to drive, <b>BOOST</b> for speed, <b>FISH</b> appears in a boat, <b>Menu</b> (top panel) to leave. <b>Driving range:</b> unlimited balls, <b>CLUB</b> picks a club, <b>Menu</b> to leave.</li>
+      <li>Rotate your phone to landscape if the controls feel cramped.</li>
+    </ul>
+    <button class="go alt sheetClose" type="button" data-close="helpSheet">Got it</button>
+  </div></div>
+  <div class="panel tmain">
+    <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">Three holes. One very opinionated cart girl.</p></div>
+    <div class="tOpts">
+      <div class="segRow"><span class="segLabel">Course</span><div class="seg" role="radiogroup" aria-label="Course">
+        <button type="button" class="courseBtn" data-course="parkland" role="radio" aria-checked="false" title="Tree-lined holes, a pond and a dogleg">Parkland</button><button type="button" class="courseBtn on" data-course="coast" role="radio" aria-checked="true" title="Clifftop holes over the ocean, cypress and surf">Cliffside</button></div></div>
+      <div class="segRow"><span class="segLabel">Level</span><div class="seg" role="radiogroup" aria-label="Difficulty">
+        <button type="button" class="diffBtn on" data-diff="easy" role="radio" title="Slow meter, big white zone, gentle curves">Easy</button><button type="button" class="diffBtn" data-diff="normal" role="radio" title="The classic meter">Normal</button><button type="button" class="diffBtn" data-diff="pro" role="radio" title="Fast meter, tiny zone, big hooks and slices">Pro</button></div></div>
+      <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
+        <button type="button" class="partnerBtn on" data-partner="solo" role="radio" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
     </div>
-    <div class="rowLabel">Free drive passenger</div>
-    <div class="courseRow" role="radiogroup" aria-label="Passenger">
-      <button type="button" class="paxBtn on" data-pax="daisy" role="radio"><b>Daisy</b><span>Rides shotgun, loves airtime</span></button>
-      <button type="button" class="paxBtn" data-pax="paul" role="radio"><b>Paul</b><span>Calm, dry, still holding on</span></button>
-    </div>
-    <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn">Free drive</button><button class="go alt" id="rangeBtn">Driving range</button></div>
-    <p class="sub">Free drive: take Daisy's cart over the hills and catch some air. No golf, no getting run over. Driving range: unlimited balls, any club, yardage targets and a readout for every shot.</p>
+    <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button><button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button></div>
+    <div class="tLinks"><button type="button" class="linkBtn" data-open="helpSheet">How to play</button><button type="button" class="linkBtn" data-open="settingsSheet">⚙ Settings</button></div>
   </div>
 </div>
 <div id="drinkMenu" class="overlay hidden"><div class="panel">
