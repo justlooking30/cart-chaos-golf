@@ -271,7 +271,7 @@ addEventListener('keydown', e => { // Space, Enter or Escape skips straight to e
   if (!DRV.eject || G.state !== 'drive' || e.repeat || !['Space', 'Enter', 'Escape'].includes(e.code)) return;
   e.preventDefault(); e.stopPropagation(); ejectSkip();
 }, true);
-addEventListener('pointerdown', e => { if (DRV.eject && G.state === 'drive' && e.target === renderer.domElement) ejectSkip(); }, true);
+addEventListener('pointerdown', e => { if (DRV.eject && G.state === 'drive' && !(e.target.closest && e.target.closest('button, a, select, input, .tbtn'))) ejectSkip(); }, true); // a tap anywhere but a real button, the joystick zone included
 
 function ejectRestore(placeCart) { // everyone back in their seats (also used when leaving Free Drive mid-crash)
   const E = DRV.eject; if (!E) return;
