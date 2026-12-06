@@ -9,12 +9,20 @@
 const PAUL = {
   H: 1.83,                 // his height in metres (stand-in and GLB are both scaled to this)
   GLB_URL: 'models/paul.glb', GLB_YAW: 0, // the model must face +Z (glTF default); GLB_YAW turns it if it does not
-  STANCE: 0.95,             // feet-line distance from the ball when addressing it
-  IMPACT: 1.85, SWING_END: 3.3,
   phase: '', t: 0, swingT: -1, off: 2.6, spot: new V3(), yaw: 0, walkPh: 0, cheer: 0, ctx: 'none',
   plan: null, saved: null, glb: null, rideLinesFor: 'daisy',
   pb: { text: '', until: 0 }, voiceLoaded: false, modelRequested: false,
 };
+const PAUL_CLUBS = { // length = grip top to the sole; lie = shaft-to-ground angle at address; hands = wrist height at address
+  driver: { len: 1.12, lie: 56, hands: [.03, .84, .38] },
+  iron: { len: .94, lie: 62, hands: [.05, .82, .38] },
+  putter: { len: .86, lie: 72, hands: [0, .84, .34] },
+};
+Object.defineProperties(PAUL, { // these depend on the club in his hands (see PAUL_CLUBS): feet-line distance from the ball, ball contact, end of the finish
+  STANCE: { get: () => paulClubSpec().stance },
+  IMPACT: { get: () => paulSwing().impact },
+  SWING_END: { get: () => paulSwing().end },
+});
 const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
 Object.assign(G, { vsPaul: false, pax: 'daisy', pball: new V3(), pstrokes: 0, pdone: false, pholed: false, pscores: [], pturn: false });
 try { if (localStorage.getItem('ccg-pax') === 'paul') G.pax = 'paul'; } catch (e) {}
@@ -81,13 +89,9 @@ function makeGuy() {
     legs.push({ hip, knee });
   }
   const raw = new THREE.Box3().setFromObject(g).getSize(new V3()).y; pelvis.scale.setScalar(PAUL.H / raw);
-  // a golf club that rides in his lead hand (hidden while he drives)
-  const club = new THREE.Group(); arms[1].hand.add(club);
-  const steel = M(D(0xc8ccd0), { roughness: .25, metalness: .9 });
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.006, .005, 1.26, 8), steel); shaft.position.y = -.53; club.add(shaft);
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.013, .011, .26, 10), dark); grip.position.y = -.02; club.add(grip);
-  const head2 = new THREE.Mesh(new THREE.BoxGeometry(.045, .05, .12), M(0x2b2f33, { roughness: .35, metalness: .7 })); head2.position.set(0, -1.16, .05); club.add(head2);
-  const clubHead = new THREE.Object3D(); clubHead.position.set(0, -1.16, .07); club.add(clubHead);
+  // his clubs: placed every frame from the swing data, with both hands on the grip (hidden while he drives)
+  const club = makeClubs(D, dark); g.add(club);
+  const clubHead = new THREE.Object3D(); club.add(clubHead);
   const pony = new THREE.Group(); // poseGirl() expects one; Paul has no ponytail
   const body = []; g.traverse(o => { if (o.isMesh && !club.getObjectById(o.id)) body.push(o); });
   g.userData = { head, arms, legs, pony, pelvis, spine, club, clubHead, body, cur: null, gc: null, lookYaw: 0, lookPitch: 0, lookT: -9, lastT: 0, serveSide: 1 };
@@ -97,39 +101,127 @@ const paul = makeGuy();
 paul.visible = false; scene.add(paul);
 const paxFig = () => G.pax === 'paul' ? paul : cart.girl; // who sits in the passenger seat
 
-/* ---------- golf poses: keyframes of every joint ---------- */
-const PG_KEYS = ['py', 'sx', 'sy', 'sz', 'hx', 'hy', 'hz', 'pyaw', 'a0x', 'a0z', 'e0x', 'e0z', 'a1x', 'a1z', 'e1x', 'e1z', 'w1', 'l0h', 'l0k', 'l1h', 'l1k', 'lz', 'clubX', 'clubY'];
-const PG_IDLE = { py: 0, sx: .05, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0, pyaw: 0, a0x: .04, a0z: .08, e0x: -.25, e0z: 0, a1x: -.32, a1z: -.1, e1x: -.5, e1z: 0, w1: 0, l0h: 0, l0k: .04, l1h: 0, l1k: .04, lz: .04, clubX: -.5, clubY: .35 };
-const PG_ADDR = Object.assign({}, PG_IDLE, { py: -.05, sx: .62, hx: -.32, a0x: -.85, a1x: -.85, a0z: .2, a1z: -.2, e0x: -.2, e1x: -.2, l0h: -.38, l1h: -.38, l0k: .75, l1k: .75, lz: .1, clubX: -.15, clubY: .1 });
-const PG_TOP = Object.assign({}, PG_ADDR, { sy: -1.05, pyaw: -.5, sx: .55, hy: .85, a0x: -2.3, a1x: -2.2, a0z: .3, a1z: -.1, e0x: -1.2, e1x: -.8, w1: -.5, clubX: -.8, l1h: -.3, l1k: .9 });
-const PG_IMP = Object.assign({}, PG_ADDR, { sy: .15, pyaw: .35, sx: .62, hy: -.1, a0x: -.8, a1x: -.8, e0x: -.1, e1x: -.1, clubX: -.05 });
-const PG_FIN = Object.assign({}, PG_ADDR, { py: 0, sy: 1.25, pyaw: .9, sx: .1, hx: -.25, hy: -.5, a0x: -2.5, a1x: -2.3, a0z: .45, a1z: .1, e0x: -1.4, e1x: -1.3, w1: .3, clubX: -1.2, l1h: -.08, l1k: .12, l0h: -.25, l0k: 1.0 });
-const PG_TIMELINE = [[0, PG_ADDR], [.9, PG_ADDR], [1.55, PG_TOP], [PAUL.IMPACT, PG_IMP], [2.3, PG_FIN], [PAUL.SWING_END, PG_FIN]];
-function swingKey(t) {
-  const T = PG_TIMELINE;
-  if (t <= 0) return Object.assign({}, T[0][1]);
-  for (let i = 1; i < T.length; i++) if (t <= T[i][0]) {
-    const [t0, a] = T[i - 1], [t1, b] = T[i]; let u = clamp((t - t0) / (t1 - t0), 0, 1);
-    u = t1 === PAUL.IMPACT ? u * u : u * u * (3 - 2 * u); // the downswing accelerates into the ball
-    const o = {}; for (const k of PG_KEYS) o[k] = a[k] + (b[k] - a[k]) * u; return o;
+/* ---------- Paul's clubs and golf swing ----------
+   The club leads: for each moment of the swing we key where his lead (left) wrist is and which way the shaft points, in his own
+   space (x = toward the target, y = up, z = toward the ball; the ball is at z = STANCE). Both hands are put on the grip with a
+   two-bone IK, first on the stand-in's arms and again on the GLB's own arm bones (its proportions differ), so the hands and the
+   club always meet. The body (hips, shoulders, head, legs) is keyed separately: a real sequence, hips first on the way down. */
+const paulClubKind = () => { const c = PAUL.plan ? PAUL.plan.club : 0; return c === PUTTER ? 'putter' : c <= 1 ? 'driver' : 'iron'; };
+const PAUL_BALL_Y = BALL_R * .6;
+function paulClubSpec() { // where his hands and the club head sit at address for the club in hand (cached per club)
+  const k = paulClubKind(), c = PAUL_CLUBS[k];
+  if (c.stance === undefined) {
+    const h = new V3(...c.hands), reach = c.len - .05, dy = h.y - PAUL_BALL_Y, dx = -BALL_R * 1.1 - h.x;
+    c.stance = h.z + Math.sqrt(Math.max(.01, reach * reach - dy * dy - dx * dx));
+    c.head = new V3(-BALL_R * 1.1, PAUL_BALL_Y, c.stance); c.addr = h; c.kind = k;
   }
-  return Object.assign({}, T[T.length - 1][1]);
+  return c;
+}
+function makeClubs(D, gripM) {
+  const all = new THREE.Group(); all.userData.kinds = {};
+  const steel = M(D(0xd4d8dc), { roughness: .22, metalness: .95 }), graphite = M(D(0x1d2126), { roughness: .3, metalness: .5 });
+  const chrome = M(D(0xe6e9ec), { roughness: .12, metalness: 1 }), black = M(D(0x16181a), { roughness: .45, metalness: .3 }), white = M(D(0xf4f4f0), { roughness: .5 });
+  const hd = (mesh, x, y, z) => { mesh.position.set(x, y, z); return mesh; };
+  for (const [kind, spec] of Object.entries(PAUL_CLUBS)) {
+    const g = new THREE.Group(), L = spec.len, lam = THREE.MathUtils.degToRad(spec.lie);
+    // grip and shaft run down the club's -Y axis from the grip top (0) to the hosel (-L)
+    g.add(hd(new THREE.Mesh(new THREE.CylinderGeometry(.0145, .0115, .27, 12), gripM), 0, -.135, 0));
+    g.add(hd(new THREE.Mesh(new THREE.CylinderGeometry(.0065, .0045, L - .29, 8), steel), 0, -.27 - (L - .29) / 2, 0));
+    // the head, built in its own frame (x toward the toe, y up, face toward -z) and turned to the club's lie angle
+    const head = new THREE.Group();
+    if (kind === 'driver') {
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), graphite); crown.scale.set(.058, .03, .048); head.add(hd(crown, .056, .03, .046));
+      head.add(hd(new THREE.Mesh(new THREE.BoxGeometry(.1, .045, .004), steel), .056, .028, .002)); // face
+      head.add(hd(new THREE.Mesh(new THREE.BoxGeometry(.09, .004, .07), steel), .056, .002, .042)); // sole
+    } else if (kind === 'iron') {
+      head.add(hd(new THREE.Mesh(new THREE.BoxGeometry(.078, .046, .012), chrome), .042, .024, .006));
+      head.add(hd(new THREE.Mesh(new THREE.BoxGeometry(.066, .02, .012), chrome), .044, .012, .016)); // cavity back
+      for (let i = 0; i < 5; i++) head.add(hd(new THREE.Mesh(new THREE.BoxGeometry(.05, .0015, .001), black), .042, .012 + i * .007, -.0002)); // grooves
+    } else {
+      head.add(hd(new THREE.Mesh(new THREE.BoxGeometry(.105, .026, .03), black), .05, .015, .016));
+      head.add(hd(new THREE.Mesh(new THREE.BoxGeometry(.003, .0015, .022), white), .05, .0285, .017)); // alignment line
+    }
+    const hosel = new THREE.Mesh(new THREE.CylinderGeometry(.0075, .0085, .06, 8), kind === 'driver' ? graphite : kind === 'iron' ? chrome : black);
+    hosel.position.set(-Math.cos(lam) * .03, Math.sin(lam) * .03, 0); hosel.rotation.z = Math.PI / 2 - lam; head.add(hosel);
+    const Xc = new V3(Math.sin(lam), Math.cos(lam), 0), Yc = new V3(-Math.cos(lam), Math.sin(lam), 0), Zc = new V3(0, 0, 1);
+    head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xc, Yc, Zc).transpose());
+    head.position.set(0, -L, 0); g.add(head);
+    g.visible = kind === 'iron'; all.add(g); all.userData.kinds[kind] = g;
+  }
+  return all;
+}
+
+/* body keyframes (stand-in joints; the arms are solved by IK during the swing) */
+const PG_KEYS = ['py', 'sx', 'sy', 'sz', 'hx', 'hy', 'hz', 'pyaw', 'a0x', 'a0z', 'e0x', 'e0z', 'a1x', 'a1z', 'e1x', 'e1z', 'w1', 'l0h', 'l0k', 'l1h', 'l1k', 'lz'];
+const PG_IDLE = { py: 0, sx: .05, sy: 0, sz: 0, hx: 0, hy: 0, hz: 0, pyaw: 0, a0x: .04, a0z: .08, e0x: -.25, e0z: 0, a1x: -.32, a1z: -.1, e1x: -.5, e1z: 0, w1: 0, l0h: 0, l0k: .04, l1h: 0, l1k: .04, lz: .04 };
+const PG_ADDR = Object.assign({}, PG_IDLE, { py: -.04, sx: .52, sz: .07, hx: -.35, a0x: -.85, a1x: -.85, a0z: .2, a1z: -.2, e0x: -.2, e1x: -.2, l0h: -.3, l1h: -.3, l0k: .45, l1k: .45, lz: .13 });
+const pk = o => Object.assign({}, PG_ADDR, o);
+// legs[0] / arms[0] are his right (trail) side, legs[1] / arms[1] his left (lead) side. pyaw/sy > 0 turn him toward the target.
+const PAUL_SWINGS = {
+  // modelled on the classic mechanics of a modern tour swing: ~3:1 tempo, wide one-piece takeaway, big shoulder turn over a
+  // restricted hip turn, lower body starts down with a slight squat, hips ~40 degrees open at impact with the head behind the ball,
+  // lead leg posts up, full extension, and a tall balanced finish with the club wrapped behind the neck
+  full: { impact: 1.8, end: 3.7, keys: [
+    [0, pk({}), [0, 0, 0], null],                                                                       // address: athletic, knees flexed, bent from the hips
+    [.8, pk({}), [0, 0, 0], null],
+    [1.0, pk({ pyaw: -.1, sy: -.35, hy: .3 }), [-.2, .86, -.02], [-.9, -.15, .25]],                         // takeaway: one piece, low and wide
+    [1.2, pk({ pyaw: -.3, sy: -.75, hy: .65, l1h: -.27, l1k: .55 }), [-.36, .96, -.1], [-.98, .05, .15]],   // club parallel to the ground, toe up
+    [1.38, pk({ pyaw: -.55, sy: -1.0, sx: .52, hy: .95, l1h: -.24, l1k: .62 }), [-.44, 1.2, -.16], [-.05, .99, .1]], // lead arm parallel, wrists set
+    [1.55, pk({ pyaw: -.75, sy: -1.15, sx: .5, sz: .12, hy: 1.15, l0h: -.3, l0k: .42, l1h: -.2, l1k: .7 }), [-.34, 1.52, -.17], [.92, -.08, -.38]], // top (hands high and wide, away from the head): big shoulder turn, club at parallel
+    [1.63, pk({ pyaw: -.45, sy: -1.25, sz: .1, py: -.09, hy: 1.0, l0h: -.34, l0k: .62, l1h: -.3, l1k: .62 }), [-.38, 1.3, -.13], [.5, .4, -.75]],  // transition: hips start, slight squat, lag held
+    [1.72, pk({ pyaw: .2, sy: -.75, sz: .02, py: -.08, hy: .4, l0k: .62, l1h: -.25, l1k: .45 }), [-.25, 1.0, -.12], [-.45, .88, .15]],   // delivery: hips clearing, club still lagging
+    [1.77, pk({ pyaw: .55, sy: -.6, sz: -.08, py: -.06, hy: .05, l1k: .2, l0k: .62 }), [-.1, .86, -.03], [-.85, -.45, .25]],
+    [1.8, pk({ pyaw: .7, sy: -.5, sz: -.12, py: -.04, hy: -.25, l1h: -.1, l1k: .05, l0h: -.2, l0k: .6 }), [.08, .02, .01], null],   // impact: hips ~40 deg open, head behind the ball, lead leg posted
+    [1.9, pk({ pyaw: .95, sy: -.1, sz: -.12, hy: -.3, l1h: -.06, l1k: .04, l0h: -.15, l0k: .65 }), [.3, .92, -.02], [.95, .1, .3]],   // full extension
+    [2.1, pk({ pyaw: 1.15, sy: .35, sx: .3, sz: -.08, hx: -.2, hy: -.35, l1h: -.03, l1k: .03, l0h: -.12, l0k: .65 }), [.28, 1.3, -.22], [.1, .98, -.1]],
+    [2.45, pk({ py: 0, pyaw: 1.4, sy: .45, sx: .05, sz: -.04, hx: -.08, hy: -.28, l1h: 0, l1k: .03, l0h: -.1, l0k: .65, lz: .1 }), [0, 1.52, -.45], [-.75, -.45, -.5]],                                                     // finish: tall, chest past the target, club behind the neck
+    [3.7, pk({ py: 0, pyaw: 1.4, sy: .45, sx: .05, sz: -.04, hx: -.08, hy: -.28, l1h: 0, l1k: .03, l0h: -.1, l0k: .65, lz: .1 }), [0, 1.52, -.45], [-.75, -.45, -.5]],
+  ] },
+  putt: { impact: 1.55, end: 2.9, keys: [ // a short pendulum: shoulders rock, wrists quiet, head still
+    [0, pk({ sx: .5, hx: -.42, l0h: -.18, l1h: -.18, l0k: .25, l1k: .25, lz: .1 }), [0, 0, 0], null],
+    [.6, pk({ sx: .5, hx: -.42, l0h: -.18, l1h: -.18, l0k: .25, l1k: .25, lz: .1 }), [0, 0, 0], null],
+    [1.15, pk({ sx: .5, hx: -.42, sz: .06, l0h: -.18, l1h: -.18, l0k: .25, l1k: .25, lz: .1 }), [-.1, .02, 0], 'back'],
+    [1.55, pk({ sx: .5, hx: -.42, sz: -.01, l0h: -.18, l1h: -.18, l0k: .25, l1k: .25, lz: .1 }), [.02, 0, 0], null],
+    [1.85, pk({ sx: .5, hx: -.4, sz: -.07, l0h: -.18, l1h: -.18, l0k: .25, l1k: .25, lz: .1 }), [.13, .025, 0], 'thru'],
+    [2.9, pk({ sx: .5, hx: -.4, sz: -.07, l0h: -.18, l1h: -.18, l0k: .25, l1k: .25, lz: .1 }), [.13, .025, 0], 'thru'],
+  ] },
+};
+const paulSwing = () => PAUL_SWINGS[paulClubKind() === 'putter' ? 'putt' : 'full'];
+// resolve a key's club data: hand offsets are relative to the address hands for 'null'/'back'/'thru' keys, absolute otherwise
+function paulKeyClub(key, spec) {
+  const [, , hv, dv] = key, A = spec.addr;
+  const absolute = Array.isArray(dv);
+  const H = absolute ? new V3(hv[0], hv[1], hv[2] + A.z) : A.clone().add(new V3(...hv));
+  let D;
+  if (absolute) D = new V3(...dv).normalize();
+  else { const head = spec.head.clone(); if (dv === 'back') head.x -= .24; if (dv === 'thru') head.x += .3; D = head.sub(H).normalize(); }
+  return { H, D };
+}
+const _sq = new THREE.Quaternion();
+function paulSwingAt(t) { // body pose, lead-wrist position and shaft direction at swing time t (Paul's space)
+  const sw = paulSwing(), K = sw.keys, spec = paulClubSpec();
+  let i = 1; while (i < K.length - 1 && t > K[i][0]) i++;
+  const k0 = K[i - 1], k1 = K[i], u0 = clamp((t - k0[0]) / (k1[0] - k0[0]), 0, 1), u = u0 * u0 * (3 - 2 * u0);
+  const body = {}; for (const k of PG_KEYS) body[k] = k0[1][k] + (k1[1][k] - k0[1][k]) * u;
+  // hands: Catmull-Rom through the keyed positions; shaft: rotate from one keyed direction to the next
+  const P = j => paulKeyClub(K[clamp(j, 0, K.length - 1)], spec);
+  const p0 = P(i - 2).H, p1 = P(i - 1).H, p2 = P(i).H, p3 = P(i + 1).H, t2 = u * u, t3 = t2 * u;
+  const H = p1.clone().multiplyScalar(2).add(p2.clone().sub(p0).multiplyScalar(u)).add(p0.clone().multiplyScalar(2).sub(p1.clone().multiplyScalar(5)).add(p2.clone().multiplyScalar(4)).sub(p3).multiplyScalar(t2))
+    .add(p3.clone().sub(p0).add(p1.clone().multiplyScalar(3)).sub(p2.clone().multiplyScalar(3)).multiplyScalar(t3)).multiplyScalar(.5);
+  const d0 = P(i - 1).D, d1 = P(i).D; _sq.setFromUnitVectors(d0, d1); const D = d0.clone().applyQuaternion(new THREE.Quaternion().slerp(_sq, u)).normalize();
+  return { body, H, D };
 }
 function guyTarget(mode, now) {
-  if (mode === 'swing') {
-    const T = swingKey(PAUL.swingT);
-    if (PAUL.swingT < .9) { T.a0x += Math.sin(PAUL.swingT * 13) * .035; T.a1x += Math.sin(PAUL.swingT * 13) * .035; T.clubX += Math.sin(PAUL.swingT * 13) * .05; }
-    return T;
-  }
-  const T = Object.assign({}, mode === 'addr' ? PG_ADDR : PG_IDLE);
-  if (mode === 'addr') { const w = Math.sin(now * 9) * .03; T.a0x += w; T.a1x += w; T.clubX += w * 1.5; T.hy = Math.sin(now * .8) * .05; }
-  else if (mode === 'walk') {
+  if (mode === 'swing') return paulSwingAt(PAUL.swingT).body;
+  if (mode === 'addr') { const T = paulSwingAt(0).body; T.hy = Math.sin(now * .8) * .05; return T; }
+  const T = Object.assign({}, PG_IDLE);
+  if (mode === 'walk') {
     const s = Math.sin(PAUL.walkPh);
     T.l0h = s * .6; T.l1h = -s * .6; T.l0k = .2 + Math.max(0, -s) * .8; T.l1k = .2 + Math.max(0, s) * .8;
     T.a0x = -s * .4; T.a1x = -.35 + s * .2; T.sx = .08; T.py = -Math.abs(Math.cos(PAUL.walkPh)) * .02; T.hy = Math.sin(now * .5) * .2;
   } else if (mode === 'cheer') { // fist pump
     T.a0x = -2.8; T.a0z = -.15; T.e0x = -.7 + Math.sin(now * 14) * .15; T.hx = -.2; T.sx = -.04; T.py = Math.abs(Math.sin(now * 9)) * .02;
-  } else { // idle: weight on one leg, leaning on the club, glancing around
+  } else { // idle: weight on one leg, club at his side, glancing around
     T.sx += Math.sin(now * 1.5) * .012; T.hy = Math.sin(now * .35) * .45; T.hx = Math.sin(now * .5) * .05; T.sz = Math.sin(now * .6) * .015;
   }
   return T;
@@ -140,11 +232,83 @@ function applyGuyPose(u, c) {
   const [A0, A1] = u.arms, [L0, L1] = u.legs;
   A0.sh.rotation.set(c.a0x, 0, c.a0z); A0.elbow.rotation.set(c.e0x, 0, c.e0z); A0.hand.rotation.set(c.w1 * .6, 0, 0);
   A1.sh.rotation.set(c.a1x, 0, c.a1z); A1.elbow.rotation.set(c.e1x, 0, c.e1z); A1.hand.rotation.set(c.w1, 0, 0);
-  L0.hip.rotation.set(c.l0h, 0, -c.lz); L0.knee.rotation.x = c.l0k; L1.hip.rotation.set(c.l1h, 0, c.lz); L1.knee.rotation.x = c.l1k;
-  u.club.rotation.x = c.clubX; u.club.position.y = c.clubY; A0.cup.visible = A1.cup.visible = false;
+  L0.hip.rotation.order = L1.hip.rotation.order = 'YXZ'; // the legs turn back against the hips so his feet stay planted while he rotates
+  L0.hip.rotation.set(c.l0h, -c.pyaw * .85, -c.lz); L0.knee.rotation.x = c.l0k; L1.hip.rotation.set(c.l1h, -c.pyaw * .85, c.lz); L1.knee.rotation.x = c.l1k;
+  A0.cup.visible = A1.cup.visible = false;
+}
+/* two-bone IK: turn joint a (shoulder) and b (elbow) so that c (wrist) reaches the world-space target; the elbow bends toward pole */
+const _iv = [new V3(), new V3(), new V3(), new V3(), new V3()], _iq = new THREE.Quaternion(), _iw = new THREE.Quaternion(), _ip = new THREE.Quaternion();
+function turnToward(o, from, to) { // rotate o (in world space) so the direction `from` becomes `to`
+  _iq.setFromUnitVectors(from.normalize(), to.normalize());
+  o.getWorldQuaternion(_iw); o.parent.getWorldQuaternion(_ip);
+  o.quaternion.copy(_ip.invert().multiply(_iq.multiply(_iw))); o.updateMatrixWorld(true);
+}
+function ik2(a, b, c, target, pole) {
+  const A = a.getWorldPosition(_iv[0]), B = b.getWorldPosition(_iv[1]), C = c.getWorldPosition(_iv[2]);
+  const l1 = A.distanceTo(B), l2 = B.distanceTo(C), dir = target.clone().sub(A); let d = dir.length(); dir.normalize();
+  d = clamp(d, Math.abs(l1 - l2) + 1e-3, (l1 + l2) * .999);
+  const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+  const perp = pole.clone().sub(A); perp.addScaledVector(dir, -perp.dot(dir)).normalize();
+  const E = A.clone().addScaledVector(dir, l1 * cosA).addScaledVector(perp, l1 * sinA), T = A.clone().addScaledVector(dir, d);
+  turnToward(a, B.clone().sub(A), E.clone().sub(A));
+  const B2 = b.getWorldPosition(_iv[3]), C2 = c.getWorldPosition(_iv[4]);
+  turnToward(b, C2.clone().sub(B2), T.sub(B2));
+}
+/* place the club for this frame and put both stand-in hands on its grip */
+const paulGrip = { lead: new V3(), trail: new V3(), D: new V3(), on: false };
+function paulClubPose(mode, now) {
+  const u = paul.userData, club = u.club, spec = paulClubSpec();
+  for (const [k, g] of Object.entries(club.userData.kinds)) g.visible = k === spec.kind;
+  const swinging = mode === 'swing' || mode === 'addr';
+  paulGrip.on = swinging;
+  if (!swinging) return; // idle, walking, cheering: the club rides in his lead hand (placed in paulClubFollow)
+  const s = paulSwingAt(mode === 'swing' ? PAUL.swingT : 0);
+  if (mode === 'addr') s.H.x += Math.sin(now * 9) * .012; // a little waggle while he settles over the ball
+  paul.updateMatrixWorld(true);
+  paulGrip.lead.copy(paul.localToWorld(s.H.clone()));
+  paulGrip.trail.copy(paul.localToWorld(s.H.clone().addScaledVector(s.D, .075))); // overlapping grip: trail hand just below the lead
+  paulGrip.D.copy(s.D).transformDirection(paul.matrixWorld);
+  paulPlaceClub(s.H, s.D);
+  // stand-in arms: lead (left) wrist at the top of the grip, trail (right) wrist just below it; elbows hang toward the ground
+  const [A0, A1] = u.arms;
+  for (const [arm, tgt] of [[A1, paulGrip.lead], [A0, paulGrip.trail]]) {
+    const sh = arm.sh.getWorldPosition(new V3()), pole = sh.clone().add(new V3(0, -.6, 0)).addScaledVector(tgt.clone().sub(sh).normalize(), .1);
+    ik2(arm.sh, arm.elbow, arm.hand, tgt, pole);
+  }
+}
+function paulPlaceClub(Hl, Dl) { // grip top just above the lead wrist, shaft along D, face toward the target (Paul's space)
+  const club = paul.userData.club, Y = Dl.clone().negate(), F = new V3(1, 0, 0);
+  if (Math.abs(F.dot(Dl)) > .9) F.set(0, 1, 0);
+  const Z = F.clone().addScaledVector(Dl, -F.dot(Dl)).normalize().negate(), X = new V3().crossVectors(Y, Z).normalize();
+  club.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z.crossVectors(X, Y)));
+  club.position.copy(Hl).addScaledVector(Dl, -.04);
+}
+/* after the GLB has been posed from the stand-in: put its own hands on the grip too (its arms are a different length) */
+function paulClubGLB() {
+  const m = PAUL.glb, u = paul.userData;
+  if (!m) { if (!paulGrip.on) paulClubFollow(u.arms[1].hand); return; }
+  const B = m.bones; m.root.updateMatrixWorld(true);
+  if (!paulGrip.on) { if (B.hand_l) paulClubFollow(B.hand_l); return; }
+  if (B.spine_01 && B.upperarm_l && B.upperarm_r) { // match the stand-in's forward bend: point the GLB's shoulder line where the stand-in's is
+    const base = B.spine_01.getWorldPosition(new V3()), mid = v => v[0].getWorldPosition(new V3()).add(v[1].getWorldPosition(new V3())).multiplyScalar(.5);
+    const want = mid([u.arms[0].sh, u.arms[1].sh]).sub(paul.userData.pelvis.getWorldPosition(new V3()).setY(base.y)).normalize();
+    turnToward(B.spine_01, mid([B.upperarm_l, B.upperarm_r]).sub(base), want);
+  }
+  for (const [s, tgt] of [['l', paulGrip.lead], ['r', paulGrip.trail]]) {
+    const a = B['upperarm_' + s], b = B['lowerarm_' + s], c = B['hand_' + s]; if (!a || !b || !c) continue;
+    const sh = a.getWorldPosition(new V3()), pole = sh.clone().add(new V3(0, -.6, 0)).addScaledVector(tgt.clone().sub(sh).normalize(), .1);
+    ik2(a, b, c, tgt, pole);
+    const f = B['middle_01_' + s]; // turn the hand so the fingers wrap down the grip
+    if (f) { const w = c.getWorldPosition(new V3()), fp = f.getWorldPosition(new V3()), fore = w.clone().sub(b.getWorldPosition(new V3())).normalize(); turnToward(c, fp.sub(w), fore.lerp(paulGrip.D, .6)); }
+  }
+}
+function paulClubFollow(hand) { // not swinging: the club hangs from his lead hand, toe down, angled a little forward
+  paul.updateMatrixWorld(true); hand.updateMatrixWorld(true);
+  const w = paul.worldToLocal(hand.getWorldPosition(new V3()));
+  paulPlaceClub(w.add(new V3(0, -.04, .02)), new V3(.12, -.97, .2).normalize());
 }
 function resetGuyJoints() { // clear what the golf poses set that poseGirl() does not touch
-  const u = paul.userData; u.pelvis.rotation.set(0, 0, 0); u.arms.forEach(a => a.hand.rotation.set(0, 0, 0)); u.legs.forEach(l => { l.hip.rotation.z = 0; }); u.gc = null; u.cur = null;
+  const u = paul.userData; u.pelvis.rotation.set(0, 0, 0); u.arms.forEach(a => a.hand.rotation.set(0, 0, 0)); u.legs.forEach(l => { l.hip.rotation.z = 0; l.hip.rotation.y = 0; }); u.gc = null; u.cur = null;
 }
 
 /* ---------- optional GLB character models (MakeHuman "game_engine" rig): models/paul.glb and models/daisy.glb ----------
@@ -472,10 +636,12 @@ function paulFrame(dt) {
     const T = guyTarget(mode, now); if (!u.gc) u.gc = Object.assign({}, T);
     const kk = 1 - Math.exp(-dt * (mode === 'swing' ? 30 : 9)); for (const k of PG_KEYS) u.gc[k] += (T[k] - u.gc[k]) * kk;
     applyGuyPose(u, u.gc);
+    paulClubPose(mode, now); // club in his hands, both hands on the grip (stand-in)
   } else if (ctx === 'ride') {
     u.club.visible = false; u.pelvis.rotation.set(0, 0, 0);
   }
   if (paul.visible) paulSyncGLB();
+  if (paul.visible && ctx === 'golf') paulClubGLB(); // the same grip on the GLB's own arms
   daisySyncGLB();
   // Paul's ball (orange, with a beacon over it); yours stays white
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
