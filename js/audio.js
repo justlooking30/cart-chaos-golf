@@ -139,4 +139,4 @@ function speak(text, mood = 'happy', force = false) {
     speechSynthesis.speak(u);
   });
 }
-const curHoles = () => G.course === 'coast' ? COAST_HOLES : HOLES;
+const curHoles = () => G.quick ? [G.course === 'coast' ? QUICK_HOLES.coast : QUICK_HOLES.parkland] : G.course === 'coast' ? COAST_HOLES : HOLES; // the quick round has its own short hole (data.js)
