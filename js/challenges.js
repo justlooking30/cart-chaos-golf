@@ -386,9 +386,9 @@ const NAV = { arrow: null, beacon: null, line: null, yaw: 0, away: 0, bb: null, 
 body.driving #chMap.on { display: block; }
 #chEdge { position: fixed; left: 0; top: 0; z-index: 6; display: none; pointer-events: none; width: 54px; height: 54px; margin: -27px 0 0 -27px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
 #chEdge svg { width: 100%; height: 100%; } #chEdge.on { display: block; }
-#chHint { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 7; display: none; pointer-events: none; background: rgba(255,90,60,.92); color: #fff; font: 900 20px var(--display, system-ui); padding: 8px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.4); white-space: nowrap; max-width: 92vw; }
+#chHint { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); z-index: 7; display: none; pointer-events: none; background: rgba(255,90,60,.94); color: #fff; font: 900 clamp(15px, 4.2vw, 22px) var(--display, system-ui); padding: 8px 18px; border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.4); text-align: center; width: max-content; max-width: 86vw; }
 #chHint.on { display: block; animation: chPulse .8s ease-in-out infinite alternate; } @keyframes chPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.07); } }
-#chFlyTip { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 8; display: none; pointer-events: none; background: rgba(14,38,30,.8); color: #fff; font: 700 14px var(--display, system-ui); padding: 6px 14px; border-radius: 999px; }
+#chFlyTip { position: fixed; left: 50%; top: 56%; transform: translateX(-50%); z-index: 8; display: none; pointer-events: none; background: rgba(14,38,30,.8); color: #fff; font: 700 14px var(--display, system-ui); padding: 6px 14px; border-radius: 999px; }
 #chFlyTip.on { display: block; }
 `;
   document.head.appendChild(css);
@@ -401,7 +401,7 @@ body.driving #chMap.on { display: block; }
 function navBuild(tr) {
   navDispose();
   // a big arrow that floats above the hood, always on top of the scene
-  const mat = new THREE.MeshBasicMaterial({ color: 0x44ff88, transparent: true, opacity: .93, depthTest: false, depthWrite: false, fog: false });
+  const mat = new THREE.MeshBasicMaterial({ color: 0x44ff88, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
   const sh = new THREE.Shape(); [[0, 2], [1.05, .35], [.42, .35], [.42, -1.6], [-.42, -1.6], [-.42, .35], [-1.05, .35]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y)); sh.closePath();
   const ag = new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false }); ag.rotateX(Math.PI / 2); ag.translate(0, .15, 0);
   const omat = new THREE.MeshBasicMaterial({ color: 0x0b2a1d, transparent: true, opacity: .85, depthTest: false, depthWrite: false, fog: false });
@@ -414,7 +414,7 @@ function navBuild(tr) {
   pil.position.y = core.position.y = 205; b.add(pil, core); b.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; }); b.visible = false; scene.add(b); NAV.beacon = b; NAV.beaconMat = bm; NAV.coreMat = cm;
   // a dotted chevron trail painted on the ground toward the next gate(s)
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 1.1, -1, 0, -.7, 0, 0, -.1, 0, 0, 1.1, 0, 0, -.1, 1, 0, -.7]), 3)); geo.computeVertexNormals();
-  NAV.lineMat = new THREE.MeshBasicMaterial({ color: 0xbfffd8, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  NAV.lineMat = new THREE.MeshBasicMaterial({ color: 0xd8ffe6, transparent: true, opacity: .9, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   NAV.lineN = 30; NAV.line = new THREE.InstancedMesh(geo, NAV.lineMat, NAV.lineN); NAV.line.frustumCulled = false; NAV.line.renderOrder = 4; NAV.line.count = 0; scene.add(NAV.line);
   const pts = [...tr.gates, tr.start]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; pts.forEach(([x, z]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); });
   NAV.bb = { x0: x0 - 30, x1: x1 + 30, z0: z0 - 30, z1: z1 + 30 }; NAV.yaw = cart.h; NAV.away = 0; NAV.built = true;
@@ -441,14 +441,14 @@ function chNav(dt, t) { // called every frame while a trial runs (and during the
   const path = [[cart.pos.x, cart.pos.z], [g.x, g.z]], g2 = TT.gates[t.next + 1]; if (g2 && g2.g) path.push([g2.x, g2.z]);
   let n = 0, travelled = (now * 7) % 5, seg = 0, segLen = Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]), segStart = 0;
   const maxD = 125;
-  for (let d = travelled + 6; d < maxD && n < NAV.lineN; d += 5) {
+  for (let d = travelled + 7; d < maxD && n < NAV.lineN; d += 5) {
     while (seg < path.length - 2 && d > segStart + segLen) { segStart += segLen; seg++; segLen = Math.hypot(path[seg + 1][0] - path[seg][0], path[seg + 1][1] - path[seg][1]); }
     if (d > segStart + segLen) break; const u = (d - segStart) / (segLen || 1), A = path[seg], B = path[seg + 1], x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u;
     if (seg === 0 && Math.hypot(x - g.x, z - g.z) < 7) break;
-    const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), y = heightAt(x, z) + .4, sc = 1 + Math.min(.8, d / 160) * .6;
+    const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), y = heightAt(x, z) + .4, sc = 1.9 + Math.min(.8, d / 160) * .8;
     _ne.set(0, yaw, 0); _nq.setFromEuler(_ne); _ns.set(sc, 1, sc); _np.set(x, y, z); _nm.compose(_np, _nq, _ns); NAV.line.setMatrixAt(n++, _nm);
   }
-  NAV.line.count = n; NAV.line.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .5 + .25 * pulse;
+  NAV.line.count = n; NAV.line.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .7 + .25 * pulse;
   // 4. the mini-map (redrawn about 15 times a second)
   NAV.mapT -= dt; if (NAV.mapT <= 0) { NAV.mapT = .066; navMap(t, g); }
   // 5. off-screen edge arrow, and a hint if you keep driving away
