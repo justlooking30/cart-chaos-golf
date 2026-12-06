@@ -3,11 +3,15 @@
 
 /* ---------------- Difficulty levels ---------------- */
 /* meter: speed multiplier; zone: half-width of the white zone; err: scales direction error; curve: scales hook/slice curve;
-   shank: |err| above this is a shank; roughDecel: ball slowdown in the rough (lower rolls further) */
+   shank: |err| above this is a shank; roughDecel: ball slowdown in the rough (lower rolls further).
+   chase: warn = seconds Daisy shakes her finger before the hunt; speed = her top speed while she sees you; lost = her speed while she
+   has lost you; fill = how much faster the hide meter fills; see = distance at which she spots you even behind a tree; steal = how close
+   you must be to grab her cart; stealV = the fastest she may be going for that; slowR/slowV = she eases down to slowV inside slowR
+   (a window to steal the cart); tree = how near a trunk counts as cover; glow = softly light up the nearest tree as a hint. */
 const DIFFS = {
-  easy:   { meter: .65, zone: .09,  err: .6, curve: .7,  shank: .85, roughDecel: .75 },
-  normal: { meter: 1,   zone: .035, err: 1,  curve: 1,   shank: .75, roughDecel: 1 },
-  pro:    { meter: 1.3, zone: .02,  err: 1,  curve: 1.35, shank: .75, roughDecel: 1 },
+  easy:   { meter: .65, zone: .09,  err: .6, curve: .7,  shank: .85, roughDecel: .75, chase: { warn: 5,   speed: 8.5,  lost: 4,   fill: 2.4, see: 3,   steal: 5,   stealV: 6.5, slowR: 9, slowV: 3.7, tree: 4.5, glow: true } },
+  normal: { meter: 1,   zone: .035, err: 1,  curve: 1,   shank: .75, roughDecel: 1,   chase: { warn: 3.6, speed: 10.5, lost: 4.5, fill: 1.5, see: 3.5, steal: 3.8, stealV: 5.4, slowR: 7, slowV: 4.4, tree: 4,   glow: false } },
+  pro:    { meter: 1.3, zone: .02,  err: 1,  curve: 1.35, shank: .75, roughDecel: 1,  chase: { warn: 2.2, speed: 12.5, lost: 5,   fill: 1,   see: 3.5, steal: 2.8, stealV: 4.5, slowR: 0, slowV: 0,   tree: 3.5, glow: false } },
 };
 const dset = () => DIFFS[G.diff] || DIFFS.easy;
 G.diff = 'easy'; G.tracer = true;
@@ -34,33 +38,53 @@ trGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TR.MAXP *
 trGeo.setDrawRange(0, 0);
 const trMesh = new THREE.Mesh(trGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 trMesh.frustumCulled = false; trMesh.visible = false; trMesh.renderOrder = 5; scene.add(trMesh);
+trMesh.material.depthTest = true; trMesh.material.polygonOffset = true; trMesh.material.polygonOffsetFactor = -2;
 function tracerPush(p) {
   if (TR.n >= TR.MAXP) return;
   if (TR.n > 0) { const o = (TR.n - 1) * 3; if (Math.hypot(p.x - TR.pts[o], p.y + .15 - TR.pts[o + 1], p.z - TR.pts[o + 2]) < .5) return; }
   TR.pts.set([p.x, p.y + .15, p.z], TR.n * 3); TR.n++;
 }
-function tracerBegin() { TR.n = 0; TR.alpha = 1; TR.hold = 0; TR.active = true; TR.ended = false; tracerPush(G.ball); }
+function tracerBegin() { TR.n = 0; TR.alpha = 1; TR.hold = 0; TR.active = true; TR.ended = false; TR.side = null; tracerPush(G.ball); }
+function tracerKill() { TR.active = false; TR.ended = false; TR.n = 0; trMesh.visible = false; trGeo.setDrawRange(0, 0); }
 function tracerSample(p, s) { if (TR.active && !TR.ended && (s.mode === 'air' || s.putt)) tracerPush(p); }
-function tracerEnd() { if (!TR.active || TR.ended) return; const s = G.sim; tracerPush(s && s.land ? s.land : G.ball); TR.ended = true; TR.hold = 3.2; }
-const trSide = new V3(), trTan = new V3(), trView = new V3();
+function tracerEnd() { if (!TR.active || TR.ended) return; const s = G.sim; tracerPush(s && s.land ? s.land : G.ball); TR.ended = true; TR.hold = .35; TR.fade = 1.65; } // gone about 2 s after the ball stops
+const trSide = new V3(), trTan = new V3(), trView = new V3(), trPrev = new V3(), trUp = new V3(0, 1, 0);
 function tracerUpdate(dt) {
   if (!TR.active) return;
-  if (TR.ended) { TR.hold -= dt; if (TR.hold < 0) { TR.alpha = 1 + TR.hold / 1.2; if (TR.alpha <= 0) { TR.active = false; trMesh.visible = false; return; } } }
+  if (G.state === 'aim' || G.state === 'title' || G.state === 'drive') { tracerKill(); return; } // never carry over into the next aim
+  if (TR.ended) { TR.hold -= dt; if (TR.hold < 0) { TR.alpha = 1 + TR.hold / TR.fade; if (TR.alpha <= 0) { tracerKill(); return; } } }
   if (TR.n < 2 || !G.tracer) { trMesh.visible = false; return; }
   const pa = trGeo.attributes.position.array, ca = trGeo.attributes.color.array, P = TR.pts, n = TR.n;
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3, o = i * 3;
     trTan.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]);
     trView.set(P[o] - cam.pos.x, P[o + 1] - cam.pos.y, P[o + 2] - cam.pos.z); const dist = trView.length();
-    trSide.crossVectors(trTan, trView); if (trSide.lengthSq() < 1e-9) trSide.set(0, 1, 0); trSide.normalize();
-    const w = clamp(dist * .006, .08, 2.2) * .5;
+    // ribbon width runs across the path as the camera sees it; where the path points almost straight at the camera (the apex of a shot
+    // seen from behind) that direction collapses, so fall back to the sideways direction and keep the ribbon from flipping
+    trSide.crossVectors(trTan, trView); const cl = trSide.length(), tl = trTan.length() * dist;
+    if (cl < tl * .25) { trSide.crossVectors(trTan, trUp); if (trSide.lengthSq() < 1e-9) trSide.set(1, 0, 0); }
+    trSide.normalize(); if (i > 0 && trSide.dot(trPrev) < 0) trSide.negate(); trPrev.copy(trSide);
+    const w = clamp(dist * .0035, .05, 1.1) * .5;
     pa.set([P[o] - trSide.x * w, P[o + 1] - trSide.y * w, P[o + 2] - trSide.z * w, P[o] + trSide.x * w, P[o + 1] + trSide.y * w, P[o + 2] + trSide.z * w], i * 6);
-    const t = i / (n - 1), k = (.3 + .7 * t * t) * TR.alpha; // dim, orange tail fading in toward a hot yellow-white head
-    const r = k, g = k * (.45 + .55 * t), bl = k * (.1 + .8 * t * t * t);
+    const t = i / (n - 1), k = (.25 + .5 * t * t) * TR.alpha; // dim, orange tail fading in toward a warm yellow head (kept soft so it never washes out the sky)
+    const r = k, g = k * (.4 + .45 * t), bl = k * (.08 + .3 * t * t * t);
     ca.set([r, g, bl, r, g, bl], i * 6);
   }
   trGeo.attributes.position.needsUpdate = true; trGeo.attributes.color.needsUpdate = true;
   trGeo.setDrawRange(0, (n - 1) * 6); trMesh.visible = true;
+}
+
+/* ---------------- Aim guide: a bolder line, ring and pole so it shows up on the pale tee box and over the range turf ---------------- */
+const aimPole = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe45a, transparent: true, opacity: .7, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false }));
+aimPole.renderOrder = 6; aimPole.visible = false; scene.add(aimPole);
+for (const d of aimDots) { d.material.color.set(0xfff0a0); d.material.opacity = .9; d.material.depthTest = false; d.renderOrder = 6; }
+aimRing.material.color.set(0xffe45a); aimRing.material.opacity = .9; aimRing.material.depthTest = false; aimRing.renderOrder = 6;
+function aimGuideUpdate(show) { // after main.js has placed the ring and dots: size them so they read at any range
+  aimPole.visible = show; if (!show) return;
+  for (const d of aimDots) { const r = Math.max(.4, cam.pos.distanceTo(d.position) * .03); d.scale.setScalar(G.club === PUTTER ? Math.min(r, .5) / .35 : r / .35); }
+  const rd = cam.pos.distanceTo(aimRing.position); aimRing.scale.setScalar(G.club === PUTTER ? .15 : Math.max(aimRing.scale.x, rd * .02));
+  const ph = G.club === PUTTER ? 1.5 : clamp(rd * .09, 4, 20);
+  aimPole.scale.set(Math.max(1, rd * .04), ph, Math.max(1, rd * .04)); aimPole.position.set(aimRing.position.x, aimRing.position.y + ph / 2, aimRing.position.z);
 }
 
 /* ---------------- Driving range ---------------- */
@@ -110,8 +134,10 @@ function buildRange() { // mat, target rings and flags, distance signs; trees, f
 function rangeHudUpdate() {
   const R = G.rng, last = R.shots[R.shots.length - 1];
   const offTxt = o => Math.abs(o) < .5 ? 'on line' : Math.abs(o).toFixed(0) + ' ' + (o > 0 ? 'R' : 'L');
-  $('rLast').innerHTML = last ? `<b>${last.carry}</b> carry · <b>${last.total}</b> total<br>${offTxt(last.off)} offline · nearest ${last.target} yd target (${last.tdist.toFixed(0)} away)` : 'Pick a club and hit one.';
-  $('rShots').textContent = R.shots.length; $('rLong').textContent = R.longest || '-'; $('rAcc').textContent = R.bestOff == null ? '-' : R.bestOff.toFixed(1) + ' yd';
+  const offLong = o => Math.abs(o) < .5 ? 'dead on line' : Math.abs(o).toFixed(0) + ' yd ' + (o > 0 ? 'right' : 'left') + ' of line';
+  $('rLast').innerHTML = last ? `<b>${last.carry}</b> carry · <b>${last.total}</b> total<br>${offLong(last.off)} · nearest ${last.target} yd target (${last.tdist.toFixed(0)} away)` : 'Pick a club and hit one.';
+  // best accuracy: the smallest miss from your aim line among full shots (carry of 50+ yd); a straight one reads "on line" rather than 0.0 yd
+  $('rShots').textContent = R.shots.length; $('rLong').textContent = R.longest || '-'; $('rAcc').textContent = R.bestOff == null ? '-' : R.bestOff < .5 ? 'on line' : R.bestOff.toFixed(1) + ' yd off';
   $('rList').innerHTML = R.shots.slice(-5).reverse().map(s => `<li><span>${s.club}</span><span>${s.carry} / ${s.total} · ${offTxt(s.off)}</span></li>`).join('');
 }
 function startRange() {
@@ -127,7 +153,7 @@ function startRange() {
   showMsg('Driving Range', 'Unlimited balls · up/down picks a club · Esc for the menu', 4);
 }
 function exitRange() {
-  G.range = false; document.body.classList.remove('ranging'); G.enc = null; G.sim = null; TR.active = false; trMesh.visible = false;
+  G.range = false; document.body.classList.remove('ranging'); G.enc = null; G.sim = null; tracerKill(); chaseGuideHide();
   G.state = 'title'; cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl(); bubble.until = 0;
   $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); touchMode('none');
   loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
@@ -144,9 +170,9 @@ function rangeBallStop(res) {
   for (const [tx, tz, , yd] of H.targets) { const d = Math.hypot(b.x - tx, b.z - tz); if (d < nd) { nd = d; near = yd; } }
   const rec = { club: CLUBS[G.club].name, carry: Math.round(carry), total: Math.round(total), off, target: near, tdist: nd, res };
   R.shots.push(rec); R.longest = Math.max(R.longest, rec.carry);
-  if (rec.carry > 15 && (R.bestOff == null || Math.abs(off) < R.bestOff)) R.bestOff = Math.abs(off);
+  if (rec.carry >= 50 && !s.shank && (R.bestOff == null || Math.abs(off) < R.bestOff)) R.bestOff = Math.abs(off);
   rangeHudUpdate(); G.strokes = 0;
-  showMsg(`${rec.carry} yd carry`, `${rec.total} total · ${Math.abs(off) < .5 ? 'on line' : Math.abs(off).toFixed(0) + ' yds ' + (off > 0 ? 'right' : 'left')}${res === 'ob' ? ' · out of bounds' : ''}`, 3);
+  showMsg(`${rec.carry} yd carry`, `${rec.total} total · ${Math.abs(off) < .5 ? 'on line' : Math.abs(off).toFixed(0) + ' yds ' + (off > 0 ? 'right' : 'left') + ' of line'}${res === 'ob' ? ' · out of bounds' : ''}`, 3);
   R.sinceDaisy++;
   if (R.sinceDaisy >= 4 && Math.random() < G.rangeDaisyP) { R.sinceDaisy = 0; startEncounter('good', pick(RANGE_LINES)); return; } // calm: she only ever stops by to be nice
   G.state = 'rwait'; G.waitT = 3.4;

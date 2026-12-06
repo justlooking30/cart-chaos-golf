@@ -125,8 +125,6 @@
     <div class="tLinks"><button type="button" class="linkBtn" data-open="helpSheet">How to play</button><button type="button" class="linkBtn" data-open="settingsSheet">⚙ Settings</button></div>
   </div>
 </div>
-<!-- inert stand-ins so js/popstar.js can still bind its old title toggles; delete with popstar.js -->
-<div hidden><button id="popDanceBtn" type="button"></button><button id="popCoachBtn" type="button"></button></div>
 <div id="drinkMenu" class="overlay hidden"><div class="panel">
   <h2>Daisy's drinks cart</h2><p class="sub">Pick anything (or press its number). It all goes on your tab.</p>
   <div id="drinkList" class="drinkList"></div>
@@ -135,8 +133,6 @@
 <div id="cigarAsk" class="card hidden" role="dialog" aria-label="Light the cigar?"><b>Want me to light it for you?</b>
   <div class="dBtns"><button id="cigYes" type="button">Yes <kbd>Y</kbd></button><button id="cigNo" type="button">No thanks <kbd>N</kbd></button></div></div>
 <div id="card" class="overlay hidden"><div class="panel" id="cardBody"></div></div>
-<div id="popBubble" class="hidden"><span class="who" id="popWho">Nova Lux</span><span id="popBubbleText"></span></div>
-<button id="danceSkip" type="button" class="hidden">Skip dance <kbd>Space</kbd></button>
 
 <!-- Game code: plain scripts sharing one global scope, loaded in this order (see js/README.md) -->
 <script src="js/core.js"></script>
@@ -153,7 +149,6 @@
 <script src="js/fishing.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/damage.js"></script>
-<script src="js/popstar.js"></script>
 <script src="js/range.js"></script>
 <script src="js/paul.js"></script>
 <script src="js/main.js"></script>

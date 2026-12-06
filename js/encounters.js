@@ -18,13 +18,15 @@ function startEncounter(type, line) {
   if (type !== 'bad') { G.state = 'cart'; }
   else {
     G.state = 'chase'; player.pos.copy(base); player.yaw = cam.yaw; player.staminaMax = G.perks.sprint ? 5 : 2.5; player.stamina = player.staminaMax; if (G.perks.sprint) showMsg('Sports drink kicking in!', 'Your sprint lasts twice as long', 2); G.perks.sprint = false;
-    $('chaseHud').classList.remove('hidden'); $('chaseTitle').textContent = "Uh oh... here comes Daisy"; $('chaseHelp').innerHTML = "Hide behind a tree trunk, or steal her cart while it's slow (<kbd>E</kbd>)."; touchMode('chase');
+    G.enc.cfg = dset().chase; G.enc.autoYaw = player.yaw; G.enc.noTurn = 0; G.enc.glowT = 0; G.enc.glowTree = null;
+    $('chaseHud').classList.remove('hidden'); $('chaseTitle').textContent = "Uh oh... here comes Daisy";
+    $('chaseHelp').innerHTML = G.enc.cfg.glow ? "Run to the glowing tree and keep its trunk between you and Daisy, or steal her cart while it's slow (<kbd>E</kbd>)." : "Hide behind a tree trunk, or steal her cart while it's slow (<kbd>E</kbd>)."; touchMode('chase');
   }
 }
 function endEncounter(afterMsg) {
   const leaveTo = cart.pos.clone().addScaledVector(cartFwd(), 80);
   cart.target.copy(inBounds(leaveTo)); cart.vmax = 11; cart.active = 'leaving'; cart.leaveT = 6;
-  $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
+  $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); chaseGuideHide();
   const wasOrder = G.enc && G.enc.type === 'order'; G.enc = null; void afterMsg; resetMix();
   if (wasOrder) { G.state = 'aim'; G.meter.phase = 0; if (G.savedAim) { G.aimYaw = G.savedAim.yaw; G.club = G.savedAim.club; } touchMode('aim'); return; }
   afterShot();
@@ -38,7 +40,7 @@ function afterShot() {
 function afterShot2() {
   if (G.holed || G.pickUp) {
     if (G.pickUp) showMsg('Pick it up...', `Max ${H.par + 6} strokes on this hole`, 2.5);
-    G.state = 'wait'; G.waitT = 2.2; G.afterWait = popHoleHook; return;
+    G.state = 'wait'; G.waitT = 2.2; G.afterWait = holeDone; return;
   }
   walkToBall();
 }
@@ -124,32 +126,33 @@ function updateChase(dt) {
   const eye = playerEye();
   if (e.phase === 'arrive') {
     cartDrive(dt, { arrive: true }); girlHeadLookAt(eye); poseGirl(cart.girl, 'sit', e.t);
-    if (d2(cart.pos, e.stop) < 1.2 || e.t > 8) { e.phase = 'warn'; e.t = 0; say(e.line, 2.2, true); }
+    if (d2(cart.pos, e.stop) < 1.2 || e.t > 8) { e.phase = 'warn'; e.t = 0; say(e.line, Math.min(3.2, e.cfg.warn), true); }
   } else if (e.phase === 'warn') {
     cart.v = 0; girlHeadLookAt(eye); poseGirl(cart.girl, 'shake', e.t); cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos);
     $('chaseTitle').textContent = 'RUN!';
-    if (e.t > 2.2) { e.phase = 'hunt'; e.t = 0; sfx.horn(); e.lastKnown.copy(player.pos); }
+    if (e.t > e.cfg.warn) { e.phase = 'hunt'; e.t = 0; sfx.horn(); e.lastKnown.copy(player.pos); }
   } else if (e.phase === 'hunt') {
     const blocker = losBlocked(cart.pos, player.pos);
     const dist = d2(cart.pos, player.pos);
-    const sees = !blocker || dist < 3.5;
+    const sees = !blocker || dist < e.cfg.see;
     if (sees) {
-      e.lastKnown.copy(player.pos); cart.target.copy(player.pos); cart.vmax = 12.5;
+      const c = e.cfg; e.lastKnown.copy(player.pos); cart.target.copy(player.pos);
+      cart.vmax = c.slowR && dist < c.slowR ? lerp(c.slowV, c.speed, clamp((dist - 2) / (c.slowR - 2), 0, 1)) : c.speed; // she eases off as she closes in: a window to grab the cart
       if (!e.sees) say(pick(LINES.chase), 1.8, true);
     } else {
       if (e.sees) say(pick(LINES.lost), 2, true);
-      cart.vmax = 5;
+      cart.vmax = e.cfg.lost;
       if (d2(cart.pos, e.lastKnown) < 3) { e.searchA += dt; cart.target.set(e.lastKnown.x + Math.cos(e.searchA) * 9, 0, e.lastKnown.z + Math.sin(e.searchA) * 9); }
       else cart.target.copy(e.lastKnown);
     }
     e.sees = sees;
-    const nearTree = trees.some(t => Math.hypot(t.x - player.pos.x, t.z - player.pos.z) < 3.5);
-    if (!sees && nearTree) e.hide += dt; else e.hide = Math.max(0, e.hide - dt * 1.2);
+    const nearTree = trees.some(t => Math.hypot(t.x - player.pos.x, t.z - player.pos.z) < e.cfg.tree);
+    if (!sees && nearTree) e.hide += dt * e.cfg.fill; else e.hide = Math.max(0, e.hide - dt * 1.2);
     $('chaseTitle').textContent = sees ? 'RUN!' : (nearTree ? 'Stay hidden...' : 'Find cover!');
     e.taunt -= dt; if (e.taunt < 0 && sees) { e.taunt = 3.5 + Math.random() * 2; say(pick(LINES.chase), 1.8, true); if (Math.random() < .5) sfx.horn(); }
     cartDrive(dt, { onBonk: () => { cart.stall = 1.8; sfx.bonk(); say(pick(LINES.bonk), 1.8, true); } });
     girlHeadLookAt(eye); poseGirl(cart.girl, 'sit', e.t);
-    const canSteal = dist < 2.8 && Math.abs(cart.v) < 4.5;
+    const canSteal = dist < e.cfg.steal && Math.abs(cart.v) < e.cfg.stealV;
     $('stealPrompt').classList.toggle('hidden', !canSteal);
     $('tSteal').classList.toggle('on', canSteal);
     if (canSteal && keys.KeyE) startSteal();
@@ -182,7 +185,78 @@ function updateChase(dt) {
   cam.pos.set(player.pos.x, heightAt(player.pos.x, player.pos.z) + (driving ? 1.6 : 1.75) + bob, player.pos.z);
   if (driving) { player.yaw = lerpAngle(player.yaw, cart.h + Math.PI, dt * 5); }
   cam.yaw = player.yaw; cam.roll = 0;
-  if (e.phase === 'arrive' || e.phase === 'warn') { /* let player look freely */ }
+  if (e.phase === 'arrive' || e.phase === 'warn') chaseTurnToDaisy(dt); // the cart is off to one side: swing round to show her
+}
+/* ---------------- Chase guidance: turn toward Daisy, an edge arrow while she is off-screen, a glowing hiding tree on Easy ---------------- */
+function chaseTurnToDaisy(dt) {
+  const e = G.enc;
+  if (Math.abs(wrap(player.yaw - e.autoYaw)) > .004 || keys.ArrowLeft || keys.ArrowRight) e.noTurn = .8; // you are steering yourself: don't fight it
+  e.noTurn = Math.max(0, e.noTurn - dt);
+  if (e.noTurn <= 0 && e.t > .25) {
+    const want = yawTo(cart.pos.x - player.pos.x, cart.pos.z - player.pos.z), off = wrap(want - player.yaw);
+    if (Math.abs(off) > .22) { // ease in and out; stop once she is nearly centred
+      const k = 1 - Math.exp(-dt * 3.2); player.yaw += clamp(off * k, -3 * dt, 3 * dt) + (Math.abs(off) > .6 ? Math.sign(off) * Math.min(Math.abs(off), .5 * dt) : 0);
+      cam.pitch = lerp(cam.pitch, -.04, Math.min(1, dt * 3));
+    }
+  }
+  e.autoYaw = player.yaw;
+}
+let chArrow = null, chGlow = null;
+function chaseArrowEl() {
+  if (chArrow) return chArrow;
+  chArrow = document.createElement('div'); chArrow.setAttribute('aria-hidden', 'true');
+  chArrow.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:8;pointer-events:none;display:none';
+  chArrow.innerHTML = '<div data-a style="position:absolute;left:-32px;top:-32px;width:64px;height:64px"><svg viewBox="-32 -32 64 64" width="64" height="64" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))"><path d="M28 0 L-14 -22 L-5 0 L-14 22 Z" fill="#ff3b4e" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/></svg></div>'
+    + '<div data-l style="position:absolute;left:-60px;top:-11px;width:120px;text-align:center;font:700 15px/1.1 system-ui,sans-serif;color:#fff;text-shadow:0 2px 4px #000,0 0 6px #000;white-space:nowrap"></div>';
+  document.body.appendChild(chArrow); return chArrow;
+}
+function chaseGlowMesh() {
+  if (chGlow) return chGlow;
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const cg = new THREE.CylinderGeometry(1, 1, 1, 28, 6, true), cc = [], cp = cg.attributes.position; // a column of light that fades out toward the top
+  for (let i = 0; i < cp.count; i++) { const k = Math.pow(1 - (cp.getY(i) + .5), 1.6); cc.push(.35 * k, 1 * k, .5 * k); }
+  cg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+  const col = new THREE.Mesh(cg, mat); col.position.y = .5; g.add(col);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 40), new THREE.MeshBasicMaterial({ color: 0xc8ffd2, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = .12; g.add(ring);
+  g.userData = { col, ring }; g.visible = false; scene.add(g); chGlow = g; return g;
+}
+function chaseGuideHide() { if (chArrow) chArrow.style.display = 'none'; if (chGlow) chGlow.visible = false; }
+const _cgv = new V3();
+function chaseGuideUpdate(dt) { // called each frame once the camera is placed
+  const e = G.enc, on = G.state === 'chase' && e && e.cfg && (e.phase === 'arrive' || e.phase === 'warn' || e.phase === 'hunt') && !e.hu;
+  if (!on) { chaseGuideHide(); return; }
+  // arrow to Daisy while she is off-screen
+  const el = chaseArrowEl(); camera.updateMatrixWorld(true);
+  _cgv.copy(cart.pos); _cgv.y += 1.4; const v = _cgv.clone().project(camera), onScreen = v.z < 1 && Math.abs(v.x) < .9 && Math.abs(v.y) < .85;
+  if (onScreen) el.style.display = 'none';
+  else {
+    const c = _cgv.clone().applyMatrix4(camera.matrixWorldInverse); let dx = c.x, dy = -c.y; const L = Math.hypot(dx, dy);
+    if (L < 1e-3) { dx = 1; dy = 0; } else { dx /= L; dy /= L; }
+    if (c.z > 0 && Math.abs(dx) < .15) dx = dx < 0 ? -.15 : .15; // directly behind: pick a side
+    const W = innerWidth, Hh = innerHeight, mx = W / 2 - 56, my = Hh / 2 - 96, t = Math.min(mx / Math.max(1e-3, Math.abs(dx)), my / Math.max(1e-3, Math.abs(dy)));
+    const px = W / 2 + dx * t, py = Hh / 2 + dy * t, pulse = 1 + Math.sin(performance.now() / 160) * .08;
+    el.style.display = 'block'; el.style.left = px + 'px'; el.style.top = py + 'px';
+    const a = el.firstChild; a.style.transform = `rotate(${Math.atan2(dy, dx)}rad) scale(${pulse})`;
+    const lab = el.lastChild; lab.textContent = 'DAISY · ' + Math.round(d2(cart.pos, player.pos)) + ' yd';
+    lab.style.left = (-60 - dx * 62) + 'px'; lab.style.top = (-11 - dy * 50) + 'px';
+  }
+  // a softly glowing nearest tree (Easy)
+  const gm = chaseGlowMesh();
+  if (e.cfg.glow && e.phase !== 'steal') {
+    e.glowT -= dt;
+    if (e.glowT <= 0 || !e.glowTree) {
+      e.glowT = .4; let best = null, bd = 1e9;
+      for (const t of trees) { if (t.tr < .3) continue; const d = Math.hypot(t.x - player.pos.x, t.z - player.pos.z) - (t === e.glowTree ? 3 : 0); if (d < bd) { bd = d; best = t; } }
+      e.glowTree = best;
+    }
+    const t = e.glowTree;
+    if (t) {
+      const r = t.tr + 1.1, gy = heightAt(t.x, t.z), pulse = .5 + .5 * Math.sin(performance.now() / 380);
+      gm.position.set(t.x, gy, t.z); gm.userData.col.scale.set(r, Math.max(6, t.h * 1.1), r); gm.userData.ring.scale.set(r + 1.6, r + 1.6, 1);
+      gm.userData.col.material.opacity = .22 + .2 * pulse; gm.userData.ring.material.opacity = .3 + .35 * pulse; gm.visible = true;
+    } else gm.visible = false;
+  } else gm.visible = false;
 }
 function lerpAngle(a, b, t) { return a + wrap(b - a) * clamp(t, 0, 1); }
 
@@ -199,7 +273,7 @@ function runOver() {
   const e = G.enc; e.phase = 'splat'; e.t2 = 1.5; cart.stall = 99; dmgRunOver(); sfx.splat(); say(pick(LINES.splat), 2.6);
   $('flash').style.opacity = .7; setTimeout(() => $('flash').style.opacity = 0, 300);
   showMsg('SPLAT! 🛺💥', 'You got run over. You lose your turn (+1 stroke).', 2.4);
-  $('stealPrompt').classList.add('hidden'); $('chaseHud').classList.add('hidden');
+  $('stealPrompt').classList.add('hidden'); $('chaseHud').classList.add('hidden'); chaseGuideHide();
 }
 function endChase() { cam.roll = 0; endEncounter(); }
 
