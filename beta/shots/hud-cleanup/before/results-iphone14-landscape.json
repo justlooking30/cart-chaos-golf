@@ -1,0 +1,80 @@
+{
+ "iphone14-landscape": {
+  "01-driving-at-speed": {
+   "box": 0,
+   "band": 7.8,
+   "all": 20.58,
+   "smallTargets": [],
+   "targets": 5
+  },
+  "02-unlock": {
+   "box": 8.25,
+   "band": 12.75,
+   "all": 26.54,
+   "smallTargets": [],
+   "targets": 5
+  },
+  "03-daisy-line": {
+   "box": 10.29,
+   "band": 13.98,
+   "all": 27.28,
+   "smallTargets": [],
+   "targets": 5
+  },
+  "04-ejected-msg": {
+   "box": 14.29,
+   "band": 16.38,
+   "all": 27.14,
+   "smallTargets": [],
+   "targets": 5
+  },
+  "05-menu-open": {
+   "box": 9.63,
+   "band": 23.91,
+   "all": 31.79,
+   "smallTargets": [],
+   "targets": 9
+  },
+  "06-drink-menu": {
+   "box": 100,
+   "band": 100,
+   "all": 100,
+   "smallTargets": [],
+   "targets": 15,
+   "extra": {
+    "panel": [
+     142,
+     10,
+     560,
+     370
+    ],
+    "scrolls": true,
+    "overJoystick": true,
+    "overBoost": false,
+    "paused": true
+   }
+  },
+  "07-goals-panel": {
+   "box": 100,
+   "band": 100,
+   "all": 100,
+   "smallTargets": [],
+   "targets": 6,
+   "extra": {
+    "rows": 7,
+    "lastRowBottom": 631,
+    "innerHeight": 390,
+    "panelScrolls": true,
+    "paused": true
+   }
+  },
+  "08-time-trial": {
+   "box": 15.8,
+   "band": 17.29,
+   "all": 27.44,
+   "smallTargets": [],
+   "targets": 5
+  },
+  "__errors": []
+ }
+}
