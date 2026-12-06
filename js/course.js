@@ -569,12 +569,11 @@ function loadHole(i, opts = {}) {
   const { minX: ox0, maxX: ox1, minZ: oz0, maxZ: oz1 } = H.ob;
   const stake = (x, z) => { const s = new THREE.Mesh(stakeGeo, stakeMat); s.position.set(x, heightAt(x, z) + .55, z); holeGroup.add(s); };
   if (!H.drive) { for (let x = ox0; x <= ox1; x += 12) { stake(x, oz0); stake(x, oz1); } for (let z = oz0; z <= oz1; z += 12) { stake(ox0, z); stake(ox1, z); } }
-  worldReset(); worldUpdate(new V3(0, 0, H.drive ? 10 : 60), 400);
+  oceanBake(); worldReset(); worldUpdate(new V3(0, 0, H.drive ? 10 : 60), 400);
   if (H.range) buildRange();
 }
 let flag = null;
-const oceanTex = rippleTex.clone(); oceanTex.needsUpdate = true; oceanTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); oceanTex.repeat.set(320, 320);
-const ocean = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x0e3a52).convertSRGBToLinear(), roughness: .22, metalness: .05, normalMap: oceanTex, normalScale: new THREE.Vector2(.16, .16), transparent: true, opacity: .94, envMapIntensity: .55 }));
+const ocean = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), oceanMat);
 ocean.rotation.x = -Math.PI / 2; ocean.position.set(2500, -7, 250); ocean.visible = false; ocean.receiveShadow = true; scene.add(ocean);
 const rockMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5e564c).convertSRGBToLinear(), roughness: .95 });
 function buildRocks() { // boulders along the foot of the cliffs and sea stacks offshore
