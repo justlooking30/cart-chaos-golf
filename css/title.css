@@ -1,0 +1,47 @@
+/* =====================================================================================================================
+   Tidier title screen (#84): Quick round is the one big primary button, the other modes sit below as quiet secondary buttons, the
+   round options fold into one line, and Scores / Help / Settings / About are small icon buttons. Works at 320-430 px, landscape,
+   desktop, and with the Text size setting. Uses html body #title ... so it wins over the older .goRow / .tLinks rules in style.css.
+   ===================================================================================================================== */
+html body #title .tmain { max-width: 500px; padding: 18px 20px 10px; text-align: center; }
+html body #title .tHead h1 { margin: 0 0 2px; } html body #title .tHead .sub { margin: 0 0 12px; }
+
+/* primary: Resume (only when a round is saved) above Quick round */
+#title .tPrimary { display: grid; gap: 10px; }
+#title .tPrimary button.go { position: relative; overflow: visible; margin: 0; width: 100%; padding: 8px 12px; min-height: 52px; font-size: calc(20px * var(--ts, 1)); line-height: 1.1; }
+#title .tPrimary #resumeBtn { background: var(--pink, #ff6fa8); box-shadow: 0 4px 0 #a33c68; } #title .tPrimary #resumeBtn[hidden] { display: none; }
+#title .tPrimary #quickBtn { background: var(--gold); color: #2b1300; min-height: 76px; font-size: calc(28px * var(--ts, 1)); box-shadow: 0 5px 0 #b8860b; }
+#title .tPrimary #quickBtn small { display: block; margin-top: 4px; font: 700 calc(13px * var(--ts, 1)) var(--display); opacity: .8; }
+#title .tPrimary #quickBadge { top: -10px; right: 6px; }
+
+/* secondary: the other ways to play, quieter than Quick round */
+#title .tSecondary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+#title .tSecondary button.go { position: relative; margin: 0; padding: 6px 8px; min-height: 48px; font-size: calc(16px * var(--ts, 1)); white-space: nowrap; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+#title .tSecondary button.go:hover, #title .tSecondary button.go:focus-visible { background: rgba(255,255,255,.2); }
+#title .tSecondary .newBadge { top: -9px; right: -2px; }
+
+/* round options (course, level, partner): one summary line that opens the three rows */
+#title .tOptions { margin-top: 10px; text-align: left; }
+#title .tOptions > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.06); font: 700 calc(14px * var(--ts, 1)) var(--display); cursor: pointer; list-style: none; }
+#title .tOptions > summary::-webkit-details-marker { display: none; }
+#title .tOptions > summary::after { content: '▾'; margin-left: auto; opacity: .7; }
+#title .tOptions[open] > summary::after { content: '▴'; }
+#title .tOptions #optSummary { font-weight: 400; color: var(--dim); font-family: var(--body); }
+#title .tOptions .tOpts { margin-top: 4px; }
+
+/* small icon buttons */
+#title .tIcons { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+#title .iconBtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 64px; min-height: 48px; padding: 2px 6px; background: none; border: 0; border-radius: 12px; color: var(--ink); cursor: pointer; }
+#title .iconBtn b { font-size: calc(20px * var(--ts, 1)); line-height: 1.1; font-weight: 400; } #title .iconBtn span { font: 700 calc(11px * var(--ts, 1)) var(--display); color: var(--dim); }
+#title .iconBtn:hover, #title .iconBtn:focus-visible { background: rgba(255,255,255,.12); }
+
+/* phone landscape: heading, Quick round and icons on the left; the other modes and options on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  html body #title .tmain { max-width: 720px; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "head sec" "pri sec" "icons opt"; column-gap: 18px; row-gap: 0; align-content: center; padding: 10px 16px; text-align: left; }
+  html body #title .tHead { grid-area: head; } html body #title .tHead .sub { margin-bottom: 6px; } html body #title .tHead h1 { font-size: calc(28px * var(--ts, 1)); }
+  #title .tPrimary { grid-area: pri; align-content: start; } #title .tPrimary #quickBtn { min-height: 64px; font-size: calc(24px * var(--ts, 1)); }
+  #title .tSecondary { grid-area: sec; margin-top: 0; align-content: start; } #title .tSecondary button.go { min-height: 44px; }
+  #title .tOptions { grid-area: opt; margin-top: 8px; } #title .tIcons { grid-area: icons; justify-content: flex-start; margin-top: 4px; }
+  #title .tOptions .segRow { margin: 4px 0; }
+}
+@media (max-width: 360px) { html body #title .tmain { padding: 14px 12px 8px; } #title .iconBtn { min-width: 56px; } #title .tPrimary #quickBtn { font-size: calc(24px * var(--ts, 1)); } }
