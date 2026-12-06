@@ -90,7 +90,7 @@ html body.driving #hcBar .dBtns button, html body.driving #hcBar .dBtns #chBtnRa
 html body.driving #hcBar .dBtns button[hidden], html body.driving #hcBar .dBtns #chBtnRadio[hidden], html body.driving #hcBar .dBtns #chBtnHorn[hidden] { display: none; }
 html body.driving #hcBar .dBtns button.on { background: rgba(255,200,60,.9); color: #2b1300; }
 html body.driving #hcBar .dBtns .hcDot { top: 6px; right: 8px; }
-@media (max-height: 520px) { html body.driving #hcBar .dBtns { display: none; width: 330px; } html body.driving #hcBar.open .dBtns { display: grid; grid-template-columns: 1fr 1fr; } }
+html body.driving.touch #hcBar .dBtns { width: 300px; } html body.driving.touch #hcBar.open .dBtns { display: grid; grid-template-columns: 1fr 1fr; }
 
 /* drink button: beside Menu, hidden while moving fast or in a time trial */
 html body.driving #drinkBtn, html body.driving.touch #drinkBtn { top: max(8px, var(--sat)); bottom: auto; left: auto; right: calc(max(10px, var(--sar)) + 112px); height: 44px; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; z-index: 8; }
