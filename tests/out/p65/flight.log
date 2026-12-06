@@ -1,0 +1,5 @@
+PASS phone 20 fps: wings out at 120 mph by holding forward + BOOST (125 mph, 25.0 s game time)
+PASS phone 20 fps: 12 s holding forward + BOOST after takeoff, still flying (lowest 33.6 m)
+PASS phone 20 fps: 14 more s of hard turns and boost on/off, still flying (lowest 90.5 m)
+PASS phone 20 fps: hands off, it glided down and landed on the ground (28 s), no eject [[["fold","land",53.86666666666489]]]
+PASS phone: no JS errors 
