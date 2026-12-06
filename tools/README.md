@@ -1,11 +1,40 @@
 # Tools
 
 Scripts used to build Cart Chaos Golf's assets. Install the tooling with `setup_env.sh`: Blender, the MakeHuman
-add-on (MPFB) with free CC0 and CC-BY asset packs, the Kokoro text-to-speech model, and three.js r128 for headless
-tests.
+add-on (MPFB) with free CC0 and CC-BY asset packs, and the Kokoro text-to-speech model. three.js r128 is vendored in `vendor/three`, so the headless tests need nothing
+from `/opt`.
 
 - `build_daisy.py`: builds Daisy in Blender with MakeHuman and exports a rigged `.glb` and preview renders.
   Run it with `DAISY_H=0.42 HAIR=ponytail01 blender -b --factory-startup --python tools/build_daisy.py -- OUTDIR`.
+- `build_daisy_glb.py`: builds the shipped Daisy (`models/daisy.glb`). Run it with
+  `blender -b --factory-startup --python tools/build_daisy_glb.py -- OUTDIR` (a `daisy.glb` lands in OUTDIR, already slimmed by `glbslim.py`), then
+  `cp OUTDIR/daisy.glb models/ && python3 tools/glb2js.py models/daisy.glb`.
+- **Family-mode Daisy** (`models/daisy_family.glb.js`, which sets `window.CCG_MODELS['daisy_family']` and the alias `window.CCG_MODELS.daisyFamily`): the same script with `FAMILY=1`, via `tools/build_daisy_family.sh`.
+  Same MPFB `game_engine` rig and bone names as Daisy, so `glbSync`, `ikArm` and `mixAfterSync` work unchanged. It has MakeHuman's neutral adult
+  proportions (no bust, hip, waist or leg targets: only her face and neck shaping is kept), a short-sleeved collared polo in the cart's trim blue,
+  navy capri pants (mid-calf), and the same hair, shoes, visor and sunglasses as Daisy. The exact command:
+  `FAMILY=1 blender -b --factory-startup --python tools/build_daisy_glb.py -- OUTDIR && cp OUTDIR/daisy_family.glb models/ && python3 tools/glb2js.py models/daisy_family.glb`
+  (`tools/build_daisy_family.sh [OUTDIR]` does all three). The capris are original geometry: a copy of the body's own hip-to-mid-calf surface, pushed
+  out about 7 mm along the normals, thickened at the hem and given the body's skin weights, so they bend with the hips and knees exactly like the legs
+  (no clipping on the cart seat). The polo is the CC0 "Male polo shirt" fitted to her body and tinted.
+- `preview_poses.py`: renders stand, seated, serve, walk and help-up previews of a rigged Daisy `.glb` in Blender:
+  `blender -b --factory-startup --python tools/preview_poses.py -- models/daisy_family.glb tools/renders/daisy_family`.
+- `check_daisy_family_ingame.js`: headless Playwright check that serves `daisy_family.glb.js` to the game as Daisy (nothing in the game is changed), runs her
+  good-shot visit, a drink serve and a Free Drive ride at desktop and phone sizes, and saves screenshots: `node tools/check_daisy_family_ingame.js OUTDIR`.
+
+### Asset credits for the Family-mode Daisy
+
+All from the MakeHuman community asset packs (http://www.makehumancommunity.org/). Nothing models a real person and none carries a brand logo.
+
+| Asset | Creator | Licence | Link |
+| --- | --- | --- | --- |
+| Polo t-shirt (`namuhekam_male_polo_shirt`, retextured to the cart blue) | namuhekam | CC0 | http://www.makehumancommunity.org/node/2909 |
+| Capri pants | original geometry built from the body surface by `build_daisy_glb.py` | n/a | n/a |
+| Tennis shoes (`punkduck_tennis_shoes`) | punkduck | CC-BY | http://www.makehumancommunity.org/node/748 |
+| Sun visor (`punkduck_sun_visor_sports_visor`) | punkduck | CC-BY | http://www.makehumancommunity.org/node/694 |
+| Ladies sunglasses (`elvs_ladies_sunglass1`) | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1414 |
+| Ponytail hair, eyes, eyebrows, eyelashes, skin | MakeHuman system assets | CC0 | http://www.makehumancommunity.org/ |
+
 - `build_voices.py`: records Daisy's lines (`daisy_lines.json`) with Kokoro into `voices/voice-heart.js` and
   `voices/voice-nicole.js`. Run it with `cd /opt/ccg/kokoro && ./venv/bin/python -I <repo>/tools/build_voices.py
   /opt/ccg/kokoro <repo>/tools/daisy_lines.json <repo>/voices`.
