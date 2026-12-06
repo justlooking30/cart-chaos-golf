@@ -29,24 +29,25 @@ const oceanMat = new THREE.ShaderMaterial({
   void main(){
     vec3 V = cameraPosition - vWP; float dist = length(V); V /= dist; vec2 p = vWP.xz;
     vec2 uv = (p - uRect.xy) * uRect.zw; float dep = 24.;
-    if (uDepthOn > .5) { dep = uv.x > 1. ? 24. : texture2D(uDepth, vec2(uv.x, clamp(uv.y, 0., 1.))).r * 24.; }
+    vec2 dd = vec2(0., 12.); bool inside = uv.x >= 0. && uv.x <= 1. && uv.y >= 0. && uv.y <= 1.; // outside the baked patch: open water, no shore
+    if (uDepthOn > .5 && inside) { vec2 t = texture2D(uDepth, uv).ra; dep = t.x * 24.; dd = vec2(t.y * 12., 0.); }
     vec2 s = texture2D(uMap, p / 21. + vec2(uTime * .011, uTime * .007)).xy * 2. - 1.;
     #if OCEAN_HIGH
     s += (texture2D(uMap, p / 6.7 - vec2(uTime * .016, -uTime * .010)).xy * 2. - 1.) * .6;
     #endif
     float calm = mix(1., .3, smoothstep(120., 1100., dist)); // far water is calmer: no shimmer on the horizon
     vec2 sw = texture2D(uMap, p / 83. + vec2(uTime * .004, -uTime * .003)).xy * 2. - 1.; // a long slow swell: gives the open sea its broad light and dark patches even from high up, where the ripples have faded
-    vec3 N = normalize(vec3(s.x * .26 * uRip * calm + sw.x * .1, 1., s.y * .26 * uRip * calm + sw.y * .1));
+    vec3 N = normalize(vec3(s.x * .26 * uRip * calm + sw.x * .06, 1., s.y * .26 * uRip * calm + sw.y * .06));
     float ndv = max(dot(N, V), 0.); float fres = .02 + .98 * pow(1. - ndv, 5.);
     vec3 R = reflect(-V, N); R.y = abs(R.y) * .92 + .04;
     vec3 refl = skyCol(normalize(R));
-    float dk = smoothstep(.15, 3., dep);
-    vec3 body = mix(mix(uShallow, uMid, smoothstep(0., 1.5, dep)), uDeep, smoothstep(1.2, 3., dep)) * (.7 + .5 * max(sunDir.y, 0.));
+    float dk = smoothstep(.15, 2.2, dep);
+    vec3 body = mix(mix(uShallow, uMid, smoothstep(0., 1.1, dep)), uDeep, smoothstep(.9, 2.3, dep)) * (.7 + .5 * max(sunDir.y, 0.));
     body += uMid * .3 * (1. - dk * .6) * pow(max(dot(N, sunDir), 0.), 2.); // sunlit shallows glow a little
     vec3 col = mix(body, refl, clamp(fres, 0., 1.));
     float glint = pow(max(dot(R, sunDir), 0.), ${LOWQ ? '180.' : '700.'}); col += sunCol * glint * ${LOWQ ? '2.5' : '4.'};
     // foam: laps in and out along the shore (waterline = zero depth), broken up by the ripple map
-    float sd = uv.x > 1. ? 12. : texture2D(uDepth, vec2(uv.x, clamp(uv.y, 0., 1.))).a * 12.; // metres from the waterline
+    float sd = inside ? dd.x : 12.; // metres from the waterline
     float lap = .5 + .5 * sin(uTime * .85 + p.y * .045 + p.x * .02), w = .35 + 1.05 * lap, a = mix(.6, .97, dk) * smoothstep(0., .4, dep);
     if (uDepthOn > .5 && (dep < 2.5 || sd < 5.)) {
       #if OCEAN_HIGH
@@ -55,7 +56,7 @@ const oceanMat = new THREE.ShaderMaterial({
       float nz = texture2D(uMap, p / 3.3 + vec2(uTime * .03, 0.)).x;
       #endif
       float w2 = .5 + 1.7 * lap, band = max(1. - smoothstep(w * .35, w, dep), 1. - smoothstep(w2 * .3, w2, sd)), trail = max((1. - smoothstep(w * 1.2, w * 2.4, dep)) * smoothstep(w * .9, w * 1.5, dep), (1. - smoothstep(w2 * 1.2, w2 * 2.4, sd)) * smoothstep(w2 * .9, w2 * 1.5, sd)) * .55;
-      float foam = clamp((band + trail) * (.35 + 1.3 * nz), 0., 1.) * (1. - smoothstep(1.6, 2.5, dep) * smoothstep(3., 5., sd));
+      float foam = clamp((band + trail) * (.35 + 1.3 * nz), 0., 1.) * (1. - smoothstep(3., 6., sd)); // foam only within a few metres of the waterline, never out over the open sea
       col = mix(col, vec3(.96, .98, .97), foam * .92); a = max(a, foam * .9);
     }
     gl_FragColor = vec4(col, uDepthOn > .5 ? a : .96);
