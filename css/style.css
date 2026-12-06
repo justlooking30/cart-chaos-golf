@@ -348,3 +348,8 @@ body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: 
 #title .goRow #resumeBtn { grid-column: 1 / -1; background: var(--pink, #ff6fa8); box-shadow: 0 4px 0 #a33c68; } #title .goRow #resumeBtn[hidden] { display: none; }
 #title .goRow #quickBtn, #title .goRow #startBtn { grid-column: auto; }
 #ffHint { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 8px); transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; background: rgba(14,38,30,.7); color: #fff; font: 700 13px var(--display); pointer-events: none; white-space: nowrap; }
+/* wind readout (#44): one small line under Lie in the top-right card */
+#windRow, #breakRow { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#windRow b { color: var(--gold, #ffd54a); }
+#windArrow { display: inline-block; width: 1em; text-align: center; font-weight: bold; transition: transform .25s; }
+body.touch #tr #windRow, body.touch #tr #breakRow { display: inline-block; white-space: nowrap; overflow: visible; }
