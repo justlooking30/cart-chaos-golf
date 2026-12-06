@@ -26,7 +26,7 @@ function startDrive() {
   loadHole(2, { drive: true }); G.ballHidden = true;
   seatGirl(); cart.girl.position.set(seatX(-1), 0, -.12); // Daisy rides shotgun (or Paul, see paulFrame)
   cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
-  cart.pos.y = heightAt(0, 10); Object.assign(DRV, { eject: null, ejectCd: 0, air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
+  cart.pos.y = heightAt(0, 10); flightReset(); Object.assign(DRV, { eject: null, ejectCd: 0, air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
   try { DRV.bestFish = JSON.parse(localStorage.getItem('ccg-best-fish') || 'null'); } catch (e) {}
   try { DRV.best = +localStorage.getItem('ccg-best-air') || 0; } catch (e) {}
   cam.pos.set(0, cart.pos.y + 4, 2); cam.roll = 0;
@@ -35,6 +35,7 @@ function startDrive() {
   setTimeout(() => { if (G.state === 'drive') say(G.pax === 'paul' ? "Room for one more? Let's roll." : "Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
 }
 function exitDrive() {
+  flightReset(); $('dSpeed').style.color = '';
   if (DRV.eject) { ejectRestore(false); $('fade').style.opacity = 0; cam.roll = 0; }
   dmgReset();
   endFishing(); DRV.boat = false; DRV.boatK = 0; updateBoatLook(0);
@@ -47,6 +48,8 @@ function cartGround(x, z) { // ground (or bridge deck) under the four wheels
   const hF = hs(x + f.x * .9, z + f.z * .9), hB = hs(x - f.x * .9, z - f.z * .9), hL = hs(x + lx * .65, z + lz * .65), hR = hs(x - lx * .65, z - lz * .65);
   return { y: (hF + hB + hL + hR) / 4, pitch: -Math.atan2(hF - hB, 1.8), roll: Math.atan2(hL - hR, 1.3) };
 }
+/* Speed rules: without boost the cart tops out at 30 mph (slopes and ramps may carry it to about 32); boost removes the limit (and 150 mph with boost grows wings, see flight.js) */
+const DRV_CAP = 30 / 2.045, DRV_SLOPE_MAX = 32 / 2.045;
 function updateDrive(dt) {
   dmgTick(dt);
   if (chHoldActive()) { chHoldStep(dt); return; } // the goals panel, a replay or a results screen has the game paused (challenges.js)
@@ -60,6 +63,8 @@ function updateDrive(dt) {
   const k = keys, thr = parked ? 0 : clamp((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + jThr, -1, 1);
   const steer = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + jSteer, -1, 1);
   const boost = (k.ShiftLeft || k.ShiftRight) && thr > .15; // needs a clear throttle, so joystick noise can't toggle it
+  if (flightUpdate(dt, boost)) return; // wings out: flight.js flies the cart
+  const fast = boost || (typeof CH !== 'undefined' && CH.nitroOn > 0); // boost (or a nitro burst) lifts the 30 mph limit
   const fishing = DRV.fish.phase !== 'idle';
   if (fishing && (Math.abs(thr) > .1 || Math.abs(steer) > .1) && DRV.fish.phase !== 'reel') endFishing('Reeled in.');
   const wasAir = DRV.air > 0, steps = clamp(Math.ceil(Math.abs(cart.v) * dt / .6), 4, 24), h = dt / steps; DRV.hPrev = cart.h;
@@ -83,13 +88,13 @@ function updateDrive(dt) {
       continue;
     }
     if (onGround) {
-      // no speed limit: the engine keeps pulling, only air drag holds you back
-      if (thr > .1) cart.v += (boost ? 9 : 6.5) * thr * h;
+      if (thr > .1) { const nv = cart.v + (boost ? (cart.v > 30 ? 13 : 9) : 6.5) * thr * h; cart.v = fast ? nv : Math.min(nv, Math.max(cart.v, DRV_CAP)); } // the engine stops pulling at 30 mph unless boosting
       else if (thr < -.1) cart.v += (cart.v > .5 ? -15 : -5) * -thr * h;
       else cart.v -= Math.sign(cart.v) * Math.min(Math.abs(cart.v), 2.2 * h);
-      cart.v = Math.max(cart.v, -9); cart.v -= cart.v * Math.abs(cart.v) * .0015 * h;
+      cart.v = Math.max(cart.v, -9); cart.v -= cart.v * Math.abs(cart.v) * (boost ? .001 : .0015) * h; // boost also cheats the air a little, so 150 mph is reachable on a long run
       const slope = (surfaceY(cart.pos.x + f.x, cart.pos.z + f.z, cart.pos.y) - surfaceY(cart.pos.x - f.x, cart.pos.z - f.z, cart.pos.y)) / 2;
-      cart.v -= GRAV * slope * .85 * h; // gravity along the slope: hills slow you down going up, speed you up coming down
+      { const dvS = -GRAV * slope * .85 * h; if (!(!fast && dvS > 0 && cart.v + dvS > DRV_SLOPE_MAX)) cart.v += dvS; } // gravity along the slope: hills slow you down going up and speed you up coming down (about 32 mph at most without boost)
+      if (!fast && Math.abs(cart.v) > DRV_CAP) cart.v -= Math.sign(cart.v) * (Math.abs(cart.v) - DRV_CAP) * Math.min(1, h * 2.2); // ease back to the limit, never a snap
       const grip = clamp(Math.abs(cart.v) / 4, 0, 1) * Math.sign(cart.v || 1);
       cart.h = wrap(cart.h - steer * (1.7 - Math.min(.8, Math.abs(cart.v) / 30)) * grip * h);
     } else cart.h = wrap(cart.h - steer * .25 * h); // a little air control
@@ -162,6 +167,7 @@ function updateDrive(dt) {
   $('dBest').textContent = DRV.best ? DRV.best.toFixed(1) + 's' : '–';
   $('dJumps').textContent = DRV.jumps; $('dFish').textContent = DRV.catches;
   DRV.boostVis = boost ? .25 : Math.max(0, (DRV.boostVis || 0) - dt); // hold the indicator briefly so it doesn't flicker
+  $('dSpeed').style.color = DRV.boostVis > 0 ? '#ffd24a' : ''; // gold while boosting
   $('dBoost').classList.toggle('on', DRV.boostVis > 0); $('tSprint').classList.toggle('on', !!keys.ShiftLeft);
 }
 let camShake = 0;

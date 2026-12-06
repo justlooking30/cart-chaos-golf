@@ -20,6 +20,7 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `fishing.js` | The amphibious cart (pontoons, outboard, wake) and fishing from the boat |
 | `ui.js` | Scorecard, keyboard/mouse/touch input, HUD |
 | `challenges.js` | Free Drive progression: challenges that unlock a radio, horns, nitro, paints, a rod and a crash replay, the gate time trial with ghost and leaderboard (shared via the artifact db, local fallback), and the Goals panel |
+| `flight.js` | Cart flight: boost past 150 mph in Free Drive and the cart unfolds wings and flies (arcade flight, landing, soft world edge); drive.js calls `flightUpdate()` |
 | `eject.js` | Free Drive crashes at 60 mph or more: passengers and the camera are thrown out, tumble as a simple ragdoll, get up and rejoin the cart |
 | `damage.js` | Optional damage mode: dents, injuries, yelps, smoke and stars |
 | `range.js` | Difficulty levels (`DIFFS`), the shot tracer and the driving range (`startRange()`) |
