@@ -27,7 +27,11 @@ function autoClub() {
   const d = Math.max(20, d2(G.ball, H.pinV) - dropK()); const s = surfAt(G.ball.x, G.ball.z);
   if (s === 'green' || (s === 'fringe' && d < 30)) return PUTTER;
   const lie = SURF[s] ? SURF[s].lie || 1 : 1;
-  let best = 0; for (let i = 0; i < PUTTER; i++) if (clubCarry(i) * lie >= d * .92) best = i;
+  const yw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); // a tailwind / headwind changes which club reaches
+  // water in front: the ball must CARRY it all the way to the pin, so no 8% grace and the club's carry (not its roll) counts
+  const wf = waterAhead(G.ball, H.pin[0], H.pin[1], d + 20), need = wf ? Math.max(d2(G.ball, H.pinV) - 3, wf + 4) : d * .92; // (the drop to a low green doesn't shorten a water carry: club for the full distance)
+  let best = 0; for (let i = 0; i < PUTTER; i++) { const c = clubCarry(i) * lie; if (c + windDrift(i, c, yw).along >= need) best = i; }
+  if (wf && clubCarry(0) * lie + windDrift(0, clubCarry(0) * lie, yw).along < need) best = 0; // nothing reaches: the longest club
   return best;
 }
 
@@ -39,7 +43,7 @@ function startGame() {
 }
 function startHole() {
   dmgBetweenHoles();
-  loadHole(G.hole); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0;
+  loadHole(G.hole); holeEnv(G.course, G.hole); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0;
   G.aimYaw = yawTo((H.aim || H.fairway[0])[0], (H.aim || H.fairway[0])[1]);
   Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
   paulHoleInit();
@@ -85,6 +89,7 @@ function updateMeter(dt) {
 }
 
 function hit(power, acc) {
+  swingTutDone();
   G.meter.phase = 0; G.perks.steady = false;
   const D = dset(), err = Math.abs(acc) < D.zone ? 0 : clamp(acc / .25 * D.err, -1, 1); // + = early (hook left), - = late (slice right)
   const club = CLUBS[G.club];
@@ -111,7 +116,7 @@ function hit(power, acc) {
 function stepBall(dt) {
   const s = G.sim, b = G.ball; tracerSample(b, s);
   if (s.mode === 'air') {
-    s.vel.addScaledVector(s.side, dt); s.vel.y -= GRAV * dt; b.addScaledVector(s.vel, dt);
+    s.vel.addScaledVector(s.side, dt); { const wa = windAccel(); s.vel.x += wa.x * dt; s.vel.z += wa.z * dt; } s.vel.y -= GRAV * dt; b.addScaledVector(s.vel, dt);
     for (const t of trees) { // trees knock the ball down
       if (s.hitTrees.has(t)) continue; const dd = Math.hypot(b.x - t.x, b.z - t.z);
       const ty = b.y - t.y;
@@ -136,8 +141,9 @@ function stepBall(dt) {
     if (surf === 'ob') return ballStop('ob');
     // slopes pull the ball downhill; friction slows it
     const hx = (heightAt(b.x + .25, b.z) - heightAt(b.x - .25, b.z)) * 2, hz = (heightAt(b.x, b.z + .25) - heightAt(b.x, b.z - .25)) * 2;
-    const slopeA = Math.hypot(hx, hz) * GRAV * .7, dec = SURF[surf].decel * (surf === 'rough' ? dset().roughDecel : 1);
+    const slopeA = Math.hypot(hx, hz) * GRAV * .7 + (surf === 'green' ? tiltAccel().length() : 0), dec = SURF[surf].decel * (surf === 'rough' ? dset().roughDecel : 1);
     s.vel.x -= hx * GRAV * .7 * dt; s.vel.z -= hz * GRAV * .7 * dt;
+    if (surf === 'green') { const ta = tiltAccel(); s.vel.x += ta.x * dt; s.vel.z += ta.z * dt; } // the green's own tilt: putts break
     const sp = Math.hypot(s.vel.x, s.vel.z), ns = Math.max(0, sp - dec * dt);
     s.rollT = (s.rollT || 0) + dt;
     if ((ns <= .05 && slopeA < dec) || s.rollT > 30) { s.vel.set(0, 0, 0); b.y = heightAt(b.x, b.z) + BALL_R; return ballStop('rest'); }

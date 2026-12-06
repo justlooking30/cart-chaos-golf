@@ -3,18 +3,21 @@
 
 /* ---------------- Renderer & scene ---------------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-const LOWQ = matchMedia('(pointer: coarse)').matches;
-renderer.setPixelRatio(Math.min(devicePixelRatio, LOWQ ? 1.5 : 2));
+/* Graphics quality: Settings > Graphics (Auto / High / Low, saved as ccg-quality). Auto = Low on touch devices, low-memory devices (deviceMemory <= 4)
+   or after a slow first few seconds (ccg-autolow, see qualityWatch in main.js). Changing it reloads the page from the title screen, because it sizes the grass, shadows and view distance. */
+const QUALITY = (() => { try { const v = localStorage.getItem('ccg-quality'); return v === 'high' || v === 'low' ? v : 'auto'; } catch (e) { return 'auto'; } })();
+const LOWQ = QUALITY === 'low' || (QUALITY === 'auto' && (matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (() => { try { return localStorage.getItem('ccg-autolow') === '1'; } catch (e) { return false; } })()));
+renderer.setPixelRatio(LOWQ ? 1 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.64;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = LOWQ ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xbcd3e8, 0.0009);
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 6000);
+scene.fog = new THREE.FogExp2(0xbcd3e8, LOWQ ? 0.0013 : 0.0009);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, LOWQ ? 3500 : 6000);
 camera.rotation.order = 'YXZ';
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
