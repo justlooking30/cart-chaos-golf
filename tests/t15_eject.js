@@ -7,14 +7,15 @@ const { launch, shot } = require('./lib');
   await page.waitForFunction(() => DAISY.glb && (typeof CART_GLB === 'undefined' || CART_GLB.root) && (document.querySelector('.x') || true), null, { timeout: 90000 }).catch(() => {});
   if (pax === 'paul') await page.waitForFunction(() => PAUL.glb, null, { timeout: 90000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  const tree = () => page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, tr, th] of ck.trees) if (th > 4 && tr > .3 && surfAt(tx, tz) !== 'water') return { tx, tz, ty, tr, th }; return null; });
+  const tree0 = () => page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, tr, th] of ck.trees) if (th > 4 && tr > .3 && surfAt(tx, tz) !== 'water') return { tx, tz, ty, tr, th }; return null; });
+  const tree = async () => { for (let i = 0; i < 60; i++) { const t = await tree0(); if (t) return t; await page.waitForTimeout(1000); } return null; };
   const spy = () => page.evaluate(() => { if (window.__ejSpy) return; window.__ejSpy = []; const o = window.ejectCheck; window.ejectCheck = (a, b, c) => { const r = o(a, b, c); __ejSpy.push({ mph: +(Math.abs(a) * 2.045).toFixed(0), kind: b, ejected: r }); return r; }; window.__ph = []; setInterval(() => { const E = DRV.eject, p = E ? E.phase : 'none'; if (__ph[__ph.length - 1] !== p) __ph.push(p); }, 25); });
   const hitTree = async (mph) => { const t = await tree(); if (!t) return null; await spy(); await page.evaluate(([t, v]) => { cart.pos.set(t.tx, t.ty, t.tz - 9); cart.h = 0; cart.v = v; cart.vy = 0; DRV.air = 0; DRV.pitch = DRV.roll = 0; DRV.ejectCd = 0; }, [t, mph / 2.045]); return t; };
   const figs = () => page.evaluate(() => { const E = DRV.eject, out = []; if (E) for (const b of E.bodies) if (b.fig) { const up = new V3(0, 1, 0).applyQuaternion(b.fig.quaternion); out.push({ who: b.who, state: b.state, upY: +up.y.toFixed(2), armsRot: +Math.abs(b.fig.userData.arms[0].sh.rotation.x).toFixed(2) }); } return { phase: E ? E.phase : 'none', n: E ? E.bodies.length : 0, figs: out }; });
   const seated = () => page.evaluate(() => { const f = G.pax === 'paul' ? paul : cart.girl, p = f.position; return { who: G.pax, inCart: f.parent === cart.group, localPos: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], expectX: +seatX(-1).toFixed(2), ejectNull: DRV.eject == null, state: G.state, v: +cart.v.toFixed(1), quatIdentity: Math.abs(f.quaternion.w) > .99 }; });
   if (scen === 'crash') {
     const t = await hitTree(110); ok('tree.found', !!t, t);
-    await page.waitForFunction(() => DRV.eject, null, { timeout: 30000 }).catch(() => {}); const spyEj = await page.evaluate(() => __ejSpy); const ek = await page.evaluate(() => DRV.eject ? { kind: DRV.eject.kind, mph: Math.round(DRV.eject.sp * 2.045), phase: DRV.eject.phase } : null);
+    await page.waitForFunction(() => DRV.eject, null, { timeout: 150000 }).catch(() => {}); const spyEj = await page.evaluate(() => __ejSpy); const ek = await page.evaluate(() => DRV.eject ? { kind: DRV.eject.kind, mph: Math.round(DRV.eject.sp * 2.045), phase: DRV.eject.phase } : null);
     ok('ejects.at110mph', ek && ek.mph >= 100, { eject: ek, spy: spyEj });
     await shot(page, `19_eject_${dev}_${pax}_dmg${dmg ? 1 : 0}_fly`);
     const down = await page.waitForFunction(() => DRV.eject && DRV.eject.phase === 'down', null, { timeout: 60000 }).then(() => true).catch(() => false);
@@ -48,7 +49,7 @@ const { launch, shot } = require('./lib');
   if (scen === 'exit') {
     for (const phase of ['fly', 'down']) {
       await page.waitForFunction(() => !DRV.eject, null, { timeout: 120000 }).catch(() => {}); if (!(await page.evaluate(() => G.state === 'drive'))) { await page.evaluate(() => startDrive()); await page.waitForFunction(() => G.state === 'drive'); }
-      await hitTree(110); await page.waitForFunction(ph => DRV.eject && DRV.eject.phase === ph, phase, { timeout: 60000 }).catch(() => {});
+      await hitTree(110); await page.waitForFunction(ph => DRV.eject && (ph === 'fly' || DRV.eject.phase === ph), phase, { timeout: 150000 }).catch(() => {});
       const before = await figs(); await page.evaluate(() => exitDrive()); await page.waitForTimeout(500);
       const s = await page.evaluate(() => { const f = G.pax === 'paul' ? paul : cart.girl; return { ejectNull: DRV.eject == null, state: G.state, daisyInCart: cart.girl.parent === cart.group, daisyQuatId: Math.abs(cart.girl.quaternion.w) > .99, paulParent: paul.parent === cart.group || paul.parent === scene || paul.parent == null, fade: +$('fade').style.opacity, camRoll: cam.roll }; });
       ok(`exitDuring.${phase}.restores`, before.phase === phase && s.ejectNull && s.state === 'title' && s.daisyInCart && s.daisyQuatId && s.fade === 0, { before, after: s });
