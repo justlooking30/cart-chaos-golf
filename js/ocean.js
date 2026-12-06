@@ -6,7 +6,7 @@
 // and a softer glint. The ripples fade with distance and, from the air, with altitude (flight.js calls oceanRipple), which keeps the water calm instead of sparkling.
 const oceanU = {
   uTime: { value: 0 }, uRip: { value: 1 }, uMap: { value: null }, uDepth: { value: null }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uDepthOn: { value: 0 },
-  uSea: { value: -1e5 }, uShallow: { value: lin(0x3cd0bc) }, uMid: { value: lin(0x1796ae) }, uDeep: { value: lin(0x0d5a8c) },
+  uSea: { value: -1e5 }, uHaze: { value: new THREE.Color(SKY_HORIZON) }, uHazeDens: { value: .0005 }, uShallow: { value: lin(0x3cd0bc) }, uMid: { value: lin(0x1796ae) }, uDeep: { value: lin(0x0d5a8c) },
   zenith: skyU.zenith, mid: skyU.mid, horizon: skyU.horizon, ground: skyU.ground, sunDir: skyU.sunDir, sunCol: skyU.sunCol,
 };
 { // the normal map: the procedural ripples at first, the real one once it has decoded
@@ -16,16 +16,17 @@ const oceanU = {
 }
 const oceanMat = new THREE.ShaderMaterial({
   // oceanU's uniform objects are shared, not cloned, so updating them updates the material
-  uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), oceanU),
-  fog: true, transparent: true, toneMapped: false, // the sky it reflects is authored in display colours (skyMat is toneMapped:false too), so the water is not tone-mapped either
+  uniforms: oceanU,
+  // not the scene fog: the scene's fog colour is solved to come out right after ACES tone mapping and so is over-bright when mixed into an untone-mapped output; the water mixes into the sky's own horizon colour below
+  fog: false,
+  transparent: true,
+  // the sky it reflects is authored in display colours (skyMat is toneMapped:false too), so the water is not tone-mapped either
+  toneMapped: false,
   defines: { OCEAN_HIGH: LOWQ ? 0 : 1 },
   vertexShader: `varying vec3 vWP;
-  #include <fog_pars_vertex>
   void main(){ vec4 wp = modelMatrix * vec4(position, 1.); vWP = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
   }`,
-  fragmentShader: `uniform float uTime, uRip, uDepthOn; uniform sampler2D uMap, uDepth; uniform vec4 uRect; uniform vec3 uShallow, uMid, uDeep, zenith, mid, horizon, ground, sunDir, sunCol; varying vec3 vWP;
-  #include <fog_pars_fragment>
+  fragmentShader: `uniform float uTime, uRip, uDepthOn, uHazeDens; uniform vec3 uHaze; uniform sampler2D uMap, uDepth; uniform vec4 uRect; uniform vec3 uShallow, uMid, uDeep, zenith, mid, horizon, ground, sunDir, sunCol; varying vec3 vWP;
   vec3 skyCol(vec3 d){ float up = clamp(d.y, 0., 1.); vec3 c = mix(horizon, mid, smoothstep(0., .28, up)); c = mix(c, zenith, smoothstep(.12, .85, up));
     float sd = max(dot(d, sunDir), 0.); c += sunCol * (pow(sd, 8.) * .12 + pow(sd, 64.) * .26) * (1. - up * .5); return mix(c, horizon * 1.04, pow(1. - up, 9.) * .55); }
   void main(){
@@ -64,14 +65,12 @@ const oceanMat = new THREE.ShaderMaterial({
     gl_FragColor = vec4(col, uDepthOn > .5 ? a : .96);
     #include <tonemapping_fragment>
     #include <encodings_fragment>
-    #ifdef USE_FOG
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(700., 2400., dist)); // far water melts into the haze (the far terrain does too), so where it meets the distant hills it does not show up as grey bands
-    #endif
-    #include <fog_fragment>
+    float haze = 1. - exp(-pow(dist * uHazeDens * 1.4, 2.)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, haze); // far water melts into the sky's horizon colour, so the sea has no bright band at the horizon
   }`,
 });
 function oceanRipple(f) { oceanU.uRip.value = f; } // 1 = full ripples; flight.js lowers it with altitude
 function oceanBake() { // a coarse water-depth texture around the coast of the current hole (depth in the red channel, 0 to 24 m), so the shader can find the waterline
+  oceanU.uHazeDens.value = scene.fog.density;
   oceanU.uSea.value = H.coastal ? H.seaY : -1e5; // the terrain shader (world.js) darkens the wet sand just above this level
   if (!H.coastal) { oceanU.uDepthOn.value = 0; return; }
   const c0 = H.coast[0][1] - 150, c1 = H.coast[H.coast.length - 1][1] + 150, cell = 2; let xa = 1e9, xb = -1e9;
