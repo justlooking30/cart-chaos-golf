@@ -239,6 +239,15 @@ function glbSync(fig, cfg) {
     done[n] = _q1.clone();
     if (pw) b.quaternion.copy(_qi.copy(pw).invert().multiply(_q1)); else b.quaternion.copy(_q1);
   }
+  if (cfg === DAISY) { // feedback: where is the model's wrist relative to the stand-in's, in the figure's parent space (the IK targets live there)
+    fig.updateMatrixWorld(true);
+    for (const sd of ['l', 'r']) {
+      const ai = m.side['upperarm_' + sd] ?? (sd === 'l' ? 1 : 0), hb = B['hand_' + sd]; if (!hb) continue;
+      const a = hb.getWorldPosition(new V3()), b = u.arms[ai].hand.getWorldPosition(new V3()), par = fig.parent;
+      if (par) { par.worldToLocal(a); par.worldToLocal(b); }
+      IK.bias[ai].lerp(a.sub(b), .25);
+    }
+  }
   m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group && !u.standing ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
 }
 /* Daisy changes into the swimsuit while the cart is a boat (Free Drive water), with a quick white flash to cover the swap. */

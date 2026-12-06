@@ -284,7 +284,7 @@ function serveOutStep(dt) {
   const g = cart.girl, S = SERVE, face = (yaw, r) => { g.rotation.y = lerpAngle(g.rotation.y, yaw, Math.min(1, dt * r)); };
   if (!S.pre) {
     S.pre = true; S.ph = 'out'; S.t = 0; S.seatX = g.position.x; const side = Math.sign(g.position.x) || 1; S.side = side;
-    S.exit = serveLP(side * 1.2, -.12); S.exit.y = serveGround(S.exit); S.rear = serveLP(0, -1.66);
+    S.exit = serveLP(side * 1.2, -.12); S.exit.y = serveGround(S.exit); S.rear = serveLP(0, -1.56);
     S.pw = [serveLP(side * 1.3, -1.85), S.rear]; S.pw.forEach(p => { p.y = serveGround(p); }); S.wi = 0;
     const wp = new V3(); g.getWorldPosition(wp); S.outFrom = wp.clone();
     cart.group.remove(g); scene.add(g); g.position.copy(wp); g.rotation.set(0, cart.h + g.rotation.y, 0); g.userData.cur = null; g.userData.holdArm = MIX.front;
@@ -299,7 +299,7 @@ function serveOutStep(dt) {
     if (L > .06) { g.position.addScaledVector(d.normalize(), Math.min(L, serveSpeed * dt)); g.position.y = serveGround(g.position); face(Math.atan2(d.x, d.z), 9); }
     pose(1);
     if (L <= .08) { if (S.wi < S.pw.length - 1) S.wi++; else { // at the station: into the cart's frame, facing it
-      g.rotation.y = lerpAngle(g.rotation.y, cart.h, 1); serveToCart(g); g.rotation.set(0, 0, 0); g.position.set(0, 0, -1.66); g.userData.standing = true; g.userData.cur = null; S.pre = false; S.ph = 'station'; return true; } }
+      g.rotation.y = lerpAngle(g.rotation.y, cart.h, 1); serveToCart(g); g.rotation.set(0, 0, 0); g.position.set(0, 0, -1.56); g.userData.standing = true; g.userData.cur = null; S.pre = false; S.ph = 'station'; return true; } }
   }
   return false;
 }
