@@ -305,13 +305,28 @@ function paulClubGLB() {
     const want = mid([u.arms[0].sh, u.arms[1].sh]).sub(paul.userData.pelvis.getWorldPosition(new V3()).setY(base.y)).normalize();
     turnToward(B.spine_01, mid([B.upperarm_l, B.upperarm_r]).sub(base), want);
   }
+  // the GLB's shoulders sit farther from the hands than the stand-in's: bend the spine toward the grip first, and only stretch the arms for what is left
+  if (B.spine_01 && B.upperarm_l && B.upperarm_r && B.lowerarm_l && B.lowerarm_r && B.hand_l && B.hand_r) {
+    for (const s of ['l', 'r']) { B['upperarm_' + s].scale.setScalar(1); B['hand_' + s].scale.setScalar(1); }
+    for (let it = 0; it < 3; it++) {
+      B.spine_01.updateMatrixWorld(true);
+      const wp = o => o.getWorldPosition(new V3()), base = wp(B.spine_01);
+      const reach = Math.min(...['l', 'r'].map(s => wp(B['upperarm_' + s]).distanceTo(wp(B['lowerarm_' + s])) + wp(B['lowerarm_' + s]).distanceTo(wp(B['hand_' + s]))));
+      const S = wp(B.upperarm_l).add(wp(B.upperarm_r)).multiplyScalar(.5), G = paulGrip.lead.clone().add(paulGrip.trail).multiplyScalar(.5);
+      const over = S.distanceTo(G) - reach * .93; if (over <= .002) break; // aim for arms that are not quite straight, so little or no stretch is needed
+      const r = S.clone().sub(base), want = G.clone().sub(base).setLength(r.length());
+      const ang = Math.min(r.angleTo(want), over / Math.max(.2, r.length()) * 1.2, .35);
+      const to = r.clone().normalize().lerp(want.normalize(), r.angleTo(want) > 1e-4 ? ang / r.angleTo(want) : 0);
+      turnToward(B.spine_01, r, to);
+    }
+  }
   for (const [s, tgt] of [['l', paulGrip.lead], ['r', paulGrip.trail]]) {
     const a = B['upperarm_' + s], b = B['lowerarm_' + s], c = B['hand_' + s]; if (!a || !b || !c) continue;
     a.scale.setScalar(1); c.scale.setScalar(1); a.updateMatrixWorld(true);
     const sh = a.getWorldPosition(new V3()), pole = sh.clone().add(new V3(0, -.6, 0)).addScaledVector(tgt.clone().sub(sh).normalize(), .1);
     // his arms are a little short for the grip at the top of the backswing: lengthen the arm (and keep the hand its size) just enough to reach
     const reach = sh.distanceTo(b.getWorldPosition(new V3())) + b.getWorldPosition(new V3()).distanceTo(c.getWorldPosition(new V3())), need = sh.distanceTo(tgt) / .985;
-    if (need > reach) { const k = Math.min(1.25, need / reach); a.scale.setScalar(k); c.scale.setScalar(1 / k); a.updateMatrixWorld(true); }
+    if (need > reach) { const k = Math.min(1.3, need / reach); a.scale.setScalar(k); c.scale.setScalar(1 / k); a.updateMatrixWorld(true); }
     ik2(a, b, c, tgt, pole);
     const f = B['middle_01_' + s]; // turn the hand so the fingers wrap down the grip
     if (f) { const w = c.getWorldPosition(new V3()), fp = f.getWorldPosition(new V3()), fore = w.clone().sub(b.getWorldPosition(new V3())).normalize(); turnToward(c, fp.sub(w), fore.lerp(paulGrip.D, .6)); }
