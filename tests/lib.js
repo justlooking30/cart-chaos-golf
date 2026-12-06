@@ -2,9 +2,12 @@
 const { chromium, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..');
-const LIB = process.env.THREE_DIR || path.join(__dirname, 'vendor');
+const LIBDIR = process.env.THREE_DIR || path.join(__dirname, 'vendor');
+const pick = (...c) => c.find(f => fs.existsSync(f)) || c[0]; // vendor/ copies, or an npm install of three@0.128.0 (node_modules/three)
+const THREE_JS = pick(path.join(LIBDIR, 'three.min.js'), path.join(LIBDIR, 'build', 'three.min.js'));
+const GLTF_JS = pick(path.join(LIBDIR, 'GLTFLoader.js'), path.join(LIBDIR, 'examples', 'js', 'loaders', 'GLTFLoader.js'));
 exports.ROOT = ROOT;
-exports.shot = async (page, name) => { await page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
+exports.shot = async (page, name) => { fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true }); await page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
 exports.launch = async (opt = {}) => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const ipd = (() => { const { defaultBrowserType, ...ip } = devices['iPhone 14']; return { ...ip, deviceScaleFactor: 1 }; })();
@@ -22,8 +25,8 @@ exports.launch = async (opt = {}) => {
     const u = r.request().url();
     if (/fonts\.(googleapis|gstatic)/.test(u)) { log.aborted.push(u); return r.abort(); }
     if ((opt.blockRe ? opt.blockRe.test(u) : (opt.block404 && /\/models\/[^/]*\.glb(\.js)?$/.test(u)))) return r.fulfill({ status: 404, body: 'nf' });
-    if (/three\.min\.js/.test(u)) return r.fulfill({ path: path.join(LIB, 'three.min.js'), contentType: 'text/javascript' });
-    if (/GLTFLoader\.js/.test(u)) return r.fulfill({ path: path.join(LIB, 'GLTFLoader.js'), contentType: 'text/javascript' });
+    if (/three\.min\.js/.test(u)) return r.fulfill({ path: THREE_JS, contentType: 'text/javascript' });
+    if (/GLTFLoader\.js/.test(u)) return r.fulfill({ path: GLTF_JS, contentType: 'text/javascript' });
     return r.continue();
   });
   await page.goto('file://' + ROOT + '/index.html', { waitUntil: 'load' });
