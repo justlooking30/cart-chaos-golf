@@ -53,9 +53,10 @@ async function playToCard(page, tag) {
   return { shotsTaken, sawEnc, sawChase };
 }
 (async () => {
-  await new Promise(r => srv.listen(8131, r)); const url = 'http://localhost:8131/';
+  await new Promise(r => srv.listen(+process.env.PORT || 8131, r)); const url = 'http://localhost:' + (+process.env.PORT || 8131) + '/';
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  for (const [name, base, over] of VIEWS) {
+  const ONLY = process.env.VIEW; // VIEW=iphone390|iphoneSE|landscape|desktop|full runs just that part (they can run in parallel on different PORTs)
+  for (const [name, base, over] of VIEWS.filter(v => !ONLY || ONLY === v[0])) {
     console.log('\n== ' + name);
     const { page, errs, ctx } = await newPage(browser, base, over);
     await page.goto(url); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1200);
@@ -86,6 +87,7 @@ async function playToCard(page, tag) {
     ok(!(await page.locator('#quickBadge').isVisible()), name + ': badge gone after first completed quick round');
     f = await titleFits(page); ok(f.inside && !f.overlap && f.noScroll, `${name}: title still fits without the badge`);
     await page.screenshot({ path: path.join(SHOTS, name + '_5_title_after.png') });
+    if (name === 'iphoneSE' || name === 'landscape') { ok(errs.length === 0, name + ': no JS errors ' + errs.join(' | ')); await ctx.close(); continue; } // the long second-round check runs on iphone390 and desktop
     // second quick round has no premise card; then Play full round
     await page.locator('#quickBtn').click(); await page.waitForTimeout(500);
     ok(!(await page.locator('#premise').isVisible()) && await st(page) === 'aim', name + ': second quick round skips premise');
@@ -97,6 +99,7 @@ async function playToCard(page, tag) {
     await ctx.close();
   }
   // Full-round regression (desktop): normal Tee off still plays 3 holes with its own scorecards
+  if (ONLY && ONLY !== 'full') { await browser.close(); srv.close(); console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(fails ? 1 : 0); }
   console.log('\n== full round regression');
   const { page, errs, ctx } = await newPage(browser, {}, { viewport: { width: 1280, height: 720 } });
   await page.goto(url); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(800);
