@@ -5,9 +5,13 @@
 function inBounds(p) { p.x = clamp(p.x, H.ob.minX + 4, H.ob.maxX - 4); p.z = clamp(p.z, H.ob.minZ + 4, H.ob.maxZ - 4); return p; }
 function startEncounter(type, line) {
   const f = fwdOf(cam.yaw), r = rightOf(cam.yaw), side = Math.random() < .5 ? 1 : -1;
-  const base = cam.pos.clone().setY(0);
+  const dry = p => { const s = surfAt(p.x, p.z); return s !== 'water' && s !== 'ob'; };
+  let base = cam.pos.clone().setY(0);
+  // the camera follows the ball in flight, so after a splash it can hang over the water: the player and Daisy start from the dry penalty drop (or the shot's start) instead
+  if (type === 'bad' && !dry(base)) base = (dry(G.ball) ? G.ball : G.shotFrom).clone().setY(0);
   let spawn = inBounds(base.clone().addScaledVector(r, side * 48).addScaledVector(f, 10));
-  if (surfAt(spawn.x, spawn.z) === 'water' || surfAt(spawn.x, spawn.z) === 'ob') spawn = inBounds(base.clone().addScaledVector(r, -side * 48).addScaledVector(f, 10));
+  for (const k of [-side, side, -side * .6, side * .6, -side * .3, side * .3]) { if (dry(spawn)) break; spawn = inBounds(base.clone().addScaledVector(r, k * 48).addScaledVector(f, 10)); }
+  for (let d = 40; !dry(spawn) && d > 6; d -= 8) spawn = inBounds(base.clone().addScaledVector(f, -d)); // still wet: back along the line of play
   seatGirl(); cart.pos.copy(spawn); cart.h = Math.atan2(base.x - spawn.x, base.z - spawn.z); cart.v = 0; cart.stall = 0;
   cart.group.visible = true; cart.active = true;
   const sideS = Math.sign((spawn.x - base.x) * r.x + (spawn.z - base.z) * r.z) || side;
