@@ -1,6 +1,7 @@
 # Persona E: parent of a 15-year-old (phone, one-handed, portrait)
 
 Honest scope note: headless swiftshader runs this game at ~4 fps and ball flight stalled my script, so I actually played: title, Settings (incl. Adult content, toggled with real taps), How to play, Leaderboard, Hole 1 aiming + swing meter, and Free Drive on iPhone 390x844 / Pixel 412x915. I did NOT see a live run-over, Time Trial lap, fishing or drink-pour on screen; for those I read the code (js/encounters.js, drinks.js, adult.js, eject.js, challenges.js) and say so below.
+I also opened the drink menu in Free Drive (`11-drive-drinkmenu.png`): that day's menu was 1. Beer $7, 2. Hard seltzer $7, 3. Virgin Transfusion, 4. Sports drink, 5. Footlong. Beer and seltzer sit at the top, so alcohol is the first thing a teen sees (menu changes daily).
 Screenshots: `01-title`, `02-settings`, `03-settings-adult-off`, `04-help`, `05-leaderboard`, `06-golf-start`, `07-swing1`, `10-freedrive` (.png).
 
 ## First 60 seconds
