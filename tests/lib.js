@@ -1,0 +1,26 @@
+// Shared harness: headless Chromium, CDN routed to local three@0.128.0 copies.
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+const LIB = process.env.THREE_DIR || path.join(__dirname, 'vendor');
+exports.ROOT = ROOT;
+exports.shot = async (page, name) => { await page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
+exports.launch = async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage(); page.setDefaultTimeout(300000);
+  const log = { errors: [], console: [], aborted: [] };
+  page.on('pageerror', e => log.errors.push(String(e.stack || e)));
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') log.console.push(m.type() + ': ' + m.text()); });
+  await page.route('**/*', r => {
+    const u = r.request().url();
+    if (/fonts\.(googleapis|gstatic)/.test(u)) { log.aborted.push(u); return r.abort(); }
+    if (/three\.min\.js/.test(u)) return r.fulfill({ path: path.join(LIB, 'three.min.js'), contentType: 'text/javascript' });
+    if (/GLTFLoader\.js/.test(u)) return r.fulfill({ path: path.join(LIB, 'GLTFLoader.js'), contentType: 'text/javascript' });
+    return r.continue();
+  });
+  await page.goto('file://' + ROOT + '/index.html', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__golf);
+  return { browser, page, log };
+};
+exports.waitState = (page, st, timeout = 120000) => page.waitForFunction(s => window.__golf.G.state === s, st, { timeout });
