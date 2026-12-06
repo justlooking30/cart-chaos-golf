@@ -1,0 +1,8 @@
+desktop near.growsWithAltitude.ripplesFade PASS {"near0":0.05,"rip0":0.16,"hi":{"near":3,"rip":0.04800000000000001,"alt":103}}
+desktop near.seatCapped PASS 0.3
+desktop pitch.keys.forwardClimbsBackDives PASS {"dW":0.66,"dU":0.66,"dS":-0.94,"dD":-0.94}
+desktop pitch.joystick(joy obj) PASS {"jf":0.66,"jb":-0.94}
+desktop near.restoredOnLanding PASS 0.05
+desktop near.restoredOnExitDrive PASS 0.05
+desktop foam.polygonOffset PASS undefined
+desktop noJsErrors PASS {"e":[],"f":[]}
