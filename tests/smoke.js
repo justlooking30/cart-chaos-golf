@@ -40,7 +40,7 @@ const CHECKS = {
     const ts = await page.evaluate(() => __ts); return { pass: ts.length >= 3 && ts[0] === 'you' && ts[1] === 'paul' && ts[2] === 'you' && !bad(log).length, info: { turns: ts, bad: bad(log) } };
   },
   async driveEject({ page, log }) {
-    await page.evaluate(() => startDrive()); await wait(page, () => G.state === 'drive'); await page.keyboard.down('KeyW'); await page.waitForTimeout(2500); const v = await page.evaluate(() => cart.v); await page.keyboard.up('KeyW');
+    await page.evaluate(() => startDrive()); await wait(page, () => G.state === 'drive'); await page.keyboard.down('KeyW'); await wait(page, () => cart.v > 2, null, 60000).catch(() => {}); const v = await page.evaluate(() => cart.v); await page.keyboard.up('KeyW'); // wait on game progress, not wall time: runners render slowly
     let tree = null; for (let i = 0; i < 60 && !tree; i++) { tree = await page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, tr, th] of ck.trees) if (th > 4 && tr > .3 && surfAt(tx, tz) !== 'water') return { tx, tz }; return null; }); if (!tree) await page.waitForTimeout(1000); }
     await page.evaluate(t => { cart.pos.set(t.tx, heightAt(t.tx, t.tz - 9), t.tz - 9); cart.h = 0; cart.v = 53.8; cart.vy = 0; DRV.air = 0; DRV.ejectCd = 0; window.__ph = []; setInterval(() => { const E = DRV.eject, p = E ? E.phase : 'none'; if (__ph[__ph.length - 1] !== p) __ph.push(p); }, 25); }, tree);
     await wait(page, () => __ph.includes('fly')); const kind = await page.evaluate(() => DRV.eject ? DRV.eject.kind : null); await wait(page, () => DRV.eject == null && __ph.includes('fade'), null, 200000);
