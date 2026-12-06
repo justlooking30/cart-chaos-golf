@@ -15,7 +15,7 @@ function frameStep() {
   if (!LOAD.finished && G.state !== 'title') LOAD.finish(); // someone started a mode while the models were still loading: don't keep the screen up
   flagUpdate(t);
   surfUpdate(t); gullUpdate(t);
-  rippleTex.offset.set(t * .012, t * .007); oceanTex.offset.set(t * .004, t * .0025);
+  rippleTex.offset.set(t * .012, t * .007); oceanU.uTime.value = t;
   if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); }
   { // keep the sun's shadow box centred just ahead of the viewer
     const f = fwdOf(cam.yaw), cx = Math.round(cam.pos.x + f.x * 35), cz = Math.round(cam.pos.z + f.z * 35);
@@ -88,6 +88,9 @@ function frameStep() {
   }
   chTick(dt);
   paulFrame(dt);
+  if (famOn() && (G.state === 'cart' || (G.state === 'drive' && (MIX.active || MIX.holding || SERVE.on)))) { // Family mode: eye-level cameras while she serves or gives a ride; never looking up from the ground or from low behind her
+    cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.6); cam.pitch = Math.min(cam.pitch, .04);
+  }
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
   chaseGuideUpdate(dt);
   dmgFrame(dt);

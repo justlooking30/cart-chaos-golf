@@ -1,5 +1,5 @@
 """Lists spoken-line candidates in js/*.js that have no recorded clip in voices/*.js.
-Usage: python3 -I tools/check_voice_coverage.py [JS_DIR] [VOICES_DIR] [TABLES_JSON]
+Usage: python3 -I tools/check_voice_coverage.py [JS_DIR] [VOICES_DIR] [TABLES_JSON] [--strict]   (--strict: exit 1 if any line has no clip)
 TABLES_JSON comes from `node tools/dump_voice_tables.js <repo> out.json` (evaluates the game's line tables in a headless page).
 Candidates: literals inside speech calls (static scan) plus every string in those tables.
 Keys are computed exactly as build_voices.py / js/audio.js speak() do (clean() + FNV-1a voiceKey)."""
@@ -19,23 +19,42 @@ LIT = re.compile(r"""'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.
 def unesc(s):
     return re.sub(r'\\(.)', lambda m: {'n': ' ', 't': ' '}.get(m.group(1), m.group(1)), s)
 CALL = re.compile(r'\b(say|huSay|paulSay|roPaulSay|speak|speakPaul|startEncounter|fishCoachSay)\(')
+def call_args(line, start):
+    """The text of the call's argument list: from the '(' after the name to its matching ')' (string-aware, so a caption passed to a later showMsg() is not included)."""
+    i = line.index('(', start); depth = 0; q = None; j = i
+    while j < len(line):
+        ch = line[j]
+        if q:
+            if ch == '\\': j += 1
+            elif ch == q: q = None
+        elif ch in '\'"`': q = ch
+        elif ch == '(': depth += 1
+        elif ch == ')':
+            depth -= 1
+            if depth == 0: return line[i + 1:j]
+        j += 1
+    return line[i + 1:]
 def literals(seg):
     for m in LIT.finditer(seg):
         s = m.group(1) if m.group(1) is not None else m.group(2) if m.group(2) is not None else m.group(3)
         if m.group(3) is not None and '${' in s: yield None, seg; continue
         yield unesc(s), None
+def speechlike(s):
+    # a spoken line has a space or ends a sentence; bare identifiers ('drive', 'order', 'landPaul'...) are arguments, not speech
+    return len(s) >= 4 and bool(re.search(r'[A-Za-z]{3}', s)) and (' ' in s or re.search(r'[.!?]$', s))
 def candidates(jsdir):
-    """Literals written inside a speech call (say(...), paulSay(...), startEncounter(type, line) ...), plus every drink line."""
+    """Literals written inside a speech call (say(...), paulSay(...), startEncounter(type, line) ...). Drink lines and the line tables come from the dump (table_lines)."""
     out = {}
     for f in sorted(glob.glob(os.path.join(jsdir, '*.js'))):
         for n, line in enumerate(open(f, encoding='utf8'), 1):
             if line.lstrip().startswith('//') or 'function say' in line or 'function speak' in line: continue
+            for m in re.finditer(r"famSwap\([^,]+,\s*'line',\s*(?:'((?:[^'\\\\]|\\\\.)*)'|\"((?:[^\"\\\\]|\\\\.)*)\")", line):  # Family mode's swapped-in drink line
+                out.setdefault(unesc(m.group(1) or m.group(2)), f'{os.path.basename(f)}:{n}')
             for m in CALL.finditer(line):
-                seg = line[m.start():]
-                seg = seg.split('showMsg(')[0]
-                for s, t in literals(seg):
+                if '(' not in line[m.end() - 1:]: continue
+                for s, t in literals(call_args(line, m.start())):
                     if s is None: print('TEMPLATE in speech call, enumerate by hand:', f, n, t[:120].strip()); continue
-                    if len(s) >= 4 and re.search(r'[A-Za-z]{3}', s): out.setdefault(s, f'{os.path.basename(f)}:{n}')
+                    if speechlike(s): out.setdefault(s, f'{os.path.basename(f)}:{n}')
     return out
 def table_lines(path):
     """Strings of the line tables dumped by tools/dump_voice_tables.js -> {text: 'paul'|'daisy'}."""
@@ -52,7 +71,7 @@ def table_lines(path):
                 else: walk(x, w, name + '.' + k if name.count('.') == 0 else name)
     for n, v in d.items():
         if isinstance(v, str): continue
-        if n == 'FOOTLONG': walk([v['line']], 'daisy', n)
+        if n in ('FOOTLONG', 'FAMILY_FOOTLONG'): walk([v['line']], 'daisy', n)
         elif n in ('DRINK_POOL', 'CIGARS'): walk([x['line'] for x in v], 'daisy', n)
         else: walk(v, 'paul' if n in ('PAUL_LINES', 'PAUL_RIDE') else 'daisy', n)
     return out
@@ -76,3 +95,4 @@ if __name__ == '__main__':
         if not (paul_ok if who == 'paul' else daisy_ok or paul_ok): miss[s] = (who, name)
     print(f'{len(cands)} candidate lines, {len(miss)} without a clip')
     for s, (who, name) in miss.items(): print(f'{who}\t{name}\t{s}')
+    if '--strict' in sys.argv and miss: sys.exit(1)

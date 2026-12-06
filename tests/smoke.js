@@ -53,6 +53,17 @@ const CHECKS = {
     await page.evaluate(() => chooseDrink(DRINKS[2])); await wait(page, () => MIX.active || MIX.holding, null, 60000); await wait(page, () => !MIX.active && !MIX.holding && !SERVE.on && !SERVE.pre, null, 240000);
     const r = await page.evaluate(() => ({ menu: G.drinksMenu, inCart: cart.girl.parent === cart.group, st: G.state })); return { pass: items >= 5 /* the drinks menu is a menu of the day: 5 items */ && !r.menu && r.inCart && r.st === 'drive' && !bad(log).length, info: { items, ...r, bad: bad(log) } };
   },
+  async leapHunt({ page, log }) { // #83: after a real splash on The Leap, Daisy sat across the inlet and the hunt never ended
+    await page.evaluate(() => { const r = __golf.renderer, o = r.render.bind(r); r.render = () => {}; window.__rr = o; }); // logic only: game time follows wall time, so skip the slow software rendering
+    await page.evaluate(() => { G.course = 'coast'; document.getElementById('startBtn').click(); G.hole = 1; startHole(); }); await wait(page, () => G.state === 'aim' && H.name === 'The Leap');
+    await page.evaluate(() => { G.club = 5; G.aimYaw = yawTo(24 - G.ball.x, 90 - G.ball.z); hit(.35, 0); }); // a short shot into the inlet
+    await wait(page, () => G.enc && G.enc.phase === 'hunt', null, 240000);
+    const start = await page.evaluate(() => ({ player: surfAt(player.pos.x, player.pos.z), cart: surfAt(cart.pos.x, cart.pos.z), d: d2(cart.pos, player.pos), res: G.sim && G.sim.result }));
+    await wait(page, () => !G.enc || G.enc.phase !== 'hunt' || G.enc.t > 10.5, null, 240000);
+    const r = await page.evaluate(() => ({ phase: G.enc ? G.enc.phase : 'ended', t: G.enc ? G.enc.t : 0 }));
+    const dry = x => x !== 'water' && x !== 'ob';
+    return { pass: r.phase !== 'hunt' && dry(start.player) && dry(start.cart) && !bad(log).length, info: { ...r, start, bad: bad(log) } }; // the player and Daisy start on dry land, and the hunt ends within ~10 s
+  },
   async glb404({ page, log }) {
     await page.waitForTimeout(6000); const r = await page.evaluate(() => ({ daisyGlb: !!DAISY.glb, paulGlb: !!PAUL.glb, standIn: cart.girl.visible })); await startGolf(page);
     return { pass: !r.daisyGlb && !r.paulGlb && r.standIn && !bad(log).length, info: { ...r, bad: bad(log) } };

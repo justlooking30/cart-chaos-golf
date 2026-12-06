@@ -115,7 +115,7 @@ $('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQui
 function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
 function toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); syncMute(); }
 function openSheet(id) { $(id).classList.remove('hidden'); const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); }
-function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); }
+function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); if (typeof parentLock === 'function') parentLock(); }
 const sheetOpen = () => !!document.querySelector('#title .sheet:not(.hidden)');
 const keys = {};
 const joy = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
@@ -274,6 +274,7 @@ function updateHud(dt) {
   document.body.classList.toggle('chasing', G.state === 'chase'); document.body.classList.toggle('boat', G.state === 'drive' && !!DRV.boat); if (G.range) $('rClub').textContent = $('clubName').textContent;
   if (isTouch) $('tFish').classList.toggle('hidden', !(G.state === 'drive' && DRV.boat));
   if (isTouch) $('tSteal').classList.toggle('ready', !$('stealPrompt').classList.contains('hidden'));
+  $('drinkBtn').classList.toggle('moving', isTouch && drinkMoving()); // dimmed while the cart moves: it opens only when stopped
   $('drinkBtn').classList.toggle('hidden', !((G.state === 'aim' && G.meter.phase === 0) || G.state === 'drive') || G.drinksMenu);
   $('tab').textContent = '$' + G.tab; $('perk').textContent = G.perks.steady ? ' · steady hands (coffee)' : G.perks.sprint ? ' · extra sprint (sports drink)' : '';
   { const ff = G.state === 'flight' && G.flightT >= 1 && !G.ff; $('ffHint').classList.toggle('hidden', !ff); if (ff) $('ffHint').textContent = isTouch ? 'Tap to fast-forward' : 'Space or click to fast-forward'; }

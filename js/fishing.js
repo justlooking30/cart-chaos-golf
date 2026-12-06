@@ -92,7 +92,8 @@ function fishCoachInit() {
 #fishCoach .fcX{pointer-events:auto;margin-top:6px;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.14);color:var(--ink);font:700 13px var(--display);cursor:pointer}
 body.touch #fishCoach{top:auto;bottom:max(14px,calc(env(safe-area-inset-bottom) + 10px));width:clamp(220px,calc(100vw - 2*(max(16px,env(safe-area-inset-right) + 12px) + 184px)),400px);padding:8px 12px}
 body.touch #fishCoach .fcTxt{font-size:15px} body.touch #fishCoach .fcX{min-height:44px}
-@media (max-width:700px){body.touch #fishCoach{bottom:auto;top:56%;width:min(340px,calc(100vw - 24px))}}
+@media (max-width:700px){body.touch #fishCoach{bottom:auto;top:calc(max(6px,env(safe-area-inset-top)) + 176px);left:max(10px,env(safe-area-inset-left));transform:none;width:min(300px,calc(100vw - 20px));padding:6px 12px}body.touch #fishCoach .fcX{margin-top:2px;min-height:44px}}
+body.touch.fcOn #fishHelp{display:none}
 #tFish.fcPulse{animation:fcRing 1s ease-in-out infinite;border-color:var(--gold);background:rgba(255,210,74,.45)}
 @keyframes fcRing{0%,100%{box-shadow:0 0 0 0 rgba(255,210,74,.9)}50%{box-shadow:0 0 0 12px rgba(255,210,74,0)}}
 @keyframes fcPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,74,.8)}50%{box-shadow:0 0 0 7px rgba(255,210,74,0)}}
@@ -117,7 +118,7 @@ body.touch #fishQ{width:44px;height:44px;right:-8px;top:-4px} body.touch #fishHe
   q.addEventListener('click', ev => { ev.stopPropagation(); fishTutStart(true); FT.said = {}; }); hud.appendChild(q);
   setInterval(() => { if (FT.el && !FT.el.classList.contains('hidden') && !(G.state === 'drive' && DRV.boat)) fishCoachHide(); }, 250);
 }
-function fishCoachHide() { if (FT.el) FT.el.classList.add('hidden'); const b = $('tFish'); if (b) b.classList.remove('fcPulse'); }
+function fishCoachHide() { document.body.classList.remove('fcOn'); if (FT.el) FT.el.classList.add('hidden'); const b = $('tFish'); if (b) b.classList.remove('fcPulse'); }
 function fishCoachSay(key, text) { if (FT.said[key]) return; FT.said[key] = 1; setTimeout(() => { if (FT.on && G.state === 'drive') say(text, 2.6); }, 350); }
 function fishCoachTick(dt) {
   fishCoachInit();
@@ -133,7 +134,7 @@ function fishCoachTick(dt) {
   } else if (F.phase === 'wait') { step = 2; txt = 'Wait for the bobber to dip…'; }
   else if (F.phase === 'bite') { step = 2; pulse = true; txt = `Wait for the bobber to dip… <b>now ${touch ? 'tap FISH' : 'press <kbd class="fcKey">F</kbd>'} to hook it!</b>`; fishCoachSay('dip', FISH_COACH_LINES.dip[0]); }
   else if (F.phase === 'reel') { step = 3; pulse = true; txt = `${hold} to reel. Let go when the line goes red, or it'll snap.`; fishCoachSay('reel', FISH_COACH_LINES.reel[0]); }
-  const el = FT.el; el.classList.remove('hidden');
+  const el = FT.el; el.classList.remove('hidden'); document.body.classList.add('fcOn'); // the coach already says what to do: the fishing HUD drops its own hint line
   el.querySelector('.fcStep').textContent = `How to fish · step ${step} of 4`; el.querySelector('.fcTxt').innerHTML = txt;
   const b = $('tFish'); if (b) b.classList.toggle('fcPulse', touch && pulse);
 }

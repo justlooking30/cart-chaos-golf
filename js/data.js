@@ -32,6 +32,14 @@ const HOLES = [
     fairway: [[0, 30], [0, 230], [55, 330], [105, 430], [118, 478]],
     bunkers: [[-21, 225, 9], [84, 352, 8], [139, 506, 7], [100, 488, 6]], water: [[45, 262, 24]], seed: 11 },
 ];
+/* The quick round's own short hole (#84): a gentle ~140 yd par 3, wide fairway, no water, bunkers to the sides only, so a new player finishes in a minute or two.
+   One per course style (the cliffside version has the ocean far to the east). curHoles() returns it while G.quick is on. */
+const QUICK_HOLES = {
+  coast: { name: 'Warm-Up', par: 3, pin: [3, 140], green: [3, 139, 17], fw: 26, fairway: [[0, 16], [2, 100]], coast: [[78, -80], [84, 90], [76, 250]],
+    bunkers: [[-24, 146, 6], [26, 130, 5]], water: [], seed: 41, tag: 'A short one to start. Aim at the flag.' },
+  parkland: { name: 'Warm-Up', par: 3, pin: [3, 140], green: [3, 139, 17], fw: 26, fairway: [[0, 16], [2, 100]],
+    bunkers: [[-24, 146, 6], [26, 130, 5]], water: [], seed: 43, tag: 'A short one to start. Aim at the flag.' },
+};
 const CLUBS = [ // carry = nominal full-swing yards on Normal (see clubCarry() for the difficulty scale); a mid-handicap bag
   { name: 'Driver', carry: 225, loft: 12 },
   { name: '3 Wood', carry: 205, loft: 14 },
@@ -72,3 +80,21 @@ const LINES = {
   splat: ['Gotcha! 💅', 'Fore! ...oops, too late.', 'Next time, hit the fairway. 😘'],
   hid: ['Ugh, fine. You win this time.', 'Hmph. I have drinks to sell anyway.'],
 };
+
+/* ---------------- Family / Classic golf: Daisy's lines with no flirting and nothing suggestive ---------------- */
+/* famApply() (js/family.js) swaps these in for LINES and FOOTLONG while Family mode is on, and back again for Full chaos. Every line is recorded with Kokoro
+   (tools/daisy_lines.json), so none of them falls back to the browser voice. Bad shots get a light, friendly reaction instead of a chase. */
+const FAMILY_LINES = {
+  good: ['Nice shot! 🌟', 'Ooh, look at you go!', 'Wow! Cold drink on the house? 🍹', "That's going in my highlight reel!", 'Smooth swing, champ!', 'Pure! Did you hear that sound?!', 'What a strike! Great job!', "You're the best golfer I've seen all day!"],
+  great: ['NO WAY! Drinks are on me! 🎉', "That's the best thing I've seen all week!", 'Hole in one energy! Amazing!', "Legend! I'm telling the whole clubhouse!"],
+  bad: ["Oof! Shake it off, you've got this.", "Happens to everyone, hon. The next one's yours!", "Tough break! Let's get you back out there.", 'Whoops! The course got you that time.', "No worries! Hop in and I'll give you a ride."],
+  chase: ['Cart coming through!', 'Beep beep!'],
+  lost: ["Where'd you go?"],
+  bonk: ['Oops! Tree!'],
+  steal: ['Hey, that is my cart!'],
+  splat: ['Oops! Are you okay?'],
+  hid: ['Okay! See you at the next tee.'],
+};
+const FAMILY_FOOTLONG = { desc: 'A big hot dog, mustard already on it.', line: "One footlong hot dog, mustard's on it!" };
+const FAMILY_SPORTS = 'Cold and fruity. Good for a hot day.';
+const FAMILY_MIX = { greet: ["Today's special is a cold one. Want to try it?"] };

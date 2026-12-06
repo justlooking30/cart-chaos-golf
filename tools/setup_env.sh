@@ -1,5 +1,5 @@
 #!/bin/bash
-# Cart Chaos Golf tooling: Blender + MakeHuman (MPFB) + CC0/CC-BY asset packs, Kokoro TTS, three r128 for tests.
+# Cart Chaos Golf tooling: Blender + MakeHuman (MPFB) + CC0/CC-BY asset packs, Kokoro TTS.
 set -u
 export DEBIAN_FRONTEND=noninteractive
 B="${CCG_BLENDER_USER:-/root/.config/blender/4.0}"
@@ -31,7 +31,5 @@ K=https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main
 for v in af_heart af_bella af_nicole bf_emma af_sky am_michael am_adam; do
   [ -s "$O/kokoro/voices/$v.bin" ] || curl -sfL -o "$O/kokoro/voices/$v.bin" "$K/voices/$v.bin" || true
 done
-if [ ! -f "$O/three128/package/build/three.min.js" ]; then
-  mkdir -p "$O/three128" && (cd "$O/three128" && npm pack -s three@0.128.0 >/dev/null && tar xzf three-0.128.0.tgz) || true
-fi
+# three.js r128 is vendored in the repo (vendor/three); the tests use it, so nothing is downloaded for it here.
 exit 0

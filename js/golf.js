@@ -191,5 +191,6 @@ function ballStop(res) {
   const tapIn = s.putt && good && !great && res !== 'holed'; // a putt that leaves a tap-in is no cause for a cart visit
   if (tapIn) { say(pick(['Nice lag!', 'Smooth roll, hon.', 'Tap it in!']), 2); afterShot(); }
   else if (good) { if (great) sfx.cheer(); startEncounter('good', pick(great ? LINES.great : LINES.good)); }
+  else if (famOn()) startEncounter('good', pick(LINES.bad)); // Family mode: a friendly pep talk and a ride to the ball, no chase
   else startEncounter('bad', pick(LINES.bad));
 }

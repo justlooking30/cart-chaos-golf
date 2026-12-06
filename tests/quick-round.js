@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium, devices } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), SHOTS = process.env.SHOTS || path.join(ROOT, 'docs/shots/quick-round');
-const THREE = '/opt/ccg/three128/package/'; fs.mkdirSync(SHOTS, { recursive: true });
+const { threePath } = require('./three_path'); fs.mkdirSync(SHOTS, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
   fs.readFile(path.join(ROOT, p), (e, d) => e ? (r.writeHead(404), r.end()) : (r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }), r.end(d))); });
@@ -18,9 +18,10 @@ const VIEWS = [
 ];
 async function newPage(browser, base, over) {
   const ctx = await browser.newContext({ ...base, ...over }); const page = await ctx.newPage(); page.setDefaultTimeout(240000);
+  await page.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await page.route(/googleapis|gstatic/, r => r.abort());
-  await page.route(/three\.min\.js/, r => r.fulfill({ path: THREE + 'build/three.min.js', contentType: 'text/javascript' }));
-  await page.route(/GLTFLoader\.js/, r => r.fulfill({ path: THREE + 'examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' }));
+  await page.route(/three\.min\.js/, r => r.fulfill({ path: threePath(ROOT, 'three'), contentType: 'text/javascript' }));
+  await page.route(/GLTFLoader\.js/, r => r.fulfill({ path: threePath(ROOT, 'gltf'), contentType: 'text/javascript' }));
   const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text()); });
   return { page, errs, ctx };
 }
@@ -29,7 +30,7 @@ const st = page => page.evaluate(() => __golf.G.state);
 async function titleFits(page, tag) { // everything in the title panel is on screen, nothing scrolls, no buttons overlap
   return page.evaluate(() => {
     const vw = innerWidth, vh = innerHeight, p = document.querySelector('#title .tmain').getBoundingClientRect();
-    const bs = [...document.querySelectorAll('#title .tmain button')].filter(b => b.offsetParent).map(b => ({ id: b.id || b.textContent.trim(), r: b.getBoundingClientRect() }));
+    const bs = [...document.querySelectorAll('#title .tmain button')].filter(b => b.offsetParent && !b.closest('details:not([open])')).map(b => ({ id: b.id || b.textContent.trim(), r: b.getBoundingClientRect() }));
     const inside = bs.every(b => b.r.left >= 0 && b.r.right <= vw && b.r.top >= 0 && b.r.bottom <= vh) && p.top >= 0 && p.bottom <= vh;
     let overlap = ''; for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i].r, c = bs[j].r; if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) overlap += bs[i].id + '/' + bs[j].id + ' '; }
     const bd = document.querySelector('#quickBadge').getBoundingClientRect(), tt = document.querySelector('#title .tHead').getBoundingClientRect();
