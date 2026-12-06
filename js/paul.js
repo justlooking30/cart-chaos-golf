@@ -7,6 +7,7 @@
    In Free Drive he can ride shotgun instead of Daisy (G.pax). His figure is a procedural stand-in (makeGuy) that shares
    Daisy's joint layout; if models/paul.glb loads, its skinned mesh replaces the stand-in and follows the same joints. */
 const PAUL = {
+  glbDrop: .155,          // seated in the cart: the model's bottom rests on the cushion (its pelvis bone sits .16 above the stand-in's hips)
   H: 1.83,                 // his height in metres (stand-in and GLB are both scaled to this)
   GLB_URL: 'models/paul.glb', GLB_YAW: 0, // the model must face +Z (glTF default); GLB_YAW turns it if it does not
   STANCE: 0.95,             // feet-line distance from the ball when addressing it
@@ -446,7 +447,7 @@ function paulFrame(dt) {
   const u = paul.userData;
   if (ctx !== PAUL.ctx) { // moved between the cart seat, the course and nowhere
     PAUL.ctx = ctx; resetGuyJoints();
-    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(-.3, 0, -.12); paul.rotation.set(0, 0, 0); }
+    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(seatX(-1), 0, -.12); paul.rotation.set(0, 0, 0); }
     else { scene.add(paul); paul.rotation.set(0, 0, 0); }
     u.club.visible = ctx === 'golf';
   }

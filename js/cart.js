@@ -14,7 +14,10 @@ for (let i = 0; i < 14; i++) { const d = new THREE.Mesh(new THREE.CircleGeometry
 /* ---------------- The cart and Daisy ---------------- */
 // y of the top of the seat cushion in cart space and the seated leg pose [l0h, l0k, l1h, l1k]. The procedural cart has a low floor (.62), so
 // her knees ride up; the Blender cart (models/cart.glb) has a footwell (floor .44) and a lower cushion, so ensureCartModel() swaps these.
-const CARTSEAT = { top: .86, legs: [-1.84, .86, -1.76, .96], gap: .09 };
+const CARTSEAT = { top: .86, legs: [-1.84, .86, -1.76, .96], inboard: 0 }; // inboard: how far the seat roots move toward the centre line, clear of the hip rails
+// hip joint of any figure in the seat: .08 above the cushion (its stand-in hips are .9 tall in its own space, scaled by the pelvis)
+const seatY = u => CARTSEAT.top + .08 - .9 * u.pelvis.scale.x;
+const seatX = side => side * (.3 - CARTSEAT.inboard);
 const SEAT_TOP = CARTSEAT.top;
 const DAISY = { H: 1.52, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
 function makeGirl() {
@@ -237,11 +240,12 @@ function poseGirl(girl, mode, t, ctx = {}) {
   for (const key of POSE_KEYS) u.cur[key] += (T[key] - u.cur[key]) * kk;
   const c = u.cur, [A0, A1] = u.arms, [L0, L1] = u.legs;
   if (inCart) girl.rotation.y = c.ry;
-  u.pelvis.position.y = c.py + (inCart ? DAISY.seat : 0); u.spine.rotation.set(c.sx, c.sy, c.sz); u.head.rotation.set(c.hx, c.hy, c.hz);
+  u.pelvis.position.y = c.py + (inCart ? seatY(u) : 0); u.spine.rotation.set(c.sx, c.sy, c.sz); u.head.rotation.set(c.hx, c.hy, c.hz);
   A0.sh.rotation.set(c.a0x, 0, c.a0z); A0.elbow.rotation.set(c.e0x, 0, c.e0z);
   A1.sh.rotation.set(c.a1x, 0, c.a1z); A1.elbow.rotation.set(c.e1x, 0, c.e1z);
   const legYaw = inCart ? -c.ry * .8 : 0; // swivelling on the seat turns the body, not the knees: the legs stay mostly forward
-  L0.hip.rotation.order = L1.hip.rotation.order = 'YXZ'; L0.hip.rotation.set(c.l0h, legYaw, 0); L0.knee.rotation.x = c.l0k; L1.hip.rotation.set(c.l1h, legYaw, 0); L1.knee.rotation.x = c.l1k;
+  L0.hip.rotation.order = L1.hip.rotation.order = 'YXZ'; const legIn = inCart ? .13 : 0; // knees together: bring both thighs toward the centre line while seated
+  L0.hip.rotation.set(c.l0h, legYaw, legIn); L0.knee.rotation.x = c.l0k; L1.hip.rotation.set(c.l1h, legYaw, -legIn); L1.knee.rotation.x = c.l1k;
   u.pony.rotation.set(c.ponyX, 0, c.ponyZ);
   const holding = mode === 'serve' || ctx.serving;
   A0.cup.visible = holding && (mode === 'serve' ? u.serveSide < 0 : false); A1.cup.visible = holding && (mode === 'serve' ? u.serveSide > 0 : true);
@@ -361,7 +365,7 @@ function cartAttach(root) {
   if (names.some(n => !by[n])) throw new Error('missing cart parts');
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   const st = cart.station, keep = new Set([st.scoop, st.lighter, ...st.cigars]);
-  cart.proc.forEach(o => { if (!keep.has(o)) o.visible = false; }); // body, seat, cabinet, props, roof, wheels, steering wheel...
+  cart.proc.forEach(o => { if (cart.wheels.includes(o)) o.children.forEach(c => { c.visible = false; }); else if (!keep.has(o)) o.visible = false; }); // wheel groups stay 'visible': damage and fishing code drives them, and cartSyncGLB mirrors that // body, seat, cabinet, props, roof, wheels, steering wheel...
   ['ice_scoop', 'lighter', 'cigar_1', 'cigar_2', 'cigar_3'].forEach(n => { if (by[n]) by[n].visible = false; }); // she animates the procedural ones
   keep.forEach(o => { o.position.y -= CART_GLB.PROP_DROP; });
   for (const k of ['cups', 'tray', 'box', 'lighterAt', 'bin', 'bottles']) st[k].y -= CART_GLB.PROP_DROP;
@@ -369,7 +373,7 @@ function cartAttach(root) {
   CART_GLB.root = root; CART_GLB.wheels = ['wheel_fr', 'wheel_fl', 'wheel_rr', 'wheel_rl'].map(n => by[n]); CART_GLB.steer = by.steering_wheel;
   CART_GLB.wheelY = CART_GLB.wheels.map(w => w.position.y);
   // seat: the cushion top is where the GLB says, and she bends her knees for the footwell
-  const box = new THREE.Box3().setFromObject(by.seat_cushion); CARTSEAT.top = box.max.y; CARTSEAT.legs = [-1.62, 1.2, -1.56, 1.3];
+  const box = new THREE.Box3().setFromObject(by.seat_cushion); CARTSEAT.top = box.max.y; CARTSEAT.legs = [-1.62, 1.1, -1.56, 1.2]; CARTSEAT.inboard = .04;
   DAISY.seat = .9 * (1 - DAISY.S) + CARTSEAT.top - .82;
   if (cart.girl.userData.cur) { const c = cart.girl.userData.cur; c.l0h = CARTSEAT.legs[0]; c.l0k = CARTSEAT.legs[1]; c.l1h = CARTSEAT.legs[2]; c.l1k = CARTSEAT.legs[3]; }
 }
@@ -386,7 +390,7 @@ function placeCart() { // sit the cart on the ground, pitched and rolled to the 
   cart.group.position.copy(cart.pos); cart.group.rotation.set(-Math.atan2(hF - hB, 1.8), cart.h, Math.atan2(hL - hR, 1.3));
 }
 const cartFwd = () => new V3(Math.sin(cart.h), 0, Math.cos(cart.h)); // cart model faces +z
-function seatGirl() { if (typeof resetMix === 'function') resetMix(); if (cart.girl.parent !== cart.group) { scene.remove(cart.girl); cart.group.add(cart.girl); } cart.girl.position.set(.3, 0, -.12); cart.girl.rotation.set(0, 0, 0); poseGirl(cart.girl, 'sit', 0); }
+function seatGirl() { if (typeof resetMix === 'function') resetMix(); if (cart.girl.parent !== cart.group) { scene.remove(cart.girl); cart.group.add(cart.girl); } cart.girl.position.set(seatX(1), 0, -.12); cart.girl.rotation.set(0, 0, 0); poseGirl(cart.girl, 'sit', 0); }
 
 function cartDrive(dt, opts = {}) {
   const h0 = cart.h;
