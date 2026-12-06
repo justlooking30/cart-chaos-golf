@@ -17,7 +17,7 @@ renderer.shadowMap.type = LOWQ ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xbcd3e8, LOWQ ? 0.0013 : 0.0009);
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, LOWQ ? 3500 : 6000);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, LOWQ ? 3500 : 6000);
 camera.rotation.order = 'YXZ';
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 

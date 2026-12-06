@@ -15,7 +15,9 @@ const oceanU = {
   img.src = OCEAN_NORMALS_URI;
 }
 const oceanMat = new THREE.ShaderMaterial({
-  uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), oceanU), // oceanU's uniform objects are shared, not cloned, so updating them updates the material fog: true, transparent: true,
+  // oceanU's uniform objects are shared, not cloned, so updating them updates the material
+  uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), oceanU),
+  fog: true, transparent: true, toneMapped: false, // the sky it reflects is authored in display colours (skyMat is toneMapped:false too), so the water is not tone-mapped either
   defines: { OCEAN_HIGH: LOWQ ? 0 : 1 },
   vertexShader: `varying vec3 vWP;
   #include <fog_pars_vertex>
@@ -62,6 +64,9 @@ const oceanMat = new THREE.ShaderMaterial({
     gl_FragColor = vec4(col, uDepthOn > .5 ? a : .96);
     #include <tonemapping_fragment>
     #include <encodings_fragment>
+    #ifdef USE_FOG
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(700., 2400., dist)); // far water melts into the haze (the far terrain does too), so where it meets the distant hills it does not show up as grey bands
+    #endif
     #include <fog_fragment>
   }`,
 });
