@@ -46,6 +46,9 @@ canvas { display: block; touch-action: none; }
 #hideFill { background: var(--good); }
 #stamFill { background: #6cf; }
 #stealPrompt { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); font: 700 22px var(--display); color: var(--gold); text-shadow: 0 2px 4px #000; animation: pulse .6s infinite alternate; }
+#helpPrompt { position: absolute; left: 50%; top: 78%; transform: translateX(-50%); font: 700 24px var(--display); color: var(--gold); text-shadow: 0 2px 4px #000; animation: pulse .6s infinite alternate; pointer-events: auto; cursor: pointer; padding: 8px 14px; text-align: center; }
+#helpSkip { position: absolute; right: 14px; bottom: 14px; padding: 6px 12px; background: rgba(0,0,0,.45); border-radius: 14px; font: 700 13px var(--body); color: #fff; pointer-events: auto; cursor: pointer; }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; }
 @keyframes pulse { to { transform: translateX(-50%) scale(1.08); } }
 #bubble { position: absolute; max-width: 240px; padding: 9px 13px; background: #fff; color: #222; border-radius: 16px; font: 700 16px/1.25 var(--body); transform: translate(-50%, -100%); box-shadow: 0 4px 14px rgba(0,0,0,.3); }
 #bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -8px; border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
@@ -187,9 +190,11 @@ body.ranging #tr .kv { display: none; }
     <div class="sub" style="text-align:left">Sprint (<kbd>Shift</kbd>)</div><div class="bar"><div id="stamFill"></div></div>
   </div>
   <div id="stealPrompt" class="hidden">Press E to steal the cart!</div>
+  <div id="helpHud" class="hidden"><div id="helpPrompt" class="hidden">Press Space / tap to take her hand</div><div id="helpSkip">Skip <kbd>Space</kbd> / <kbd>Esc</kbd></div></div>
 </div>
 <div id="vignette"></div>
 <div id="flash"></div>
+<div id="fade"></div>
 
 <div id="touch" class="hidden">
   <div id="joyZone"><div id="joyKnob"></div></div>
@@ -1434,6 +1439,26 @@ function poseGirl(girl, mode, t, ctx = {}) {
     if (talking) T.hz += Math.sin(now * 2.4) * .06;
     if (ctx.front) ikArm(girl, T, fa, ctx.front);
     if (ctx.back) ikArm(girl, T, 1 - fa, ctx.back);
+  } else if (mode === 'stand' || mode === 'walk' || mode === 'reachdown' || mode === 'pullup' || mode === 'beckon') { // on her feet, helping you up
+    T.l0h = 0; T.l0k = 0; T.l1h = 0; T.l1k = 0; // legs straight (the defaults above are the seated legs)
+    const k = ctx.k || 0, s = Math.sin(now * 6.8);
+    if (mode === 'stand') { T.sx = ctx.lean || 0; }
+    else if (mode === 'walk') { // a calm, relaxed stroll
+      T.l0h = s * .5; T.l1h = -s * .5; T.l0k = .12 + Math.max(0, -s) * .75; T.l1k = .12 + Math.max(0, s) * .75;
+      T.a0x = -s * .38; T.a1x = s * .38; T.e0x = -.25 - Math.max(0, s) * .3; T.e1x = -.25 - Math.max(0, -s) * .3;
+      T.sx = .06; T.sy += s * .07; T.sz = s * .025; T.py = -.012; T.ponyX = .35 + Math.cos(now * 6.8) * .12;
+    } else if (mode === 'reachdown') { // knees bent, bent at the waist, right hand held out to the person on the ground
+      T.l0h = -.55; T.l0k = 1.0; T.l1h = -.55; T.l1k = 1.0; T.py = -.11; T.sx = 1.0;
+      T.a0x = -1.5; T.a0z = .12; T.e0x = -.2 + Math.sin(now * 2.2) * .05; T.a1x = -1.0; T.a1z = .1; T.e1x = -.1;
+      T.hx = -.4; T.hy = 0; T.sy = 0;
+    } else if (mode === 'pullup') { // k 0..1: straightens up, leaning back a touch as she hauls you to your feet
+      const kk = 1 - k, lb = Math.sin(k * Math.PI) * .12;
+      T.l0h = -.55 * kk; T.l0k = kk; T.l1h = -.55 * kk; T.l1k = kk; T.py = -.11 * kk; T.sx = kk - .1 * k - lb;
+      T.a0x = -1.5 * kk - .35 * k; T.a0z = .12; T.e0x = -.2; T.a1x = -1.0 * kk + .05 * k; T.a1z = .1 * kk + .08 * k; T.e1x = -.1 * kk - .2 * k;
+      T.hx = -.4 * kk; T.hy = 0; T.sy = 0;
+    } else { // beckon: waves you toward the cart
+      T.a1x = -.6; T.a1z = 1.2; T.e1x = -1.1 + Math.sin(now * 7) * .35; T.sz = .05; T.hz = .1;
+    }
   }
   // always: breathing, a little life in the head, and talking nods
   T.sx += Math.sin(now * 1.65) * .015; T.a0x += Math.sin(now * 1.65) * .015; T.a1x += Math.sin(now * 1.65) * .015;
@@ -1442,7 +1467,7 @@ function poseGirl(girl, mode, t, ctx = {}) {
   dmgPose(girl, T, mode, now);
   // ease every joint toward its target (faster for running so the stride keeps its swing)
   if (!u.cur) u.cur = Object.assign({}, T);
-  const kk = 1 - Math.exp(-dt * (mode === 'run' ? 26 : MIX_MODES.has(mode) ? 14 : 11));
+  const kk = 1 - Math.exp(-dt * (mode === 'run' ? 26 : mode === 'walk' ? 18 : MIX_MODES.has(mode) ? 14 : 11));
   for (const key of POSE_KEYS) u.cur[key] += (T[key] - u.cur[key]) * kk;
   const c = u.cur, [A0, A1] = u.arms, [L0, L1] = u.legs;
   if (inCart) girl.rotation.y = c.ry;
@@ -1990,6 +2015,7 @@ function movePlayer(dt, driving) {
 function updateChase(dt) {
   dmgTick(dt);
   const e = G.enc; e.t += dt;
+  if (e.hu) { updateHelpUp(dt); return; }
   const driving = e.phase === 'steal';
   if (e.phase !== 'splat' && e.phase !== 'done') movePlayer(dt, driving);
   const eye = playerEye();
@@ -2044,7 +2070,8 @@ function updateChase(dt) {
   } else if (e.phase === 'splat') {
     e.t2 -= dt; cart.v *= Math.pow(.2, dt); cartDrive(dt);
     cam.pos.y = lerp(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + .25, dt * 4); cam.roll = lerp(cam.roll, 1.3, dt * 3); cam.pitch = lerp(cam.pitch, .5, dt * 2);
-    if (e.t2 <= 0) { G.strokes += 1; endChase(); }
+    if (e.skipReq) e.t2 = 0;
+    if (e.t2 <= 0) startHelpUp();
     return;
   }
   // first-person camera on foot or in the cart
@@ -2066,12 +2093,150 @@ function startSteal() {
   showMsg('You stole her cart!', 'W to floor it, A/D to steer', 2); $('chaseHelp').textContent = 'W to floor it, A/D to steer. Keep away from her!';
 }
 function runOver() {
-  const e = G.enc; e.phase = 'splat'; e.t2 = 2.6; dmgRunOver(); sfx.splat(); say(pick(LINES.splat), 2.6);
+  const e = G.enc; e.phase = 'splat'; e.t2 = 1.5; cart.stall = 99; dmgRunOver(); sfx.splat(); say(pick(LINES.splat), 2.6);
   $('flash').style.opacity = .7; setTimeout(() => $('flash').style.opacity = 0, 300);
-  showMsg('SPLAT! 🛺💥', 'You got run over. You lose your turn (+1 stroke).', 3);
+  showMsg('SPLAT! 🛺💥', 'You got run over. You lose your turn (+1 stroke).', 2.4);
   $('stealPrompt').classList.add('hidden'); $('chaseHud').classList.add('hidden');
 }
 function endChase() { cam.roll = 0; endEncounter(); }
+
+/* ---------------- After the splat: Daisy helps you up and drives you to your ball ---------------- */
+const HELP_LINES = {
+  out: ['Oh no, are you okay?', 'Oh no! Are you alive down there?'],
+  walk: ['Okay, maybe that was a bit much...', 'Okay, that one might have been my fault.'],
+  reach: ['Up you get, champ.', "Here, take my hand. I don't bite. Much."],
+  hop: ["Hop in, I'll give you a ride."],
+  ride: ["Hang on, I know exactly where your ball is."],
+  arrive: ['Here we are. Try to keep this one on the fairway!'],
+};
+const huEase = k => k * k * (3 - 2 * k);
+const huLocal = (lx, lz, h) => new V3(lx * Math.cos(h) + lz * Math.sin(h), 0, -lx * Math.sin(h) + lz * Math.cos(h)); // cart-local offset on the ground plane
+function huSay(text, secs = 2.8) { if (G.enc) G.enc.sayQ = { text, secs, wait: 0 }; } // waits for any clip still playing, so lines are not cut off
+function huFlush(dt) {
+  const e = G.enc, q = e.sayQ; if (!q) return; q.wait += dt;
+  const busy = clipAudio && !clipAudio.ended && !clipAudio.paused && !clipAudio.error;
+  if (!busy || q.wait > 2.5) { e.sayQ = null; say(q.text, q.secs); }
+}
+function helpUpPress(code) {
+  const e = G.enc; if (!e) return;
+  if (e.phase === 'hu_reach' && e.handOut && code !== 'Escape') e.grab = true;
+  else if (code !== 'Tap' && (e.hu || e.phase === 'splat')) e.skipReq = true;
+}
+function huRideSpot() { // a clear spot just beside the ball, or null if the ride is too long or the way is blocked
+  const toPin = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z), f = fwdOf(toPin), r = rightOf(toPin);
+  for (const [a, b] of [[-3, 2.8], [-3, -2.8], [-5, 0], [0, 4], [0, -4], [3, 3]]) {
+    const p = G.ball.clone().addScaledVector(f, a).addScaledVector(r, b); p.y = 0;
+    const q = inBounds(p.clone()), sf = surfAt(p.x, p.z);
+    if (Math.abs(q.x - p.x) > .01 || Math.abs(q.z - p.z) > .01 || sf === 'water' || sf === 'ob') continue;
+    if ([...trees, ...H.farTrees].some(t => Math.hypot(t.x - p.x, t.z - p.z) < t.tr + 1.8)) continue;
+    return d2(cart.pos, p) > 150 ? null : p;
+  }
+  return null;
+}
+function startHelpUp() {
+  const e = G.enc; G.strokes += 1; // the run-over penalty, applied exactly once
+  if (e.skipReq) { e.hu = true; e.huT = 0; huFinish(true); return; } // skipped during the splat: fade straight to the ball
+  Object.assign(e, { hu: true, phase: 'hu_out', t: 0, huT: 0, sayQ: null, handOut: false, grab: false, finishing: false, skipReq: false });
+  touchMode('none'); $('helpHud').classList.remove('hidden'); $('helpPrompt').classList.add('hidden');
+  const L = player.pos.clone(); L.y = heightAt(L.x, L.z); e.lie = L;
+  // she steps out on the driver's side, then walks to a spot over you on the cart's side
+  const wp = new V3(); cart.girl.getWorldPosition(wp);
+  cart.group.remove(cart.girl); scene.add(cart.girl); cart.girl.position.copy(wp); cart.girl.rotation.set(0, cart.h, 0);
+  e.outFrom = wp; e.exitSpot = cart.pos.clone().add(huLocal(1.15, -.12, cart.h)); e.exitSpot.y = heightAt(e.exitSpot.x, e.exitSpot.z);
+  let dir = e.exitSpot.clone().sub(L).setY(0); if (dir.length() < 1.5) dir = huLocal(1, 0, cart.h); dir.normalize();
+  const th = Math.atan2(-dir.x, -dir.z); // she faces you
+  e.faceYaw = th;
+  e.stand = L.clone().addScaledVector(dir, 1.3).addScaledVector(new V3(Math.cos(th), 0, -Math.sin(th)), .19); e.stand.y = heightAt(e.stand.x, e.stand.z);
+  e.ride = null; huSay(pick(HELP_LINES.out), 2.4);
+}
+function huFinish(fade) {
+  const e = G.enc; if (!e || e.finishing) return; e.finishing = true;
+  const go = () => {
+    if (G.enc !== e) return;
+    cart.v = 0; cart.stall = 0; seatGirl(); placeCart(); e.hu = false; cam.roll = 0;
+    $('helpHud').classList.add('hidden'); $('helpPrompt').classList.add('hidden'); bubble.until = 0;
+    endChase(); // sends the cart on its way and walks you to your ball
+    $('fade').style.opacity = 0;
+  };
+  if (fade) { $('fade').style.opacity = 1; setTimeout(go, 380); } else go();
+}
+function updateHelpUp(dt) {
+  const e = G.enc, g = cart.girl, u = g.userData;
+  e.huT += dt; huFlush(dt);
+  if (e.finishing) return;
+  if (e.skipReq || e.huT > 80) { huFinish(true); return; }
+  const ph = e.phase, gnd = heightAt(e.lie.x, e.lie.z), head = new V3(), hand = new V3();
+  const place = (p) => { g.position.set(p.x, heightAt(p.x, p.z), p.z); };
+  const face = (yaw, r) => { g.rotation.y = lerpAngle(g.rotation.y, yaw, dt * r); };
+  const lying = (roll) => { cam.pos.set(e.lie.x, lerp(cam.pos.y, gnd + .3, dt * 5), e.lie.z); cam.roll = lerp(cam.roll, roll, dt * 3); };
+  const lookFace = (rate = 3.5) => { u.head.getWorldPosition(head); u.arms[0].hand.getWorldPosition(hand); lookAtSmooth(ph === 'hu_reach' ? head.clone().lerp(hand, .45) : head, dt, rate); };
+  if (ph !== 'hu_ride') { cart.stall = 1; cart.v *= Math.pow(.05, dt); cartDrive(dt); } // the cart sits parked
+  if (ph === 'hu_out') { // climbs out of the cart
+    const k = huEase(clamp(e.t / 1.1, 0, 1));
+    g.position.lerpVectors(e.outFrom, e.exitSpot, k); g.position.y += Math.sin(k * Math.PI) * .18;
+    face(Math.atan2(e.stand.x - e.exitSpot.x, e.stand.z - e.exitSpot.z), 4);
+    poseGirl(g, 'stand', e.t, { lean: .25 * Math.sin(k * Math.PI) }); lying(.5); lookFace(2);
+    if (e.t > 1.1) { e.phase = 'hu_walk'; e.t = 0; huSay(pick(HELP_LINES.walk), 2.8); }
+  } else if (ph === 'hu_walk') {
+    const to = e.stand.clone().sub(g.position).setY(0), dd = to.length();
+    if (dd > .12 && e.t < 11) { g.position.addScaledVector(to.normalize(), Math.min(dd, 1.7 * dt)); place(g.position); face(Math.atan2(to.x, to.z), 8); poseGirl(g, 'walk', e.t); }
+    else { place(e.stand); face(e.faceYaw, 8); poseGirl(g, 'stand', e.t); if (Math.abs(wrap(g.rotation.y - e.faceYaw)) < .15 || e.t > 13) { g.rotation.y = e.faceYaw; e.phase = 'hu_reach'; e.t = 0; huSay(pick(HELP_LINES.reach), 2.8); } }
+    lying(.4); lookFace(2.5);
+  } else if (ph === 'hu_reach') {
+    place(e.stand); face(e.faceYaw, 8); poseGirl(g, 'reachdown', e.t);
+    if (e.t > .9 && !e.handOut) { e.handOut = true; e.handT = e.t; $('helpPrompt').classList.remove('hidden'); }
+    lying(.3); lookFace(4);
+    if ((e.handOut && (e.grab || e.t - e.handT > 3)) || e.t > 9) { e.phase = 'hu_pull'; e.t = 0; $('helpPrompt').classList.add('hidden'); }
+  } else if (ph === 'hu_pull') {
+    const k = huEase(clamp(e.t / 1.9, 0, 1));
+    place(e.stand); face(e.faceYaw, 8); poseGirl(g, 'pullup', e.t, { k });
+    cam.pos.set(e.lie.x, lerp(gnd + .3, gnd + 1.75, k), e.lie.z); cam.roll = lerp(cam.roll, 0, dt * 4); lookFace(3.5);
+    if (e.t > 1.9) { e.phase = 'hu_hop'; e.t = 0; cam.roll = 0; huSay(pick(HELP_LINES.hop), 3); }
+  } else if (ph === 'hu_hop') {
+    place(e.stand); face(e.faceYaw, 8); poseGirl(g, 'beckon', e.t);
+    cam.pos.set(e.lie.x, gnd + 1.75, e.lie.z); cam.roll = 0; lookFace(3.5);
+    if (e.t > 2.8 || (e.t > 1 && !e.sayQ && bubble.until < performance.now() / 1000 - .2)) { e.phase = 'hu_back'; e.t = 0; e.ride = huRideSpot(); }
+  } else if (ph === 'hu_back') { // you both walk to the cart: you to the passenger side, her to the driver's side
+    const pDoor = cart.pos.clone().add(huLocal(-1.3, -.05, cart.h)), dDoor = cart.pos.clone().add(huLocal(1.15, -.12, cart.h));
+    const gt = dDoor.clone().sub(g.position).setY(0), gd = gt.length();
+    if (gd > .15) { g.position.addScaledVector(gt.normalize(), Math.min(gd, 1.9 * dt)); place(g.position); face(Math.atan2(gt.x, gt.z), 8); poseGirl(g, 'walk', e.t); }
+    else { place(dDoor); face(cart.h, 8); poseGirl(g, 'stand', e.t); }
+    const pt = pDoor.clone().sub(e.lie).setY(0), pd = pt.length();
+    if (pd > .15) { e.lie.addScaledVector(pt.normalize(), Math.min(pd, 2.3 * dt)); e.bob = (e.bob || 0) + dt * 7; }
+    e.lie.y = heightAt(e.lie.x, e.lie.z); player.pos.copy(e.lie);
+    cam.pos.set(e.lie.x, e.lie.y + 1.75 + Math.sin(e.bob || 0) * .04, e.lie.z); cam.roll = 0;
+    lookAtSmooth(cart.pos.clone().add(new V3(0, 1.3, 0)), dt, 3);
+    if ((gd <= .15 && pd <= .15) || e.t > 10) { e.phase = 'hu_board'; e.t = 0; e.camFrom = cam.pos.clone(); }
+  } else if (ph === 'hu_board') { // she slides into the driver's seat, you slide in beside her
+    const k = huEase(clamp(e.t / 1, 0, 1));
+    if (g.parent !== cart.group) { // switch her into the cart's frame, keeping her where she stands
+      cart.group.updateMatrixWorld(true); const lp = cart.group.worldToLocal(g.position.clone()); scene.remove(g); cart.group.add(g); g.position.copy(lp); g.rotation.set(0, wrap(g.rotation.y - cart.h), 0); e.gLocal = lp.clone();
+    }
+    g.position.lerpVectors(e.gLocal, new V3(.3, 0, -.12), k); g.position.y += Math.sin(k * Math.PI) * .12; g.rotation.y = lerp(g.rotation.y, 0, dt * 8);
+    poseGirl(g, 'sit', e.t);
+    const seat = new V3(-.3, 1.55, -.05).applyEuler(cart.group.rotation).add(cart.pos);
+    cam.pos.lerpVectors(e.camFrom, seat, k); cam.yaw = lerpAngle(cam.yaw, cart.h + Math.PI, dt * 4); cam.pitch = lerp(cam.pitch, -.06, dt * 4); cam.roll = 0;
+    if (e.t > 1) {
+      seatGirl(); // she is buckled in
+      if (!e.ride) { huFinish(true); return; } // too far or blocked: skip the drive with a short fade
+      player.pos.copy(cart.pos); cart.stall = 0; cart.target.copy(e.ride); cart.vmax = 10; e.phase = 'hu_ride'; e.t = 0; e.still = 0; huSay(pick(HELP_LINES.ride), 3);
+    }
+  } else if (ph === 'hu_ride') { // she drives you to your ball
+    cartDrive(dt, { arrive: true, onBonk: () => { cart.stall = 1; sfx.bonk(); } });
+    const dist = d2(cart.pos, e.ride);
+    girlHeadLookAt(cart.pos.clone().addScaledVector(cartFwd(), 10).setY(cart.pos.y + 1.4)); poseGirl(g, 'drive', e.t);
+    player.pos.copy(cart.pos);
+    const seat = new V3(-.3, 1.55, -.05).applyEuler(cart.group.rotation).add(cart.pos);
+    cam.pos.copy(seat); cam.yaw = cart.h + Math.PI; cam.pitch = -.08; cam.roll = 0;
+    e.still = Math.abs(cart.v) < .4 ? e.still + dt : 0;
+    if (dist < 1.4 && Math.abs(cart.v) < 2) { e.phase = 'hu_arrive'; e.t = 0; cart.target.copy(cart.pos); huSay(pick(HELP_LINES.arrive), 3); }
+    else if (e.t > 28 || e.still > 4) huFinish(true);
+  } else if (ph === 'hu_arrive') {
+    girlHeadLookAt(cam.pos); poseGirl(g, 'drive', e.t);
+    cam.pos.copy(new V3(-.3, 1.55, -.05).applyEuler(cart.group.rotation).add(cart.pos)); cam.roll = 0;
+    if (e.t > 1.4) huFinish(false); // you hop out and walk up to your ball
+  } else huFinish(true);
+}
 
 function lookAtSmooth(target, dt, rate) {
   const dx = target.x - cam.pos.x, dy = target.y - cam.pos.y, dz = target.z - cam.pos.z;
@@ -2713,6 +2878,7 @@ addEventListener('keydown', e => {
   if (G.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
   if (G.state === 'card' && (e.code === 'Space' || e.code === 'Enter')) { $('cardBtn').click(); return; }
   if (e.code === 'Space') { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; }
+  if (G.state === 'chase' && (e.code === 'Space' || e.code === 'Escape')) helpUpPress(e.code);
   if (G.state === 'aim' && G.meter.phase === 0) {
     if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'KeyQ') G.club = (G.club + CLUBS.length - 1) % CLUBS.length;
     if (e.code === 'ArrowDown' || e.code === 'KeyS') G.club = (G.club + 1) % CLUBS.length;
@@ -2742,9 +2908,10 @@ addEventListener('pointermove', e => {
   else if (G.state === 'chase' && G.enc && G.enc.phase !== 'steal' && G.enc.phase !== 'splat') { player.yaw -= dx * .005; cam.pitch = clamp(cam.pitch - dy * .004, -1.1, 1.1); }
 });
 addEventListener('pointerup', e => {
-  if (drag && e.pointerId === drag.id && drag.moved < 8 && !isTouch) { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; }
+  if (drag && e.pointerId === drag.id && drag.moved < 8 && !isTouch) { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; else if (G.state === 'chase') helpUpPress('Tap'); }
   if (drag && e.pointerId === drag.id) drag = null;
 });
+$('helpPrompt').onclick = () => helpUpPress('Tap'); $('helpSkip').onclick = () => helpUpPress('Escape');
 $('startBtn').onclick = startGame;
 document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => { G.course = b.dataset.course; document.querySelectorAll('.courseBtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b); }); });
 $('driveBtn').onclick = startDrive; $('rangeBtn').onclick = startRange;

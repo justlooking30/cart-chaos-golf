@@ -5,7 +5,7 @@ with three.js r128 and its Sky shader from cdnjs/jsDelivr. You aim with ‚Üê / ‚Ü
 three-press meter (start, power, accuracy). After a good shot Daisy, the cart girl, drives up to congratulate you. After a
 bad one (water, sand, out of bounds, the rough, a shank or a tree) she tries to run you over with her golf cart. You can
 escape by hiding behind a tree trunk until she loses track of you, or by stealing her cart (E) while it is slowed down.
-If she runs you over, you lose your turn (+1 stroke). V turns her voice off and M mutes all sound.
+If she runs you over, you lose your turn (+1 stroke), but she feels bad: she climbs out, helps you up off the ground (Space or tap to take her hand) and drives you to your ball in the cart (Space or Esc skips). V turns her voice off and M mutes all sound.
 Daisy has two natural voices, Heart (warm) and Nicole (soft), picked on the title screen; Browser uses the device's
 built-in speech instead. Her lines are pre-recorded MP3 clips in `voices/voice-heart.js` and `voices/voice-nicole.js`,
 generated with the open-source Kokoro-82M text-to-speech model (Apache-2.0), and only the chosen voice is loaded.
