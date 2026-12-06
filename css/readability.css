@@ -1,0 +1,28 @@
+/* =====================================================================================================================
+   Readability (issue #46): text size setting, HUD cards that never clip or wrap mid-item, readable white-on-sky text.
+   --ts is the text scale (1 / 1.15 / 1.3, set by js/textsize.js from Settings). css/style.css and css/hudclean.css multiply their font sizes by it.
+   ===================================================================================================================== */
+:root { --ts: 1; --ts-hud: var(--ts); }
+@media (max-width: 360px) { :root { --ts-hud: min(var(--ts), 1.15); } } /* the narrowest phones keep the corner cards from outgrowing their half of the screen */
+.tbtn, #joyBase, #joyZone { --ts: 1; } /* on-screen controls keep their size */
+#tl, #tr, #rangeHud { --ts: var(--ts-hud); }
+
+/* HUD cards: one item per line, wrapping only between words, never cut off (top-left "Total", top-right "Lie: tee box") */
+body.touch #tl .sub, body.touch #tl .kv, body.touch #tr .sub, body.touch #tr .kv { display: block; margin: 0; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+body.touch #tl .big, body.touch #tr .big { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+body.touch #tl .kv, body.touch #tr .kv, body.touch #tl .sub, body.touch #tr .sub { word-break: normal; }
+body.touch #tl .sub b, body.touch #tl .kv b, body.touch #tr .kv b { white-space: nowrap; }
+
+/* white-on-sky text: a soft dark backing and a firmer shadow so the hole intro and hints read on bright sky */
+#msg { width: max-content; max-width: 92vw; box-sizing: border-box; padding: 6px 18px 8px; border-radius: 14px; background: rgba(6,22,14,.46); text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.55); }
+#msg:empty { display: none; }
+#msg small { text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.6); }
+#meterHelp, #ballMark, #pMark, #stealPrompt, #helpPrompt, #helpSkip, #chaseHelp { text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.7); }
+
+/* settings: Text size */
+.tsBtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
+
+/* the hole-intro banner clears the corner cards, the drink button and the landscape power meter, and stays off the desktop range card */
+#msg { top: max(22%, 170px); max-width: min(92vw, 560px); }
+@media (orientation: landscape) and (max-height: 520px) { #msg { top: 44%; font-size: calc(22px * var(--ts, 1)); } #msg small { font-size: calc(12.5px * var(--ts, 1)); } }
+body:not(.driving):not(.touch) #drinkBtn { top: calc(max(10px, env(safe-area-inset-top)) + 96px * var(--ts, 1)); }
