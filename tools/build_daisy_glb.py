@@ -15,7 +15,7 @@ FACE = {'head-oval': .7, 'chin-width-decr': .6, 'chin-triangle': .15, 'mouth-low
         'nose-scale-horiz-decr': .35, 'nose-point-width-decr': .45, 'nose-nostrils-width-decr': .3, 'l-eye-scale-incr': .25, 'r-eye-scale-incr': .25,
         'l-cheek-volume-incr': .15, 'r-cheek-volume-incr': .15, 'head-scale-horiz-decr': .12,
         # curvier, more feminine figure
-        'hip-scale-horiz-decr': float(os.environ.get('HIPS_H', '.6')), 'buttocks-volume-incr': float(os.environ.get('BUTT', '.55')), 'measure-hips-circ-decr': float(os.environ.get('HIPS_C', '.6')), 'stomach-tone-incr': float(os.environ.get('STOMACH', '.5')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.1')),
+        'hip-scale-horiz-decr': float(os.environ.get('HIPS_H', '.6')), 'buttocks-volume-incr': float(os.environ.get('BUTT', '.8')), 'measure-hips-circ-decr': float(os.environ.get('HIPS_C', '.6')), 'stomach-tone-incr': float(os.environ.get('STOMACH', '.5')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.1')),
         # v8: narrower ribcage / upper torso, smaller underbust and waist (hips and bust kept) -> hourglass
         'torso-scale-horiz-decr': float(os.environ.get('TORSO_H', '0')), 'measure-shoulder-dist-decr': float(os.environ.get('SHOULDER', '.1')),
         'measure-underbust-circ-decr': float(os.environ.get('UNDERBUST', '.2')), 'measure-waist-circ-decr': float(os.environ.get('WAIST', '0')),
@@ -27,7 +27,7 @@ FACE = {'head-oval': .7, 'chin-width-decr': .6, 'chin-triangle': .15, 'mouth-low
         # v10: lifeguard / swimsuit-model build: subtle arm tone
         **{f'{sd}-upperarm-muscle-incr': float(os.environ.get('ARM_MUS', '.3')) for sd in 'lr'},
         # v11: lifted chest (higher breast position, fuller on top)
-        'breast-trans-up': float(os.environ.get('BUST_LIFT', '.5')), 'breast-volume-vert-up': float(os.environ.get('BUST_TOP', '.3')),
+        'breast-trans-up': float(os.environ.get('BUST_LIFT', '.5')), 'breast-volume-vert-up': float(os.environ.get('BUST_TOP', '.5')), 'breast-dist-decr': float(os.environ.get('BUST_CENTER', '.45')),  # fuller toward the centre line
         'measure-napetowaist-dist-decr': float(os.environ.get('NAPE', '.2')),
         'measure-upperarm-circ-decr': .4, 'l-lowerarm-scale-horiz-decr': .15, 'r-lowerarm-scale-horiz-decr': .15,
         'l-lowerarm-scale-depth-decr': .15, 'r-lowerarm-scale-depth-decr': .15,
@@ -282,16 +282,20 @@ def make_swimsuit(body, rig):
         return max(z - top, leg, arm, x - .19)
     F = [f(p) if isbody[i] else 1.0 for i, p in enumerate(P)]
     verts, vmap, weights, faces, cut = [], {}, [], [], {}
+    base_gap = float(os.environ.get('SUIT_GAP', '.010'))
+    def gap_at(p, n):  # thick, lined fabric: an extra few mm of standoff over the bust hides the skin's relief
+        bust = sm((1.18 - p.z) / .05) * sm((p.z - .98) / .04) * sm(-n.y / .4)
+        return base_gap + float(os.environ.get('SUIT_PAD', '.012')) * bust
     def add_old(i):
         if i not in vmap:
-            vmap[i] = len(verts); verts.append((P[i] + N[i] * float(os.environ.get('SUIT_GAP', '.005'))).to_tuple()); weights.append(W[i])
+            vmap[i] = len(verts); verts.append((P[i] + N[i] * gap_at(P[i], N[i])).to_tuple()); weights.append(W[i])
         return vmap[i]
     def add_cut(i, j):
         key = (min(i, j), max(i, j))
         if key not in cut:
             lo, hi = key; t = F[lo] / (F[lo] - F[hi]); q = P[lo].lerp(P[hi], t); n = (N[lo].lerp(N[hi], t)).normalized()
             w = {g: W[lo].get(g, 0) * (1 - t) + W[hi].get(g, 0) * t for g in set(W[lo]) | set(W[hi])}
-            cut[key] = len(verts); verts.append((q + n * float(os.environ.get('SUIT_GAP', '.005'))).to_tuple()); weights.append(w)
+            cut[key] = len(verts); verts.append((q + n * gap_at(q, n)).to_tuple()); weights.append(w)
         return cut[key]
     for tri in me.loop_triangles:
         ids = list(tri.vertices); poly = []
@@ -306,7 +310,7 @@ def make_swimsuit(body, rig):
     for fa in faces:
         for k in range(3): nb[fa[k]].update((fa[(k + 1) % 3], fa[(k + 2) % 3]))
     fixed = set(cut.values()); pos = [Vector(v) for v in verts]
-    for _ in range(int(os.environ.get('SUIT_SMOOTH', '10'))):
+    for _ in range(int(os.environ.get('SUIT_SMOOTH', '24'))):
         new = [q.copy() for q in pos]
         for i, ns in enumerate(nb):
             if i in fixed or not ns or not (pos[i].z > .98 and pos[i].y < 0): continue  # only the bust: smoothing elsewhere sinks the edges into the skin
@@ -325,7 +329,7 @@ def make_swimsuit(body, rig):
         for g, val in w.items(): obj.vertex_groups[g].add([vi], val, 'REPLACE')
     mat = bpy.data.materials.new('swimsuit_red'); mat.use_nodes = True
     bs = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    bs.inputs['Base Color'].default_value = (0.78, 0.03, 0.05, 1); bs.inputs['Roughness'].default_value = .38
+    bs.inputs['Base Color'].default_value = (0.78, 0.03, 0.05, 1); bs.inputs['Roughness'].default_value = .62
     sme.materials.append(mat)
     obj.parent = rig; obj.matrix_parent_inverse = body.matrix_parent_inverse.copy()
     mod = obj.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
