@@ -53,6 +53,7 @@ function walkToBall() {
 
 function updateGoodEncounter(dt) {
   const e = G.enc; e.t += dt; const head = playerEye();
+  if (e.phase.startsWith('rd_')) { updateRide(dt); return; }
   if (e.phase === 'arrive') {
     cartDrive(dt, { arrive: true }); girlHeadLookAt(head); poseGirl(cart.girl, 'sit', e.t);
     if (d2(cart.pos, e.stop) < 1 || e.t > 9) { e.phase = e.type === 'order' ? 'menu' : 'talk'; e.t = 0; say(e.line, e.type === 'order' ? 60 : 3.4); sfx.horn(); if (e.type === 'order') showDrinkMenu(); }
@@ -64,10 +65,10 @@ function updateGoodEncounter(dt) {
   } else if (e.phase === 'serve') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, e.t < 2.2 ? 'serve' : 'wave', e.t);
     if (e.t >= 2.2 && MIX.holding) clearMix(); // handed over
-    if (e.t > 3.2) { poseGirl(cart.girl, 'sit', 0); endEncounter(); }
+    if (e.t > 3.2) { poseGirl(cart.girl, 'sit', 0); if (e.rideBack) resumeRide(); else endEncounter(); }
   } else if (e.phase === 'talk') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, 'wave', e.t);
-    if (e.t > 3.4 || e.skip) { poseGirl(cart.girl, 'sit', 0); endEncounter(); }
+    if (e.t > 3.4 || e.skip) { poseGirl(cart.girl, 'sit', 0); if (!startRide()) endEncounter(); }
   }
   if (e.phase === 'mix' && (MIX.props.cup.visible || MIX.props.cigar.visible)) { // keep her hands and the drink in view
     const hp = new V3(); cart.girl.userData.head.getWorldPosition(hp);
@@ -76,8 +77,62 @@ function updateGoodEncounter(dt) {
     const f = mixFacing().addScaledVector(mixSide(MIX.front), .55).normalize(), want = cart.girl.position.clone().addScaledVector(f, 2.9).add(new V3(0, 2.1, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos);
     want.y = Math.max(want.y, heightAt(want.x, want.z) + 1.4); cam.pos.lerp(want, Math.min(1, dt * 1.4));
     lookAtSmooth(pp.lerp(hp, .3), dt, 2.6);
-  } else lookAtSmooth(cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5);
+  } else if (e.rideBack && e.phase === 'menu') { cam.pos.copy(rideSeatCam()); cam.yaw = cart.h + Math.PI; cam.pitch = -.08; cam.roll = 0; } // ordering from the passenger seat
+  else lookAtSmooth(cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5);
 }
+
+/* ---------------- Ride with Daisy: after a good shot she drives you to your ball from the passenger seat ---------------- */
+const RIDE_CHAT = ['Nice day for a ride, huh?', 'Hold on, here we go!', "I know a shortcut. Okay, I don't.", 'Beep beep! Coming through!', "You're doing great, hon."];
+const rideSeatCam = () => new V3(seatX(-1), 1.55, -.05).applyEuler(cart.group.rotation).add(cart.pos);
+function startRide() { // from the end of her congratulation: returns false when the ball is a short walk away, on the green, or the round is ending
+  const e = G.enc;
+  if (e.type !== 'good' || G.range || G.holed || G.pickUp || (G.sim && G.sim.putt) || autoClub() === PUTTER || G.pturn) return false;
+  if (d2(cart.pos, G.ball) < 25) return false;
+  e.skip = false; e.rdSkip = false; e.rideBack = false; e.ride = huRideSpot(); e.camFrom = cam.pos.clone(); e.t = 0;
+  if (!e.ride) { e.phase = 'rd_fade'; $('fade').style.opacity = 1; return true; } // too far or the way is blocked: fade over to the ball
+  e.phase = 'rd_board'; say(pick(HELP_LINES.hop), 2.4); return true;
+}
+function resumeRide() { // after a drink ordered on the way
+  const e = G.enc; e.rideBack = false; e.type = 'good'; cart.stall = 0;
+  e.phase = e.rdPhase === 'rd_arrive' ? 'rd_arrive' : 'rd_board'; e.t = 0; e.camFrom = cam.pos.clone(); cart.vmax = 10;
+}
+function rideOrder() { // the drink button or O while riding: park, open the menu, then carry on
+  const e = G.enc; e.rideBack = true; e.rdPhase = e.phase; e.type = 'order'; e.phase = 'menu'; e.t = 0; cart.target.copy(cart.pos);
+  say(pick(['What can I get you, hon?', 'Thirsty? Let me pull over.']), 60); showDrinkMenu();
+}
+const rideActive = () => G.state === 'cart' && G.enc && G.enc.type === 'good' && /^rd_(board|ride|arrive)$/.test(G.enc.phase);
+function rideHudUpdate() { if (rideActive() && !G.drinksMenu) $('drinkBtn').classList.remove('hidden'); }
+function updateRide(dt) {
+  const e = G.enc, g = cart.girl;
+  if (e.phase !== 'rd_fade' && (e.skip || e.rdSkip)) { e.skip = e.rdSkip = false; e.phase = 'rd_fade'; e.t = 0; $('fade').style.opacity = 1; }
+  if (e.phase === 'rd_board') { // you slide into the passenger seat
+    const k = huEase(clamp(e.t / 1, 0, 1)); cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); poseGirl(g, 'sit', e.t);
+    cam.pos.lerpVectors(e.camFrom, rideSeatCam(), k); cam.yaw = lerpAngle(cam.yaw, cart.h + Math.PI, dt * 4); cam.pitch = lerp(cam.pitch, -.06, dt * 4); cam.roll = 0;
+    if (e.t > 1) { e.phase = 'rd_ride'; e.t = 0; cart.stall = 0; cart.target.copy(e.ride); cart.vmax = clamp(d2(cart.pos, e.ride) / 5, 8, 16); e.still = 0; e.chat = 2; }
+  } else if (e.phase === 'rd_ride' || e.phase === 'rd_arrive') {
+    cartDrive(dt, { arrive: true, onBonk: () => { cart.stall = 1; sfx.bonk(); } });
+    girlHeadLookAt(cart.pos.clone().addScaledVector(cartFwd(), 10).setY(cart.pos.y + 1.4)); poseGirl(g, 'drive', e.t);
+    cam.pos.copy(rideSeatCam()); cam.yaw = cart.h + Math.PI; cam.pitch = -.08; cam.roll = 0;
+    if (e.phase === 'rd_ride') {
+      const dist = d2(cart.pos, e.ride); e.still = Math.abs(cart.v) < .4 ? e.still + dt : 0;
+      e.chat -= dt; if (e.chat < 0) { e.chat = 4.5; say(pick(RIDE_CHAT), 2.4); }
+      if (dist < 1.4 && Math.abs(cart.v) < 2) { e.phase = 'rd_arrive'; e.t = 0; cart.target.copy(cart.pos); say(pick(HELP_LINES.arrive), 3); }
+      else if (e.t > 20 || e.still > 4) { e.phase = 'rd_fade'; e.t = 0; $('fade').style.opacity = 1; }
+    } else if (e.t > 1.4) { poseGirl(g, 'sit', 0); endEncounter(); } // you hop out and walk up to your ball
+  } else if (e.phase === 'rd_fade') {
+    cart.v *= Math.pow(.05, dt); cartDrive(dt); cam.roll = 0;
+    if (e.t > .45) {
+      poseGirl(g, 'sit', 0); endEncounter();
+      if (G.state === 'walk' && G.tween) { Object.assign(cam, { pos: G.tween.to.pos.clone(), yaw: G.tween.to.yaw, pitch: G.tween.to.pitch, roll: 0 }); G.tween.t = G.tween.dur; }
+      $('fade').style.opacity = 0;
+    }
+  }
+}
+addEventListener('keydown', e => { // Space, Enter or Esc skips the ride (capture phase, ahead of the general key handler)
+  if (!rideActive() || e.repeat || !['Space', 'Enter', 'Escape'].includes(e.code) || G.drinksMenu) return;
+  e.preventDefault(); e.stopPropagation(); G.enc.rdSkip = true;
+}, true);
+addEventListener('pointerup', e => { if (rideActive() && !G.drinksMenu && e.target === renderer.domElement) G.enc.rdSkip = true; });
 
 function playerEye() { return G.state === 'chase' ? player.pos.clone().setY(heightAt(player.pos.x, player.pos.z) + 1.75) : cam.pos.clone(); }
 
