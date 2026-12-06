@@ -334,5 +334,6 @@ body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: 
   body.touch #chaseHud .bar { margin: 0; height: 8px; }
 }
 @keyframes hintGone { to { opacity: 0; max-height: 0; margin: 0; } }
-/* small phones (iPhone SE width): nudge the aim-screen drink button clear of CLUB */
-@media (max-width: 380px) { body.touch:not(.driving) #drinkBtn { bottom: calc(var(--iy) + 80px); } }
+/* narrow phones (380 px and below): no room in the bottom control row, and lifting the button lands on the swing
+   meter, so it moves to the top-right corner, just under the To-pin card */
+@media (max-width: 380px) { body.touch:not(.driving):not(.ranging) #drinkBtn { top: calc(max(8px, var(--sat)) + 92px); bottom: auto; left: auto; right: max(8px, var(--sar)); } }
