@@ -22,7 +22,7 @@ const { launch, shot, waitState } = require('./lib');
     await page.evaluate(() => { cart.pos.y = heightAt(cart.pos.x, cart.pos.z) + 70; cart.v = 5; cart.vy = 0; }); await page.waitForFunction(() => CHS.done.bigair, null, { timeout: 90000 }).catch(() => {}); found.bigair = (await done()).includes('bigair');
     await page.waitForTimeout(3000);
     // stunt: 3 landings inside 20 s
-    for (let i = 0; i < 4; i++) { await place(0, 10, 5, 0); await page.evaluate(() => { cart.pos.y += 9; }); await page.waitForTimeout(2200); } found.stunt = (await done()).includes('stunt'); R.jumps = await page.evaluate(() => ({ jumps: DRV.jumps, ct: CH.jumpTimes.length, air: DRV.best }));
+    for (let i = 0; i < 4; i++) { const j0 = await page.evaluate(() => DRV.jumps); await place(0, 10, 5, 0); await page.evaluate(() => { cart.pos.y += 9; }); await page.waitForFunction(j => DRV.jumps > j, j0, { timeout: 60000 }).catch(() => {}); } found.stunt = (await done()).includes('stunt'); R.jumps = await page.evaluate(() => ({ jumps: DRV.jumps, ct: CH.jumpTimes.length, air: DRV.best }));
     // fish: the caught() hook
     await page.evaluate(() => { try { caught({ name: 'Bass', junk: false, wt: 3.2, val: 10 }); } catch (e) { window.__fishErr = String(e); } }); found.fish = (await done()).includes('fish'); R.fishErr = await page.evaluate(() => window.__fishErr || null);
     // splash: really drive into water -> DRV.boat; fall back to setting the flag one frame
