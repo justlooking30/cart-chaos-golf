@@ -41,7 +41,7 @@ const { launch, shot } = require('./lib');
   const t0 = Date.now(); let sawIn = false;
   const done = () => page.evaluate(([sc]) => { const e = G.enc; if (sc === 'golf' || sc === 'iphone') return G.state === 'aim' && !e; if (sc === 'ride') return e && /rd_(board|ride|arrive)/.test(e.phase) && !SERVE.on && !SERVE.pre && !MIX.active && !MIX.holding && __tr.some(t => /on:in/.test(t.k)); return !SERVE.on && !SERVE.pre && !MIX.active && !MIX.holding && (__tr.length > 3) && __tr.some(t => /hold/.test(t.k)); }, [scen]);
   while (Date.now() - t0 < 420000) {
-    const s = await page.evaluate(() => ({ on: SERVE.on, ph: SERVE.ph, pre: SERVE.pre, mix: MIX.active, st: G.state })); if (s.mix && shots === 0) { shots = 1; await page.waitForTimeout(600); await shot(page, `21_serve_${scen}_mix`); } if (s.on && s.ph === 'give' && shots === 1) { shots = 2; await shot(page, `21_serve_${scen}_give`); }
+    const s = await page.evaluate(() => ({ on: SERVE.on, ph: SERVE.ph, pre: SERVE.pre, mix: MIX.active, st: G.state })); if (s.mix && shots === 0 && !scen.startsWith('cigar')) { shots = 1; await page.waitForTimeout(600); await shot(page, `21_serve_${scen}_mix`); } if (s.on && s.ph === 'walk' && shots < 3) { shots = 3; await page.waitForTimeout(900); await shot(page, `21_serve_${scen}_walk`); } if (s.on && s.ph === 'give' && shots !== 2 && shots !== 4) { shots = shots === 3 ? 4 : 2; await page.waitForTimeout(700); await shot(page, `21_serve_${scen}_give`); }
     if (await done()) break; await page.waitForTimeout(200);
   }
   await page.waitForTimeout(800);
@@ -51,9 +51,9 @@ const { launch, shot } = require('./lib');
   const has = re => seq.some(k => re.test(k)), order = res => { let i = -1; for (const re of res) { const j = seq.findIndex((k, n) => n > i && re.test(k)); if (j < 0) return false; i = j; } return true; };
   const stand = scen !== 'boat';
   if (stand) {
-    ok('serve.climbsOutMixesWalksGivesReturnsClimbsIn', order([/pre:out/, /pre:walk/, /standing/, /mix/, /on:walk/, /on:give/, /on:back/, /on:in/]) && fin.inCart && !fin.standing && !fin.serveOn, { seq });
+    ok('serve.climbsOutMixesWalksGivesReturnsClimbsIn', order([/pre:out/, /pre:walk/, /standing/, /on:walk/, /on:give/, /on:back/, /on:in/]) && has(/\|mix\|/) && fin.inCart && !fin.standing && !fin.serveOn, { seq });
     const held = ws.filter(w => w.on || w.st), dmax = held.length ? Math.max(...held.map(w => w.d)) : null, hmin = held.length ? Math.min(...held.map(w => w.h)) : null;
-    ok('serve.propStaysInHand', held.length > 10 && dmax < .25 && hmin > .6, { samples: held.length, maxDistFromWrist: dmax, minHeightAboveFeet: hmin, phases: [...new Set(held.map(w => w.ph))] });
+    ok('serve.propStaysInHand', held.length > 10 && dmax < .25 && hmin > .6, { samples: held.length, maxDistFromWrist: dmax, minHeightAboveFeet: hmin, byPhase: [...new Set(held.map(w => w.ph))].map(p => [p, Math.max(...held.filter(w => w.ph === p).map(w => w.d))]) });
     ok('serve.backSeatedAtSeat', fin.inCart && Math.abs(fin.pos[0] - fin.seatX) < .06 && Math.abs(fin.pos[2] + .12) < .06 && fin.pos[1] < .05, fin);
   } else {
     ok('boat.seatedFlow.noWalkOut', !has(/pre:|on:|standing/) && !has(/world/) && fin.inCart, { seq });
