@@ -142,9 +142,14 @@ function ikArm(girl, T, i, P) {
   _ikS.setScalar(DAISY.S); _ikP.set(girl.position.x, girl.position.y + T.py + (seated ? seatY(u) : 0) + .92 * DAISY.S, girl.position.z);
   _ikM.compose(_ikP, _ikQ, _ikS).invert();
   const q = P.clone().sub(DAISY.glb && girl === cart.girl ? IK.bias[i] : _ikZero).applyMatrix4(_ikM), so = IK.off[i]; if (so) q.sub(so); else { q.x -= (i ? .19 : -.19); q.y -= .52; }
-  const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.6, .6]];
+  const lim = [[-3.1, 1.3], i ? [-.9, 2.7] : [-2.7, .9], [-2.6, -.05], [-.12, .12]]; // the elbow is a hinge: flexion only (never hyper-extended), almost no sideways bend
   let st = u.ik[i] ? u.ik[i].slice() : [T[`a${i}x`], T[`a${i}z`], -.8, 0];
-  const cost = p => armFK(p, _ikH).distanceToSquared(q) + .003 * p[3] * p[3];
+  const sgn = i ? 1 : -1; // elbows hang below the shoulder and point out and back, never up or across the chest: a soft pole preference on the elbow position
+  const cost = p => {
+    const c = armFK(p, _ikH).distanceToSquared(q) + .003 * p[3] * p[3];
+    const ey = -IK.L1 * Math.cos(p[1]) * Math.cos(p[0]), ex = IK.L1 * Math.sin(p[1]) * sgn, ez = -IK.L1 * Math.cos(p[1]) * Math.sin(p[0]); // upper-arm end in shoulder space (outward is +ex)
+    return c + .35 * Math.pow(Math.max(0, ey + .3 * IK.L1), 2) + .25 * Math.pow(Math.max(0, .03 - ex), 2) + .15 * Math.pow(Math.max(0, ez - .06), 2);
+  };
   let best = cost(st), step = .35;
   for (let it = 0; it < 70 && step > .003; it++) {
     let better = false;
