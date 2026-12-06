@@ -642,6 +642,10 @@ function updatePaul(dt) { // the camera work and phase changes while it is Paul'
     if (PAUL.t > 2.6) paulFinish();
   }
 }
+function paulSkip() { // Space / tap: straight to his swing, or straight back to you
+  if (PAUL.phase === 'cam') { PAUL.t = Math.max(PAUL.t, 1.8); PAUL.off = PAUL.STANCE; }
+  else if (PAUL.phase === 'after') PAUL.t = Math.max(PAUL.t, 2.6);
+}
 function paulShoot() { // the moment his club meets the ball
   if (!PAUL.plan) return;
   paulSwapIn(); const p = PAUL.plan; G.club = p.club; G.aimYaw = p.aim; hit(p.power, p.acc); G.state = 'flight';
