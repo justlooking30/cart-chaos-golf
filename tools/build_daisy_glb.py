@@ -281,19 +281,29 @@ def make_swimsuit(body, rig):
         arm = min(z - 1.05, x - .105)                                           # armholes
         return max(z - top, leg, arm, x - .19)
     F = [f(p) if isbody[i] else 1.0 for i, p in enumerate(P)]
+    # the skin with the bust relief rounded off (nipples, the under-bust crease): the fabric drapes over this one, with enough standoff to clear the real skin
+    adj = [[] for _ in me.vertices]
+    for e in me.edges: adj[e.vertices[0]].append(e.vertices[1]); adj[e.vertices[1]].append(e.vertices[0])
+    zone = [isbody[i] and .88 < P[i].z < 1.24 and N[i].y < .3 for i in range(len(P))]
+    PS = [q.copy() for q in P]
+    for _ in range(int(os.environ.get('SKIN_SMOOTH', '3'))):
+        nxt = [q.copy() for q in PS]
+        for i in range(len(PS)):
+            if zone[i] and adj[i]: nxt[i] = PS[i].lerp(sum((PS[j] for j in adj[i]), PS[i] * 0) / len(adj[i]), .5)
+        PS = nxt
     verts, vmap, weights, faces, cut = [], {}, [], [], {}
     base_gap = float(os.environ.get('SUIT_GAP', '.010'))
     def gap_at(p, n):  # thick, lined fabric: an extra few mm of standoff over the bust hides the skin's relief
-        bust = sm((1.18 - p.z) / .05) * sm((p.z - .98) / .04) * sm(-n.y / .4)
-        return base_gap + float(os.environ.get('SUIT_PAD', '.012')) * bust
+        bust = sm((1.18 - p.z) / .06) * sm((p.z - .88) / .10) * sm(-n.y / .5)
+        return base_gap + float(os.environ.get('SUIT_PAD', '.02')) * bust
     def add_old(i):
         if i not in vmap:
-            vmap[i] = len(verts); verts.append((P[i] + N[i] * gap_at(P[i], N[i])).to_tuple()); weights.append(W[i])
+            vmap[i] = len(verts); verts.append((PS[i] + N[i] * gap_at(P[i], N[i])).to_tuple()); weights.append(W[i])
         return vmap[i]
     def add_cut(i, j):
         key = (min(i, j), max(i, j))
         if key not in cut:
-            lo, hi = key; t = F[lo] / (F[lo] - F[hi]); q = P[lo].lerp(P[hi], t); n = (N[lo].lerp(N[hi], t)).normalized()
+            lo, hi = key; t = F[lo] / (F[lo] - F[hi]); q = PS[lo].lerp(PS[hi], t); n = (N[lo].lerp(N[hi], t)).normalized()
             w = {g: W[lo].get(g, 0) * (1 - t) + W[hi].get(g, 0) * t for g in set(W[lo]) | set(W[hi])}
             cut[key] = len(verts); verts.append((q + n * gap_at(q, n)).to_tuple()); weights.append(w)
         return cut[key]
@@ -304,18 +314,52 @@ def make_swimsuit(body, rig):
             if ii: poly.append(add_old(i))
             if ii != ij: poly.append(add_cut(i, j))
         for k in range(1, len(poly) - 1): faces.append((poly[0], poly[k], poly[k + 1]))
-    # fabric does not follow every skin bump: a few relaxation passes soften the bust, the cut edge stays put
+    # fabric does not follow every skin bump: smooth the standoff and the normals it is applied along, relax the result (the cut edge stays put),
+    # then lift only the few points that ended up inside the skin
     from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
     nb = [set() for _ in verts]
     for fa in faces:
         for k in range(3): nb[fa[k]].update((fa[(k + 1) % 3], fa[(k + 2) % 3]))
-    fixed = set(cut.values()); pos = [Vector(v) for v in verts]
-    for _ in range(int(os.environ.get('SUIT_SMOOTH', '24'))):
-        new = [q.copy() for q in pos]
+    fixed = set(cut.values())
+    # reconstruct the unpadded skin point and its normal for every suit vertex from the stored offset verts
+    skinP, skinN = [], []
+    inv_idx = {v: k for k, v in vmap.items()}
+    ck = {v: k for k, v in cut.items()}
+    for vi in range(len(verts)):
+        if vi in inv_idx: i = inv_idx[vi]; skinP.append(Vector(PS[i])); skinN.append(Vector(N[i]))
+        else:
+            lo, hi = ck[vi]; t = F[lo] / (F[lo] - F[hi]); skinP.append(PS[lo].lerp(PS[hi], t)); skinN.append(N[lo].lerp(N[hi], t).normalized())
+    gap = [(Vector(verts[i]) - skinP[i]).length for i in range(len(verts))]
+    for _ in range(int(os.environ.get('SUIT_GSMOOTH', '30'))):          # smooth the standoff itself (no pad steps)
+        ng = gap[:]
         for i, ns in enumerate(nb):
-            if i in fixed or not ns or not (pos[i].z > .98 and pos[i].y < 0): continue  # only the bust: smoothing elsewhere sinks the edges into the skin
-            new[i] = pos[i].lerp(sum((pos[j] for j in ns), Vector()) / len(ns), .5)
-        pos = new
+            if i in fixed or not ns: continue
+            ng[i] = gap[i] * .5 + .5 * sum(gap[j] for j in ns) / len(ns)
+        gap = ng
+    for _ in range(int(os.environ.get('SUIT_NSMOOTH', '12'))):         # smooth the normals the standoff goes along
+        nn = [n.copy() for n in skinN]
+        for i, ns in enumerate(nb):
+            if not ns: continue
+            nn[i] = (skinN[i] * .5 + .5 * sum((skinN[j] for j in ns), Vector()) / len(ns)).normalized()
+        skinN = nn
+    pos = [skinP[i] + skinN[i] * gap[i] for i in range(len(verts))]
+    skin = [tuple(t.vertices) for t in me.loop_triangles if all(isbody[i] for i in t.vertices)]
+    tree = BVHTree.FromPolygons([tuple(q) for q in PS], skin); poked = 0
+    # drape: alternate relaxation with pushing anything that sank into the skin back above it, so the cloth settles into a smooth tent over the bust
+    for _ in range(int(os.environ.get('SUIT_CYCLES', '3'))):
+        for _ in range(int(os.environ.get('SUIT_SMOOTH', '4'))):
+            new = [q.copy() for q in pos]
+            for i, ns in enumerate(nb):
+                if i in fixed or not ns: continue
+                new[i] = pos[i].lerp(sum((pos[j] for j in ns), Vector()) / len(ns), .5)
+            pos = new
+        poked = 0
+        for i, q in enumerate(pos):
+            if i in fixed: continue
+            loc, nor, idx, dist = tree.find_nearest(q)
+            if loc is not None and (q - loc).dot(nor) < .0045: pos[i] = loc + nor * .0045; poked += 1
+    print('SUIT pushed out of skin:', poked)
     verts = [q.to_tuple() for q in pos]
     sme = bpy.data.meshes.new('swimsuit'); sme.from_pydata(verts, [], faces); sme.update()
     for pl in sme.polygons: pl.use_smooth = True
@@ -335,9 +379,48 @@ def make_swimsuit(body, rig):
     mod = obj.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
     print('SWIMSUIT verts', len(sme.vertices), 'faces', len(sme.polygons))
     return obj
+
+def make_feet(body, rig):
+    """Bare feet for the swimsuit outfit: the skin below the ankle, kept before the shoes' mask deletes it (same UVs, material and weights)."""
+    import bmesh
+    me = body.data; bones = {b.name for b in rig.data.bones}; bi = body.vertex_groups['body'].index
+    isbody = {v.index for v in me.vertices if any(g.group == bi and g.weight > .5 for g in v.groups)}
+    mw = body.matrix_world
+    bm = bmesh.new(); bm.from_mesh(me)
+    lay = bm.verts.layers.int.new('orig')
+    for v in bm.verts: v[lay] = v.index
+    keep = lambda f: all(v.index in isbody and (mw @ v.co).z < float(os.environ.get('FEET_Z', '.3')) for v in f.verts)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f)], context='FACES')
+    bm.verts.ensure_lookup_table()
+    orig = [v[lay] for v in bm.verts]
+    if bm.verts.layers.deform.active: bm.verts.layers.deform.remove(bm.verts.layers.deform.active)   # its indices belong to the body's group list
+    fme = bpy.data.meshes.new('feet'); bm.to_mesh(fme); bm.free()
+    for m in me.materials: fme.materials.append(m)
+    obj = bpy.data.objects.new('feet', fme); bpy.context.collection.objects.link(obj); obj.matrix_world = mw.copy()
+    for g in body.vertex_groups:
+        if g.name in bones: obj.vertex_groups.new(name=g.name)
+    obj.parent = rig; obj.matrix_parent_inverse = body.matrix_parent_inverse.copy()
+    mod = obj.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
+    names = {g.index: g.name for g in body.vertex_groups}
+    for vi, oi in enumerate(orig):
+        for g in me.vertices[oi].groups:
+            if names[g.group] in bones and g.weight > 1e-4: obj.vertex_groups[names[g.group]].add([vi], g.weight, 'REPLACE')
+    print('FEET verts', len(fme.vertices), 'groups', len(obj.vertex_groups))
+    return obj
 # built BEFORE finalize_body: the clothes' masks cut holes in the skin (under the tank top), and the suit needs the complete torso
 parts['swimsuit'] = make_swimsuit(basemesh, rig)
+parts['feet'] = make_feet(basemesh, rig)
 finalize_body(basemesh)
+def trim_feet(feet, body):
+    """Keep only the feet faces the shoes' mask took out of the body (anything the body still has would z-fight with it)."""
+    import bmesh
+    key = lambda w: (round(w.x, 4), round(w.y, 4), round(w.z, 4))
+    have = {key(body.matrix_world @ v.co) for v in body.data.vertices}
+    bm = bmesh.new(); bm.from_mesh(feet.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(key(feet.matrix_world @ v.co) in have for v in f.verts)], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(feet.data); bm.free(); print('FEET trimmed to', len(feet.data.vertices))
+trim_feet(parts['feet'], basemesh)
 # the sunglasses and the tank top come from the pack with far more vertices than a browser needs: collapse-decimate them
 def decimate(obj, ratio):
     bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = obj; obj.select_set(True)

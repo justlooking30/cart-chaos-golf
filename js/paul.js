@@ -201,7 +201,7 @@ function glbAttach(fig, cfg, root) {
   fig.userData.body.forEach(o => { o.visible = false; });
   // optional second outfit (Daisy's red lifeguard one-piece): the golf outfit and the swimsuit are separate skinned meshes, one set shown at a time
   const outs = { golf: [], swim: [] };
-  root.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.name + ' ' + (o.parent ? o.parent.name : ''); if (/swimsuit/i.test(n)) outs.swim.push(o); else if (/tank|skirt|pleat/i.test(n)) outs.golf.push(o); });
+  root.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.name + ' ' + (o.parent ? o.parent.name : ''); if (/swimsuit|feet/i.test(n)) outs.swim.push(o); else if (/tank|skirt|pleat|shoes|tennis/i.test(n)) outs.golf.push(o); }); // bare feet come with the swimsuit, the shoes and socks with the golf outfit
   if (outs.swim.length && outs.golf.length) { m.outfits = outs; outs.swim.forEach(o => { o.visible = false; }); }
   cfg.glb = m;
 }
