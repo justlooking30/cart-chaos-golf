@@ -64,6 +64,7 @@ function unlockVoiceAudio() {
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, unlockVoiceAudio, { once: true, passive: true }));
 function playClip(src) { stopClip(); if (!voiceEl) voiceEl = new Audio(); clipAudio = voiceEl; voiceEl.src = src; voiceEl.volume = .95; voiceEl.play().catch(() => {}); }
 function setDaisyVoice(id, test) {
+  if (id !== daisyVoice && window.DAISY_CLIPS && window.DAISY_CLIPS[daisyVoice]) { delete window.DAISY_CLIPS[daisyVoice]; voicePacks[daisyVoice] = null; } // free the pack we are leaving (a few MB); it reloads if picked again
   daisyVoice = id; try { localStorage.setItem('ccg-daisy-voice', id); } catch (e) {}
   document.querySelectorAll('.vbtn').forEach(b => { b.classList.toggle('on', b.dataset.v === id); b.setAttribute('aria-checked', b.dataset.v === id); });
   const row = document.getElementById('browserVoiceRow'); if (row) row.hidden = id !== 'browser';
