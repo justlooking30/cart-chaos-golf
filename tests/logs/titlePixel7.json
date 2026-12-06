@@ -1,0 +1,17 @@
+{
+ "name": "titlePixel7",
+ "pass": true,
+ "info": {
+  "fit": true,
+  "w": 412,
+  "h": 839,
+  "touch": true,
+  "btns": [
+   true,
+   true,
+   true
+  ],
+  "bad": []
+ },
+ "sec": 7
+}

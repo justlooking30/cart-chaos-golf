@@ -1,0 +1,12 @@
+{
+ "name": "drinks",
+ "pass": true,
+ "info": {
+  "items": 14,
+  "menu": false,
+  "inCart": true,
+  "st": "drive",
+  "bad": []
+ },
+ "sec": 110
+}

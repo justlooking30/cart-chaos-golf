@@ -1,0 +1,10 @@
+{
+ "name": "load",
+ "pass": true,
+ "info": {
+  "scripts": 22,
+  "missing": [],
+  "bad": []
+ },
+ "sec": 10
+}

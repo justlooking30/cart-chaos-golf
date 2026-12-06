@@ -1,0 +1,24 @@
+{
+ "name": "aimSwing",
+ "pass": true,
+ "info": {
+  "y0": -3.141592653589793,
+  "y1": -3.021592653589793,
+  "ph": [
+   {
+    "phase": 1,
+    "st": "aim"
+   },
+   {
+    "phase": 2,
+    "st": "aim"
+   },
+   {
+    "phase": 0,
+    "st": "flight"
+   }
+  ],
+  "bad": []
+ },
+ "sec": 18
+}

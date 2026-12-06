@@ -1,0 +1,17 @@
+{
+ "name": "titleIphone14",
+ "pass": true,
+ "info": {
+  "fit": true,
+  "w": 390,
+  "h": 664,
+  "touch": true,
+  "btns": [
+   true,
+   true,
+   true
+  ],
+  "bad": []
+ },
+ "sec": 7
+}

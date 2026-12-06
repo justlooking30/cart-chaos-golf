@@ -1,0 +1,24 @@
+{
+ "name": "helpUp",
+ "pass": true,
+ "info": {
+  "seq": [
+   "arrive",
+   "warn",
+   "hunt",
+   "splat",
+   "hu_out",
+   "hu_walk",
+   "hu_reach",
+   "hu_pull",
+   "hu_hop",
+   "hu_back",
+   "hu_board",
+   "-",
+   "AIM"
+  ],
+  "delta": 2,
+  "bad": []
+ },
+ "sec": 150
+}

@@ -1,0 +1,11 @@
+{
+ "name": "glb404",
+ "pass": true,
+ "info": {
+  "daisyGlb": false,
+  "paulGlb": false,
+  "standIn": true,
+  "bad": []
+ },
+ "sec": 16
+}
