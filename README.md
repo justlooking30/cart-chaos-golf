@@ -21,3 +21,4 @@ pontoons and an outboard and becomes a boat (drive back up the beach to roll out
 again when the bobber dunks, then hold F to reel while keeping the line tension out of the red. Ocean and pond fish
 differ, and your catch count and biggest fish are kept. W/S drive, A/D steer, Shift boosts, C switches between the chase and driver's-seat
 cameras and Esc returns to the menu. Airtime and your best jump are tracked.
+The world has no visible edge: beyond the hand-made course, rolling California hills, meadows and groves are streamed in as terrain chunks around the camera (three levels of detail out to the horizon, fading into the haze). Free drive has no boundary at all, so you can drive for ever, with the coast and ocean continuing along the east side for beach, boat and fishing anywhere; out-of-bounds stakes still apply in golf.
