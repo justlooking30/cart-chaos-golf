@@ -57,11 +57,11 @@ try { SIP.leiOn = false; } catch (e) {}
   };
 }
 function floSay(text, secs = 3.4, angry = false) {
-  SIP.floNow = true; loadVoicePack('flo'); bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry;
+  SIP.who = 'Flo · Island Host'; SIP.floNow = true; loadVoicePack('flo'); bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry;
   try { speak(text, angry ? 'angry' : 'happy'); } finally { SIP.floNow = false; }
 }
 function ipSay(text, secs = 3.4) {
-  loadPaulVoice(); PAUL.pb.text = text; PAUL.pb.until = performance.now() / 1000 + secs; speakPaul(text);
+  SIP.who = 'Island Paul'; loadPaulVoice(); bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = false; speakPaul(text);
 }
 const lineSecs = t => Math.max(2.2, t.length * .058 + .4);
 
@@ -96,16 +96,16 @@ function siRecolour(root, kind, on) { // kind 'flo' on Daisy's materials, 'paul'
 }
 SIP.tex = {};
 function siStrawHat() {
-  const g = new THREE.Group(), straw = M(0xe2c46a, { roughness: .95 }), band = M(0xd23a2a, { roughness: .8 });
+  const g = new THREE.Group(), straw = M(lin(0xe2c46a), { roughness: .95 }), band = M(lin(0xd23a2a), { roughness: .8 });
   const crown = new THREE.Mesh(new THREE.CylinderGeometry(.075, .092, .09, 20), straw); crown.position.y = .1; g.add(crown);
   const brim = new THREE.Mesh(new THREE.CylinderGeometry(.21, .21, .012, 28), straw); brim.position.y = .058; brim.scale.set(1, 1, 1.08); g.add(brim);
   const rib = new THREE.Mesh(new THREE.TorusGeometry(.093, .011, 6, 22), band); rib.rotation.x = Math.PI / 2; rib.position.y = .075; g.add(rib);
   g.position.set(0, .055, .005); return g;
 }
 function siHairFlower() { // a hibiscus tucked behind the ear
-  const g = new THREE.Group(), pet = M(0xff4f86, { roughness: .6 });
+  const g = new THREE.Group(), pet = M(lin(0xff4f86), { roughness: .6 });
   for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(.026, 10, 8), pet); p.scale.set(1, .35, 1.2); const a = i / 5 * 6.283; p.position.set(Math.cos(a) * .025, 0, Math.sin(a) * .025); p.rotation.y = -a; g.add(p); }
-  const c = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), M(0xffd23a)); c.position.y = .008; g.add(c); g.position.set(.095, .05, .01); g.rotation.z = -1.1; return g;
+  const c = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), M(lin(0xffd23a))); c.position.y = .008; g.add(c); g.position.set(.095, .05, .01); g.rotation.z = -1.1; return g;
 }
 function siSarong() { // a floral wrap skirt over her stand-in's legs, for the standing Flo
   const prof = [[0, 0], [.205, 0], [.23, -.1], [.27, -.3], [.31, -.48], [0, -.48]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -156,14 +156,14 @@ function siCosmetics() {
   const own = chDone('aloha'); if (!own) { if (SIP.deco) SIP.deco.visible = false; return; }
   if (!SIP.deco) {
     const g = new THREE.Group(), cols = [0xff4f86, 0xff9a2e, 0xfff3d6, 0xff6fd0, 0xffd23a];
-    for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, f = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), M(cols[i % 5], { roughness: .6 })); f.scale.set(1, .7, 1); f.position.set(Math.cos(a) * .2, 1.38 + Math.sin(a) * .1 - .1, -.62 + Math.sin(a) * .06); g.add(f); } // hangs from the mirror post
-    const hula = new THREE.Group(); hula.position.set(0, .93, -.88);
-    const skirt = new THREE.Mesh(new THREE.ConeGeometry(.075, .13, 10, 1, true), M(0xf2c14a, { roughness: .95, side: THREE.DoubleSide })); skirt.position.y = .07; skirt.rotation.x = Math.PI; hula.add(skirt);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, .1, 8), M(0xd9a06a)); body.position.y = .17; hula.add(body);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(.043, .043, .04, 8), M(0xff4f86)); top.position.y = .19; hula.add(top);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(.032, 10, 8), M(0xd9a06a)); head.position.y = .255; hula.add(head);
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(.036, 10, 8, 0, 6.283, 0, 1.6), M(0x2a1a12)); hair.position.y = .262; hula.add(hair);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, .02, 12), M(0x3a2a1c)); base.position.y = .01; hula.add(base); hula.userData.sk = skirt; g.add(hula); g.userData.hula = hula;
+    for (let i = 0; i < 17; i++) { const u = i / 16 * 2 - 1, f = new THREE.Mesh(new THREE.SphereGeometry(.052, 8, 6), M(lin(cols[i % 5]), { roughness: .6 })); f.scale.set(1, .75, 1); f.position.set(u * .6, 1.93 - .2 * (1 - u * u), 1.04 - .05 * u * u); g.add(f); } // a garland hung from the roof's front edge
+    const hula = new THREE.Group(); hula.position.set(-.3, 1.1, .6); hula.scale.setScalar(1.1);
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(.075, .13, 10, 1, true), M(lin(0xf2c14a), { roughness: .95, side: THREE.DoubleSide })); skirt.position.y = .07; skirt.rotation.x = Math.PI; hula.add(skirt);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, .1, 8), M(lin(0xd9a06a))); body.position.y = .17; hula.add(body);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(.043, .043, .04, 8), M(lin(0xff4f86))); top.position.y = .19; hula.add(top);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.032, 10, 8), M(lin(0xd9a06a))); head.position.y = .255; hula.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(.036, 10, 8, 0, 6.283, 0, 1.6), M(lin(0x2a1a12))); hair.position.y = .262; hula.add(hair);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, .02, 12), M(lin(0x3a2a1c))); base.position.y = .01; hula.add(base); hula.userData.sk = skirt; g.add(hula); g.userData.hula = hula;
     cart.group.add(g); SIP.deco = g;
   }
   SIP.deco.visible = true; const h = SIP.deco.userData.hula, now = performance.now() / 1000; h.rotation.z = Math.sin(now * 5) * (.12 + Math.min(.4, Math.abs(cart.v) * .03)); h.userData.sk.rotation.z = Math.sin(now * 5 + 1) * .2; // sway, more on the move
@@ -203,7 +203,7 @@ body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar { display
   skip.onclick = () => { SIP.skip = true; };
   addEventListener('keydown', e => { // Esc in the island's golf opens the little menu (in Free Drive the usual Menu has Exit to title); Space / Enter skip the welcome scene
     if (!SI.on) return;
-    if (e.code === 'Escape' && !e.repeat && G.state !== 'drive' && G.state !== 'title' && G.state !== 'card') { e.stopPropagation(); pop.classList.toggle('on'); }
+    if (e.code === 'Escape' && !e.repeat && (G.state !== 'drive' || siFrozen()) && G.state !== 'title' && G.state !== 'card') { e.stopPropagation(); pop.classList.toggle('on'); }
     if ((e.code === 'Space' || e.code === 'Enter') && SIP.phase === 'greet') { e.stopPropagation(); SIP.skip = true; }
   }, true);
   $('dMenu').onclick = () => siExitTitle(); // Free Drive's Menu > Exit to title also tidies the island visit
@@ -223,7 +223,7 @@ function siGoalView() { // the Goals row: ??? until you have flown once, then th
 }
 
 /* ---------------- Arrival: fade, land and welcome ---------------- */
-function siBegin() { if (SIP.phase || !siFdActive() || G.state !== 'drive') return; SIP.phase = 'fadeout'; SIP.t = 0; $('fade').style.opacity = 1; }
+function siBegin() { if (SIP.phase || !siFdActive() || G.state !== 'drive') return; loadVoicePack('flo'); loadPaulVoice(); SIP.phase = 'fadeout'; SIP.t = 0; $('fade').style.opacity = 1; }
 function siLoadIsle() {
   SIP.prev = { course: G.course, hole: G.hole, scores: G.scores, vsPaul: G.vsPaul, ball: G.ballHidden };
   flightReset(); DRV.boat = false; DRV.air = 0; endFishing(); cart.v = 0;
@@ -231,7 +231,7 @@ function siLoadIsle() {
   const f = siMakeFigs(); f.flo.visible = f.ip.visible = true;
   cart.pos.set(-4, 14, -92); cart.h = 0; cart.v = 34; cart.vy = 0; cart.group.visible = true; cart.active = 'drive'; seatGirl(); scatterGrass(cart.pos);
   FL.on = true; FL.k = 1; FL.e = 1; flWings.visible = true; FL.p = -.08; FL.s = 34; FL.r = 0; SIP.script = true; SIP.phase = 'glide'; SIP.t = 0; SIP.leiShow = 0;
-  f.flo.position.set(15, heightAt(15, -6), -6); f.ip.position.set(21, heightAt(21, -11), -11); f.flo.rotation.y = f.ip.rotation.y = -2.2;
+  f.flo.position.set(9, heightAt(9, 4), 4); f.ip.position.set(14, heightAt(14, 0), 0); f.flo.rotation.y = f.ip.rotation.y = -2.2;
   document.body.classList.add('isleScene'); SI.holeGroup = true; cam.pos.set(cart.pos.x + 7, 12, cart.pos.z - 12); cam.yaw = Math.PI * 1.15; cam.pitch = -.05; cam.roll = 0;
   if (SI.done) { SIP.skipHint = true; }
 }
@@ -248,7 +248,7 @@ function siGreetTick(dt) {
   const c = cart.pos, fwd = cartFwd(), right = new V3(fwd.z, 0, -fwd.x); // the driver's side (the cart's local +x)
   // positions: Flo steps up to the driver's side of the cart, Paul a little behind her
   const floGoal = new V3().copy(c).addScaledVector(right, 2.1).addScaledVector(fwd, 1.1), ipGoal = new V3().copy(c).addScaledVector(right, 3.7).addScaledVector(fwd, -.4);
-  const stepTo = (fig, goal, rate) => { const d = new V3(goal.x - fig.position.x, 0, goal.z - fig.position.z), L = d.length(); if (L < .08) return false; d.multiplyScalar(Math.min(1, rate * dt / L)); fig.position.x += d.x; fig.position.z += d.z; fig.position.y = heightAt(fig.position.x, fig.position.z); fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(d.x, d.z), Math.min(1, dt * 7)); return L > .3; };
+  const stepTo = (fig, goal, rate0) => { const rate = rate0 * 2.2, d = new V3(goal.x - fig.position.x, 0, goal.z - fig.position.z), L = d.length(); if (L < .08) return false; d.multiplyScalar(Math.min(1, rate * dt / L)); fig.position.x += d.x; fig.position.z += d.z; fig.position.y = heightAt(fig.position.x, fig.position.z); fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(d.x, d.z), Math.min(1, dt * 7)); return L > .3; };
   const walkF = stepTo(f.flo, floGoal, 1.5), walkP = stepTo(f.ip, ipGoal, 1.3);
   const faceCart = fig => { fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(c.x - fig.position.x, c.z - fig.position.z), Math.min(1, dt * 6)); };
   if (!walkF) faceCart(f.flo); if (!walkP) faceCart(f.ip);
@@ -369,7 +369,7 @@ function siTick(dt) {
     $('isleTee').hidden = !(inDrive && !SIP.holed); $('isleFly').hidden = !inDrive; $('isleMenu').hidden = inDrive || G.state === 'card';
     const lk = siLocked(); $('isleFly').classList.toggle('lock', lk); $('isleFly').textContent = lk ? '🔒 Fly home' : '✈ Fly home'; siLeiChip((SIP.leiOn || chDone('aloha')) && SI.on);
   } else if (!SI.on) siLeiChip(false);
-  document.querySelector('#bubble .who').textContent = G.secret || SI.on ? 'Flo · Island Host' : 'Daisy · Cart Girl'; document.querySelector('#pbubble .who').textContent = SI.on ? 'Island Paul' : 'Paul · Golf Partner';
+  if (!SI.on) SIP.who = ''; else if (!SIP.who || G.secret) SIP.who = 'Flo · Island Host';
   // Free Drive: the first flight reveals the goal; the dash to the island starts when you come down low over the lagoon
   if (siFdActive() && FL.on && !SIP.phase) {
     const dx = cart.pos.x - ISLE_FD.lx, dz = cart.pos.z - ISLE_FD.lz, dv = Math.hypot(cart.pos.x - ISLE_FD.vx, cart.pos.z - ISLE_FD.vz);
@@ -388,6 +388,6 @@ function siTick(dt) {
     SIP.byeT += dt; const f = siMakeFigs(), now = performance.now() / 1000; siFigPose(f.flo, f.floCfg, 'stand', now, {}); siWave(f.flo, now); siFigPose(f.ip, f.ipCfg, 'stand', now, {});
     if (SIP.bye === 1 && SIP.byeT > 1.2) { SIP.bye = 2; floSay(FLO_LINES.bye[0], 5); } else if (SIP.bye === 2 && SIP.byeT > 6.5) { SIP.bye = 3; ipSay(IPAUL_LINES.bye, 3.4); } else if (SIP.bye === 3 && SIP.byeT > 10.5) { SIP.bye = 4; floSay(FLO_LINES.bye[1], 3.6); }
   }
-  if (SIP.phase === 'free' && SI.on && G.state === 'drive' && SIP.figs && SIP.figs.flo.visible) { const f = SIP.figs, now = performance.now() / 1000; siFigPose(f.flo, f.floCfg, 'stand', now, {}); siFigPose(f.ip, f.ipCfg, 'stand', now, {}); }
+  if (SIP.phase === 'free' && SI.on && SIP.figs && SIP.figs.flo.visible) { const f = SIP.figs, now = performance.now() / 1000; siFigPose(f.flo, f.floCfg, 'stand', now, {}); siFigPose(f.ip, f.ipCfg, 'stand', now, {}); }
 }
 window.SIP = SIP;

@@ -41,12 +41,13 @@ function isleColor(x, z, h, slope, fine, out) {
   if (h < -.4) wmix(IC.shoal, IC.deep, sstep(-1.4, -3.2, h), out); // sea floor: pale sand in the shallows, blue-green below
   else {
     wmix(IC.grass, IC.lush, sstep(-.1, .5, n), out); wmix(out, IC.dry, sstep(.45, .8, n) * .55, out);
-    wmix(out, IC.sand, 1 - sstep(.13, .32, e + (vnoise(x / 9, z / 9) - .5) * .06), out); // a wide beach right round the island
+    wmix(out, IC.sand, 1 - sstep(.07, .2, e + (vnoise(x / 9, z / 9) - .5) * .06), out); // a wide beach right round the island
     wmix(out, IC.wet, (1 - sstep(.0, .05, e)) * .7, out);
     const q = Math.hypot((x - LAG.x) / LAG.rx, (z - LAG.z) / LAG.rz); wmix(out, IC.sand, sstep(1.5, 1.12, q) * (1 - sstep(1.12, 1.0, q)) * .9, out); // sand banks round the lagoon
   }
   const v = 1 + (fine ? vnoise(x / 3.1 + 1, z / 3.1) * .05 : 0); out[0] *= v; out[1] *= v; out[2] *= v; return out;
 }
+function isleIsSand(x, z) { const e = isleE(x, z), q = Math.hypot((x - LAG.x) / LAG.rx, (z - LAG.z) / LAG.rz); return e < .22 || (q < 1.5 && q > 1.0 && e < .6 && heightAt(x, z) < 1.4); } // sand: the wide beach, and the banks round the lagoon
 function islePaintBase(ctx, s) { // the ground texture's base layer, from the same colour function the endless-world tiles use (one sample per yard)
   const b = H.b, w = Math.ceil(b.W), hh = Math.ceil(b.Hh), c = document.createElement('canvas'); c.width = w; c.height = hh;
   const g = c.getContext('2d'), im = g.createImageData(w, hh), col = [0, 0, 0], enc = v => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055));
@@ -58,30 +59,44 @@ function islePaintBase(ctx, s) { // the ground texture's base layer, from the sa
 }
 
 /* ---------------- Palms, torches and bushes (instanced, built once, shared by both scenes) ---------------- */
-const TRK = lin(0x8a6c4a), FRD = lin(0x2f8f35);
-function isleMakePalm() { // returns { trunk: geometry, fronds: geometry }: one curved trunk and a crown of drooping fronds, tall and slim like a coconut palm
-  const tp = [], tn = [], tc = [], ti = [], fp = [], fn = [], fu = [], fc = [], fi = [], Hh = 9, seg = 8, ring = 6, lean = 1.6;
+const TRK = lin(0x8d7456), FRD = lin(0x2f8f35), COC = lin(0x5a3a1c);
+function isleMakePalm() { // a coconut palm: flared, ringed, leaning trunk; a crown of pinnate fronds with real leaflets; a cluster of coconuts
+  const P = { tp: [], tn: [], tc: [], ti: [], fp: [], fn: [], fc: [], fi: [] }, Hh = 9.5, seg = 14, ring = 8, lean = 1.9, bend = .5, LF = LOWQ ? 9 : 14;
+  const trunkAt = t => [lean * t * t + bend * Math.sin(t * 3) * .25, Hh * t, bend * .35 * t * t]; // x, y, z of the trunk axis
   for (let k = 0; k <= seg; k++) {
-    const t = k / seg, cx = lean * t * t, cy = Hh * t, r = .34 - .17 * t;
-    for (let j = 0; j < ring; j++) { const a = j / ring * 6.283; tp.push(cx + Math.cos(a) * r, cy, Math.sin(a) * r); tn.push(Math.cos(a), 0, Math.sin(a)); const sh = .78 + .22 * Math.sin(k * 2.6 + j) * (k % 2 ? 1 : .6); tc.push(TRK.r * sh, TRK.g * sh, TRK.b * sh); }
+    const t = k / seg, c = trunkAt(t), r = (.27 - .11 * t + .2 * Math.exp(-t * 16)) * (1 + .09 * (k % 2)), sh = (.72 + .2 * Math.sin(k * 2.3)) * (k % 2 ? .86 : 1);
+    for (let j = 0; j < ring; j++) { const a = j / ring * 6.283 + k * .08; P.tp.push(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r); P.tn.push(Math.cos(a), .1, Math.sin(a)); P.tc.push(TRK.r * sh, TRK.g * sh, TRK.b * sh * (.9 + .1 * Math.sin(j))); }
   }
-  for (let k = 0; k < seg; k++) for (let j = 0; j < ring; j++) { const a = k * ring + j, b = k * ring + (j + 1) % ring, c = a + ring, d = b + ring; ti.push(a, c, b, b, c, d); }
-  const top = [lean, Hh, 0], fronds = 10, FL_SEG = 7;
+  for (let k = 0; k < seg; k++) for (let j = 0; j < ring; j++) { const a = k * ring + j, b = k * ring + (j + 1) % ring, c = a + ring, d = b + ring; P.ti.push(a, c, b, b, c, d); }
+  const top = trunkAt(1), nco = P.tp.length / 3;
+  for (let i = 0; i < 6; i++) { // coconuts clustered under the crown (low-poly spheres, merged into the trunk geometry)
+    const a = i / 6 * 6.283, base = P.tp.length / 3, cx = top[0] + Math.cos(a) * .32, cy = top[1] - .35 - (i % 2) * .12, cz = top[2] + Math.sin(a) * .32, r = .17;
+    for (let la = 0; la <= 3; la++) for (let lo = 0; lo < 5; lo++) { const th = la / 3 * Math.PI, ph = lo / 5 * 6.283; const nx = Math.sin(th) * Math.cos(ph), ny = Math.cos(th), nz = Math.sin(th) * Math.sin(ph); P.tp.push(cx + nx * r, cy + ny * r * 1.1, cz + nz * r); P.tn.push(nx, ny, nz); P.tc.push(COC.r, COC.g, COC.b); }
+    for (let la = 0; la < 3; la++) for (let lo = 0; lo < 5; lo++) { const a0 = base + la * 5 + lo, a1 = base + la * 5 + (lo + 1) % 5; P.ti.push(a0, a0 + 5, a1, a1, a0 + 5, a1 + 5); }
+  }
+  void nco;
+  const fronds = 12;
   for (let f = 0; f < fronds; f++) {
-    const ang = f / fronds * 6.283 + (f % 2) * .25, len = 3.6 + (f % 3) * .45, ca = Math.cos(ang), sa = Math.sin(ang), base = fp.length / 3;
-    for (let k = 0; k <= FL_SEG; k++) {
-      const t = k / FL_SEG, out = len * t, up = Math.sin(t * 2.4) * 1.5 - t * t * 2.1 + .35, wd = .55 * Math.sin(Math.min(1, t * 1.15) * Math.PI * .92) + .04;
-      for (const side of [-1, 1]) {
-        const px = top[0] + ca * out + (-sa) * wd * side, py = top[1] + up + Math.abs(side) * -.12 * wd, pz = top[2] + sa * out + ca * wd * side;
-        fp.push(px, py, pz); fn.push(0, 1, 0); fu.push(side < 0 ? 0 : 1, t); const g = .62 + .38 * t; fc.push(FRD.r * g, FRD.g * g, FRD.b * g);
+    const ang = f / fronds * 6.283 + (f % 2) * .22, len = 4.3 + (f % 3) * .55 - (f % 4 === 3 ? .8 : 0), ca = Math.cos(ang), sa = Math.sin(ang), perp = [-sa, ca], arch = 1.2 + (f % 3) * .35, N = 12;
+    const rach = t => [top[0] + ca * len * t, top[1] + .25 + Math.sin(t * 2.3) * arch - t * t * (2.4 + (f % 2) * .6), top[2] + sa * len * t]; // the midrib: rises, arches, droops
+    let prev = null;
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, c = rach(t), w = .045 * (1 - t * .7), base = P.fp.length / 3, tint = .55 + .45 * t;
+      for (const sd of [-1, 1]) { P.fp.push(c[0] + perp[0] * w * sd, c[1], c[2] + perp[1] * w * sd); P.fn.push(0, 1, 0); P.fc.push(FRD.r * .55, FRD.g * .5, FRD.b * .55); }
+      if (prev !== null) P.fi.push(prev, prev + 1, base, prev + 1, base + 1, base); prev = base;
+    }
+    for (let k = 2; k <= N; k++) { // leaflets: long thin blades down both sides, shorter toward the tip, hanging and sweeping back
+      const t = k / N, c = rach(t), c2 = rach(Math.min(1, t + .05)), L = (1.35 * Math.sin(Math.min(1, t * 1.05 + .12) * 3.0) + .18) * (1 - t * .45), g = .5 + .5 * t;
+      for (let m = 0; m < LF / 7; m++) for (const sd of [-1, 1]) {
+        const dt = m * .018, c3 = rach(Math.min(1, t + dt)), tip = [c3[0] + perp[0] * L * sd * .78 + ca * L * .4, c3[1] - L * (.55 + .12 * m), c3[2] + perp[1] * L * sd * .78 + sa * L * .4], base = P.fp.length / 3, col = [FRD.r * (.55 + .5 * g), FRD.g * (.5 + .5 * g), FRD.b * (.55 + .4 * g)];
+        P.fp.push(c3[0], c3[1], c3[2], c2[0], c2[1], c2[2], tip[0], tip[1], tip[2]); P.fn.push(0, 1, 0, 0, 1, 0, 0, 1, 0); P.fc.push(...col, ...col, FRD.r * .5, FRD.g * .7, FRD.b * .4); P.fi.push(base, base + 1, base + 2);
       }
     }
-    for (let k = 0; k < FL_SEG; k++) { const a = base + k * 2; fi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
-  const mk = (p, n, c, i, u) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); if (u) g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(i); return g; };
-  return { trunk: mk(tp, tn, tc, ti), fronds: mk(fp, fn, fc, fi, fu) };
+  const mk = (p, n, c, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(i); return g; };
+  return { trunk: mk(P.tp, P.tn, P.tc, P.ti), fronds: mk(P.fp, P.fn, P.fc, P.fi) };
 }
-const frondTex = (() => { // a feathery palm leaf: a rib and slanted leaflets on transparent
+const frondTex = (() => { // (unused now: the fronds have real leaflets) // a feathery palm leaf: a rib and slanted leaflets on transparent
   const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineCap = 'round';
   g.lineWidth = 3; g.beginPath(); g.moveTo(32, 0); g.lineTo(32, 256); g.stroke(); g.lineWidth = 4;
   for (let y = 4; y < 252; y += 7) { const L = 30 * Math.sin(Math.min(1, y / 256 * 1.15) * 2.9) * .5 + 6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(32, y); g.lineTo(32 + s * L, y + 12 + L * .35); g.stroke(); } }
@@ -91,7 +106,7 @@ function isleGear() { // shared geometry and materials, created on first use
   if (SI.gear) return SI.gear;
   const palm = isleMakePalm(), gear = { palm,
     trunkMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }),
-    frondMat: new THREE.MeshStandardMaterial({ vertexColors: true, map: frondTex, alphaTest: .4, side: THREE.DoubleSide, roughness: .8 }),
+    frondMat: new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .75 }),
     poleGeo: new THREE.CylinderGeometry(.045, .06, 1.9, 6), poleMat: new THREE.MeshStandardMaterial({ color: lin(0x7a5a36), roughness: .9 }),
     bowlGeo: new THREE.ConeGeometry(.15, .22, 8, 1, true), flameGeo: new THREE.ConeGeometry(.1, .34, 7), flameMat: new THREE.MeshBasicMaterial({ color: lin(0xffa21f) }),
     bushGeo: new THREE.IcosahedronGeometry(1, 0), bushMat: new THREE.MeshStandardMaterial({ color: lin(0x2b7a30), roughness: .9, flatShading: true }),
@@ -213,9 +228,9 @@ function isleEnv(on) {
   if (!SI.lo) SI.lo = { z: skyU.zenith.value.clone(), m: skyU.mid.value.clone(), h: skyU.horizon.value.clone(), g: skyU.ground.value.clone(), sc: skyU.sunCol.value.clone(), sd: SUN_DIR.clone(), hs: hemi.color.clone(), hg: hemi.groundColor.clone(), hi: hemi.intensity, sunC: sun.color.clone(), sunI: sun.intensity, fog: scene.fog.color.clone(), fd: scene.fog.density, oc: ocean.material.color.clone(), oo: ocean.material.opacity, ons: ocean.material.normalScale.x };
   const L = SI.lo;
   if (on) {
-    skyU.zenith.value.copy(lin(0x2174c8)); skyU.mid.value.copy(lin(0x62b0e6)); skyU.horizon.value.copy(lin(0xf4e0bd)); skyU.ground.value.copy(lin(0xd9b88a)); skyU.sunCol.value.copy(lin(0xffc070));
+    skyU.zenith.value.copy(lin(0x2174c8)); skyU.mid.value.copy(lin(0x62b0e6)); skyU.horizon.value.copy(lin(0xeee0c8)); skyU.ground.value.copy(lin(0xcdbd9f)); skyU.sunCol.value.copy(lin(0xffc070));
     SUN_DIR.set(-.55, .34, -.76).normalize(); skyU.sunDir.value.copy(SUN_DIR); hemi.color.setHex(0xa9cdf2); hemi.groundColor.setHex(0xd9b070); hemi.intensity = .74; sun.color.setHex(0xffc27a); sun.intensity = 2.9;
-    const f = isleSolveFog(0xf4e0bd); scene.fog.color.setRGB(f[0], f[1], f[2]); scene.fog.density = .00042;
+    const f = isleSolveFog(0xeee0c8); scene.fog.color.setRGB(f[0], f[1], f[2]); scene.fog.density = .00042;
     ocean.material.color.copy(lin(0x1bb5b7)); ocean.material.opacity = .72; ocean.material.normalScale.setScalar(.1);
   } else if (SI.envOn) {
     skyU.zenith.value.copy(L.z); skyU.mid.value.copy(L.m); skyU.horizon.value.copy(L.h); skyU.ground.value.copy(L.g); skyU.sunCol.value.copy(L.sc); SUN_DIR.copy(L.sd); skyU.sunDir.value.copy(L.sd);
@@ -227,7 +242,7 @@ function isleEnv(on) {
 { // every hole load puts the light and the volcano where they belong
   const baseLoad = loadHole;
   loadHole = function (i, opts = {}) {
-    SI.holeGroup = null; if (VOL.group) VOL.group.visible = false;
+    SI.holeGroup = null; if (VOL.group) VOL.group.visible = false; if (SI.fd) SI.fd.visible = false; // (the Free Drive island only exists in Free Drive)
     baseLoad(i, opts);
     isleEnv(!!H.isle); SI.on = !!H.isle; if (!H.isle) siFdPlace();
   };

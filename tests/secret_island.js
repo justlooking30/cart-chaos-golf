@@ -24,89 +24,140 @@ async function session(browser, port, { phone, dt = 1 / 20 }) {
 }
 async function until(S, fn, maxSecs, step = .1) { const t0 = await S.ev(() => clock.elapsedTime); for (;;) { if (await S.page.evaluate(fn)) return true; await S.frames(step); if ((await S.ev(() => clock.elapsedTime)) - t0 > maxSecs) return false; } }
 
-// the real flight: hold W + Shift at the long clear run south to take off, then steer like a player: toward the smoke, up over the crater, down onto the lagoon
-async function flyThere(S) {
-  const k = S.page.keyboard; await S.ev(() => { cart.h = Math.PI; });
-  await k.down('KeyW'); await k.down('ShiftLeft'); const took = await until(S, () => FL.on, 40); if (!took) return { took: false };
+// Inputs: desktop holds keys, a phone presses the on-screen joystick and BOOST button with real pointer events
+function inputs(S) {
+  const k = S.page.keyboard, pe = (id, type, pid, x, y) => S.page.evaluate(([id, type, pid, x, y]) => document.getElementById(id).dispatchEvent(new PointerEvent(type, { pointerId: pid, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: pid === 1 })), [id, type, pid, x, y]);
+  let jc = null, boostOn = false;
+  return {
+    // st = [turn (right +), pitch (nose up +)], boost on/off
+    async set(st, boost) {
+      if (!S.phone) { for (const [key, on] of [['ArrowLeft', st[0] < -.1], ['ArrowRight', st[0] > .1], ['KeyS', st[1] > .1], ['KeyW', st[1] < -.1], ['ShiftLeft', boost]]) await (on ? k.down(key) : k.up(key)); return; }
+      if (!jc || await S.ev(() => joy.id === null)) { jc = await S.ev(() => { const r = document.getElementById('joyBase').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await pe('joyZone', 'pointerdown', 1, jc[0], jc[1]); }
+      const b = await S.page.locator('#tSprint').boundingBox(), bx = b.x + b.width / 2, by = b.y + b.height / 2;
+      if (boost && !boostOn) await pe('tSprint', 'pointerdown', 2, bx, by); if (!boost && boostOn) await pe('tSprint', 'pointerup', 2, bx, by); boostOn = boost;
+      await pe('joyZone', 'pointermove', 1, jc[0] + st[0] * 60, jc[1] + st[1] * 60);
+    },
+    async release() { await this.set([0, 0], false); },
+  };
+}
+// the real flight: take off at the long clear run south, then steer like a player: toward the smoke, up over the crater, down onto the lagoon
+async function flyThere(S, IN, opts = {}) {
+  await S.ev(() => { cart.h = Math.PI; }); await IN.set([0, -1], true); const took = await until(S, () => FL.on, 40); if (!took) return { took: false };
   let phase = 'volcano', t0 = await S.ev(() => clock.elapsedTime), log = [];
   for (;;) {
-    const r = await S.ev(() => ({ t: clock.elapsedTime, x: cart.pos.x, z: cart.pos.z, y: cart.pos.y - H.seaY, h: cart.h, on: FL.on, isle: !!H.isle, ph: SIP.phase, ej: !!DRV.eject, boat: DRV.boat, vy: FL.vy }));
+    const r = await S.ev(() => ({ t: clock.elapsedTime, x: cart.pos.x, z: cart.pos.z, y: cart.pos.y - H.seaY, h: cart.h, on: FL.on, isle: !!H.isle, ph: SIP.phase, ej: !!DRV.eject, boat: DRV.boat }));
     if (r.isle || r.ph === 'fadeout' || r.ph === 'glide') return { took: true, arrived: true, r, log };
-    if (r.ej || r.boat || !r.on || r.t - t0 > 300) return { took: true, arrived: false, r, log };
+    if (r.ej || r.boat || !r.on || r.t - t0 > (opts.maxSecs || 300)) return { took: true, arrived: false, r, log };
     const tx = phase === 'volcano' ? 700 : 880, tz = 345, dist = Math.hypot(tx - r.x, tz - r.z);
     if (phase === 'volcano' && dist < 30) { phase = 'lagoon'; log.push(['over the crater', Math.round(r.t - t0), Math.round(r.y)]); }
-    const err = (() => { let e = Math.atan2(tx - r.x, tz - r.z) - r.h; // the cart faces (sin h, cos h)
-      while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; return e; })();
-    const want = phase === 'volcano' ? (dist > 260 ? 70 : 105) : (dist > 130 ? 100 : 8);
+    const err = (() => { let e = Math.atan2(tx - r.x, tz - r.z) - r.h; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; return e; })(); // the cart faces (sin h, cos h)
+    const want = opts.low ? 22 : phase === 'volcano' ? (dist > 260 ? 70 : 105) : (dist > 130 ? 100 : 8);
     const climb = r.y < want - 5, dive = r.y > want + 8;
-    await k.up('ArrowLeft'); await k.up('ArrowRight'); await k.up('KeyW'); await k.up('KeyS');
-    if (err > .06) await k.down('ArrowLeft'); else if (err < -.06) await k.down('ArrowRight'); // (positive error = target is to the left)
-    if (climb) await k.down('KeyS'); else if (dive) await k.down('KeyW');
-    if (climb || (phase === 'volcano' && dist > 80)) await k.down('ShiftLeft'); else await k.up('ShiftLeft');
+    await IN.set([err > .06 ? -1 : err < -.06 ? 1 : 0, climb ? 1 : dive ? -1 : 0], climb || (phase === 'volcano' && dist > 80));
     await S.frames(.15);
   }
 }
-
+// plays Lava Lagoon with the real swing: the club the game picks, aimed at the pin, with a safety net after three strokes
+async function playOut(S) {
+  for (let i = 0; i < 400 && (await S.ev(() => G.state !== 'card')); i++) {
+    const s = await S.ev(() => ({ st: G.state, sw: G.meter.phase, str: G.strokes, d: d2(G.ball, H.pinV) }));
+    if (s.st === 'cart') { await S.ev(() => { if (G.enc) G.enc.skip = true; }); await S.frames(.2); continue; }
+    if (s.st === 'aim' && s.sw === 0) {
+      if (s.str >= 3 && s.d > 6) await S.ev(() => { G.ball.set(H.pin[0] - 2, heightAt(H.pin[0] - 2, H.pin[1]) + BALL_R, H.pin[1] - 1.5); G.club = PUTTER; });
+      await S.ev(() => { G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); const d = d2(G.ball, H.pinV); hit(G.club === PUTTER ? Math.min(1, d / clubCarry(PUTTER) * 1.12) : Math.min(1, Math.max(.3, d * 1.02 / clubCarry(G.club))), 0); });
+      await S.frames(.3); continue;
+    }
+    await S.frames(.25);
+  }
+}
+const ISLE_FD_REEF = 275;
+async function visit(S, label) {
+  const IN = inputs(S), tag = `${label}: `;
+  check(await S.ev(() => typeof CHAL !== 'undefined' && CHAL.some(c => c.id === 'aloha')), tag + 'Goals has the secret entry');
+  const g0 = await S.ev(() => siGoalView()); check(g0.name === '???', tag + `before the first flight the Goals entry reads "???" (${g0.name})`);
+  await S.shot('01-coast-plume');
+  const res = await flyThere(S, IN); check(res.took, tag + 'took off with the wings (120 mph + BOOST)');
+  check(res.arrived, tag + `flew over the volcano and down onto the lagoon island (${JSON.stringify(res.log)}, ended ${JSON.stringify(res.r && { x: Math.round(res.r.x), z: Math.round(res.r.z), y: Math.round(res.r.y), ph: res.r.ph })})`);
+  const g1 = await S.ev(() => siGoalView()); check(g1.name === 'Find the secret island', tag + `after the first flight the entry reveals "Find the secret island" (${g1.name})`);
+  await IN.release(); if (!res.arrived) return false;
+  await until(S, () => SIP.phase === 'glide', 5); await S.frames(1.4); await S.shot('02-landing');
+  await until(S, () => SIP.phase === 'greet', 20); await S.frames(5); await S.shot('03-flo-and-paul');
+  const cs = await S.ev(() => ({ on: SI.on, isle: !!H.isle, st: G.state, flo: SIP.figs && SIP.figs.flo.visible, ip: SIP.figs && SIP.figs.ip.visible, glbF: SIP.figs && SIP.figs.floCfg.glb ? 1 : 0, glbP: SIP.figs && SIP.figs.ipCfg.glb ? 1 : 0 }));
+  check(cs.on && cs.isle && cs.st === 'drive' && cs.flo && cs.ip, tag + `landed: the island hole is loaded, Flo and Island Paul are there (${JSON.stringify(cs)})`);
+  check(cs.glbF === 1 && cs.glbP === 1, tag + 'Flo and Island Paul use the character models (Daisy and Paul rigs, recoloured)');
+  const said = await S.ev(() => ({ b: bubble.text, who: SIP.who })); check(/Aloha|Flo|lagoon/i.test(said.b) && /Flo|Paul/.test(said.who), tag + `Flo and Island Paul speak (${said.who}: ${said.b})`);
+  await until(S, () => SIP.leiOn, 60); await S.frames(2); await S.shot('04-lei');
+  check(await S.ev(() => SIP.leiOn && !$('isleLei').hidden), tag + 'Flo puts the lei on you: first-person lei and the HUD icon');
+  await until(S, () => SIP.phase === 'free', 60); await S.frames(.5);
+  const fit = await S.ev(() => [...document.querySelectorAll('#isleBar button')].filter(b => !b.hidden).map(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.height >= 38; }));
+  check(fit.length >= 2 && fit.every(Boolean), tag + `the island buttons fit the screen and are finger-sized (${fit.length})`);
+  // the lock: no boost, no flight, Flo says no; Fly home says no too
+  await IN.set([0, -1], true); await S.frames(6); await S.shot('05-locked');
+  const lk = await S.ev(() => ({ fl: FL.on, mph: Math.abs(cart.v) * 2.045, line: bubble.text, locked: siLocked(), flo: FLO_LINES.locked.includes(bubble.text) }));
+  check(lk.locked && !lk.fl && lk.flo, tag + `locked: BOOST does nothing and Flo says "${lk.line}" (${Math.round(lk.mph)} mph, flying ${lk.fl})`);
+  check(lk.mph < 33, tag + `locked: still limited to 30 mph on the island (${Math.round(lk.mph)})`);
+  await IN.release();
+  await S.page.locator('#isleFly').click(); await S.frames(.5); check(await S.ev(() => SI.on && G.state === 'drive' && H.isle && siLocked()), tag + 'locked: Fly home does not leave');
+  await S.shot('08-cosmetics-locked');
+  await S.page.locator('#isleTee').click(); await S.frames(.5);
+  check(await S.ev(() => G.state === 'aim' && G.secret && H.name === 'Lava Lagoon' && H.par === 3), tag + 'Tee off starts Lava Lagoon (par 3, normal golf)');
+  await S.shot('06-tee');
+  await playOut(S);
+  check(await S.ev(() => G.state === 'card' && SIP.holed && chDone('aloha')), tag + `holed out in ${await S.ev(() => G.scores[0])}: the scorecard shows, Aloha is unlocked`);
+  await S.shot('07-scorecard');
+  check(await S.ev(() => $('cardBody').textContent.includes('Lava Lagoon') && $('cardBody').textContent.includes('Lei')), tag + 'scorecard has the hole and the unlock');
+  await S.page.locator('#cardBtn').click(); await S.frames(1);
+  check(await S.ev(() => G.state === 'drive' && SI.on && !siLocked() && !G.secret), tag + 'back on the island in Free Drive, no longer locked');
+  await S.shot('09-cosmetics');
+  await IN.set([0, -1], true); await S.frames(4); const ub = await S.ev(() => ({ mph: Math.abs(cart.v) * 2.045 })); await IN.release();
+  check(ub.mph > 33, tag + `unlocked: BOOST works again (${Math.round(ub.mph)} mph)`);
+  await S.page.locator('#isleFly').click(); await S.frames(1.2);
+  check(await until(S, () => !SI.on && H.drive && FL.on, 20), tag + 'Fly home: back over the sea in Free Drive with the wings out');
+  await S.frames(2); await S.shot('10-flying-home');
+  const g2 = await S.ev(() => siGoalView()); check(g2.name === 'Aloha', tag + 'Goals now shows Aloha (done)');
+  return true;
+}
 (async () => {
   const port = 8900 + Math.floor(Math.random() * 100), srv = await serve(port), browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
-    // 1. Desktop: the whole visit, from the real flight to the flight home
+    // 1. Desktop, then a phone: the whole visit, from the real flight to the flight home
+    { const S = await session(browser, port, { phone: false, dt: 1 / 20 }); await visit(S, 'desktop'); check(S.errors.length === 0, `desktop: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
+    { const S = await session(browser, port, { phone: true, dt: 1 / 20 }); await visit(S, 'phone'); check(S.errors.length === 0, `phone: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
+
+    // 2. Boats are turned back by the current, and flying low does not get you in: it is over the cliffs (or the volcano), or nothing
     { const S = await session(browser, port, { phone: false, dt: 1 / 20 });
-      check(await S.ev(() => typeof CHAL !== 'undefined' && CHAL.some(c => c.id === 'aloha')), 'Goals has the secret entry');
-      const g0 = await S.ev(() => siGoalView()); check(g0.name === '???', `before the first flight the Goals entry reads "???" (${g0.name})`);
-      await S.shot('01-coast-plume');
-      const res = await flyThere(S); check(res.took, 'took off with the wings (120 mph + BOOST)');
-      check(res.arrived, `flew over the volcano and down onto the lagoon island (${JSON.stringify(res.log)}, ended ${JSON.stringify(res.r && { x: Math.round(res.r.x), z: Math.round(res.r.z), y: Math.round(res.r.y), ph: res.r.ph })})`);
-      const g1 = await S.ev(() => siGoalView()); check(g1.name === 'Find the secret island', `after the first flight the entry reveals "Find the secret island" (${g1.name})`);
-      await S.page.keyboard.up('KeyW'); await S.page.keyboard.up('KeyS'); await S.page.keyboard.up('ShiftLeft'); await S.page.keyboard.up('ArrowLeft'); await S.page.keyboard.up('ArrowRight');
-      if (res.arrived) {
-        await until(S, () => SIP.phase === 'glide', 5); await S.frames(1.4); await S.shot('02-landing');
-        await until(S, () => SIP.phase === 'greet', 20); await S.frames(5); await S.shot('03-flo-and-paul');
-        const cs = await S.ev(() => ({ on: SI.on, isle: !!H.isle, st: G.state, flo: SIP.figs && SIP.figs.flo.visible, ip: SIP.figs && SIP.figs.ip.visible, glbF: SIP.figs && SIP.figs.floCfg.glb ? 1 : 0, glbP: SIP.figs && SIP.figs.ipCfg.glb ? 1 : 0 }));
-        check(cs.on && cs.isle && cs.st === 'drive' && cs.flo && cs.ip, `landed: the island hole is loaded, Flo and Island Paul are there (${JSON.stringify(cs)})`);
-        check(cs.glbF === 1 && cs.glbP === 1, 'Flo and Island Paul use the character models (Daisy and Paul rigs, recoloured)');
-        const said = await S.ev(() => ({ b: bubble.text })); check(/Aloha|Flo|lagoon/i.test(said.b), `Flo speaks first (${said.b})`);
-        await until(S, () => SIP.leiOn, 60); await S.frames(2); await S.shot('04-lei');
-        check(await S.ev(() => SIP.leiOn && !$('isleLei').hidden), 'Flo puts the lei on you: first-person lei and the HUD icon');
-        await until(S, () => SIP.phase === 'free', 60);
-        // the lock: no boost, no flight, Flo says no; Fly home says no too
-        await S.page.keyboard.down('KeyW'); await S.page.keyboard.down('ShiftLeft'); await S.frames(6); await S.shot('05-locked');
-        const lk = await S.ev(() => ({ fl: FL.on, mph: Math.abs(cart.v) * 2.045, line: bubble.text, locked: siLocked() }));
-        const isLine = await S.ev(() => FLO_LINES.locked.includes(bubble.text)); check(lk.locked && !lk.fl && isLine, `locked: BOOST does nothing and Flo says "${lk.line}" (${Math.round(lk.mph)} mph, flying ${lk.fl})`);
-        check(lk.mph < 33, `locked: still limited to 30 mph on the island (${Math.round(lk.mph)})`);
-        await S.page.keyboard.up('KeyW'); await S.page.keyboard.up('ShiftLeft');
-        await S.page.click('#isleFly'); await S.frames(.5); check(await S.ev(() => SI.on && G.state === 'drive' && H.isle), 'locked: Fly home does not leave');
-        // boats cannot reach it: in the island scene the reef turns a boat back too
-        // play the hole
-        await S.page.click('#isleTee'); await S.frames(.5);
-        check(await S.ev(() => G.state === 'aim' && G.secret && H.name === 'Lava Lagoon'), 'Tee off starts Lava Lagoon (par 3, normal golf)');
-        await S.shot('06-tee');
-        const playOut = async () => { let strokes = 0;
-          for (let i = 0; i < 400 && (await S.ev(() => G.state !== 'card')); i++) {
-            const s = await S.ev(() => ({ st: G.state, ph: G.enc && G.enc.phase, sw: G.meter.phase, str: G.strokes, club: G.club, d: d2(G.ball, H.pinV), surf: surfAt(G.ball.x, G.ball.z) }));
-            if (s.st === 'cart') { await S.ev(() => { if (G.enc) G.enc.skip = true; }); await S.frames(.2); continue; }
-            if (s.st === 'aim' && s.sw === 0) {
-              if (s.str >= 3 && s.d > 6) await S.ev(() => { const a = yawTo(H.pin[0] - 0, H.pin[1] - 0); G.ball.set(H.pin[0] - 2, heightAt(H.pin[0] - 2, H.pin[1]) + BALL_R, H.pin[1] - 1.5); G.club = PUTTER; G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); void a; }); // (a safety net: nobody wants a 10-stroke test)
-              await S.ev(() => { if (G.club === PUTTER) G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); else G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); const c = G.club === PUTTER ? 1 : Math.min(1, Math.max(.3, (d2(G.ball, H.pinV) * 1.02) / clubCarry(G.club))); const d = d2(G.ball, H.pinV); hit(G.club === PUTTER ? Math.min(1, d / clubCarry(PUTTER) * 1.12) : c, 0); });
-              strokes++; await S.frames(.3); continue;
-            }
-            await S.frames(.25);
-          } return strokes; };
-        const strokes = await playOut();
-        check(await S.ev(() => G.state === 'card' && SIP.holed && chDone('aloha')), `holed out in ${await S.ev(() => G.scores[0])}: the scorecard shows, Aloha is unlocked`);
-        await S.shot('07-scorecard');
-        check(await S.ev(() => $('cardBody').textContent.includes('Lava Lagoon') && $('cardBody').textContent.includes('Lei')), 'scorecard has the hole and the unlock');
-        await S.page.click('#cardBtn'); await S.frames(1);
-        check(await S.ev(() => G.state === 'drive' && SI.on && !siLocked() && !G.secret), 'back on the island in Free Drive, no longer locked');
-        await S.page.keyboard.down('KeyW'); await S.page.keyboard.down('ShiftLeft'); await S.frames(5); const ub = await S.ev(() => ({ mph: Math.abs(cart.v) * 2.045 })); await S.page.keyboard.up('KeyW'); await S.page.keyboard.up('ShiftLeft');
-        check(ub.mph > 33, `unlocked: BOOST works again (${Math.round(ub.mph)} mph)`);
-        await S.shot('08-cosmetics');
-        await S.page.click('#isleFly'); await S.frames(1.2); await S.frames(1);
-        check(await until(S, () => !SI.on && H.drive && FL.on, 20), 'Fly home: back over the sea in Free Drive with the wings out');
-        await S.shot('09-flying-home');
-        const g2 = await S.ev(() => siGoalView()); check(g2.name === 'Aloha', 'Goals now shows Aloha (done)');
+      await S.ev(() => { window.__m = []; const sm = showMsg; showMsg = function (a, b, c) { __m.push(a + ' ' + b); return sm(a, b, c); }; cart.pos.set(500, H.seaY, 340); cart.h = Math.PI / 2; cart.v = 6; enterBoat(0); });
+      await S.page.keyboard.down('KeyW'); let minD = 1e9, msg = false;
+      for (let i = 0; i < 90; i++) { await S.frames(.5); const r = await S.ev(() => ({ d: Math.hypot(cart.pos.x - ISLE_FD.lx, cart.pos.z - ISLE_FD.lz), boat: DRV.boat, m: $('msg').textContent })); minD = Math.min(minD, r.d); if (/current/i.test(r.m)) msg = true; if (await S.ev(() => __m.some(x => /current/i.test(x)))) msg = true; }
+      await S.page.keyboard.up('KeyW');
+      check(minD > ISLE_FD_REEF - 8, `boat: after 45 s at full throttle it never got closer than ${Math.round(minD)} m to the island (the current holds it at ${ISLE_FD_REEF} m)`);
+      check(msg, 'boat: the player is told a current pushes them back');
+      await S.ev(() => { cart.pos.set(300, 40, 345); cart.h = Math.PI / 2; FL.on = true; FL.k = 1; FL.e = 1; Object.assign(FL, { s: 40, p: 0, vy: 0, grace: 5, air: 5 }); cart.v = 40; });
+      const IN = inputs(S); const res = await flyThere(S, IN, { low: true, maxSecs: 60 }); await IN.release();
+      check(!res.arrived, `low flight: staying under 30 m does not get you onto the island (it ended at ${JSON.stringify(res.r && { x: Math.round(res.r.x), z: Math.round(res.r.z) })})`);
+      check(S.errors.length === 0, `boat and low flight: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
+
+    // 3. Exit to title never traps you: from the welcome scene, from Free Drive on the island, and from the golf
+    for (const where of ['scene', 'drive', 'golf']) {
+      const S = await session(browser, port, { phone: where === 'drive', dt: 1 / 20 });
+      await S.ev(() => { startDrive(); }); await S.frames(.5);
+      await S.ev(() => { cart.pos.set(820, H.seaY + 40, 345); cart.h = Math.PI / 2; FL.on = true; FL.k = 1; FL.e = 1; Object.assign(FL, { s: 40, p: -.1, vy: -3, grace: 5, air: 5 }); cart.v = 40; });
+      await until(S, () => SI.on && SIP.phase === 'greet', 30); await S.frames(.5);
+      if (where === 'scene') { await S.page.keyboard.press('Escape'); await S.frames(.3); check(await S.ev(() => $('isleMenuPop').classList.contains('on')), 'scene: Esc opens the island menu during the welcome scene'); await S.page.locator('#isleExit').click(); }
+      else {
+        await S.ev(() => { SIP.skip = true; }); await until(S, () => SIP.phase === 'free', 30); await S.frames(.5);
+        if (where === 'drive') { await S.page.locator('#hcMore, #dMore').first().click().catch(() => {}); await S.ev(() => $('dMenu').click()); }
+        else { await S.page.locator('#isleTee').click(); await S.frames(.5); await S.page.keyboard.press('Escape'); await S.frames(.3); check(await S.ev(() => $('isleMenuPop').classList.contains('on')), 'golf: Esc opens the island menu'); await S.page.locator('#isleExit').click(); }
       }
-      check(S.errors.length === 0, `desktop: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
+      await S.frames(1);
+      const st = await S.ev(() => ({ st: G.state, title: !$('title').classList.contains('hidden'), isle: !!H.isle, on: SI.on, sec: G.secret, course: G.course, fade: $('fade').style.opacity, env: sun.intensity, ph: SIP.phase, bar: $('isleBar').classList.contains('on'), oc: ocean.material.color.getHexString() }));
+      check(st.st === 'title' && st.title && !st.isle && !st.on && !st.sec && st.course === 'coast' && st.ph === '' && !st.bar && +st.fade === 0, `Exit to title from the ${where}: back on the title screen, nothing left over (${JSON.stringify(st)})`);
+      await S.ev(() => document.getElementById('driveBtn').click()); await S.frames(1.5);
+      check(await S.ev(() => G.state === 'drive' && H.drive && !H.isle), `after exiting from the ${where}, Free Drive starts normally again`);
+      await S.ev(() => { exitDrive(); startGame(); }); await S.frames(1);
+      check(await S.ev(() => G.state === 'aim' && !H.isle && H.name !== 'Lava Lagoon'), `after exiting from the ${where}, a normal round starts normally`);
+      check(S.errors.length === 0, `exit from the ${where}: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close();
+    }
   } finally { await browser.close(); srv.close(); }
   console.log(failures ? `${failures} FAILED` : 'ALL PASSED'); process.exit(failures ? 1 : 0);
 })();

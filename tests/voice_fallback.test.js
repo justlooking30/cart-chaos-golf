@@ -52,6 +52,13 @@ const TABLES = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAW
     }, [TABLES, v === 'heart']);
     log(v + ' done ' + r.n + ' bad ' + r.bad.length); total += r.n; bad.push(...r.bad.map(x => v + ' ' + x));
   }
+  // 2b. Flo's pack and her lines (secret island), spoken the way floSay() does
+  await ev(() => { loadVoicePack('flo'); }); await p.waitForFunction(() => !!(window.DAISY_CLIPS && window.DAISY_CLIPS.flo), null, { timeout: 20000 }).catch(() => bad.push('voice pack flo did not load'));
+  const rf = await p.evaluate(() => { const bad = []; const lines = Object.values(FLO_LINES).flat(); voiceOn = true; muted = false; for (const t of lines) { window.__fallbacks.length = 0; SIP.floNow = true; speak(t); SIP.floNow = false; if (window.__fallbacks.length) bad.push('flo line "' + t + '"'); } return { n: lines.length, bad }; });
+  total += rf.n; bad.push(...rf.bad);
+  await ev(() => { loadPaulVoice(); }); await p.waitForFunction(() => !!window.PAUL_CLIPS, null, { timeout: 15000 }).catch(() => {});
+  const ri = await p.evaluate(() => { const bad = []; const lines = Object.values(IPAUL_LINES); voiceOn = true; muted = false; for (const t of lines) { window.__fallbacks.length = 0; speakPaul(t); if (window.__fallbacks.length) bad.push('Island Paul line "' + t + '"'); } return { n: lines.length, bad }; });
+  total += ri.n; bad.push(...ri.bad);
   // 3. Paul as the passenger in Free Drive: everything goes through say(); Paul's own lines use his clips, Daisy-only lines (drink menu, mixing...) her recorded voice
   await ev(() => { daisyVoice = 'heart'; voiceOn = true; muted = false; if (typeof setPax === 'function') setPax('paul'); else G.pax = 'paul'; if (G.state !== 'drive' && typeof startDrive === 'function') startDrive(); G.pax = 'paul'; });
   await p.waitForTimeout(500);
@@ -65,7 +72,7 @@ const TABLES = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAW
       try { chooseDrink(d); } catch (e) { bad.push('chooseDrink threw ' + e.message); } await sleep(120); n++; take(`Paul passenger: drink "${d.name}"`);
     }
     const lines = [], walk = x => { if (typeof x === 'string') lines.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x) Object.values(x).forEach(walk); };
-    for (const tn of TABLES) { try { walk((0, eval)(tn)); } catch (e) {} }
+    for (const tn of TABLES) { if (tn === 'IPAUL_LINES') continue; try { walk((0, eval)(tn)); } catch (e) {} } // (Island Paul speaks through speakPaul on the island only)
     for (const d of menu) lines.push(d.line);
     for (const t of lines) { voiceOn = true; muted = false; say(t, 1); n++; take(`Paul passenger: say "${t}"`); }
     return { n, bad };

@@ -142,7 +142,7 @@ function landHeight(x, z) {
   let h = rawHeight(x, z) + knollAt(x, z);
   const [gx, gz, gr] = H.green, gw = 1 - sstep(gr + 1, gr + 13, Math.hypot(x - gx, z - gz));
   if (gw > 0) { const gh = H.greenH + (x - gx) * H.gTilt[0] + (z - gz) * H.gTilt[1] + Math.sin((x - gx) / 5.5 + H.seed) * Math.cos((z - gz) / 6.5) * .16; h += (gh - h) * gw; }
-  const tw = 1 - sstep(0, 7, Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
+  const tw = 1 - sstep(0, 7, H.isle ? Math.hypot(x, z - 3) - 8 : Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
   const e = Math.min(x - H.b.minX, H.b.maxX - x, z - H.b.minZ, H.b.maxZ - z);
   return h * sstep(0, 35, e);
 }
@@ -234,9 +234,9 @@ function paintCourse(ctx, s, mode) {
     for (let i = 0; i < cp.length; i += 2) { const [px, pz] = P(cp[i][0], cp[i][1]); ctx.fillStyle = 'rgba(80,75,65,.25)'; ctx.fillRect(px - 1, pz - 1, 2, 2); }
   }
   // first cut: a darker, slightly longer band right beside the fairway
-  if (tex) strokePath(H.fairway, H.fw * 2 + 13, 'rgba(66,106,40,.3)', ctx); // a soft shoulder so rough eases into the first cut
-  if (tex) strokePath(H.fairway, H.fw * 2 + 5, '#44702a', ctx);
-  if (tex) {
+  if (tex && !H.isle) strokePath(H.fairway, H.fw * 2 + 13, 'rgba(66,106,40,.3)', ctx); // a soft shoulder so rough eases into the first cut
+  if (tex && !H.isle) strokePath(H.fairway, H.fw * 2 + 5, '#44702a', ctx);
+  if (tex && !H.isle) {
     const tc = document.createElement('canvas'); tc.width = ctx.canvas.width; tc.height = ctx.canvas.height; const t = tc.getContext('2d');
     strokePath(H.fairway, H.fw * 2, '#4f8a30', t);
     t.globalCompositeOperation = 'source-atop';
@@ -250,8 +250,11 @@ function paintCourse(ctx, s, mode) {
       t.save(); t.translate(px, pz); t.rotate(r() * .6 - .3); t.fillStyle = r() < .6 ? 'rgba(168,150,105,.85)' : 'rgba(110,95,60,.8)'; t.beginPath(); t.ellipse(0, 0, .18 * s, .3 * s, 0, 0, 7); t.fill(); t.restore();
     }
     ctx.filter = 'blur(.8px)'; ctx.drawImage(tc, 0, 0); ctx.filter = 'none';
-  } else strokePath(H.fairway, H.fw * 2, idc(60), ctx);
-  { const [px, pz] = P(-5, -6); ctx.fillStyle = tex ? '#529034' : idc(30); ctx.fillRect(px, pz, 10 * s, 12 * s);
+  } else if (!H.isle) strokePath(H.fairway, H.fw * 2, idc(60), ctx);
+  if (H.isle) { // the island's tee and fairway are soft ovals, not boxes
+    const oval = (x, z, rx, rz, fill) => { const [px, pz] = P(x, z); ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(px, pz, rx * s, rz * s, 0, 0, 7); ctx.fill(); };
+    oval(0, 3, 8.5, 9.5, tex ? '#4a8a30' : idc(30)); if (tex) oval(0, 3, 7.4, 8.4, '#5c9c3a');
+  } else { const [px, pz] = P(-5, -6); ctx.fillStyle = tex ? '#529034' : idc(30); ctx.fillRect(px, pz, 10 * s, 12 * s);
     if (tex) { ctx.fillStyle = '#5c9c3a'; ctx.fillRect(px + .35 * s, pz + .35 * s, 9.3 * s, 11.3 * s); ctx.strokeStyle = 'rgba(30,60,20,.5)'; ctx.lineWidth = .45 * s; ctx.strokeRect(px, pz, 10 * s, 12 * s); } } // a neat mown tee box
   const [gx, gz, gr] = H.green;
   circle(gx, gz, gr + 3, tex ? '#477f33' : idc(110)); // fringe
@@ -415,6 +418,7 @@ function grassSlot(L, slot, ci, cj, cx, cz) {
   const x = (i + ghash(i + S, j, 1)) * L.cell, z = (j + ghash(i + S, j, 2)) * L.cell, d = Math.hypot(x - cx, z - cz);
   if (d > L.R || x < H.b.minX || x > H.b.maxX || z < H.b.minZ || z > H.b.maxZ || (!L.near && d < NEAR_R * .8)) { L.mesh.setMatrixAt(slot, ZERO_M); return; }
   const s = surfAt(x, z), q = ghash(i + S, j, 3);
+  if (H.isle && (s === 'rough' || s === 'ob' || isleIsSand(x, z))) { L.mesh.setMatrixAt(slot, ZERO_M); return; } // the secret island's beaches are bare sand
   let h;
   if (s === 'rough' || s === 'ob') h = .14 + q * .26; // long, clumpy
   else if (s === 'fairway' || s === 'tee') h = .035 + q * .025;

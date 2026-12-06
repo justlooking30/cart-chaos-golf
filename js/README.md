@@ -24,6 +24,8 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `eject.js` | Free Drive crashes at 60 mph or more: passengers and the camera are thrown out, tumble as a simple ragdoll, get up and rejoin the cart |
 | `damage.js` | Optional damage mode: dents, injuries, yelps, smoke and stars |
 | `range.js` | Difficulty levels (`DIFFS`), the shot tracer and the driving range (`startRange()`) |
+| `island.js` | The secret island (Lava Lagoon): the island hole and its terrain hooks (`isleShape`, `isleColor`, `H.isle`), palms, tiki torches, the volcano with smoke, the ring of cliffs, the reef that turns boats back, the flight rules |
+| `isleplay.js` | The island visit: landing and welcome scene, Flo and Island Paul, the lei, the lock on leaving, Lava Lagoon with Flo as host, the Aloha goal and cosmetics, flying home, Exit to title |
 | `main.js` | Main loop (`frame()`) and start-up; also exposes `window.__golf` for tests |
 
 ## Load order rules

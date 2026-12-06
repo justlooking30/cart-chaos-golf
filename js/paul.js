@@ -780,6 +780,6 @@ function paulHud() {
   if (showMark) { const p = project(paulBallMesh.position), dist = cam.pos.distanceTo(paulBallMesh.position); mk.style.display = (!p.behind && dist > 12) ? 'block' : 'none'; mk.style.left = p.x + 'px'; mk.style.top = (p.y - 6) + 'px'; }
   else mk.style.display = 'none';
   // while Paul rides, Daisy's bubble element speaks as him
-  const who = document.querySelector('#bubble .who'); if (who) who.textContent = G.state === 'drive' && G.pax === 'paul' ? 'Paul · Passenger' : 'Daisy · Cart Girl';
+  const who = document.querySelector('#bubble .who'); if (who) who.textContent = (typeof SIP !== 'undefined' && SIP.who) || (G.state === 'drive' && G.pax === 'paul' ? 'Paul · Passenger' : 'Daisy · Cart Girl'); // (island.js: Flo and Island Paul use the same bubble)
 }
 const u_head = () => paul.userData.head;
