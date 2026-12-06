@@ -6,7 +6,7 @@
 //   node android.js specific "<device name>" [land]    just the Android-specific checks for one device/orientation
 // The flows (title fits, aim + 3-tap swing, chase joystick/STEAL/SPRINT, Free Drive joystick + 100 mph boost + ejection, drinks menu,
 // scorecard, help-up tap, no page/frame errors) are t17_mobile.js; this file adds back-gesture edge zones, system-bar insets,
-// viewport resize (URL bar show/hide, -56 px) reflow and audio-on-first-tap. GAME_ROOT / THREE_DIR work as in lib.js.
+// viewport resize (URL bar show/hide, -56 px) reflow and audio-on-first-tap. GAME_ROOT picks the game folder (default: the repo root).
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const DEVICES = [{ key: 'pixel7', name: 'Pixel 7' }, { key: 's9plus', name: 'Galaxy S9+' }, { key: 'tabs4', name: 'Galaxy Tab S4' }];
 
