@@ -18,6 +18,7 @@ const VIEWS = [
 ];
 async function newPage(browser, base, over) {
   const ctx = await browser.newContext({ ...base, ...over }); const page = await ctx.newPage(); page.setDefaultTimeout(240000);
+  await page.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await page.route(/googleapis|gstatic/, r => r.abort());
   await page.route(/three\.min\.js/, r => r.fulfill({ path: THREE + 'build/three.min.js', contentType: 'text/javascript' }));
   await page.route(/GLTFLoader\.js/, r => r.fulfill({ path: THREE + 'examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' }));

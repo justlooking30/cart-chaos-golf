@@ -9,6 +9,7 @@ const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128 || '/opt/c
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::/.test(m.text())) errors.push(m.text()); });
   if (process.env.THREE128) await page.route(/three\.min\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(T3, 'build/three.min.js')) }));
   if (process.env.THREE128) await page.route(/GLTFLoader\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(T3, 'examples/js/loaders/GLTFLoader.js')) }));
+  await page.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction(() => typeof NameFilter !== 'undefined' && typeof chFinishOpen === 'function' && window.__golf);
   await page.evaluate(() => { __golf.renderer.render = () => {}; }); // skip WebGL draws so the page stays responsive under software GL
 

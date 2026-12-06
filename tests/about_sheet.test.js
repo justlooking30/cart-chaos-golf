@@ -12,6 +12,7 @@ async function run(name, opts) {
     if (/GLTFLoader/.test(u)) return r.fulfill({ path: THREE + '/examples/js/loaders/GLTFLoader.js', contentType: 'text/javascript' });
     return u.startsWith('file:') ? r.continue() : r.abort(); });
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await p.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
   const vp = p.viewportSize();
   // title fits one screen: the panel and all buttons lie inside the viewport, and nothing scrolls
