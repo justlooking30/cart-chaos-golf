@@ -155,6 +155,8 @@ function rangeHudUpdate() {
   const R = G.rng, last = R.shots[R.shots.length - 1];
   const offTxt = o => Math.abs(o) < .5 ? 'on line' : Math.abs(o).toFixed(0) + ' ' + (o > 0 ? 'R' : 'L');
   const offLong = o => Math.abs(o) < .5 ? 'dead on line' : Math.abs(o).toFixed(0) + ' yd ' + (o > 0 ? 'right' : 'left') + ' of line';
+  $('rQuick').innerHTML = last ? `<b>${last.carry}</b> carry · <b>${last.total}</b> total · ${offTxt(last.off)}` : 'Hit a ball'; // slim touch bar
+  const hud = $('rangeHud'); if (last) { hud.classList.remove('flash'); void hud.offsetWidth; hud.classList.add('flash'); } // the full readout shows briefly after each shot
   $('rLast').innerHTML = last ? `<b>${last.carry}</b> carry · <b>${last.total}</b> total<br>${offLong(last.off)} · nearest ${last.target} yd target (${last.tdist.toFixed(0)} away)` : 'Pick a club and hit one.';
   // best accuracy: the smallest miss from your aim line among full shots (carry of 50+ yd); a straight one reads "on line" rather than 0.0 yd
   $('rShots').textContent = R.shots.length; $('rLong').textContent = R.longest || '-'; $('rAcc').textContent = R.bestOff == null ? '-' : R.bestOff < .5 ? 'on line' : R.bestOff.toFixed(1) + ' yd off';
