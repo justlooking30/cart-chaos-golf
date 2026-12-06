@@ -81,7 +81,7 @@ skyDome.scale.setScalar(2500); skyDome.renderOrder = -10; skyDome.frustumCulled 
   scene.fog.color.setRGB(f[0], f[1], f[2]);
 }
 
-const hemi = new THREE.HemisphereLight(0x8fbaf5, 0x6a6a3c, 0.62); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0x8fbaf5, 0x4f6a2e, 0.66); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe0ae, 2.8);
 sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 1024 : 2048, LOWQ ? 1024 : 2048);
 { const sc = sun.shadow.camera; sc.left = -65; sc.right = 65; sc.top = 65; sc.bottom = -65; sc.near = 1; sc.far = 600; }
