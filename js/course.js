@@ -219,7 +219,7 @@ function paintCourse(ctx, s, mode) {
     return;
   }
   // rough: mottled, with straw-coloured and dark patches
-  ctx.fillStyle = tex ? '#37551f' : idc(0); ctx.fillRect(0, 0, W * s, Hh * s);
+  ctx.fillStyle = tex ? '#2f4a1b' : idc(0); ctx.fillRect(0, 0, W * s, Hh * s);
   if (tex) { // real turf is never one colour: damp dark patches, lush green, dry yellow-brown spots, then a fine speckle of individual blades
     for (let i = 0; i < W * Hh / 14; i++) { const q = r(); soft(ctx, minX + r() * W, minZ + r() * Hh, 1.5 + r() * r() * 16, q < .3 ? '24,42,12' : q < .5 ? '58,86,30' : q < .72 ? '92,112,44' : q < .88 ? '128,120,56' : '150,128,64', .06 + r() * .12); }
     for (let i = 0; i < W * Hh * (LOWQ ? .25 : .5); i++) { const q = r(); ctx.fillStyle = q < .4 ? 'rgba(25,45,14,.45)' : q < .7 ? 'rgba(110,135,55,.4)' : q < .9 ? 'rgba(150,135,70,.35)' : 'rgba(190,175,110,.3)'; const [px, pz] = P(minX + r() * W, minZ + r() * Hh); ctx.fillRect(px, pz, 1 + r() * 1.5, 1 + r() * 2); }
@@ -352,9 +352,10 @@ function buildTrees() {
   lm.castShadow = !LOWQ; lm.receiveShadow = true; holeGroup.add(lm);
 }
 
-/* Grass: clumps of curved, tapered blades around the golfer, coloured from the ground beneath, swaying in the wind. Two layers share the blade
+/* Grass: clumps of curved, tapered blades around the golfer, coloured from the ground beneath, standing still. Two layers share the blade
    mesh: a dense, fine one right around the camera and a coarser one beyond it, so the turf looks thick underfoot and still reaches far out. */
-const grassWind = { value: 0 };
+const grassSunView = { value: new THREE.Vector3(0, 1, 0) }; // sun direction in view space, set once per frame by updateGrassLight()
+function updateGrassLight(cam) { grassSunView.value.copy(SUN_DIR).transformDirection(cam.matrixWorldInverse); }
 const bladeGeo = (() => {
   const pos = [], col = [], nrm = [], idx = []; const r = rng(3), NB = LOWQ ? 3 : 4;
   for (let b = 0; b < NB; b++) {
@@ -377,18 +378,16 @@ const bladeGeo = (() => {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setIndex(idx);
   return g;
 })();
-const grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 });
-grassMat.onBeforeCompile = sh => {
-  sh.uniforms.uTime = grassWind;
-  sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-#ifdef USE_INSTANCING
-  vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
-  float hy = length(vec3(instanceMatrix[1][0], instanceMatrix[1][1], instanceMatrix[1][2]));
-  float sw = sin(uTime * 1.6 + ip.x * .31 + ip.z * .23) * .6 + sin(uTime * 3.7 + ip.x * 1.7 - ip.z * 1.1) * .25; // gusts rolling across the course
-  float bendK = position.y * position.y * .35;
-  float fl = sin(uTime * 5.1 + ip.x * 2.9 + ip.z * 3.7 + position.x * 40.0) * .07 * position.y; // a little flutter in each blade
-  transformed.x += sw * bendK + fl; transformed.z += sw * .6 * bendK + fl * .6;
-#endif`);
+const grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 0 });
+grassMat.onBeforeCompile = sh => { // static blades, lit like leaves: dark at the root, a soft sun-side glow where light comes through, no specular sheen
+  sh.vertexShader = 'varying float vGh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGh = clamp(position.y * 1.6, 0.0, 1.0);');
+  sh.fragmentShader = 'varying float vGh;\nuniform vec3 gSunDir;\n' + sh.fragmentShader
+    .replace('#include <color_fragment>', `#include <color_fragment>
+  diffuseColor.rgb *= .62 + .5 * vGh; // blades are darker and cooler down in the thatch, lighter at the tips`)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { vec3 vdir = normalize(vViewPosition); float tr = pow(clamp(dot(-vdir, gSunDir), 0.0, 1.0), 3.0); // looking toward the sun: light glows through the blades
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.55, .62, .16) * tr * vGh * .55; }`);
+  sh.uniforms.gSunDir = grassSunView;
 };
 const GRASS_R = LOWQ ? 26 : 36, GCELL = LOWQ ? .7 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -471,7 +470,7 @@ function loadHole(i, opts = {}) {
   const ictx = ic.getContext('2d'); paintCourse(ictx, is, 'id');
   H.idMap = { data: ictx.getImageData(0, 0, ic.width, ic.height).data, w: ic.width, h: ic.height, s: is };
   const texture = new THREE.CanvasTexture(tc); texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); texture.encoding = THREE.sRGBEncoding;
-  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: .95 });
+  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 1 });
   const mc = document.createElement('canvas'); mc.width = Math.ceil(H.b.W); mc.height = Math.ceil(H.b.Hh); paintCourse(mc.getContext('2d'), 1, 'mask');
   const maskTex = new THREE.CanvasTexture(mc);
   groundMat.onBeforeCompile = sh => { // grass detail, blotchy colour variation, mowing stripes that brighten or darken with the viewing angle, a shiny green and a little relief up close
@@ -479,7 +478,8 @@ function loadHole(i, opts = {}) {
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform sampler2D macroMap;\nuniform sampler2D stripeMask;\nuniform vec2 detailRep;\nvarying vec3 vWP;\nfloat gdt;\nvec4 gsm;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   float dtl = texture2D(detailMap, vUv * detailRep).r * .6 + texture2D(detailMap, vUv * detailRep * .137).r * .4;
-  gdt = dtl; diffuseColor.rgb *= .5 + dtl * 1.05;
+  float fn = texture2D(detailMap, vUv * detailRep * 3.7 + .31).r; dtl = dtl * .75 + fn * .25; // a finer octave so close turf isn't smooth
+  gdt = dtl; diffuseColor.rgb *= .46 + dtl * 1.05;
   vec4 sm = texture2D(stripeMask, vUv); gsm = sm;
   float fineK = sm.r + sm.g; // 0 in the rough, 1 on short turf
   float mc = texture2D(macroMap, vWP.xz / 53.0).r * .55 + texture2D(macroMap, vWP.xz / 17.3 + .37).r * .45; // two unrelated scales: no visible repeat
@@ -490,9 +490,9 @@ function loadHole(i, opts = {}) {
   float an = (sm.b - .5) * 3.14159; vec2 ax = vec2(sin(an), cos(an)); vec2 pp = vec2(-ax.y, ax.x);
   float sp = dot(vWP.xz, pp) / 3.6; float pass = smoothstep(.4, .6, abs(fract(sp) * 2.0 - 1.0)) * 2.0 - 1.0; // soft-edged alternating passes, about 3.6 yd each
   vec2 qf = vWP.xz / 8.0; float chk = (smoothstep(.4, .6, abs(fract(qf.x) * 2.0 - 1.0)) * 2.0 - 1.0) * (smoothstep(.4, .6, abs(fract(qf.y) * 2.0 - 1.0)) * 2.0 - 1.0);
-  diffuseColor.rgb *= 1.0 + (.07 * dot(vd, ax) + .028) * pass * sm.r + .07 * chk * (vd.x + vd.y) * .7071 * sm.g;`)
+  diffuseColor.rgb *= 1.0 + (.045 * dot(vd, ax) + .018) * pass * sm.r + .07 * chk * (vd.x + vd.y) * .7071 * sm.g;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  roughnessFactor = mix(roughnessFactor, .52, smoothstep(.9, 1.0, gsm.g)); // the putting surface catches the sun`);
+  roughnessFactor = mix(roughnessFactor, .8, smoothstep(.9, 1.0, gsm.g)); // the putting surface is a touch smoother, never glossy`);
     if (!LOWQ) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { float nk = (1.0 - smoothstep(5.0, 38.0, length(vWP.xz - cameraPosition.xz))) * (1.0 - .7 * smoothstep(.9, 1.0, gsm.g)); normal = normalize(normal + vec3(dFdx(gdt), dFdy(gdt), 0.0) * 2.4 * nk); } // blade-scale relief close to the camera`);
   };
