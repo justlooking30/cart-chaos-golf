@@ -6,6 +6,9 @@ const allowed = ['Cassidy', 'Dickens', 'Dickson', 'Shitake', 'Shiitake', 'Sussex
 
 for (const b of blocked) t('blocked ' + b, () => { const nm = b.length > 12 ? b.slice(0, 12) : b; if (nm.trim().length < 3) return; assert.strictEqual(NF.isClean(nm), false, `"${nm}" should be blocked`); });
 for (const a of allowed) t('allowed ' + a, () => assert.strictEqual(NF.check(a).ok, true, `"${a}" should be allowed (${JSON.stringify(NF.normalize(a))})`));
+// follow-up: letter substitutions, wildcard symbols, misspellings, more lookalikes
+for (const b of ['fvck', 'phuck', 'f*ck', 'f#ck', 'fcuk', 'fuk', 'fck', 'biatch', 'dlck', 'fսck', 'ƒuck', 'sh*t', 'c*nt', 'b*tch', 'ph*ck', 'ᴅɪᴄᴋ', 'fu©k', 'cvnt', 'kunt', 'shyt', 'pusy', 'Ph u c k', 'dIck', 'fuc*er'.replace('fuc*er', 'fu*ker')]) t('blocked2 ' + b, () => assert.strictEqual(NF.isClean(b), false, `"${b}" should be blocked`));
+for (const a of ['José', 'Titan', 'Cucumber', 'Hancock', 'Scunthorpe', 'Sussex', 'Phil', 'Stephen', 'Dolphin', 'Little', 'Tilt', 'Savage', 'Calvin', 'Pickle', 'Slick', 'Click', 'Cliff', 'Alphabet', 'Elephant', 'Kévin', 'Fukuoka', 'Ashtray', 'Phoebe', 'Olivia', 'Vlad', '李小龍']) t('allowed2 ' + a, () => assert.strictEqual(NF.check(a).ok, true, `"${a}" should be allowed`));
 t('length', () => { assert.strictEqual(NF.check('ab').reason, 'length'); assert.strictEqual(NF.check('abcdefghijklm').reason, 'length'); assert.strictEqual(NF.check('   ').ok, false); });
 t('non-letters', () => { assert.strictEqual(NF.isClean('!!!!'), false); assert.strictEqual(NF.isClean('123456'), false); });
 t('display placeholder is stable and clean', () => {
