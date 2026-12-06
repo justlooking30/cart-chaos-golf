@@ -132,6 +132,100 @@ recolor(parts['polo'], (0.07, 0.11, 0.26), lo=.85, hi=1.05, name='polo_navy')   
 recolor(parts['shorts'], (0.80, 0.72, 0.56), lo=.80, hi=1.04, name='shorts_khaki')              # khaki golf shorts
 if os.environ.get('WHITE_SHOES', '1') == '1':
     recolor(parts['shoes'], (0.96, 0.96, 0.95), lo=.70, hi=1.03, name='shoes_white')
+
+# ---- Paul's golf cap: original unbranded six-panel cap modelled here (no MakeHuman hat asset is a baseball cap) ----
+# White crown + navy brim and button, like his navy polo. One mesh, weight 1 on the head bone, hair trimmed where it would poke through.
+def build_cap():
+    import bmesh
+    cx, cy, cz = 0.0, float(os.environ.get('CAP_CY', '-0.04')), float(os.environ.get('CAP_CZ', '1.74'))
+    rx, ry, rz = float(os.environ.get('CAP_RX', '0.1')), float(os.environ.get('CAP_RY', '0.124')), float(os.environ.get('CAP_RZ', '0.1'))
+    EDGE_FRONT, EDGE_BACK = float(os.environ.get('CAP_EF', '0.012')), float(os.environ.get('CAP_EB', '-0.065'))   # rim height relative to cz at front / back
+    NT, NR = 48, 14
+    def rim_z(th):  # th: azimuth, 0 = +x, pi/2 = +y (back of head), -pi/2 = front (-y)
+        t = (-math.sin(th) + 1) / 2   # 1 at the front, 0 at the back
+        return EDGE_BACK + (EDGE_FRONT - EDGE_BACK) * t
+    def crown(th, k):  # k 0 = top .. 1 = rim
+        zr = rim_z(th) / rz; phi_max = math.acos(max(-1, min(1, zr)))
+        phi = phi_max * k
+        return mathutils.Vector((cx + rx * math.sin(phi) * math.cos(th), cy + ry * math.sin(phi) * math.sin(th), cz + rz * math.cos(phi)))
+    bm = bmesh.new()
+    rows = []
+    top = bm.verts.new(crown(0, 0))
+    for i in range(1, NR + 1):
+        rows.append([bm.verts.new(crown(2 * math.pi * j / NT, i / NR)) for j in range(NT)])
+    for j in range(NT): bm.faces.new((top, rows[0][(j + 1) % NT], rows[0][j]))
+    for i in range(NR - 1):
+        for j in range(NT): bm.faces.new((rows[i][j], rows[i][(j + 1) % NT], rows[i + 1][(j + 1) % NT], rows[i + 1][j]))
+    bm.faces.ensure_lookup_table(); ncrown = len(bm.faces)
+    # panel seams: nudge the six seam lines outward a hair so the crown reads as panels, and a button on top
+    for j in range(0, NT, NT // 6):
+        for i in range(NR):
+            v = rows[i][j]; d = (v.co - mathutils.Vector((cx, cy, cz))); v.co += d.normalized() * 0.0012
+    # brim: strip hanging off the front of the rim, drooping and curving down at the sides
+    A = math.radians(float(os.environ.get('CAP_BA', '72'))); LM = float(os.environ.get('CAP_BL', '0.082')); NB, NV = 14, 5
+    grid = []
+    for a in range(NB + 1):
+        al = -A + 2 * A * a / NB; th = -math.pi / 2 + al; u = abs(al) / A
+        e = crown(th, 1.0); out = mathutils.Vector((e.x - cx, e.y - cy, 0)) ; out.x /= rx * rx; out.y /= ry * ry
+        out = (out.normalized() * 0.55 + mathutils.Vector((0, -1, 0)) * 0.45).normalized()
+        L = LM * max(0.0, math.cos(u * math.pi / 2)) ** 0.55 + 0.004
+        col = []
+        for v in range(NV + 1):
+            t = v / NV; p = e + out * (L * t)
+            p.z += -0.003 - 0.013 * t * (0.35 + 0.65 * u * u) - 0.012 * t * t * 0.5 * (1 - u)   # droop more toward the tip and the sides
+            col.append(bm.verts.new(p))
+        grid.append(col)
+    for a in range(NB):
+        for v in range(NV): bm.faces.new((grid[a][v], grid[a + 1][v], grid[a + 1][v + 1], grid[a][v + 1]))
+    bm.faces.ensure_lookup_table()
+    brim_faces = list(bm.faces)[ncrown:]
+    for f in bm.faces: f.smooth = True
+    bm.normal_update()
+    # flip so normals face outward (up on the crown, up on the brim)
+    for f in bm.faces:
+        if f.index < ncrown and f.normal.dot(f.calc_center_median() - mathutils.Vector((cx, cy, cz))) < 0: f.normal_flip()
+    for f in brim_faces:
+        if f.normal.z < 0: f.normal_flip()
+    me = bpy.data.meshes.new('PaulCap')
+    for i, f in enumerate(bm.faces): f.material_index = 1 if i >= ncrown else 0
+    bm.to_mesh(me); bm.free()
+    cap = bpy.data.objects.new('PaulCap', me); bpy.context.scene.collection.objects.link(cap)
+    # button
+    bpy.context.view_layer.objects.active = cap
+    for p in me.polygons: p.use_smooth = True
+    def mat(name, rgb, rough=.8):
+        m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = rough; return m
+    me.materials.append(mat('cap_white', (0.80, 0.80, 0.78))); me.materials.append(mat('cap_navy', (0.025, 0.045, 0.13)))
+    # thickness
+    cap.modifiers.new('solid', 'SOLIDIFY'); cap.modifiers['solid'].thickness = -0.0035; cap.modifiers['solid'].offset = -1
+    bpy.ops.object.select_all(action='DESELECT'); cap.select_set(True); bpy.ops.object.modifier_apply(modifier='solid')
+    # button on top (navy)
+    bm = bmesh.new(); bm.from_mesh(me)
+    n0 = len(bm.faces)
+    bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.0085, matrix=mathutils.Matrix.Translation((cx, cy, cz + rz - 0.001)) @ mathutils.Matrix.Diagonal((1, 1, .7, 1)))
+    bm.faces.ensure_lookup_table()
+    for f in list(bm.faces)[n0:]: f.material_index = 1
+    bm.to_mesh(me); bm.free()
+    # bind: parent to the rig, armature modifier, weight 1 on the head bone
+    cap.parent = rig; cap.matrix_parent_inverse = rig.matrix_world.inverted()
+    am = cap.modifiers.new('Armature', 'ARMATURE'); am.object = rig
+    vg = cap.vertex_groups.new(name='head'); vg.add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+    for p in me.polygons: p.use_smooth = True
+    # trim hair that would poke through the crown: any hair vertex above the rim plane and outside the (slightly shrunk) crown surface
+    hr = parts['hair']; hm = hr.matrix_world; bmh = bmesh.new(); bmh.from_mesh(hr.data)
+    def inside(w, s):
+        d = ((w.x - cx) / (rx * s)) ** 2 + ((w.y - cy) / (ry * s)) ** 2 + ((w.z - cz) / (rz * s)) ** 2
+        return d
+    kill = []
+    for v in bmh.verts:
+        w = hm @ v.co
+        th = math.atan2((w.y - cy) / ry, (w.x - cx) / rx)
+        if w.z > cz + rim_z(th) - 0.004 and inside(w, 0.96) > 1.0: kill.append(v)
+    print('CAP hair verts poking out:', len(kill), 'of', len(bmh.verts))
+    bmesh.ops.delete(bmh, geom=kill, context='VERTS'); bmh.to_mesh(hr.data); bmh.free(); hr.data.update()
+    return cap
+parts['cap'] = build_cap()
 print('OBJECTS', [(o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '') for o in bpy.data.objects])
 top = max((basemesh.matrix_world @ v.co).z for v in basemesh.data.vertices)
 print('HEIGHT', round(top, 3))
@@ -177,7 +271,7 @@ bpy.ops.export_scene.gltf(filepath=f'{OUT}/paul.glb', export_format='GLB', expor
                           export_animations=False, export_yup=True, export_image_format='AUTO', export_jpeg_quality=85)
 # re-encode textures (JPEG for opaque, small PNG for alpha cut-outs), set alpha modes: tools/glbslim.py sits next to this script
 import subprocess
-subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'glbslim.py'), f'{OUT}/paul.glb', f'{OUT}/paul.slim.glb'], check=True)
+subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'glbslim.py'), f'{OUT}/paul.glb', f'{OUT}/paul.slim.glb', '1024', '384'], check=True)
 os.replace(f'{OUT}/paul.slim.glb', f'{OUT}/paul.glb')
 print('GLB', os.path.getsize(f'{OUT}/paul.glb'))
 

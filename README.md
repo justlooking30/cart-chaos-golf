@@ -59,3 +59,6 @@ stand-in's joint rotations are retargeted onto its bones, and if the file is mis
 `file://`) the stand-in is kept silently. Paul is a British man. His lines are Kokoro clips (voice `bm_george`, British English `en-gb`; Kokoro-82M, Apache-2.0) in `voices/voice-paul.js`
 (`window.PAUL_CLIPS`), loaded as soon as you pick him, with an en-GB male browser voice (iOS "Daniel" or "Arthur") as the fallback.
 Rebuild with `tools/build_paul_voice.py` (lines in `tools/paul_lines.json`) and check coverage with `tools/check_paul_voice.js`.
+Paul's white-and-navy golf cap is an original, unbranded model made in `tools/build_paul_glb.py` (crown plus curved brim, weight 1 on
+the head bone; no MakeHuman hat asset is used, so it needs no credit), and the stand-in wears a matching one.
+When Paul hits a bad shot (water, out of bounds, sand, rough, shank or tree), Daisy comes for him (`js/paulrun.js`): spectator camera, a short chase, then about 70% of the time WHAM (+1 stroke for Paul, she helps him up and drives him to his ball) and about 30% he escapes behind a tree. Space, Enter, Esc or a tap skips it.
