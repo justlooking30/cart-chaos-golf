@@ -34,3 +34,13 @@ cameras and Esc returns to the menu. Airtime and your best jump are tracked.
 
 **Damage mode (optional, off by default):** switch "Damage & injuries" on from the title screen and the cart picks up dents, a cracked windshield, smoke and sparks (press R or the Repair button to fix it), while you and Daisy get cartoon bruises, dizzy stars, limps and yelps. Everything is slapstick with no blood, and it is all patched up between holes.
 The world has no visible edge: beyond the hand-made course, rolling California hills, meadows and groves are streamed in as terrain chunks around the camera (three levels of detail out to the horizon, fading into the haze). Free drive has no boundary at all, so you can drive for ever, with the coast and ocean continuing along the east side for beach, boat and fishing anywhere; out-of-bounds stakes still apply in golf.
+Nova Lux is an original pop-star character (her name, look and music are all invented for this game, with no real
+person or song behind her): platinum pigtails with mint and lilac tips, round shades, a cropped magenta jacket, electric-blue
+high-waist shorts and chunky sneakers. Two optional switches on the title screen control her. "Dance break on putts"
+(on by default): when you hole out, she appears by the pin and dances for about 14 seconds to her own track, "Glitter Putt", an
+instrumental dance-pop tune at 124 BPM composed live in WebAudio (four-on-the-floor kick, claps, hats, bass, chord stabs,
+a hook, a build and a drop, with a couple of "oh" and "hey" vocal chops and no lyrics) while the camera orbits her; Space
+or the Skip button jumps straight to the scorecard, and M mutes it. "Coach" (off by default): she stands near your ball and
+gives plain-language golf tips after each shot, covering timing (early hooks, late slices), tempo, club choice and putt pace.
+The coach is also exposed as `PopCoach.start(scene, position, facing)`, `PopCoach.onShot({ club, power, acc, err, carry,
+total, offline, holed })` and `PopCoach.stop()` so a driving range can reuse her. Both settings are saved in localStorage.
