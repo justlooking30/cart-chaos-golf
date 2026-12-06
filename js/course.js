@@ -573,7 +573,7 @@ function loadHole(i, opts = {}) {
   if (H.range) buildRange();
 }
 let flag = null;
-const oceanTex = rippleTex.clone(); oceanTex.needsUpdate = true; oceanTex.repeat.set(320, 320);
+const oceanTex = rippleTex.clone(); oceanTex.needsUpdate = true; oceanTex.anisotropy = renderer.capabilities.getMaxAnisotropy(); oceanTex.repeat.set(320, 320);
 const ocean = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: new THREE.Color(0x0e3a52).convertSRGBToLinear(), roughness: .22, metalness: .05, normalMap: oceanTex, normalScale: new THREE.Vector2(.16, .16), transparent: true, opacity: .94, envMapIntensity: .55 }));
 ocean.rotation.x = -Math.PI / 2; ocean.position.set(2500, -7, 250); ocean.visible = false; ocean.receiveShadow = true; scene.add(ocean);
 const rockMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5e564c).convertSRGBToLinear(), roughness: .95 });
@@ -597,9 +597,9 @@ const foamTex = (() => {
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
 })();
 const foamTexB = foamTex.clone(); foamTexB.needsUpdate = true;
-const foamMatA = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .85 });
-const foamMatB = new THREE.MeshBasicMaterial({ map: foamTexB, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .6 });
-const foamRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5 });
+const foamMatA = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // the foam layers are 2 cm apart: a depth bias (which scales with distance) keeps them from z-fighting from the air
+const foamMatB = new THREE.MeshBasicMaterial({ map: foamTexB, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+const foamRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 let foamRings = [];
 function buildSurf() {
   if (!H.coastal || H.beach) return;

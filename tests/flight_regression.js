@@ -6,8 +6,8 @@
 // speed or position. The only hooks are a fixed frame time (clock.getDelta returns 1/20 s or 1/10 s, like a slow phone), a manual
 // requestAnimationFrame pump so game time runs faster than real time, WebGL drawing skipped, and the cart's starting heading.
 //
-// Wings come out at 120 mph with BOOST. The bug this guards against: takeoff needs the stick (or W) held forward with BOOST, and in the air forward means nose down, so the cart
-// dived into the ground and threw everyone out the moment the takeoff grace ran out.
+// Wings come out at 120 mph with BOOST. Takeoff needs the stick (or W) held forward with BOOST; in the air forward climbs and back (S) dives, so a takeoff must never end in a
+// dive into the ground that throws everyone out once the takeoff grace runs out.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), THREE_DIR = process.env.THREE_DIR;
@@ -82,7 +82,7 @@ async function fly(S, secs, script) {
       if (await takeOff(S, 'phone 20 fps')) {
         const a = await fly(S, 12, () => {}); // still holding forward + BOOST
         check(a.r.fl && !a.r.ej, `phone 20 fps: 12 s holding forward + BOOST after takeoff, still flying (lowest ${a.minAlt.toFixed(1)} m)`);
-        const b = await fly(S, 14, (r, t) => S.input([t % 6 < 3 ? 60 : -60, t % 5 < 1.5 ? 35 : 0], t % 9 < 6)); // hard turns, pull-ups, boost on and off
+        const b = await fly(S, 14, (r, t) => S.input([t % 6 < 3 ? 60 : -60, t % 5 < 1.5 ? -35 : 0], t % 9 < 6)); // hard turns, pull-ups, boost on and off
         check(b.r.fl && !b.r.ej, `phone 20 fps: 14 more s of hard turns and boost on/off, still flying (lowest ${b.minAlt.toFixed(1)} m)`);
         // let go of everything over land: it glides down and lands, then keeps driving
         const c = await fly(S, 90, r => S.input([r.air < 60 ? Math.max(-60, Math.min(60, -r.err * 90)) : 0, 0], r.air < 40 && Math.abs(r.err) > .3));
@@ -99,11 +99,11 @@ async function fly(S, secs, script) {
       }
       check(S.errors.length === 0, `desktop: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
 
-    // 3. A deliberate crash still works: let go, then push the stick fully forward over land and hold it into the ground
+    // 3. A deliberate crash still works: let go, then pull the stick fully back (S) over land and hold it into the ground
     { const S = await session(browser, port, { phone: true, dt: 1 / 20 });
       if (await takeOff(S, 'phone dive')) {
         await fly(S, 10, r => S.input([Math.max(-60, Math.min(60, -r.err * 90)), 0], true));
-        const a = await fly(S, 30, () => S.input([0, -60], true)); const ev = await S.events();
+        const a = await fly(S, 30, () => S.input([0, 60], true)); const ev = await S.events();
         check(a.r.ej && ev.some(e => e[0] === 'eject' && (e[1] === 'landing' || e[1] === 'tree')), `phone dive: holding a full nose-dive into the ground ejects, as a landing or a tree hit (a clear player mistake) [${JSON.stringify(ev)}]`);
       }
       await S.ctx.close(); }
@@ -112,7 +112,7 @@ async function fly(S, secs, script) {
     { const S = await session(browser, port, { phone: true, dt: 1 / 20, crashesOff: true });
       if (await takeOff(S, 'crashes off')) {
         await fly(S, 10, r => S.input([Math.max(-60, Math.min(60, -r.err * 90)), 0], true));
-        const a = await fly(S, 30, () => S.input([0, -60], true)); await S.frames(2); const d = await S.state(), ev = await S.events();
+        const a = await fly(S, 30, () => S.input([0, 60], true)); await S.frames(2); const d = await S.state(), ev = await S.events();
         check(!a.r.fl && !d.ej && !ev.some(e => e[0] === 'eject'), `crashes off: the same nose-dive lands instead of ejecting [${JSON.stringify(ev)}]`);
       }
       check(S.errors.length === 0, `crashes off: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }

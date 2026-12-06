@@ -57,6 +57,7 @@ function updateGoodEncounter(dt) {
   if (e.phase.startsWith('rd_')) { updateRide(dt); return; }
   if (e.phase === 'arrive') {
     cartDrive(dt, { arrive: true }); girlHeadLookAt(head); poseGirl(cart.girl, 'sit', e.t);
+    if (e.skip) { e.skip = false; cart.pos.set(e.stop.x, heightAt(e.stop.x, e.stop.z), e.stop.z); cart.v = 0; } // a tap while she drives up: she is already here
     if (d2(cart.pos, e.stop) < 1 || e.t > 9) { e.phase = e.type === 'order' ? 'menu' : 'talk'; e.t = 0; say(e.line, e.type === 'order' ? 60 : 3.4); sfx.horn(); if (e.type === 'order') showDrinkMenu(); }
   } else if (e.phase === 'menu') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, 'drive', e.t);
@@ -353,7 +354,7 @@ function startSteal() {
 /* ---------------- Getting run over: impact, a cartoon knock-back, landing on your back, tweety birds ---------------- */
 const KO = { g: 21, vf: 9, vy: 7.2 };
 function runOverSfx() { sfx.splat(); tone(70, .35, 'sine', .6, -40); noise(.18, .9, 300); tone(420, .5, 'square', .1, 500, .12); tone(300, .25, 'triangle', .18, 300, .38); }
-function koFlash() { const f = $('flash'); f.style.transition = 'opacity .06s'; f.style.background = 'radial-gradient(circle at 50% 50%, #fff 0%, #fff6c8 45%, rgba(255,120,60,.55) 100%)'; f.style.opacity = .9;
+function koFlash() { if (reduceMotion()) return; const f = $('flash'); f.style.transition = 'opacity .06s'; f.style.background = 'radial-gradient(circle at 50% 50%, #fff 0%, #fff6c8 45%, rgba(255,120,60,.55) 100%)'; f.style.opacity = .9;
   setTimeout(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; }, 90); const reset = () => { if (+getComputedStyle(f).opacity > .02) return setTimeout(reset, 300); f.style.background = ''; f.style.transition = ''; }; setTimeout(reset, 800); }
 function runOver() {
   const e = G.enc; e.phase = 'splat'; e.sp = 0; e.skipReq = false; e.slow = false; G.fovOverride = 0; cart.stall = 99; dmgRunOver(); runOverSfx(); say(pick(LINES.splat), 2.6); koFlash();
@@ -391,7 +392,7 @@ function updateSplat(dt) {
   const pitchGoal = sp < T ? lerp(ko.pitch0, 1.25, tum) : lerp(1.25, 1.0, clamp(after / .8, 0, 1));
   cam.pitch = pitchGoal; cam.yaw = lerpAngle(cam.yaw, ko.yaw0 + Math.sin(sp * 3) * .05, Math.min(1, dt * 4));
   // shake: strong on impact, thump on landing
-  let sh = .16 * Math.exp(-sp * 6) + (after > 0 ? .1 * Math.exp(-after * 8) : 0);
+  let sh = shakeK() * (.16 * Math.exp(-sp * 6) + (after > 0 ? .1 * Math.exp(-after * 8) : 0));
   cam.pos.set(P.x + (Math.random() - .5) * sh, P.y + (Math.random() - .5) * sh, P.z + (Math.random() - .5) * sh);
   const fovT = sp < .2 ? lerp(88, 62, sp / .2) : 62; if (Math.abs(camera.fov - fovT) > .05) { camera.fov = fovT; camera.updateProjectionMatrix(); }
   if (after > 0 && !ko.landed) { ko.landed = true; tone(60, .25, 'sine', .5, -25); noise(.14, .6, 250); showMsg('You got run over!', 'You lose your turn (+1 stroke).', 2.6); }

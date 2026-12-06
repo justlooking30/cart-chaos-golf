@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hudclean.css">
+<link rel="stylesheet" href="css/readability.css">
 </head>
 <body>
 <div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
@@ -33,6 +34,7 @@
   <div id="pbubble" class="hidden"><span class="who">Paul · Golf Partner</span><span id="pbubbleText"></span></div>
   <div id="bubble" class="hidden"><span class="who">Daisy · Cart Girl</span><span id="bubbleText"></span></div>
   <div id="msg"></div>
+  <div id="ffHint" class="hidden" aria-live="off"></div>
   <div id="meterWrap" class="hidden">
     <div id="meter"><div id="meterHook"></div><div id="meterZone"></div><div id="meterPow"></div><div id="meterNeedle"></div></div>
     <div id="meterHelp"></div>
@@ -75,7 +77,7 @@
   <div class="tbtn" id="tAimR" data-key="ArrowRight" role="button" aria-label="Aim right">▶</div>
   <div class="tbtn" id="tClub" data-key="KeyQ" role="button" aria-label="Change club">CLUB</div>
   <div class="tbtn" id="tSwing" data-key="Space" role="button" aria-label="Swing">SWING</div>
-  <div class="tbtn" id="tSprint" data-key="ShiftLeft" role="button">SPRINT</div>
+  <div class="tbtn" id="tSprint" data-key="ShiftLeft" role="button" aria-label="Sprint">SPRINT</div>
   <div class="tbtn" id="tFish" data-key="KeyF" role="button" aria-label="Fish">FISH</div>
   <div class="tbtn" id="tSteal" data-key="KeyE" role="button" aria-label="Steal the cart">STEAL</div>
 </div>
@@ -92,6 +94,8 @@
       <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
       <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
     </div>
+    <div class="voiceRow" role="radiogroup" aria-label="Text size"><span>Text size</span>
+      <button type="button" class="tsBtn" data-ts="normal" role="radio" aria-checked="true">Normal</button><button type="button" class="tsBtn" data-ts="large" role="radio" aria-checked="false">Large</button><button type="button" class="tsBtn" data-ts="xl" role="radio" aria-checked="false">Extra large</button></div>
     <div class="voiceRow" role="radiogroup" aria-label="Graphics quality"><span>Graphics</span>
       <button type="button" class="qBtn" data-q="auto" role="radio">Auto</button><button type="button" class="qBtn" data-q="high" role="radio">High</button><button type="button" class="qBtn" data-q="low" role="radio">Low</button></div>
     <p class="sub" style="margin:2px 0 0">Low: standard pixel density, harder shadows, less grass and a shorter view. Auto picks Low on phones and small devices. Changing it reloads the game.</p>
@@ -120,7 +124,7 @@
       <li><b>Aim:</b> drag on the screen or hold <b>◀</b> <b>▶</b>. <b>CLUB</b> changes club.</li>
       <li><b>Swing:</b> tap <b>SWING</b> once to start, again to set power, and a third time in the white zone for accuracy. Early hooks, late slices.</li>
       <li><b>Running and driving:</b> use the <b>joystick</b> bottom left (up = forward or gas, down = back or brake, left / right = steer or turn). Drag the screen to look around. <b>SPRINT</b> / <b>BOOST</b> and <b>STEAL</b> are on the right.</li>
-      <li><b>Drinks:</b> tap <b>🍹 Drink</b> while aiming or driving. <b>Free drive:</b> stick to drive, <b>BOOST</b> for speed, <b>FISH</b> appears in a boat, <b>Menu</b> (top panel) to leave. <b>Driving range:</b> unlimited balls, <b>CLUB</b> picks a club, <b>Menu</b> to leave.</li>
+      <li><b>Drinks:</b> tap the <b>🍹</b> button (Order a drink) while aiming or driving. <b>Free drive:</b> stick to drive, <b>BOOST</b> for speed, <b>FISH</b> appears in a boat, <b>Menu</b> (top panel) to leave. <b>Driving range:</b> unlimited balls, <b>CLUB</b> picks a club, <b>Menu</b> to leave.</li>
       <li>Rotate your phone to landscape if the controls feel cramped.</li>
     </ul>
     <button class="go alt sheetClose" type="button" data-close="helpSheet">Got it</button>
@@ -144,7 +148,7 @@
     </ul>
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
-    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-chal, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-swing-tut, ccg-tracer, ccg-tt-seen, ccg-voice. Together they hold your voice, passenger, difficulty, graphics quality and adult-content settings, your best times, your leaderboard name, challenge progress and which tips you have already seen.</p>
+    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-chal, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice. Together they hold your voice, passenger, difficulty, graphics quality, text size and adult-content settings, your best times, your leaderboard name, challenge progress, whether a round is in progress and which tips you have already seen.</p>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
     <p class="priv">To erase your data, clear this site's data in your browser or delete the app.</p>
@@ -161,7 +165,7 @@
       <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
         <button type="button" class="partnerBtn on" data-partner="solo" role="radio" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
     </div>
-    <div class="goRow"><button class="go" id="quickBtn" title="One easy hole with Daisy, about two minutes. A good first game.">Quick round <small>(1 hole)</small><i class="newBadge" id="quickBadge" hidden>New? Start here</i></button><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button><button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button><button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button></div>
+    <div class="goRow"><button class="go" id="resumeBtn" type="button" hidden>Resume round</button><button class="go" id="quickBtn" title="One easy hole with Daisy, about two minutes. A good first game.">Quick round <small>(1 hole)</small><i class="newBadge" id="quickBadge" hidden>New? Start here</i></button><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button><button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button><button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button></div>
     <div class="tLinks"><button type="button" class="linkBtn" id="lbBtn">🏆 Leaderboard</button><button type="button" class="linkBtn" data-open="helpSheet">How to play</button><button type="button" class="linkBtn" data-open="settingsSheet">⚙ Settings</button><button type="button" class="linkBtn" data-open="aboutSheet">About</button></div>
   </div>
 </div>
@@ -201,6 +205,7 @@
 <script src="js/namefilter.js"></script>
 <script src="js/challenges.js"></script>
 <script src="js/hudclean.js"></script>
+<script src="js/textsize.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
