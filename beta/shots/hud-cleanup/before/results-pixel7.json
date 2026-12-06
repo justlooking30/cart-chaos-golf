@@ -1,0 +1,80 @@
+{
+ "pixel7": {
+  "01-driving-at-speed": {
+   "box": 0.05,
+   "band": 0.38,
+   "all": 14.41,
+   "smallTargets": [],
+   "targets": 5
+  },
+  "02-unlock": {
+   "box": 10.92,
+   "band": 7.03,
+   "all": 26,
+   "smallTargets": [],
+   "targets": 5
+  },
+  "03-daisy-line": {
+   "box": 9.57,
+   "band": 7.62,
+   "all": 24.12,
+   "smallTargets": [],
+   "targets": 6
+  },
+  "04-ejected-msg": {
+   "box": 6.69,
+   "band": 5.9,
+   "all": 24.13,
+   "smallTargets": [],
+   "targets": 6
+  },
+  "05-menu-open": {
+   "box": 12.23,
+   "band": 10.22,
+   "all": 25.56,
+   "smallTargets": [],
+   "targets": 10
+  },
+  "06-drink-menu": {
+   "box": 100,
+   "band": 100,
+   "all": 100,
+   "smallTargets": [],
+   "targets": 19,
+   "extra": {
+    "panel": [
+     10,
+     10,
+     392,
+     819
+    ],
+    "scrolls": true,
+    "overJoystick": true,
+    "overBoost": true,
+    "paused": true
+   }
+  },
+  "07-goals-panel": {
+   "box": 100,
+   "band": 100,
+   "all": 100,
+   "smallTargets": [],
+   "targets": 7,
+   "extra": {
+    "rows": 7,
+    "lastRowBottom": 813,
+    "innerHeight": 839,
+    "panelScrolls": true,
+    "paused": true
+   }
+  },
+  "08-time-trial": {
+   "box": 0.81,
+   "band": 3.56,
+   "all": 21.42,
+   "smallTargets": [],
+   "targets": 6
+  },
+  "__errors": []
+ }
+}

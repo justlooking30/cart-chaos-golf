@@ -1,0 +1,9 @@
+desktop 01-driving-at-speed {"box":0.54,"band":0.58,"all":5.31,"smallTargets":[],"targets":2}
+desktop 02-unlock {"box":0,"band":0,"all":1.33,"smallTargets":[],"targets":2}
+desktop 03-daisy-line {"box":0,"band":0,"all":2.09,"smallTargets":[],"targets":2}
+desktop 04-ejected-msg {"box":0,"band":0,"all":1.47,"smallTargets":[],"targets":2}
+desktop 05-menu-open {"box":0,"band":6.99,"all":8.06,"smallTargets":[],"targets":8}
+desktop 06-drink-menu {"box":100,"band":100,"all":100,"smallTargets":[],"targets":17,"extra":{"panel":[335,7,610,706],"scrolls":false,"overJoystick":0,"overBoost":0,"paused":true}}
+desktop 07-goals-panel {"box":100,"band":100,"all":100,"smallTargets":[],"targets":14,"extra":{"rows":7,"lastRowBottom":289,"innerHeight":720,"panelScrolls":false,"paused":true}}
+desktop 08-time-trial {"box":0.73,"band":0.44,"all":1.94,"smallTargets":[],"targets":2}
+desktop errors 0 []
