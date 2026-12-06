@@ -373,7 +373,7 @@ function serveFinish() {
 function serveUpdate(dt, skip) {
   if (!SERVE.on) return false;
   const g = cart.girl, S = SERVE; S.t += dt; cart.v = 0;
-  if (skip || S.t > 40) { serveFinish(); return false; }
+  if (skip || S.skipReq || S.t > 40) { S.skipReq = false; serveFinish(); return false; }
   const face = (yaw, r) => { g.rotation.y = lerpAngle(g.rotation.y, yaw, Math.min(1, dt * r)); };
   const walkTo = to => { const d = to.clone().sub(g.position).setY(0), L = d.length(); if (L > .06) { g.position.addScaledVector(d.normalize(), Math.min(L, serveSpeed * dt)); g.position.y = serveGround(g.position); face(Math.atan2(d.x, d.z), 9); } return L; };
   if (S.ph === 'walk') {

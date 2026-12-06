@@ -368,15 +368,15 @@ const CART_GLB = { root: null, wheels: [], steer: null, requested: false, PROP_D
 function ensureCartModel() {
   if (CART_GLB.requested) return; CART_GLB.requested = true;
   try {
-    if (!THREE.GLTFLoader) return;
-    const s = document.createElement('script'); s.src = 'models/cart.glb.js'; s.onerror = () => {};
+    if (!THREE.GLTFLoader) { LOAD.step('cart'); return; }
+    const s = document.createElement('script'); s.src = 'models/cart.glb.js'; s.onerror = () => LOAD.step('cart');
     s.onload = () => {
-      const b64 = (window.CCG_MODELS || {}).cart; if (!b64) return;
+      const b64 = (window.CCG_MODELS || {}).cart; if (!b64) { LOAD.step('cart'); return; }
       const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS.cart;
-      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { cartAttach(gltf.scene); } catch (e) { console.warn('cart model not used:', e && e.message); } }, () => {});
+      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { cartAttach(gltf.scene); } catch (e) { console.warn('cart model not used:', e && e.message); } LOAD.step('cart'); }, () => LOAD.step('cart'));
     };
     document.head.appendChild(s);
-  } catch (e) {}
+  } catch (e) { LOAD.step('cart'); }
 }
 function cartAttach(root) {
   const by = {}; root.traverse(o => { by[o.name] = o; });

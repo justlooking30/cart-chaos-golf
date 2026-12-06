@@ -68,6 +68,25 @@ Leaderboard names are filtered (`js/namefilter.js`): on entry (rejected with "Pi
 ## CI (optional)
 GitHub Actions smoke tests (`.github/workflows/tests.yml`, Playwright, headless Chromium) are not a required check. Start them from the Actions tab (tests > Run workflow), or add the `needs-ci` label to a pull request that was not tested ahead of time.
 
-## Third-party code
+## Credits and licences
 
-The game has no network dependencies at load. three.js r128 (MIT) and its GLTFLoader, plus the Fredoka and Nunito fonts (SIL OFL 1.1), are vendored under `vendor/`. See `vendor/LICENSES.md` for licence texts.
+The same credits are in the game: title screen > **About**. Privacy: see [PRIVACY.md](PRIVACY.md).
+
+**Characters.** Daisy and Paul are built in Blender with [MakeHuman](http://www.makehumancommunity.org) and the MPFB2 add-on (`tools/build_daisy_glb.py`, `tools/build_paul_glb.py`; assets installed by `tools/setup_env.sh`). The base mesh, rig, skins, hair, eyes and eyebrows are CC0 from the MakeHuman community, and so is Paul's polo shirt (namuhekam). These clothing assets are CC-BY and are credited here as the licence requires; they were fitted to the characters and their colours adjusted:
+
+| Asset | Used for | Creator | Licence | Source |
+|---|---|---|---|---|
+| Ladies tank 1 (`elvs_ladies_tank1`) | Daisy's top | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1447 |
+| Ladies sunglass 1 (`elvs_ladies_sunglass1`) | Daisy's sunglasses | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1414 |
+| Pleated mini skirt (`mtknife_pleated_mini_skirt`) | Daisy's skirt | MTKnife | CC-BY | http://www.makehumancommunity.org/node/1961 |
+| Sun visor / sports visor (`punkduck_sun_visor_sports_visor`) | Daisy's visor | punkduck | CC-BY | http://www.makehumancommunity.org/node/694 |
+| Tennis shoes (`punkduck_tennis_shoes`) | Daisy's and Paul's shoes | punkduck | CC-BY | http://www.makehumancommunity.org/node/748 |
+| Male trouser short 2 (`elvs_male_trouser_short_2`) | Paul's shorts | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1806 |
+
+**Voices.** Daisy's and Paul's lines are recorded with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0, by hexgrad; voices `af_heart`, `af_nicole`, `bm_george`) through `kokoro-onnx`; see `tools/build_voices.py`.
+
+**Code and fonts.** three.js r128 and its GLTFLoader (MIT), and the Fredoka and Nunito fonts (SIL OFL 1.1), are vendored under `vendor/`; the game has no network dependencies at load. Licence texts are in `vendor/LICENSES.md`.
+
+**Name filter.** `js/namefilter.js` uses a hand-trimmed subset of the [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) word list (CC-BY-4.0).
+
+The cart, the music and the sound effects are original (generated in code).

@@ -1,6 +1,6 @@
 // CI smoke suite: a fast subset (aim for < 10 minutes on 4 cores). Each check opens its own headless Chromium; 3 run at a time.
 // Usage: node smoke.js [name ...]   (no names = all). Exit code 1 if any check fails. Logs in tests/logs/, screenshots in tests/shots/.
-const { launch, shot } = require('./lib'); const fs = require('fs'), path = require('path');
+const { launch, shot, noRender } = require('./lib'); const fs = require('fs'), path = require('path');
 process.env.VW = process.env.VW || '480'; process.env.VH = process.env.VH || '270';
 const LOGS = path.join(__dirname, 'logs'); fs.mkdirSync(LOGS, { recursive: true });
 // SCALE multiplies every wait: GitHub's runners render in software, several times slower than a dev machine (CI sets SCALE=4)
@@ -66,9 +66,13 @@ async function titleCheck(page, log) {
 }
 const OPTS = { glb404: { blockRe: /\/models\/[^/]*\.glb(\.js)?$/ }, titleIphone14: { deviceName: 'iPhone 14' }, titlePixel7: { deviceName: 'Pixel 7' } };
 
+// Checks that only read game state run without rendering (see lib.noRender): game time then follows wall time, so they finish in about a
+// minute on a slow software-rendering runner instead of timing out. Screenshots of a failure turn rendering back on first.
+const NORENDER = new Set(['helpUp', 'vsPaul', 'driveEject', 'drinks']);
+const failShot = async (h, name) => { if (NORENDER.has(name)) { await noRender(h.page, false); await h.page.waitForTimeout(2500); } await shot(h.page, `ci_FAIL_${name}`); };
 async function runOne(name) {
-  const t0 = Date.now(); let h; try { h = await launch(OPTS[name] || {}); const res = await CHECKS[name](h); if (!res.pass) await shot(h.page, `ci_FAIL_${name}`); await h.browser.close(); return { name, ...res, sec: Math.round((Date.now() - t0) / 1000) }; }
-  catch (e) { try { if (h) await shot(h.page, `ci_FAIL_${name}`); if (h) await h.browser.close(); } catch (x) {} return { name, pass: false, info: { exception: String(e).slice(0, 400) }, sec: Math.round((Date.now() - t0) / 1000) }; }
+  const t0 = Date.now(); let h; try { h = await launch(OPTS[name] || {}); if (NORENDER.has(name)) await noRender(h.page, true); const res = await CHECKS[name](h); if (!res.pass) await failShot(h, name); await h.browser.close(); return { name, ...res, sec: Math.round((Date.now() - t0) / 1000) }; }
+  catch (e) { try { if (h) await failShot(h, name); if (h) await h.browser.close(); } catch (x) {} return { name, pass: false, info: { exception: String(e).slice(0, 400) }, sec: Math.round((Date.now() - t0) / 1000) }; }
 }
 (async () => {
   const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CHECKS), results = [], queue = [...names], CONC = +(process.env.CONC || 3);
