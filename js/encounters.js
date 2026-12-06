@@ -111,7 +111,8 @@ function startRide() { // from the end of her congratulation: returns false when
   const e = G.enc;
   if (e.type !== 'good' || G.range || G.holed || G.pickUp || (G.sim && G.sim.putt) || autoClub() === PUTTER || G.pturn) return false;
   if (d2(cart.pos, G.ball) < 25) return false;
-  e.skip = false; e.rdSkip = false; e.rideBack = false; e.ride = huRideSpot(); e.camFrom = cam.pos.clone(); e.t = 0;
+  e.skip = false; e.rdSkip = false; e.rideBack = false; e.ride = huRideSpot(); e.via = null; e.camFrom = cam.pos.clone(); e.t = 0;
+  if (e.ride && !ridePathClear(cart.pos, e.ride)) { e.via = rideRoute(cart.pos, e.ride); if (!e.via) e.ride = null; } // sea in the way: go round by the hole's land route, or fade
   if (!e.ride) { e.phase = 'rd_fade'; $('fade').style.opacity = 1; return true; } // too far or the way is blocked: fade over to the ball
   e.phase = 'rd_board'; say(pick(HELP_LINES.hop), 2.4); return true;
 }
@@ -123,6 +124,20 @@ function rideOrder() { // the drink button or O while riding: park, open the men
   const e = G.enc; e.rideBack = true; e.rdPhase = e.phase; e.type = 'order'; e.phase = 'menu'; e.t = 0; cart.target.copy(cart.pos);
   say(pick(['What can I get you, hon?', 'Thirsty? Let me pull over.']), 60); showDrinkMenu();
 }
+function ridePathClear(a, b) { // no water or out of bounds along the straight line
+  const L = Math.hypot(b.x - a.x, b.z - a.z);
+  for (let d = 0; d <= L; d += 3) { const s = surfAt(a.x + (b.x - a.x) * d / L, a.z + (b.z - a.z) * d / L); if (s === 'water' || s === 'ob') return false; }
+  return true;
+}
+function rideRoute(from, to) { // a land route round an inlet (H.route, west side first): returns waypoints, or null if it is blocked or too long
+  if (!H.route) return null; let best = null;
+  for (const list of [H.route, [...H.route].reverse()]) {
+    const pts = list.map(([x, z]) => new V3(x, 0, z)); let ok = ridePathClear(from, pts[0]) && ridePathClear(pts[pts.length - 1], to), len = d2(from, pts[0]) + d2(pts[pts.length - 1], to);
+    for (let i = 0; i + 1 < pts.length && ok; i++) { ok = ridePathClear(pts[i], pts[i + 1]); len += d2(pts[i], pts[i + 1]); }
+    if (ok && len < 190 && (!best || len < best.len)) best = { pts, len };
+  }
+  return best ? best.pts : null;
+}
 const rideActive = () => G.state === 'cart' && G.enc && G.enc.type === 'good' && /^rd_(board|ride|arrive)$/.test(G.enc.phase);
 function rideHudUpdate() { if (rideActive() && !G.drinksMenu) $('drinkBtn').classList.remove('hidden'); }
 function updateRide(dt) {
@@ -131,16 +146,17 @@ function updateRide(dt) {
   if (e.phase === 'rd_board') { // you slide into the passenger seat
     const k = huEase(clamp(e.t / 1, 0, 1)); cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); poseGirl(g, 'sit', e.t);
     cam.pos.lerpVectors(e.camFrom, rideSeatCam(), k); cam.yaw = lerpAngle(cam.yaw, cart.h + Math.PI, dt * 4); cam.pitch = lerp(cam.pitch, -.06, dt * 4); cam.roll = 0;
-    if (e.t > 1) { e.phase = 'rd_ride'; e.t = 0; cart.stall = 0; cart.target.copy(e.ride); cart.vmax = clamp(d2(cart.pos, e.ride) / 5, 8, 16); e.still = 0; e.chat = 2; }
+    if (e.t > 1) { e.phase = 'rd_ride'; e.t = 0; cart.stall = 0; e.wp = e.via ? [...e.via, e.ride] : [e.ride]; cart.target.copy(e.wp[0]); let pl = 0, pv = cart.pos; for (const w of e.wp) { pl += d2(pv, w); pv = w; } cart.vmax = clamp(pl / 5, 8, 16); e.still = 0; e.chat = 2; }
   } else if (e.phase === 'rd_ride' || e.phase === 'rd_arrive') {
     cartDrive(dt, { arrive: true, onBonk: () => { cart.stall = 1; sfx.bonk(); } });
     girlHeadLookAt(cart.pos.clone().addScaledVector(cartFwd(), 10).setY(cart.pos.y + 1.4)); poseGirl(g, 'drive', e.t);
     cam.pos.copy(rideSeatCam()); cam.yaw = cart.h + Math.PI; cam.pitch = -.08; cam.roll = 0;
     if (e.phase === 'rd_ride') {
+      if (e.wp.length > 1 && d2(cart.pos, e.wp[0]) < 7) { e.wp.shift(); cart.target.copy(e.wp[0]); } // on to the next point of the way round
       const dist = d2(cart.pos, e.ride); e.still = Math.abs(cart.v) < .4 ? e.still + dt : 0;
       e.chat -= dt; if (e.chat < 0) { e.chat = 4.5; say(pick(RIDE_CHAT), 2.4); }
       if (dist < 1.4 && Math.abs(cart.v) < 2) { e.phase = 'rd_arrive'; e.t = 0; cart.target.copy(cart.pos); say(pick(HELP_LINES.arrive), 3); }
-      else if (e.t > 20 || e.still > 4) { e.phase = 'rd_fade'; e.t = 0; $('fade').style.opacity = 1; }
+      else if (e.t > (e.via ? 32 : 20) || e.still > 4) { e.phase = 'rd_fade'; e.t = 0; $('fade').style.opacity = 1; }
     } else if (e.t > 1.4) { poseGirl(g, 'sit', 0); endEncounter(); } // you hop out and walk up to your ball
   } else if (e.phase === 'rd_fade') {
     cart.v *= Math.pow(.05, dt); cartDrive(dt); cam.roll = 0;

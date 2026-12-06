@@ -104,6 +104,13 @@ const grassDetailTex = canvasTex(256, (x, S) => {
     for (const [ox, oy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) { x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(px + ox + Math.cos(a) * l, py + oy + Math.sin(a) * l); x.stroke(); }
   }
 });
+const grassMacroTex = canvasTex(256, (x, S) => { // broad blotches of light and dark, wrapped so it tiles; the ground shader reads it at two scales
+  x.fillStyle = '#808080'; x.fillRect(0, 0, S, S); const r = rng(41);
+  for (let i = 0; i < 520; i++) {
+    const px = r() * S, py = r() * S, rad = 6 + r() * r() * 46, v = r() < .5 ? 40 + r() * 50 : 170 + r() * 60, a = .08 + r() * .22;
+    for (const [ox, oy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S], [S, S], [-S, -S], [S, -S], [-S, S]]) { const g = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, rad); g.addColorStop(0, `rgba(${v},${v},${v},${a})`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); x.fillStyle = g; x.fillRect(px + ox - rad, py + oy - rad, rad * 2, rad * 2); }
+  }
+});
 const rippleTex = (() => { // normal map from summed sine waves
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); const img = x.createImageData(S, S);
   const r = rng(17); const waves = Array.from({ length: 9 }, () => ({ kx: Math.round((r() - .5) * 16), ky: Math.round((r() - .5) * 16), p: r() * 6.28, a: .3 + r() }));
