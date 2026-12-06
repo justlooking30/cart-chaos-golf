@@ -33,3 +33,4 @@ above that code. Event handlers set up while loading must wrap calls into later 
 loaded yet). Keep start-up code (`loadHole(0)`, `requestAnimationFrame(frame)`) in `main.js`, which loads last.
 
 When adding a file, add its `<script>` tag to `index.html` in the right place and start it with `'use strict';`.
+- `paulrun.js` (after `paul.js`): Daisy runs Paul over after his bad shots in Vs Paul. Hooks: `paulBallStop()`, `updatePaul()` and `paulFrame()` in `paul.js`.

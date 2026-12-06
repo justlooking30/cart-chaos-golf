@@ -616,6 +616,8 @@ function updatePaul(dt) { // the camera work and phase changes while it is Paul'
     if (k >= 1 && PAUL.off <= PAUL.STANCE + .001 && PAUL.t > 1.7) { PAUL.phase = 'swing'; PAUL.swingT = 0; }
   } else if (PAUL.phase === 'swing') {
     cam.pos.lerp(PAUL.camTo.pos, Math.min(1, dt * 3)); cam.yaw = lerpAngle(cam.yaw, PAUL.camTo.yaw, dt * 3); cam.pitch = lerp(cam.pitch, PAUL.camTo.pitch, dt * 3);
+  } else if (PAUL.phase === 'ro') {
+    paulRunoverUpdate(dt);
   } else if (PAUL.phase === 'after') {
     lookAtSmooth(G.pball, dt, 2.5);
     if (PAUL.t > 2.6) paulFinish();
@@ -638,6 +640,9 @@ function paulBallStop(res) { // Paul's ball has stopped: apply penalties, tally,
   }
   if (!G.pdone && G.strokes >= H.par + 6) { G.pdone = true; kind = 'ok'; title = 'Paul picks up'; sub = `Max ${H.par + 6} strokes on this hole`; }
   const res2 = PAUL.plan; paulSwapOut(); PAUL.plan = res2;
+  if (!G.pdone && (kind === 'water' || kind === 'ob' || kind === 'sand' || kind === 'bad') && typeof paulRunoverStart === 'function') { // a bad shot: Daisy comes for him (js/paulrun.js)
+    showMsg(title, sub, 1.6); paulRunoverStart(kind); return;
+  }
   showMsg(title, sub, 2.4);
   PAUL.phase = 'after'; PAUL.t = 0; G.state = 'paul';
   const lines = { holed: PAUL_LINES.holed, water: PAUL_LINES.water, ob: PAUL_LINES.ob, sand: PAUL_LINES.sand, bad: PAUL_LINES.bad, good: PAUL_LINES.good, ok: PAUL_LINES.ok }[kind];
@@ -712,11 +717,14 @@ function paulFrame(dt) {
     const off = addressing || PAUL.phase === 'fly' || PAUL.phase === 'after' ? PAUL.off : Math.max(PAUL.off, 1.6);
     paul.position.copy(PAUL.spot).addScaledVector(r, -off); paul.position.y = heightAt(paul.position.x, paul.position.z);
     paul.rotation.y = Math.atan2(r.x, r.z); void f;
+    if (PAUL.phase === 'ro') paulRunoverPose(dt, now); // Daisy is running him over (js/paulrun.js): it places and poses him
+    else {
     u.club.visible = true;
     const T = guyTarget(mode, now); if (!u.gc) u.gc = Object.assign({}, T);
     const kk = 1 - Math.exp(-dt * (mode === 'swing' ? 30 : 9)); for (const k of PG_KEYS) u.gc[k] += (T[k] - u.gc[k]) * kk;
     applyGuyPose(u, u.gc);
     paulClubPose(mode, now); // club in his hands, both hands on the grip (stand-in)
+    }
   } else if (ctx === 'ride') {
     u.club.visible = false; u.pelvis.rotation.set(0, 0, 0);
   }
