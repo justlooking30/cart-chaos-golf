@@ -1,0 +1,9 @@
+phone loading.hidesWithin12s.notBlocking PASS {"exists":true,"hidden":true,"pe":"none","finished":true,"sec":12.1,"bar":"100%","bodyLoading":false}
+phone loading.glbFailure.countsAsDone PASS {"fin":true,"sec":10.9,"done":{"cart":1,"daisy":1}}
+phone voices.onlySelectedPreloaded PASS {"voice":"heart","daisy":["heart"],"paul":false}
+phone voices.leavingPackFreed PASS {"V":{"voice":"heart","daisy":["heart"],"paul":false},"V2":{"voice":"nicole","daisy":["nicole"]}}
+phone graphics.low PASS {"ls":"low","QUALITY":"low","LOWQ":true,"pr":1,"shadow":"PCF","far":3500,"st":"title","on":["low"],"mem":16}
+phone graphics.high PASS {"ls":"high","QUALITY":"high","LOWQ":false,"pr":1,"shadow":"PCFSoft","far":6000,"st":"title","on":["high"],"mem":16}
+phone graphics.auto PASS {"ls":"auto","QUALITY":"auto","LOWQ":true,"pr":1,"shadow":"PCF","far":3500,"st":"title","on":["auto"],"mem":16}
+phone low.shotPlays PASS "cart"
+CRASH Cannot read properties of undefined (reading 'slice')

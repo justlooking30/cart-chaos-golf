@@ -1,0 +1,7 @@
+desktop loading.hidesWithin12s.notBlocking FAIL {"exists":true,"hidden":true,"pe":"none","finished":true,"sec":14.1,"bar":"60%","bodyLoading":false}
+desktop loading.glbFailure.countsAsDone PASS {"fin":true,"sec":19.2,"done":{"cart":1,"daisy":1}}
+desktop voices.onlySelectedPreloaded PASS {"voice":"heart","daisy":["heart"],"paul":false}
+desktop voices.leavingPackFreed PASS {"V":{"voice":"heart","daisy":["heart"],"paul":false},"V2":{"voice":"nicole","daisy":[]}}
+desktop graphics.low PASS {"ls":"low","QUALITY":"low","LOWQ":true,"pr":1,"shadow":"PCF","far":3500,"st":"title","on":["low"],"mem":16}
+desktop graphics.high PASS {"ls":"high","QUALITY":"high","LOWQ":false,"pr":1,"shadow":"PCFSoft","far":6000,"st":"title","on":["high"],"mem":16}
+desktop graphics.auto PASS {"ls":"auto","QUALITY":"auto","LOWQ":false,"pr":1,"shadow":"PCFSoft","far":6000,"st":"title","on":["auto"],"mem":16}
