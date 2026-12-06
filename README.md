@@ -6,7 +6,7 @@ file holds). You aim with ← / →, pick a club with ↑ / ↓ and swing with a
 three-press meter (start, power, accuracy). After a good shot Daisy, the cart girl, drives up to congratulate you. After a
 bad one (water, sand, out of bounds, the rough, a shank or a tree) she tries to run you over with her golf cart. You can
 escape by hiding behind a tree trunk until she loses track of you, or by stealing her cart (E) while it is slowed down.
-If she runs you over, you lose your turn (+1 stroke). V turns her voice off and M mutes all sound.
+If she runs you over, you lose your turn (+1 stroke), but she feels bad: she climbs out, helps you up off the ground (Space or tap to take her hand) and drives you to your ball in the cart (Space or Esc skips). V turns her voice off and M mutes all sound.
 Daisy has two natural voices, Heart (warm) and Nicole (soft), picked on the title screen; Browser uses the device's
 built-in speech instead. Her lines are pre-recorded MP3 clips in `voices/voice-heart.js` and `voices/voice-nicole.js`,
 generated with the open-source Kokoro-82M text-to-speech model (Apache-2.0), and only the chosen voice is loaded.
@@ -55,3 +55,16 @@ shot. A wide mowed landing area has yardage target greens with flags at 50, 100,
 trees along the sides. Each shot shows its carry, total distance, offline distance left or right and the nearest
 target, plus a session summary (shots, longest carry, best accuracy) and the last few shots. Daisy never chases you at the
 range; she only stops by now and then to say something nice. Esc or the Menu button returns to the title.
+
+Paul is a second character, picked on the title screen. "Vs Paul" (Golf partner) makes the round a match: Paul plays his own ball
+(orange, with a marker) and takes a simulated shot after each of yours, using the same ball physics, clubs, hazards and
+penalties. He picks a club for the distance with a little randomness, so he scores around par to bogey. The camera cuts to
+him for a short swing and follows his ball, then returns to you; his strokes show in the HUD and as a second scorecard
+column with the match result at the end. Daisy still only reacts to your shots. "Passenger: Daisy / Paul" (title screen, or
+the button in the Free Drive HUD) swaps who rides shotgun, with the same lean-in-turns and arms-up-in-the-air poses.
+Paul is a procedural stand-in figure (`makeGuy()`, same joint layout as Daisy). To use a real model, drop a skinned glTF at
+`models/paul.glb` (MakeHuman "game_engine" rig, bones such as `pelvis`, `spine_01`..`spine_03`, `upperarm_l`, `thigh_l`;
+faces +Z, any scale: it is resized to 1.83 m with its feet on the ground). It is fetched only when Paul is selected, the
+stand-in's joint rotations are retargeted onto its bones, and if the file is missing or cannot load (for example from
+`file://`) the stand-in is kept silently. Paul's lines are Kokoro clips (voice `am_michael`) in `voices/voice-paul.js`
+(`window.PAUL_CLIPS`), with a male browser voice as the fallback.
