@@ -1,5 +1,5 @@
 // Headless Playwright test: name entry is filtered, and bad names from the shared db render as "Golfer NNNN".
-// Run: node tests/leaderboard-filter.test.js   (uses file://; routes three r128 + GLTFLoader locally if CDNs are blocked)
+// Run: node tests/leaderboard-filter.test.js   (uses file://; three.js is vendored, so no routing; THREE128=<unpacked three@0.128.0 package> is an optional override)
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128 || '/opt/ccg/three128/package';
@@ -7,8 +7,8 @@ const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128 || '/opt/c
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 1100, height: 700 } })).newPage(); page.setDefaultTimeout(60000);
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|net::/.test(m.text())) errors.push(m.text()); });
-  await page.route(/three\.min\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(T3, 'build/three.min.js')) }));
-  await page.route(/GLTFLoader\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(T3, 'examples/js/loaders/GLTFLoader.js')) }));
+  if (process.env.THREE128) await page.route(/three\.min\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(T3, 'build/three.min.js')) }));
+  if (process.env.THREE128) await page.route(/GLTFLoader\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(T3, 'examples/js/loaders/GLTFLoader.js')) }));
   await page.goto('file://' + path.join(ROOT, 'index.html')); await page.waitForFunction(() => typeof NameFilter !== 'undefined' && typeof chFinishOpen === 'function' && window.__golf);
   await page.evaluate(() => { __golf.renderer.render = () => {}; }); // skip WebGL draws so the page stays responsive under software GL
 

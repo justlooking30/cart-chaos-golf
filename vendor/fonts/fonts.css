@@ -1,0 +1,5 @@
+/* Self-hosted fonts (SIL OFL 1.1, see ../LICENSES.md). Fallback stacks live in css/style.css (--display, --body). */
+@font-face { font-family: "Fredoka"; font-style: normal; font-weight: 500; font-display: swap; src: url(Fredoka-Medium.ttf) format("truetype"); }
+@font-face { font-family: "Fredoka"; font-style: normal; font-weight: 700; font-display: swap; src: url(Fredoka-Bold.ttf) format("truetype"); }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 400; font-display: swap; src: url(Nunito-Regular.ttf) format("truetype"); }
+@font-face { font-family: "Nunito"; font-style: normal; font-weight: 700; font-display: swap; src: url(Nunito-Bold.ttf) format("truetype"); }

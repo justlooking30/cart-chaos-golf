@@ -1,7 +1,6 @@
 // Flight regression: fly the winged cart like a player does, at a phone-like frame rate, and make sure it never crashes by itself.
 //   node tests/flight_regression.js
-// Needs Playwright with Chromium. If the three.js CDNs are blocked, point THREE_DIR at an unpacked three@0.128.0 package
-// (`npm pack three@0.128.0 && tar xzf three-0.128.0.tgz` gives ./package); it is used for three.min.js and GLTFLoader.js.
+// Needs Playwright with Chromium. three.js is vendored under vendor/three, so nothing needs routing. THREE_DIR (an unpacked three@0.128.0 package) is an optional override.
 //
 // Inputs are real: pointer events on the on-screen joystick and BOOST button (phone), or held keys (desktop). Nothing sets the cart's
 // speed or position. The only hooks are a fixed frame time (clock.getDelta returns 1/20 s or 1/10 s, like a slow phone), a manual

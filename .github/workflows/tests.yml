@@ -32,14 +32,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      # three.js r128 and Playwright come from npm; the harness routes the game's CDN URLs to node_modules/three
+      # Playwright comes from npm; three.js is vendored in the repo, so no CDN routing is needed
       - name: Install
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
       - name: Smoke tests
         env:
-          THREE_DIR: ${{ github.workspace }}/tests/node_modules/three
           CONC: 2
           SCALE: 4
         run: node smoke.js ${{ matrix.checks }}
