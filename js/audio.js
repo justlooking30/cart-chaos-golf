@@ -54,6 +54,15 @@ function loadVoicePack(id, done) {
 }
 let clipAudio = null;
 function stopClip() { if (clipAudio) { clipAudio.pause(); clipAudio = null; } }
+// iPhone/iPad only let an <audio> element play from code once that element has been started by a tap, so Daisy and Paul share one element: unlocked on the first touch, then reused for every clip.
+let voiceEl = null;
+function unlockVoiceAudio() {
+  if (voiceEl) return; voiceEl = new Audio();
+  voiceEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; // silent 0-sample wav
+  const p = voiceEl.play(); if (p && p.then) p.then(() => voiceEl.pause()).catch(() => {});
+}
+['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, unlockVoiceAudio, { once: true, passive: true }));
+function playClip(src) { stopClip(); if (!voiceEl) voiceEl = new Audio(); clipAudio = voiceEl; voiceEl.src = src; voiceEl.volume = .95; voiceEl.play().catch(() => {}); }
 function setDaisyVoice(id, test) {
   daisyVoice = id; try { localStorage.setItem('ccg-daisy-voice', id); } catch (e) {}
   document.querySelectorAll('.vbtn').forEach(b => { b.classList.toggle('on', b.dataset.v === id); b.setAttribute('aria-checked', b.dataset.v === id); });
@@ -83,20 +92,26 @@ function pickVoice() {
 }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; setTimeout(pickVoice, 800); }
 // Speak sentence by sentence with a mood: chirpy for praise, clipped and fast when she's angry
-function speak(text, mood = 'happy') {
+let daisyHold = null;
+function speak(text, mood = 'happy', force = false) {
   if (!voiceOn || muted) return;
   let clean = text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\.\.\./g, ', ').replace(/\b([A-Z]{2,})\b/g, w => w === 'I' ? w : w.toLowerCase()).replace(/\s+/g, ' ').trim();
   if (!clean) return;
   const pack = daisyVoice !== 'browser' && window.DAISY_CLIPS && window.DAISY_CLIPS[daisyVoice], clip = pack && pack[voiceKey(clean)];
-  if (clip) { if (window.speechSynthesis) speechSynthesis.cancel(); stopClip(); clipAudio = new Audio(clip); clipAudio.volume = .95; clipAudio.play().catch(() => {}); return; }
+  const vp = voicePacks[daisyVoice];
+  if (!clip && !force && daisyVoice !== 'browser' && !pack && vp && vp.el) { // her voice pack is still downloading: hold the line for up to 2 s instead of dropping to the browser voice
+    const h = daisyHold = { text, mood }; loadVoicePack(daisyVoice, () => { if (daisyHold === h) { daisyHold = null; speak(text, mood, true); } });
+    setTimeout(() => { if (daisyHold === h) { daisyHold = null; speak(text, mood, true); } }, 2000); return;
+  }
+  if (clip) { if (window.speechSynthesis) speechSynthesis.cancel(); playClip(clip); return; }
   if (!window.speechSynthesis) return;
   const parts = clean.match(/[^.!?]+[.!?]*/g) || [clean];
   speechSynthesis.cancel();
   parts.forEach((p, i) => {
     const u = new SpeechSynthesisUtterance(p.trim()); if (voice) { u.voice = voice; u.lang = voice.lang; }
     const jit = (Math.random() - .5) * .06;
-    if (mood === 'angry') { u.pitch = .96 + jit; u.rate = 1.12; u.volume = 1; }
-    else { u.pitch = 1.06 + jit + (i === 0 ? .04 : 0); u.rate = .98 + jit; u.volume = .95; }
+    if (mood === 'angry') { u.pitch = 1; u.rate = 1.12; u.volume = 1; }
+    else { u.pitch = 1; u.rate = .98 + jit; u.volume = .95; }
     speechSynthesis.speak(u);
   });
 }

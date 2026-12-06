@@ -24,7 +24,7 @@ function startDrive() {
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.add('driving');
   $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
   loadHole(2, { drive: true }); G.ballHidden = true;
-  seatGirl(); cart.girl.position.set(-.3, 0, -.12); // Daisy rides shotgun (or Paul, see paulFrame)
+  seatGirl(); cart.girl.position.set(seatX(-1), 0, -.12); // Daisy rides shotgun (or Paul, see paulFrame)
   cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
   cart.pos.y = heightAt(0, 10); Object.assign(DRV, { air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
   try { DRV.bestFish = JSON.parse(localStorage.getItem('ccg-best-fish') || 'null'); } catch (e) {}

@@ -7,6 +7,7 @@
    In Free Drive he can ride shotgun instead of Daisy (G.pax). His figure is a procedural stand-in (makeGuy) that shares
    Daisy's joint layout; if models/paul.glb loads, its skinned mesh replaces the stand-in and follows the same joints. */
 const PAUL = {
+  glbDrop: .155,          // seated in the cart: the model's bottom rests on the cushion (its pelvis bone sits .16 above the stand-in's hips)
   H: 1.83,                 // his height in metres (stand-in and GLB are both scaled to this)
   GLB_URL: 'models/paul.glb', GLB_YAW: 0, // the model must face +Z (glTF default); GLB_YAW turns it if it does not
   STANCE: 0.95,             // feet-line distance from the ball when addressing it
@@ -224,7 +225,7 @@ function glbSync(fig, cfg) {
     done[n] = _q1.clone();
     if (pw) b.quaternion.copy(_qi.copy(pw).invert().multiply(_q1)); else b.quaternion.copy(_q1);
   }
-  m.root.position.y = m.baseY + u.pelvis.position.y;
+  m.root.position.y = m.baseY + u.pelvis.position.y - (cfg.glbDrop && fig.parent === cart.group ? cfg.glbDrop : 0); // seated in the cart: the model's bottom rests on the cushion
 }
 const paulAttachModel = root => glbAttach(paul, PAUL, root), paulSyncGLB = () => glbSync(paul, PAUL), daisySyncGLB = () => glbSync(cart.girl, DAISY);
 setTimeout(ensureDaisyModel, 0); // Daisy is in every mode, so start her model right away
@@ -278,23 +279,36 @@ function syncRideLines() { // the shared drive code says RIDE_LINES.x: swap in P
 }
 function loadPaulVoice() {
   if (PAUL.voiceLoaded || window.PAUL_CLIPS) return; PAUL.voiceLoaded = true;
-  const s = document.createElement('script'); s.src = 'voices/voice-paul.js'; s.onerror = () => {}; document.head.appendChild(s); // missing file: browser voice
+  const s = document.createElement('script'); s.src = 'voices/voice-paul.js';
+  s.onload = () => { const q = PAUL.pendingLine; PAUL.pendingLine = null; if (q) speakPaul(q); };
+  s.onerror = () => { PAUL.voiceFailed = true; const q = PAUL.pendingLine; PAUL.pendingLine = null; if (q) speakPaul(q); }; // missing file: browser voice
+  document.head.appendChild(s);
 }
+if (G.pax === 'paul') loadPaulVoice(); // Paul was the saved passenger: start loading his clips right away
 function paulBrowserVoice() {
   if (!window.speechSynthesis) return null;
   const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
   const sc = v => { const n = v.name; let s = 0; if (/natural|neural/i.test(n)) s += 60; if (/google/i.test(n)) s += 30; if (/\b(guy|davis|tony|ryan|daniel|alex|fred|david|mark|james|thomas|christopher|eric|roger|steffan|male|george|arthur|oliver|aaron|gordon)\b/i.test(n) && !/female/i.test(n)) s += 100;
-    if (/female|aria|jenny|ava|emma|michelle|sonia|libby|samantha|allison|susan|zira|serena|kate|moira|karen|victoria|tessa|joanna|salli|nicky|zoe/i.test(n)) s -= 100; if (/en[-_]US/i.test(v.lang)) s += 5; return s; };
+    if (/female|aria|jenny|ava|emma|michelle|sonia|libby|samantha|allison|susan|zira|serena|kate|moira|karen|victoria|tessa|joanna|salli|nicky|zoe/i.test(n)) s -= 100;
+    if (/en[-_]GB/i.test(v.lang)) s += 45; if (/\b(daniel|arthur)\b/i.test(n)) s += 30; // British man first: iOS "Daniel" or "Arthur"
+    if (/en[-_]US/i.test(v.lang)) s += 5; return s; };
   return vs.sort((a, b) => sc(b) - sc(a))[0] || null;
 }
 function speakPaul(text) {
   if (!voiceOn || muted) return;
   const clean = text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\.\.\./g, ', ').replace(/\b([A-Z]{2,})\b/g, w => w === 'I' ? w : w.toLowerCase()).replace(/\s+/g, ' ').trim();
   if (!clean) return;
+  if (!window.PAUL_CLIPS && PAUL.voiceLoaded && !PAUL.voiceFailed) { // clips still downloading: hold the line for up to 2 s instead of dropping to the browser voice
+    PAUL.pendingLine = text; clearTimeout(PAUL.pendingT);
+    PAUL.pendingT = setTimeout(() => { if (PAUL.pendingLine === text) { PAUL.pendingLine = null; PAUL.voiceFailed = !window.PAUL_CLIPS; speakPaul(text); } }, 2000); return;
+  }
   const clip = window.PAUL_CLIPS && window.PAUL_CLIPS[voiceKey(clean)];
-  if (clip) { if (window.speechSynthesis) speechSynthesis.cancel(); stopClip(); clipAudio = new Audio(clip); clipAudio.volume = .95; clipAudio.play().catch(() => {}); return; }
+  if (clip) {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    playClip(clip); return;
+  }
   if (!window.speechSynthesis) return;
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean), v = paulBrowserVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = .72; u.rate = .96; u.volume = .95; speechSynthesis.speak(u);
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean), v = paulBrowserVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = 1; u.rate = .96; u.volume = .95; speechSynthesis.speak(u);
 }
 function paulSay(text, secs = 2.8) { PAUL.pb.text = text; PAUL.pb.until = performance.now() / 1000 + secs; speakPaul(text); }
 
@@ -446,7 +460,7 @@ function paulFrame(dt) {
   const u = paul.userData;
   if (ctx !== PAUL.ctx) { // moved between the cart seat, the course and nowhere
     PAUL.ctx = ctx; resetGuyJoints();
-    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(-.3, 0, -.12); paul.rotation.set(0, 0, 0); }
+    if (ctx === 'ride') { cart.group.add(paul); paul.position.set(seatX(-1), 0, -.12); paul.rotation.set(0, 0, 0); }
     else { scene.add(paul); paul.rotation.set(0, 0, 0); }
     u.club.visible = ctx === 'golf';
   }
@@ -476,7 +490,7 @@ function paulFrame(dt) {
     u.club.visible = false; u.pelvis.rotation.set(0, 0, 0);
   }
   if (paul.visible) paulSyncGLB();
-  daisySyncGLB();
+  daisySyncGLB(); cartSyncGLB();
   // Paul's ball (orange, with a beacon over it); yours stays white
   const vs = G.vsPaul && H && G.state !== 'title' && G.state !== 'drive', mine = G.pturn ? PAUL.saved.ball : G.ball, his = G.pturn ? G.ball : G.pball;
   if (vs) {
