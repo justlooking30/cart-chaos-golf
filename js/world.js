@@ -187,8 +187,7 @@ function worldTreeCollide() { // cart against the instanced trees of the endless
       const dx = cart.pos.x - tx, dz = cart.pos.z - tz, d = Math.hypot(dx, dz), min = tr + 1.15;
       if (d < min && cart.pos.y - ty < th * .5) {
         cart.pos.x = tx + dx / d * min; cart.pos.z = tz + dz / d * min;
-        if (Math.abs(cart.v) > 4) { sfx.bonk(); camShake = .5; if (Math.random() < .7) say(pick(RIDE_LINES.bonk), 1.8, true); }
-        cart.v *= -.25;
+        driveTreeHit();
       }
     }
   }

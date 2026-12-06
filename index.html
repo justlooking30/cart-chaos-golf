@@ -89,9 +89,6 @@
       <button id="voiceTest" type="button">Test</button></div>
     <div class="voiceRow" id="browserVoiceRow" hidden><label for="voiceSel">Browser voice</label> <select id="voiceSel"></select></div>
     <p class="sub" style="margin-top:2px">Heart (warm) and Nicole (soft) are natural AI voices recorded with the free, open-source Kokoro model. Browser uses your device's built-in voices.</p>
-    <div class="voiceRow" id="popOptRow"><span>Pop star</span>
-      <button type="button" class="popOpt" id="popDanceBtn" aria-pressed="true">Dance break on putts: On</button><button type="button" class="popOpt" id="popCoachBtn" aria-pressed="false">Coach: Off</button></div>
-    <p class="sub" style="margin-top:2px">Nova Lux is an original pop star. Hole a putt and she may throw a dance break to her own tune (Space skips). Coach mode lets her give swing tips after each shot.</p>
     <div class="courseRow" role="radiogroup" aria-label="Course">
       <button type="button" class="courseBtn on" data-course="parkland"><b>Parkland</b><span>Tree-lined holes, a pond and a dogleg</span></button>
       <button type="button" class="courseBtn" data-course="coast"><b>Cliffside Links</b><span>Clifftop holes over the ocean, cypress and surf</span></button>
@@ -124,8 +121,6 @@
 <div id="cigarAsk" class="card hidden" role="dialog" aria-label="Light the cigar?"><b>Want me to light it for you?</b>
   <div class="dBtns"><button id="cigYes" type="button">Yes <kbd>Y</kbd></button><button id="cigNo" type="button">No thanks <kbd>N</kbd></button></div></div>
 <div id="card" class="overlay hidden"><div class="panel" id="cardBody"></div></div>
-<div id="popBubble" class="hidden"><span class="who" id="popWho">Nova Lux</span><span id="popBubbleText"></span></div>
-<button id="danceSkip" type="button" class="hidden">Skip dance <kbd>Space</kbd></button>
 
 <!-- Game code: plain scripts sharing one global scope, loaded in this order (see js/README.md) -->
 <script src="js/core.js"></script>
@@ -142,7 +137,6 @@
 <script src="js/fishing.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/damage.js"></script>
-<script src="js/popstar.js"></script>
 <script src="js/range.js"></script>
 <script src="js/paul.js"></script>
 <script src="js/main.js"></script>

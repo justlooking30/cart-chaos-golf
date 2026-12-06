@@ -441,7 +441,7 @@ function paulBallStop(res) { // Paul's ball has stopped: apply penalties, tally,
 function paulFinish() { // back to you (or Paul plays on if you are already finished)
   const youDone = G.holed || G.pickUp;
   if (!G.pdone && youDone) return void paulBegin(true);
-  if (youDone) { G.state = 'wait'; G.waitT = 2.2; G.afterWait = popHoleHook; return; }
+  if (youDone) { G.state = 'wait'; G.waitT = 2.2; G.afterWait = holeDone; return; }
   walkToBall();
 }
 /* scorecard pieces */

@@ -108,9 +108,7 @@ function updateDrive(dt) {
     const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.15;
     if (d < min && cart.pos.y - t.y < t.h * .5) {
       cart.pos.x = t.x + dx / d * min; cart.pos.z = t.z + dz / d * min;
-      if (Math.abs(cart.v) > 4) { sfx.bonk(); camShake = .5; if (Math.random() < .7) say(pick(RIDE_LINES.bonk), 1.8, true); }
-      if (Math.abs(cart.v) > 4) dmgCrash(Math.abs(cart.v));
-      cart.v *= -.25;
+      driveTreeHit();
     }
   }
   worldTreeCollide(); // no boundary in free drive: the land goes on for ever
@@ -158,6 +156,15 @@ function updateDrive(dt) {
   $('dBoost').classList.toggle('on', DRV.boostVis > 0); $('tSprint').classList.toggle('on', !!keys.ShiftLeft);
 }
 let camShake = 0;
+function driveTreeHit() { // the cart meets a tree: a proper bounce, a shake, and a message so a hard stop is never silent
+  const sp = Math.abs(cart.v), now = performance.now() / 1000;
+  if (sp > 4) {
+    sfx.bonk(); camShake = Math.max(camShake, clamp(sp / 20, .5, 1.5)); dmgCrash(sp);
+    if (sp > 8 && now - (DRV.crashMsgT || 0) > 1.5) { DRV.crashMsgT = now; showMsg('BONK! 🌳', `${Math.round(sp * 2.045)} mph into a tree · press S to back out`, 2); }
+    if (Math.random() < .7) say(pick(RIDE_LINES.bonk), 1.8, true);
+  }
+  cart.v *= sp > 10 ? -.4 : -.25;
+}
 function landed(air, vy) {
   if (air < .25) return;
   dmgLand(vy);
