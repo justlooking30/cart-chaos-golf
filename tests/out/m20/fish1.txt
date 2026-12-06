@@ -1,0 +1,3 @@
+fish_coach_desktop FAIL coach.endsAfterCatch
+fish_coach_iphone PASS
+fish_hud_iphone PASS

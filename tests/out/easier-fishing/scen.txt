@@ -4,3 +4,5 @@ fish_coach_desktop FAIL coach.endsAfterCatch
 fish_hud_iphone PASS
 fish_coach_iphone PASS
 fish_hud_iphone PASS
+[pid=13059] <will force kill>
+CRASH page.evaluate: Target page, context or browser has been closed

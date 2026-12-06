@@ -1,0 +1,48 @@
+{
+ "scripts": 24,
+ "ran": [
+  "three.min.js",
+  "GLTFLoader.js",
+  "core.js",
+  "adult.js",
+  "data.js",
+  "scene.js",
+  "course.js",
+  "world.js",
+  "cart.js",
+  "audio.js",
+  "golf.js",
+  "encounters.js",
+  "drive.js",
+  "drinks.js",
+  "fishing.js",
+  "ui.js",
+  "damage.js",
+  "range.js",
+  "paul.js",
+  "eject.js",
+  "paulrun.js",
+  "namefilter.js",
+  "challenges.js",
+  "main.js"
+ ],
+ "defs": {
+  "PAUL": "object",
+  "POP": "undefined",
+  "startRange": "function",
+  "startHelpUp": "function",
+  "diff": "easy",
+  "diffOn": [
+   "easy"
+  ]
+ },
+ "errors": [],
+ "console": [
+  "error: Failed to load resource: net::ERR_FAILED",
+  "warning: [.WebGL-0xfb4003be400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0xfb4003be400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0xfb4003be400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0xfb4003be400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "aborted": 1
+}
