@@ -35,8 +35,8 @@ fs.mkdirSync(OUT, { recursive: true });
       if (got !== true) { console.log('skip', name, got); continue; }
       await p.evaluate(() => { window.__shots = {}; window.__cu = true; }); const t0 = Date.now();
       while (Date.now() - t0 < 70000) {
-        const s = await p.evaluate(() => ({ mix: MIX.active, hold: MIX.holding, on: SERVE.on }));
-        if (!s.mix && !s.hold && !s.on && Date.now() - t0 > 6000) break; await p.waitForTimeout(250);
+        const s = await p.evaluate(() => ({ mix: MIX.active, hold: MIX.holding, on: SERVE.on, ph: SERVE.ph, t: +SERVE.t.toFixed(1), shots: Object.keys(window.__shots) }));
+        if (process.env.TRACE) console.log(Math.round((Date.now() - t0) / 1000), JSON.stringify(s)); if (!s.mix && !s.hold && !s.on && Date.now() - t0 > 6000) break; await p.waitForTimeout(process.env.TRACE ? 4000 : 250);
       }
       const shots = await p.evaluate(() => { window.__cu = false; return window.__shots; }), stages = Object.keys(shots);
       for (const st of stages) fs.writeFileSync(path.join(OUT, `${tag}_${st}.png`), Buffer.from(shots[st].split(',')[1], 'base64'));
