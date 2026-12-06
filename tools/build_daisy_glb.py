@@ -15,10 +15,10 @@ FACE = {'head-oval': .7, 'chin-width-decr': .6, 'chin-triangle': .15, 'mouth-low
         'nose-scale-horiz-decr': .35, 'nose-point-width-decr': .45, 'nose-nostrils-width-decr': .3, 'l-eye-scale-incr': .25, 'r-eye-scale-incr': .25,
         'l-cheek-volume-incr': .15, 'r-cheek-volume-incr': .15, 'head-scale-horiz-decr': .12,
         # curvier, more feminine figure
-        'hip-scale-horiz-incr': float(os.environ.get('HIPS_H', '.15')), 'buttocks-volume-incr': float(os.environ.get('BUTT', '.55')), 'measure-hips-circ-incr': float(os.environ.get('HIPS_C', '.15')), 'stomach-tone-incr': float(os.environ.get('STOMACH', '.6')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.1')),
+        'hip-scale-horiz-decr': float(os.environ.get('HIPS_H', '.6')), 'buttocks-volume-incr': float(os.environ.get('BUTT', '.55')), 'measure-hips-circ-decr': float(os.environ.get('HIPS_C', '.6')), 'stomach-tone-incr': float(os.environ.get('STOMACH', '.5')), 'stomach-pregnant-decr': float(os.environ.get('FLAT', '.1')),
         # v8: narrower ribcage / upper torso, smaller underbust and waist (hips and bust kept) -> hourglass
-        'torso-scale-horiz-decr': float(os.environ.get('TORSO_H', '.3')), 'measure-shoulder-dist-decr': float(os.environ.get('SHOULDER', '.1')),
-        'measure-underbust-circ-decr': float(os.environ.get('UNDERBUST', '.3')), 'measure-waist-circ-decr': float(os.environ.get('WAIST', '.12')),
+        'torso-scale-horiz-decr': float(os.environ.get('TORSO_H', '0')), 'measure-shoulder-dist-decr': float(os.environ.get('SHOULDER', '.1')),
+        'measure-underbust-circ-decr': float(os.environ.get('UNDERBUST', '.2')), 'measure-waist-circ-decr': float(os.environ.get('WAIST', '0')),
         'measure-frontchest-dist-decr': float(os.environ.get('FRONTCHEST', '.4')), 'measure-bust-circ-decr': float(os.environ.get('BUST_DECR', '.1')),
         # v8: slightly longer legs, slightly shorter torso, slimmer arms
         'upperlegs-height-incr': float(os.environ.get('ULEG', '.2')), 'lowerlegs-height-incr': float(os.environ.get('LLEG', '.2')),
