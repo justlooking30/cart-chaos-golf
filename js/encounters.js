@@ -65,11 +65,11 @@ function updateGoodEncounter(dt) {
   } else if (e.phase === 'serve') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head);
     if (e.foot === undefined) e.foot = serveBegin(e.rideBack ? null : cam.pos.clone()); if (e.foot) e.skip = false; // riding along, you sit in the passenger seat: she walks round to your window // a made drink goes to you on foot, see serveBegin in drinks.js
-    if (e.foot) { if (!serveUpdate(dt, e.skip)) { if (e.rideBack) resumeRide(); else endEncounter(); } }
+    if (e.foot) { if (!serveUpdate(dt, e.skip) && !cigarOfferGate(e)) { if (e.rideBack) resumeRide(); else endEncounter(); } }
     else {
     poseGirl(cart.girl, e.t < 2.2 ? 'serve' : 'wave', e.t);
     if (e.t >= 2.2 && MIX.holding) clearMix(); // handed over
-    if (e.t > 3.2) { poseGirl(cart.girl, 'sit', 0); if (e.rideBack) resumeRide(); else endEncounter(); }
+    if (e.t > 3.2) { poseGirl(cart.girl, 'sit', 0); if (!cigarOfferGate(e)) { if (e.rideBack) resumeRide(); else endEncounter(); } }
     }
   } else if (e.phase === 'talk') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, 'wave', e.t);

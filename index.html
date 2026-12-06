@@ -87,6 +87,10 @@
     </div>
     <div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="on" role="switch" aria-checked="true">On</button></div>
     <div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" role="switch" aria-checked="true">On</button></div>
+    <div class="adultBox"><b>Adult content</b>
+      <div class="voiceRow"><span>Alcohol &amp; cigars</span> <button type="button" id="alcBtn" class="on" role="switch" aria-checked="true">On</button></div>
+      <div class="voiceRow"><span>Crashes</span> <button type="button" id="crashBtn" class="on" role="switch" aria-checked="true">On</button></div>
+      <p class="sub" style="margin:2px 0 0">Turn off for a family-friendly game.</p></div>
     <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
   </div></div>
   <div id="helpSheet" class="overlay sheet hidden"><div class="panel">
@@ -126,7 +130,7 @@
   </div>
 </div>
 <div id="drinkMenu" class="overlay hidden"><div class="panel">
-  <h2>Daisy's drinks cart</h2><p class="sub">Pick anything (or press its number). It all goes on your tab.</p>
+  <h2>Today's drinks</h2><p class="sub">Pick one (or press 1-5). It all goes on your tab.<small>Menu changes daily.</small></p>
   <div id="drinkList" class="drinkList"></div>
   <button id="drinkCancel" class="go alt" type="button">Never mind</button>
 </div></div>
@@ -136,6 +140,7 @@
 
 <!-- Game code: plain scripts sharing one global scope, loaded in this order (see js/README.md) -->
 <script src="js/core.js"></script>
+<script src="js/adult.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/course.js"></script>

@@ -15,6 +15,7 @@ const EJ_LINES = {
 };
 
 function ejectCheck(vSigned, kind, vy) { // called from tree hits and hard landings; true if it threw everyone out
+  if (!ADULT.crashes) return false; // Crashes off: a hard hit just bonks and bounces
   if (G.state !== 'drive' || DRV.eject || DRV.boat || (DRV.ejectCd || 0) > 0) return false;
   if (Math.abs(vSigned) * 2.045 < EJECT_MPH) return false;
   if (kind === 'landing' && !(vy < -11)) return false;
