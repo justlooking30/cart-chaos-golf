@@ -5,7 +5,7 @@ const { launch, shot } = require('./lib');
   await page.evaluate(() => { $('startBtn').click(); });
   await page.waitForFunction(() => __golf.G.state === 'aim');
   const info = await page.evaluate(() => ({ vs: G.vsPaul, hole: G.hole }));
-  await page.evaluate(() => { window.__ts = []; setInterval(() => { const t = G.pturn ? 'paul' : 'you'; if (['aim', 'flight', 'paul'].includes(G.state) && __ts[__ts.length - 1] !== t) __ts.push(t); }, 30); });
+  await page.evaluate(() => { window.__ts = []; window.__sawDance = false; setInterval(() => { if (G.state === 'dance') window.__sawDance = true; }, 30); setInterval(() => { const t = G.pturn ? 'paul' : 'you'; if (['aim', 'flight', 'paul'].includes(G.state) && __ts[__ts.length - 1] !== t) __ts.push(t); }, 30); });
   const trace = []; let shotDance = false, myShots = 0, t0 = Date.now(), lastSt = '';
   while (Date.now() - t0 < 420000) {
     const s = await page.evaluate(() => ({ st: G.state, pturn: G.pturn, ms: G.strokes, ps: G.pstrokes }));
@@ -20,7 +20,7 @@ const { launch, shot } = require('./lib');
     await page.waitForTimeout(150);
   }
   await shot(page, '03_card');
-  const res = await page.evaluate(() => ({ state: G.state, ts: __ts, th: [...document.querySelectorAll('#cardBody th')].map(t => t.textContent), match: (document.querySelector('#cardBody .match') || {}).textContent, popDance: POP.dance, danceCount: PD.count, strokes: G.strokes, pstrokes: G.pstrokes }));
+  const res = await page.evaluate(() => ({ state: G.state, ts: __ts, th: [...document.querySelectorAll('#cardBody th')].map(t => t.textContent), match: (document.querySelector('#cardBody .match') || {}).textContent, popDance: typeof POP !== 'undefined' ? POP.dance : null, danceCount: typeof PD !== 'undefined' ? PD.count : null, sawDance: window.__sawDance, strokes: G.strokes, pstrokes: G.pstrokes }));
   console.log(JSON.stringify({ info, myShots, trace, res, errors: log.errors, consoleErr: log.console.filter(c => c.startsWith('error')) }, null, 1));
   await browser.close();
 })();

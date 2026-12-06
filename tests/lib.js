@@ -12,6 +12,9 @@ exports.launch = async (opt = {}) => {
   const log = { errors: [], console: [], aborted: [], failed: [] };
   page.on('response', r => { if (r.status() >= 400) log.failed.push(r.status() + ' ' + r.url().split('/').slice(-2).join('/')); });
   page.on('pageerror', e => log.errors.push(String(e.stack || e)));
+  log.frame = [];
+  page.on('console', m => { if (m.type() === 'error' && /^(frame|scorecard)/.test(m.text())) log.frame.push(m.text());
+    if (false) {} }); // frame/scorecard console errors are test failures (beta-fixes frame() catches exceptions)
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') log.console.push(m.type() + ': ' + m.text()); });
   await page.route('**/*', r => {
     const u = r.request().url();
@@ -23,6 +26,7 @@ exports.launch = async (opt = {}) => {
   });
   await page.goto('file://' + ROOT + '/index.html', { waitUntil: 'load' });
   await page.waitForFunction(() => window.__golf);
+  const _close = browser.close.bind(browser); browser.close = async () => { if (log.frame.length) { console.log('FRAME_ERRORS ' + JSON.stringify(log.frame)); process.exitCode = 3; } return _close(); };
   return { browser, page, log };
 };
 exports.waitState = (page, st, timeout = 120000) => page.waitForFunction(s => window.__golf.G.state === s, st, { timeout });
