@@ -2,7 +2,7 @@
 const { launch, shot } = require('./lib');
 (async () => {
   const scen = process.env.SCEN, { browser, page, log } = await launch(), R = { scen, checks: {} }, ok = (k, v, info) => { R.checks[k] = { pass: !!v, info }; };
-  if (scen === 'vspaul') await page.click('.partnerBtn[data-partner=paul]');
+  if (scen === 'vspaul') await page.evaluate(() => document.querySelector('.partnerBtn[data-partner=paul]').click());
   await page.evaluate(() => $('startBtn').click()); await page.waitForFunction(() => G.state === 'aim');
   await page.evaluate(() => {
     window.__tr = []; window.__marks = {}; window.__w = []; const ow = console.warn; console.warn = function (...a) { __w.push(a.join(' ')); return ow.apply(console, a); };

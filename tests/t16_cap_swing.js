@@ -2,7 +2,7 @@
 const { launch, shot } = require('./lib');
 (async () => {
   const { browser, page, log } = await launch();
-  await page.click('.partnerBtn[data-partner=paul]'); await page.evaluate(() => $('startBtn').click()); await page.waitForFunction(() => G.state === 'aim');
+  await page.evaluate(() => document.querySelector('.partnerBtn[data-partner=paul]').click()); await page.evaluate(() => $('startBtn').click()); await page.waitForFunction(() => G.state === 'aim');
   await page.waitForFunction(() => PAUL.glb, null, { timeout: 120000 }).catch(() => {});
   await page.evaluate(() => { window.__cap = []; window.__shots = 0; setInterval(() => { if (!PAUL.glb || !(PAUL.phase === 'cam' || PAUL.phase === 'swing' || PAUL.phase === 'fly' || PAUL.phase === 'after')) return; const grp = PAUL.glb.root.getObjectByName('PaulCap'); let m = null; if (grp) grp.traverse(o => { if (o.isSkinnedMesh && !m) m = o; }); if (!m) { __cap.push({ missing: true, grp: !!grp }); return; } const n = m.geometry.attributes.position.count, v = new V3(), c = new V3(), step = Math.max(1, Math.floor(n / 60)); let k = 0; for (let i = 0; i < n; i += step) { m.boneTransform(i, v); v.applyMatrix4(m.matrixWorld); c.add(v); k++; } c.multiplyScalar(1 / k); const head = PAUL.glb.bones.head, hm = new THREE.Matrix4().copy(head.matrixWorld).invert(); const loc = c.clone().applyMatrix4(hm); __cap.push({ ph: PAUL.phase, sw: +PAUL.swingT.toFixed(2), dist: +c.distanceTo(head.getWorldPosition(new V3())).toFixed(3), loc: [+loc.x.toFixed(3), +loc.y.toFixed(3), +loc.z.toFixed(3)], vis: m.visible }); }, 30); });
   await page.evaluate(() => { const c = CLUBS[G.club], d = d2(G.ball, H.pinV); G.aimYaw = smartAim(); hit(Math.min(1, d / c.carry), 0); });

@@ -3,7 +3,7 @@ const { launch, shot } = require('./lib');
 (async () => {
   const stand = process.env.MODELS === '404', tag = stand ? 'standin' : 'glb';
   const { browser, page, log } = await launch(stand ? { blockRe: /\/models\/paul\.glb(\.js)?$/ } : {});
-  await page.click('.partnerBtn[data-partner=paul]'); await page.evaluate(() => $('startBtn').click());
+  await page.evaluate(() => document.querySelector('.partnerBtn[data-partner=paul]').click()); await page.evaluate(() => $('startBtn').click());
   await page.waitForFunction(() => G.state === 'aim');
   if (!stand) await page.waitForFunction(() => PAUL.glb, null, { timeout: 60000 }).catch(() => {});
   await page.evaluate(() => {
