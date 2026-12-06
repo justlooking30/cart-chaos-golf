@@ -512,6 +512,20 @@ function syncRideLines() { // the shared drive code says RIDE_LINES.x: swap in P
   if (PAUL.rideLinesFor === want) return; PAUL.rideLinesFor = want;
   const src = want === 'paul' ? PAUL_RIDE : RIDE_DAISY; for (const k of Object.keys(RIDE_DAISY)) RIDE_LINES[k] = src[k] || RIDE_DAISY[k];
 }
+/* While Paul is the passenger, say() uses his voice only for lines that are his (his ride lines and the other Paul tables); lines only Daisy says (drink menu, mixing, damage...) stay in her recorded voice. */
+let paulOwn = null;
+function paulOwnsLine(text) {
+  if (!paulOwn) {
+    paulOwn = new Set(["Room for one more? Let's roll."]);
+    const add = o => { if (typeof o === 'string') paulOwn.add(o); else if (Array.isArray(o)) o.forEach(add); else if (o) Object.values(o).forEach(add); };
+    add(PAUL_RIDE); add(PAUL_LINES);
+    if (typeof EJ_LINES !== 'undefined') add(EJ_LINES.paul);
+    if (typeof EJ_CRAWL !== 'undefined') add(EJ_CRAWL.paul);
+    if (typeof FLY_LINES !== 'undefined') { add(FLY_LINES.paul); add(FLY_LINES.landPaul); }
+    if (typeof RO_LINES !== 'undefined') ['flee', 'wham', 'thanks', 'hid'].forEach(k => add(RO_LINES[k]));
+  }
+  return paulOwn.has(text);
+}
 function loadPaulVoice() {
   if (PAUL.voiceLoaded || window.PAUL_CLIPS) return; PAUL.voiceLoaded = true;
   const s = document.createElement('script'); s.src = 'voices/voice-paul.js';

@@ -52,6 +52,25 @@ const TABLES = ['LINES','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','EJ_CRAW
     }, [TABLES, v === 'heart']);
     log(v + ' done ' + r.n + ' bad ' + r.bad.length); total += r.n; bad.push(...r.bad.map(x => v + ' ' + x));
   }
+  // 3. Paul as the passenger in Free Drive: everything goes through say(); Paul's own lines use his clips, Daisy-only lines (drink menu, mixing...) her recorded voice
+  await ev(() => { daisyVoice = 'heart'; voiceOn = true; muted = false; if (typeof setPax === 'function') setPax('paul'); else G.pax = 'paul'; if (G.state !== 'drive' && typeof startDrive === 'function') startDrive(); G.pax = 'paul'; });
+  await p.waitForTimeout(500);
+  const rp = await p.evaluate(async TABLES => {
+    const sleep = ms => new Promise(r => setTimeout(r, ms)), bad = [], take = label => { window.__fallbacks.splice(0).forEach(t => bad.push(`${label}: ${t}`)); }; let n = 0;
+    if (G.pax !== 'paul' || G.state !== 'drive') bad.push(`could not set up Paul as passenger (state ${G.state}, pax ${G.pax})`);
+    const menu = []; if (typeof DRINK_POOL !== 'undefined') menu.push(...DRINK_POOL); if (typeof FOOTLONG !== 'undefined') menu.push(FOOTLONG); if (typeof CIGARS !== 'undefined') menu.push(...CIGARS);
+    for (const d of menu) {
+      G.drinksMenu = false; if (typeof MIX !== 'undefined') { MIX.active = false; MIX.holding = false; }
+      try { openDrinks(); } catch (e) {} await sleep(60); take(`Paul passenger: drink menu greeting`);
+      try { chooseDrink(d); } catch (e) { bad.push('chooseDrink threw ' + e.message); } await sleep(120); n++; take(`Paul passenger: drink "${d.name}"`);
+    }
+    const lines = [], walk = x => { if (typeof x === 'string') lines.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x) Object.values(x).forEach(walk); };
+    for (const tn of TABLES) { try { walk((0, eval)(tn)); } catch (e) {} }
+    for (const d of menu) lines.push(d.line);
+    for (const t of lines) { voiceOn = true; muted = false; say(t, 1); n++; take(`Paul passenger: say "${t}"`); }
+    return { n, bad };
+  }, TABLES);
+  total += rp.n; bad.push(...rp.bad);
   await b.close();
   console.log(`${total} scripted lines/drinks spoken, ${bad.length} browser-voice fallbacks`); bad.forEach(x => console.log('  FALLBACK ' + x));
   if (errors.length) console.log('page errors (not fatal):', [...new Set(errors)].slice(0, 5));
