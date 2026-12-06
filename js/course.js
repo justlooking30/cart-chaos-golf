@@ -122,14 +122,17 @@ function makeHills() { // free-drive only: big rolling hills everywhere, plus a 
   }
   for (let k = 0; k < H.fairway.length - 1; k++) { // ramps: short, steep humps you can jump off at speed
     const [ax, az] = H.fairway[k], [bx, bz] = H.fairway[k + 1], L = Math.hypot(bx - ax, bz - az);
-    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) out.push([x, z, 6 + r() * 2.5, 2.4 + r() * 1.1]); }
+    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) out.push([x, z, 6 + r() * 2.5, 2.4 + r() * 1.1, true]); }
   }
   return out;
 }
+const FAIRWAY_FLAT = .68, FAIRWAY_BLEND = 12; // fairways keep about a third of the land's undulation, fading back to the full hills over 12 m of rough
 function rawHeight(x, z) {
-  const rw = sstep(-4, 24, distToPolyline(x, z, H.fairway) - H.fw); // 0 on the fairway, 1 deep in the rough
-  let hl = 0; for (const [hx, hz, hr, hh] of H.hills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (hr * hr); if (q < 9) hl += hh * Math.exp(-q); }
-  return (H.range ? .3 : 1) * (hl + fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * (.45 + .75 * rw) + rw * fbm(x / 10 - 3, z / 10 + 9) * .75);
+  const d = distToPolyline(x, z, H.fairway) - H.fw, rw = sstep(-4, 24, d); // rw: 0 on the fairway, 1 deep in the rough
+  const de = distToPolyline(x, z, H.fwExt || (H.fwExt = [[0, 0], ...H.fairway])) - H.fw; // the strip from the tee to the first fairway point is flattened too, so there is no step off the tee
+  const k = 1 - FAIRWAY_FLAT * (1 - sstep(0, FAIRWAY_BLEND, Math.min(d, de))); // 1/3 on the fairway, 1 in the rough: gently rolling playing surface, soft edges, no steps
+  let hl = 0, ramps = 0; for (const [hx, hz, hr, hh, ramp] of H.hills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (hr * hr); if (q < 9) { if (ramp) ramps += hh * Math.exp(-q); else hl += hh * Math.exp(-q); } } // the free-drive jump ramps stay as they are
+  return (H.range ? .3 : 1) * (ramps + k * (hl + fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * .45) + rw * (fbm(x / 28 + 11, z / 28 - 4) * .75 + fbm(x / 10 - 3, z / 10 + 9) * .75));
 }
 function knollAt(x, z) { // a rounded headland raised under the tee (hole option knoll: [x, z, radius, height])
   const k = H.knoll; if (!k) return 0; return k[3] * (1 - sstep(0, 1, Math.hypot(x - k[0], z - k[1]) / k[2]));
