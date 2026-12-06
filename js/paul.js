@@ -278,23 +278,44 @@ function syncRideLines() { // the shared drive code says RIDE_LINES.x: swap in P
 }
 function loadPaulVoice() {
   if (PAUL.voiceLoaded || window.PAUL_CLIPS) return; PAUL.voiceLoaded = true;
-  const s = document.createElement('script'); s.src = 'voices/voice-paul.js'; s.onerror = () => {}; document.head.appendChild(s); // missing file: browser voice
+  const s = document.createElement('script'); s.src = 'voices/voice-paul.js';
+  s.onload = () => { const q = PAUL.pendingLine; PAUL.pendingLine = null; if (q) speakPaul(q); };
+  s.onerror = () => { PAUL.voiceFailed = true; const q = PAUL.pendingLine; PAUL.pendingLine = null; if (q) speakPaul(q); }; // missing file: browser voice
+  document.head.appendChild(s);
 }
+if (G.pax === 'paul') loadPaulVoice(); // Paul was the saved passenger: start loading his clips right away
+// iPhone/iPad only let an <audio> element play from code once that element has been started by a tap, so Paul keeps one element, unlocks it on the first touch and reuses it for every clip.
+let paulEl = null;
+function unlockPaulAudio() {
+  if (paulEl) return; paulEl = new Audio();
+  paulEl.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; // silent 0-sample wav
+  const p = paulEl.play(); if (p && p.then) p.then(() => paulEl.pause()).catch(() => {});
+}
+['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, unlockPaulAudio, { once: true, passive: true }));
 function paulBrowserVoice() {
   if (!window.speechSynthesis) return null;
   const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
   const sc = v => { const n = v.name; let s = 0; if (/natural|neural/i.test(n)) s += 60; if (/google/i.test(n)) s += 30; if (/\b(guy|davis|tony|ryan|daniel|alex|fred|david|mark|james|thomas|christopher|eric|roger|steffan|male|george|arthur|oliver|aaron|gordon)\b/i.test(n) && !/female/i.test(n)) s += 100;
-    if (/female|aria|jenny|ava|emma|michelle|sonia|libby|samantha|allison|susan|zira|serena|kate|moira|karen|victoria|tessa|joanna|salli|nicky|zoe/i.test(n)) s -= 100; if (/en[-_]US/i.test(v.lang)) s += 5; return s; };
+    if (/female|aria|jenny|ava|emma|michelle|sonia|libby|samantha|allison|susan|zira|serena|kate|moira|karen|victoria|tessa|joanna|salli|nicky|zoe/i.test(n)) s -= 100;
+    if (/en[-_]GB/i.test(v.lang)) s += 45; if (/\b(daniel|arthur)\b/i.test(n)) s += 30; // British man first: iOS "Daniel" or "Arthur"
+    if (/en[-_]US/i.test(v.lang)) s += 5; return s; };
   return vs.sort((a, b) => sc(b) - sc(a))[0] || null;
 }
 function speakPaul(text) {
   if (!voiceOn || muted) return;
   const clean = text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\.\.\./g, ', ').replace(/\b([A-Z]{2,})\b/g, w => w === 'I' ? w : w.toLowerCase()).replace(/\s+/g, ' ').trim();
   if (!clean) return;
+  if (!window.PAUL_CLIPS && PAUL.voiceLoaded && !PAUL.voiceFailed) { // clips still downloading: hold the line for up to 2 s instead of dropping to the browser voice
+    PAUL.pendingLine = text; clearTimeout(PAUL.pendingT);
+    PAUL.pendingT = setTimeout(() => { if (PAUL.pendingLine === text) { PAUL.pendingLine = null; PAUL.voiceFailed = !window.PAUL_CLIPS; speakPaul(text); } }, 2000); return;
+  }
   const clip = window.PAUL_CLIPS && window.PAUL_CLIPS[voiceKey(clean)];
-  if (clip) { if (window.speechSynthesis) speechSynthesis.cancel(); stopClip(); clipAudio = new Audio(clip); clipAudio.volume = .95; clipAudio.play().catch(() => {}); return; }
+  if (clip) {
+    if (window.speechSynthesis) speechSynthesis.cancel(); stopClip();
+    if (!paulEl) paulEl = new Audio(); clipAudio = paulEl; paulEl.src = clip; paulEl.volume = .95; paulEl.play().catch(() => {}); return;
+  }
   if (!window.speechSynthesis) return;
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean), v = paulBrowserVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = .72; u.rate = .96; u.volume = .95; speechSynthesis.speak(u);
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(clean), v = paulBrowserVoice(); if (v) { u.voice = v; u.lang = v.lang; } u.pitch = 1; u.rate = .96; u.volume = .95; speechSynthesis.speak(u);
 }
 function paulSay(text, secs = 2.8) { PAUL.pb.text = text; PAUL.pb.until = performance.now() / 1000 + secs; speakPaul(text); }
 

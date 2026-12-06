@@ -66,5 +66,6 @@ Paul is a procedural stand-in figure (`makeGuy()`, same joint layout as Daisy). 
 `models/paul.glb` (MakeHuman "game_engine" rig, bones such as `pelvis`, `spine_01`..`spine_03`, `upperarm_l`, `thigh_l`;
 faces +Z, any scale: it is resized to 1.83 m with its feet on the ground). It is fetched only when Paul is selected, the
 stand-in's joint rotations are retargeted onto its bones, and if the file is missing or cannot load (for example from
-`file://`) the stand-in is kept silently. Paul's lines are Kokoro clips (voice `am_michael`) in `voices/voice-paul.js`
-(`window.PAUL_CLIPS`), with a male browser voice as the fallback.
+`file://`) the stand-in is kept silently. Paul is a British man. His lines are Kokoro clips (voice `bm_george`, British English `en-gb`; Kokoro-82M, Apache-2.0) in `voices/voice-paul.js`
+(`window.PAUL_CLIPS`), loaded as soon as you pick him, with an en-GB male browser voice (iOS "Daniel" or "Arthur") as the fallback.
+Rebuild with `tools/build_paul_voice.py` (lines in `tools/paul_lines.json`) and check coverage with `tools/check_paul_voice.js`.
