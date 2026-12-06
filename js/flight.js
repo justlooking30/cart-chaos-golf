@@ -40,6 +40,15 @@ const flWings = (() => {
   fin.userData = {};
   root.userData = { pivots, fin }; cart.group.add(root); return root;
 })();
+/* Depth precision and water shimmer from the air: the camera's near plane (0.05) leaves almost no depth resolution a few hundred metres out, so coplanar water layers
+   (ocean, foam, wet sand) z-fight as the cart moves, and the ocean's fine ripple normal map sparkles when seen from high up. While flying the near plane grows with the
+   altitude (so the depth buffer reaches further) and the ripples fade; both go back to normal on the ground. */
+const FL_NEAR0 = camera.near, FL_RIP0 = ocean.material.normalScale.x;
+function flAir(alt) { // alt: metres above the ground or the sea, or -1 for "not flying"
+  const seat = DRV.camMode !== 'chase', want = alt < 0 ? FL_NEAR0 : clamp(FL_NEAR0 + alt * .03, FL_NEAR0, seat ? .3 : 3), rip = alt < 0 ? 1 : lerp(1, .3, clamp((alt - 15) / 80, 0, 1));
+  if (Math.abs(camera.near - want) > .01 * want) { camera.near = want; camera.updateProjectionMatrix(); }
+  ocean.material.normalScale.setScalar(FL_RIP0 * rip);
+}
 function flWingAnim(dt) {
   const target = FL.on ? 1 : 0; FL.k += clamp(target - FL.k, -dt / .5, dt / .7); const k = FL.k; flWings.visible = k > .01; if (!flWings.visible) return;
   const eu = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), ef = k * k * (3 - 2 * k); // unfold overshoots a little; fold eases out
@@ -63,11 +72,12 @@ function flTrailTick(dt, emit) {
 }
 
 /* ---------------- Deploying, flying, landing ---------------- */
-function flightReset() { FL.on = false; FL.k = 0; FL.e = 0; FL.hold = 0; flWings.visible = false; flTrail.pts.visible = false; flTrail.life.fill(0); }
+function flightReset() { flAir(-1); FL.on = false; FL.k = 0; FL.e = 0; FL.hold = 0; flWings.visible = false; flTrail.pts.visible = false; flTrail.life.fill(0); }
 function flightActive() { return FL.on; }
 function flightUpdate(dt, boost) { // called from updateDrive each frame; true when flight ran this frame (the caller then returns)
   FL.t += dt; flWingAnim(dt);
   if (!FL.on) {
+    if (camera.near !== FL_NEAR0 || ocean.material.normalScale.x !== FL_RIP0) flAir(-1);
     flTrailTick(dt, false);
     if (!DRV.boat && !DRV.eject && boost && cart.v * 2.045 >= FLY_MPH && G.state === 'drive') { FL.hold += dt; if (FL.hold > .12) flightStart(); } else FL.hold = 0;
     return false;
@@ -86,7 +96,7 @@ function flightStart() {
   setTimeout(() => { if (FL.on) say(pick(FLY_LINES[G.pax === 'paul' ? 'paul' : 'daisy']), 2.6); }, 700);
 }
 function flFold(how, vyHit) { // wings away: how = 'land' | 'water' | 'crash'
-  FL.on = false; DRV.air = 0; cart.vy = 0; flTrailTick(0, false);
+  FL.on = false; DRV.air = 0; cart.vy = 0; flTrailTick(0, false); flAir(-1);
   if (how === 'crash') { FL.k = 0; FL.e = 0; flWings.visible = false; } // thrown out: they are gone in a flash
   DRV.pitch = -FL.p * .8; DRV.roll = FL.r * .9; void vyHit;
 }
@@ -155,6 +165,7 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
   DRV.boostVis = boost ? .25 : Math.max(0, (DRV.boostVis || 0) - dt);
   $('dSpeed').textContent = Math.round(F.s * 2.045); $('dSpeed').style.color = DRV.boostVis > 0 ? '#ffd24a' : ''; $('dAir').textContent = Math.round(cart.pos.y - gY) + ' m';
   $('dBoost').classList.toggle('on', DRV.boostVis > 0); $('tSprint').classList.toggle('on', !!keys.ShiftLeft);
+  flAir(Math.max(0, cart.pos.y - Math.max(gY, H.coastal ? H.seaY : -1e9)));
   // camera: behind and above, or the seat
   if (DRV.camMode === 'chase') {
     const back = 11 + F.s * .05, want = cart.pos.clone().addScaledVector(f, -back); want.y += 3.6 - F.p * 4; cam.pos.lerp(want, Math.min(1, dt * 3.5)); cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.5);
