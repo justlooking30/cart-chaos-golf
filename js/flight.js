@@ -4,7 +4,7 @@
 // Landing folds the wings away; a fast nose-dive into the ground or a tree throws everyone out (eject.js). drive.js calls flightUpdate().
 
 const FLY_MPH = 150, FL = {
-  on: false, k: 0, s: 0, p: 0, r: 0, vy: 0, grace: 0, hold: 0, sayT: 4, edgeT: 0, t: 0, trailI: 0,
+  on: false, k: 0, s: 0, p: 0, r: 0, vy: 0, grace: 0, air: 0, hold: 0, sayT: 4, edgeT: 0, t: 0, trailI: 0,
   center: [110, 300], radius: 950, maxAlt: 120,
 };
 const FLY_LINES = {
@@ -70,7 +70,8 @@ function flightUpdate(dt, boost) { // called from updateDrive each frame; true w
   flightStep(dt, !!(keys.ShiftLeft || keys.ShiftRight)); return true; // in the air BOOST alone is thrust (no throttle needed)
 }
 function flightStart() {
-  Object.assign(FL, { on: true, hold: 0, s: Math.abs(cart.v), p: .3, r: 0, grace: 1.5, sayT: 2.2, edgeT: 0 }); FL.vy = FL.s * Math.sin(FL.p);
+  Object.assign(FL, { on: true, hold: 0, s: Math.abs(cart.v), p: .34, r: 0, grace: 2.2, air: 0, sayT: 2.2, edgeT: 0 }); FL.vy = Math.max(14, FL.s * Math.sin(FL.p)); // an immediate climb impulse
+  cart.pos.y += 1.6; // and a lift, so the wheels are clear of the ground within a few frames
   endFishing(); DRV.air = 1; cart.vy = 0; camShake = Math.max(camShake, .5);
   noise(.9, .3, 2600); tone(260, .8, 'sawtooth', .05, 900); tone(520, .5, 'triangle', .06, 700, .1);
   showMsg('WINGS! 🪽', isTouch ? 'Flying! Stick to steer · BOOST to climb' : 'Flying! Arrow keys steer · Shift to climb', 3);
@@ -92,9 +93,9 @@ function flightStep(dt, boost) {
   const k = keys, F = FL, now = performance.now() / 1000;
   const pu = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0) + joy.y; // pull back = nose up, push forward = nose down
   const br = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0) + joy.x;
-  if (F.grace > 0) F.grace -= dt;
+  if (F.grace > 0) F.grace -= dt; F.air += dt;
   // attitude
-  if (Math.abs(pu) > .12) F.p += clamp(pu, -1, 1) * 1.15 * dt; else F.p += ((boost ? .09 : -.14) - F.p) * Math.min(1, dt * .9); // hands off: trim to a gentle glide (or a gentle climb on boost)
+  if (Math.abs(pu) > .12) F.p += clamp(pu, -1, 1) * 1.15 * dt; else F.p += ((F.air < 3 ? .24 : boost ? .09 : -.14) - F.p) * Math.min(1, dt * .9); // hands off: trim to a gentle glide; for the first 3 s a climb-out so a takeoff always gets clear // hands off: trim to a gentle glide (or a gentle climb on boost)
   F.p = clamp(F.p, -1.15, 1.0);
   F.r += (clamp(br, -1, 1) * .95 - F.r) * Math.min(1, dt * 3.5);
   cart.h = wrap(cart.h - F.r * 1.05 * clamp(F.s / 40, .55, 1.2) * dt);
@@ -112,13 +113,15 @@ function flightStep(dt, boost) {
   if (alt > F.maxAlt) { cart.pos.y = gY + F.maxAlt; F.vy = Math.min(F.vy, -1); F.p = Math.min(F.p, 0); }
   // trees
   const th = flTreeHit();
-  if (th && F.grace <= 0) {
+  if (th) {
     const mph = F.s * 2.045; cart.pos.x = th.x + (cart.pos.x - th.x) / (th.d || 1) * th.min; cart.pos.z = th.z + (cart.pos.z - th.z) / (th.d || 1) * th.min;
-    if (mph >= 60) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; } else { F.s *= .55; F.vy = Math.max(F.vy, 2); camShake = Math.max(camShake, .6); sfx.bonk(); }
+    if (F.grace > 0 || F.air < 1) { F.vy = Math.max(F.vy, 4); /* just after takeoff: slide past the trunk, climbing, no harm done */ }
+    else if (mph >= 60) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; } else { F.s *= .55; F.vy = Math.max(F.vy, 2); camShake = Math.max(camShake, .6); sfx.bonk(); }
   }
   // touching down
-  gY = heightAt(cart.pos.x, cart.pos.z); if (F.grace > 0 && F.vy >= 0) cart.pos.y = Math.max(cart.pos.y, gY + .8); // lifting off: never dip into a rising hillside
-  if (cart.pos.y - gY < .7 && !(F.grace > 0 && F.vy >= 0)) {
+  gY = heightAt(cart.pos.x, cart.pos.z);
+  if (cart.pos.y - gY < .8 && (F.grace > 0 || F.air < 1 || F.vy >= 0)) { cart.pos.y = gY + .9; F.vy = Math.max(F.vy, 3); } // takeoff: a bump or rising hillside bounces you up, it never lands or ejects you
+  else if (cart.pos.y - gY < .7) { // (only after more than a second in the air, and descending)
     const mph = F.s * 2.045, descent = Math.max(0, -F.vy), steep = F.p < -.3 && descent > 6, lvl = waterLevelAt(cart.pos.x, cart.pos.z);
     if (lvl !== null && gY < lvl) { // over water: you land as the boat
       flFold('water'); cart.pos.y = lvl; enterBoat(F.vy); cart.v = hs * .65; return;

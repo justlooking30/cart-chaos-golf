@@ -16,8 +16,9 @@ const EJ_LINES = {
 
 function ejectCheck(vSigned, kind, vy) { // called from tree hits and hard landings; true if it threw everyone out
   if (G.state !== 'drive' || DRV.eject || DRV.boat || (DRV.ejectCd || 0) > 0) return false;
+  if (typeof flightActive === 'function' && flightActive()) return false; // wings out (including the takeoff grace): flight.js decides about crashes
   if (Math.abs(vSigned) * 2.045 < EJECT_MPH) return false;
-  if (kind === 'landing' && !(vy < -11)) return false;
+  if (kind === 'landing' && !(vy < -34)) return false; // only a real drop (a cliff-sized fall) throws you out: ordinary ramp jumps no longer end a boosted run
   ejectStart(vSigned, kind); return true;
 }
 
