@@ -1,6 +1,6 @@
 {
  "name": "drinks",
- "pass": false,
+ "pass": true,
  "info": {
   "items": 5,
   "menu": false,
