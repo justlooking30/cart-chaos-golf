@@ -131,9 +131,12 @@ function rawHeight(x, z) {
   let hl = 0; for (const [hx, hz, hr, hh] of H.hills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (hr * hr); if (q < 9) hl += hh * Math.exp(-q); }
   return (H.range ? .3 : 1) * (hl + fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * (.45 + .75 * rw) + rw * fbm(x / 10 - 3, z / 10 + 9) * .75);
 }
+function knollAt(x, z) { // a rounded headland raised under the tee (hole option knoll: [x, z, radius, height])
+  const k = H.knoll; if (!k) return 0; return k[3] * (1 - sstep(0, 1, Math.hypot(x - k[0], z - k[1]) / k[2]));
+}
 function landHeight(x, z) {
   if (x <= H.b.minX || x >= H.b.maxX || z <= H.b.minZ || z >= H.b.maxZ) return endlessLand(x, z); // the endless country beyond the course (world chunks)
-  let h = rawHeight(x, z);
+  let h = rawHeight(x, z) + knollAt(x, z);
   const [gx, gz, gr] = H.green, gw = 1 - sstep(gr + 1, gr + 13, Math.hypot(x - gx, z - gz));
   if (gw > 0) { const gh = H.greenH + (x - gx) * H.gTilt[0] + (z - gz) * H.gTilt[1] + Math.sin((x - gx) / 5.5 + H.seed) * Math.cos((z - gz) / 6.5) * .16; h += (gh - h) * gw; }
   const tw = 1 - sstep(0, 7, Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
@@ -153,7 +156,7 @@ function heightAt(x, z) {
     const d = coastX(z) - x; if (d < 25) { const t = sstep(25, -40, d); h += (H.seaY - 3 - h) * t; }
   } else if (H.coastal) { // headlands rise a little toward the edge, then a sheer rocky cliff drops to the sea
     const d = coastX(z) - x;
-    if (d < 50) { h -= 1.6 * (1 - sstep(3, 50, d)); if (d < 2) { const t = sstep(2, -6, d); h += (SEA_Y - 2.5 + fbm(x / 6, z / 6) * 1.2 - h) * t; } } // land falls gently toward the edge, then the cliff
+    if (d < 50) { h -= 1.6 * (1 - sstep(3, 50, d)); if (d < 2) { const t = sstep(2, -6, d); h += ((H.seaY ?? SEA_Y) - 2.5 + fbm(x / 6, z / 6) * 1.2 - h) * t; } } // land falls gently toward the edge, then the cliff
   }
   // ponds: keep the land around a pond above its water line, then scoop out the hollow
   for (let p = 0; p < H.water.length; p++) {
@@ -170,7 +173,7 @@ function heightAt(x, z) {
 function prepTerrain() {
   const r = rng(H.seed + 77);
   H.teeH = 0; H.greenH = 0; H.gTilt = [0, 0]; H.waterLevels = [];
-  H.teeH = rawHeight(0, 0) + .3 + (H.teeLift || 0);
+  H.teeH = rawHeight(0, 0) + knollAt(0, 0) + .3 + (H.teeLift || 0);
   H.greenH = rawHeight(H.green[0], H.green[1]) + .15;
   const a = r() * 6.28, m = .016 + r() * .012; H.gTilt = [Math.cos(a) * m, Math.sin(a) * m];
   H.water.forEach(([x, z, rad], p) => {
@@ -216,19 +219,25 @@ function paintCourse(ctx, s, mode) {
     return;
   }
   // rough: mottled, with straw-coloured and dark patches
-  ctx.fillStyle = tex ? '#3e5c25' : idc(0); ctx.fillRect(0, 0, W * s, Hh * s);
-  if (tex) for (let i = 0; i < W * Hh / 30; i++) { const q = r(); soft(ctx, minX + r() * W, minZ + r() * Hh, 2 + r() * 12, q < .4 ? '30,50,15' : q < .75 ? '105,125,55' : '150,140,75', .13); }
+  ctx.fillStyle = tex ? '#37551f' : idc(0); ctx.fillRect(0, 0, W * s, Hh * s);
+  if (tex) { // real turf is never one colour: damp dark patches, lush green, dry yellow-brown spots, then a fine speckle of individual blades
+    for (let i = 0; i < W * Hh / 14; i++) { const q = r(); soft(ctx, minX + r() * W, minZ + r() * Hh, 1.5 + r() * r() * 16, q < .3 ? '24,42,12' : q < .5 ? '58,86,30' : q < .72 ? '92,112,44' : q < .88 ? '128,120,56' : '150,128,64', .06 + r() * .12); }
+    for (let i = 0; i < W * Hh * (LOWQ ? .25 : .5); i++) { const q = r(); ctx.fillStyle = q < .4 ? 'rgba(25,45,14,.45)' : q < .7 ? 'rgba(110,135,55,.4)' : q < .9 ? 'rgba(150,135,70,.35)' : 'rgba(190,175,110,.3)'; const [px, pz] = P(minX + r() * W, minZ + r() * Hh); ctx.fillRect(px, pz, 1 + r() * 1.5, 1 + r() * 2); }
+  }
   if (tex) { // cart path
     const cp = H.cartPath; strokePath(cp, 3.4, '#6f6a5c', ctx); strokePath(cp, 2.8, '#a6a296', ctx);
     for (let i = 0; i < cp.length; i += 2) { const [px, pz] = P(cp[i][0], cp[i][1]); ctx.fillStyle = 'rgba(80,75,65,.25)'; ctx.fillRect(px - 1, pz - 1, 2, 2); }
   }
   // first cut: a darker, slightly longer band right beside the fairway
+  if (tex) strokePath(H.fairway, H.fw * 2 + 13, 'rgba(66,106,40,.3)', ctx); // a soft shoulder so rough eases into the first cut
   if (tex) strokePath(H.fairway, H.fw * 2 + 5, '#44702a', ctx);
   if (tex) {
     const tc = document.createElement('canvas'); tc.width = ctx.canvas.width; tc.height = ctx.canvas.height; const t = tc.getContext('2d');
     strokePath(H.fairway, H.fw * 2, '#4f8a30', t);
     t.globalCompositeOperation = 'source-atop';
     for (let i = 0; i < 700; i++) soft(t, minX + r() * W, minZ + r() * Hh, 3 + r() * 7, r() < .5 ? '60,95,25' : '140,170,70', .1);
+    for (let i = 0; i < 2400; i++) soft(t, minX + r() * W, minZ + r() * Hh, 1 + r() * 3.2, r() < .5 ? '70,112,38' : '150,185,85', .07); // finer, tighter mottle
+    for (const [wx, wz, wr] of [[0, 10, 9], [H.green[0], H.green[1] - H.green[2] - 6, 8]]) soft(t, wx, wz, wr, '150,128,64', .28); // worn, a touch dry round the tee and in front of the green
     // divots in the landing zone: small scars filled with sand
     for (let i = 0; i < 260; i++) {
       const k = Math.floor(r() * (H.fairway.length - 1)), [ax, az] = H.fairway[k], [bx, bz] = H.fairway[k + 1], u = r();
@@ -237,12 +246,14 @@ function paintCourse(ctx, s, mode) {
     }
     ctx.filter = 'blur(.8px)'; ctx.drawImage(tc, 0, 0); ctx.filter = 'none';
   } else strokePath(H.fairway, H.fw * 2, idc(60), ctx);
-  { const [px, pz] = P(-5, -6); ctx.fillStyle = tex ? '#529034' : idc(30); ctx.fillRect(px, pz, 10 * s, 12 * s); }
+  { const [px, pz] = P(-5, -6); ctx.fillStyle = tex ? '#529034' : idc(30); ctx.fillRect(px, pz, 10 * s, 12 * s);
+    if (tex) { ctx.fillStyle = '#5c9c3a'; ctx.fillRect(px + .35 * s, pz + .35 * s, 9.3 * s, 11.3 * s); ctx.strokeStyle = 'rgba(30,60,20,.5)'; ctx.lineWidth = .45 * s; ctx.strokeRect(px, pz, 10 * s, 12 * s); } } // a neat mown tee box
   const [gx, gz, gr] = H.green;
-  circle(gx, gz, gr + 2.5, tex ? '#4a8430' : idc(110));
-  circle(gx, gz, gr, tex ? '#56963a' : idc(160));
+  circle(gx, gz, gr + 3, tex ? '#477f33' : idc(110)); // fringe
+  if (tex) circle(gx, gz, gr + 1.2, '#3f7a38');         // collar: a darker ring just outside the putting surface
+  circle(gx, gz, gr, tex ? '#4a9449' : idc(160));       // the green itself: finer and a little bluer
   if (H.targets) paintRangeTargets(circle, tex, idc);
-  if (tex) { for (let i = 0; i < 60; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * gr; soft(ctx, gx + Math.cos(a) * d, gz + Math.sin(a) * d, 1.5 + r() * 3, r() < .5 ? '70,110,40' : '120,160,70', .12); } }
+  if (tex) { for (let i = 0; i < 140; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * gr; soft(ctx, gx + Math.cos(a) * d, gz + Math.sin(a) * d, 1 + r() * 2.6, r() < .5 ? '60,110,60' : '120,170,100', .08); } }
   // bunkers: grass face, damp darker rim, bright raked sand
   for (const [x, z, rad] of H.bunkerBlobs) circle(x, z, rad + (tex ? .7 : 0), tex ? '#5e6a3a' : idc(210));
   if (tex) {
@@ -341,76 +352,94 @@ function buildTrees() {
   lm.castShadow = !LOWQ; lm.receiveShadow = true; holeGroup.add(lm);
 }
 
-/* Grass: clumps of curved blades around the golfer, coloured from the ground beneath and swaying in the wind */
+/* Grass: clumps of curved, tapered blades around the golfer, coloured from the ground beneath, swaying in the wind. Two layers share the blade
+   mesh: a dense, fine one right around the camera and a coarser one beyond it, so the turf looks thick underfoot and still reaches far out. */
 const grassWind = { value: 0 };
 const bladeGeo = (() => {
-  const pos = [], col = [], nrm = [], idx = []; const r = rng(3);
-  for (let b = 0; b < 4; b++) {
-    const a = r() * 6.28, ox = (r() - .5) * .45, oz = (r() - .5) * .45, w = .06 + r() * .04, hgt = .65 + r() * .35, lean = .08 + r() * .28, la = r() * 6.28;
-    const cx = Math.cos(a), sx = Math.sin(a), base = pos.length / 3;
-    [[0, 1], [.35, .85], [.7, .55], [1, 0]].forEach(([t, wf]) => {
+  const pos = [], col = [], nrm = [], idx = []; const r = rng(3), NB = LOWQ ? 3 : 4;
+  for (let b = 0; b < NB; b++) {
+    const seed = b === NB - 1, a = r() * 6.28, ox = (r() - .5) * .5, oz = (r() - .5) * .5, w = .05 + r() * .035, hgt = seed ? 1.28 : .6 + r() * .4, lean = .1 + r() * .32, la = r() * 6.28;
+    const cx = Math.cos(a), sx = Math.sin(a), base = pos.length / 3, tint = [1 + (r() - .5) * .16, 1 + (r() - .5) * .1, 1 - r() * .16 + (r() - .5) * .08]; // some blades more yellow, some bluer
+    const rows = [[0, 1], [.3, .9], [.62, .62], [.86, .3], [1, 0]];
+    rows.forEach(([t, wf]) => {
       const y = t * hgt, bend = lean * t * t, px = ox + Math.cos(la) * bend, pz = oz + Math.sin(la) * bend, hw = w * wf * .5;
       pos.push(px - cx * hw, y, pz - sx * hw, px + cx * hw, y, pz + sx * hw);
-      const c = .45 + .62 * t; col.push(c, c, c, c, c, c); nrm.push(0, 1, 0, 0, 1, 0);
+      const c = .5 + .5 * t; col.push(c * tint[0], c * tint[1], c * tint[2], c * tint[0], c * tint[1], c * tint[2]); nrm.push(0, 1, 0, 0, 1, 0);
     });
-    for (let k = 0; k < 3; k++) { const i0 = base + k * 2; idx.push(i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2); }
+    for (let k = 0; k < rows.length - 1; k++) { const i0 = base + k * 2; idx.push(i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2); }
+    if (seed) { // a seed head: a short tan spindle at the top of the tallest stem (only long rough shows it)
+      const sb = pos.length / 3, tx = ox + Math.cos(la) * lean, tz = oz + Math.sin(la) * lean;
+      for (const [yy, ww] of [[hgt * .74, .03], [hgt * .9, .055], [hgt * 1.08, .0]]) { pos.push(tx - cx * ww, yy, tz - sx * ww, tx + cx * ww, yy, tz + sx * ww); col.push(2.3, 1.55, .9, 2.3, 1.55, .9); nrm.push(0, 1, 0, 0, 1, 0); }
+      for (let k = 0; k < 2; k++) { const i0 = sb + k * 2; idx.push(i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2); }
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setIndex(idx);
   return g;
 })();
-const grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 });
+const grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 });
 grassMat.onBeforeCompile = sh => {
   sh.uniforms.uTime = grassWind;
   sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
   float hy = length(vec3(instanceMatrix[1][0], instanceMatrix[1][1], instanceMatrix[1][2]));
-  float sw = sin(uTime * 1.6 + ip.x * .31 + ip.z * .23) * .6 + sin(uTime * 3.7 + ip.x * 1.7 - ip.z * 1.1) * .25;
+  float sw = sin(uTime * 1.6 + ip.x * .31 + ip.z * .23) * .6 + sin(uTime * 3.7 + ip.x * 1.7 - ip.z * 1.1) * .25; // gusts rolling across the course
   float bendK = position.y * position.y * .35;
-  transformed.x += sw * bendK; transformed.z += sw * .6 * bendK;
+  float fl = sin(uTime * 5.1 + ip.x * 2.9 + ip.z * 3.7 + position.x * 40.0) * .07 * position.y; // a little flutter in each blade
+  transformed.x += sw * bendK + fl; transformed.z += sw * .6 * bendK + fl * .6;
 #endif`);
 };
-const GRASS_R = LOWQ ? 26 : 36, GCELL = LOWQ ? .62 : .42, GN = Math.ceil(GRASS_R * 2 / GCELL), CLUMPS = GN * GN;
-const grass = new THREE.InstancedMesh(bladeGeo, grassMat, CLUMPS);
-grass.receiveShadow = true; grass.frustumCulled = false; scene.add(grass);
+const GRASS_R = LOWQ ? 26 : 36, GCELL = LOWQ ? .7 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
-{ const c0 = new THREE.Color(.3, .42, .14); for (let i = 0; i < CLUMPS; i++) { grass.setColorAt(i, c0); grass.setMatrixAt(i, ZERO_M); } }
+function makeGrassLayer(R, cell, salt) {
+  const N = Math.ceil(R * 2 / cell), count = N * N, mesh = new THREE.InstancedMesh(bladeGeo, grassMat, count);
+  mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  const c0 = new THREE.Color(.3, .42, .14); for (let i = 0; i < count; i++) { mesh.setColorAt(i, c0); mesh.setMatrixAt(i, ZERO_M); }
+  return { mesh, R, cell, salt, N, count, cursor: 0, near: salt > 0 };
+}
+const GL_FAR = makeGrassLayer(GRASS_R, GCELL, 0), GL_NEAR = makeGrassLayer(NEAR_R, NEAR_CELL, 7919);
+const grass = GL_FAR.mesh, CLUMPS = GL_FAR.count;
 // Each clump belongs to a fixed world cell, so re-filling a slot for the same cell draws exactly the same blades:
 // the patch of grass can follow you around without anything shimmering or popping.
 function ghash(i, j, k) { let h = (i * 73856093 ^ j * 19349663 ^ k * 83492791 ^ H.seed * 2654435761) | 0; h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-let gCursor = 0;
-const gDummy = new THREE.Object3D(), gCol = new THREE.Color();
-function grassSlot(slot, ci, cj, cx, cz) {
-  const a = slot % GN, b = (slot / GN) | 0, i0 = ci - (GN >> 1), j0 = cj - (GN >> 1);
-  const i = i0 + ((a - i0) % GN + GN) % GN, j = j0 + ((b - j0) % GN + GN) % GN;
-  const x = (i + ghash(i, j, 1)) * GCELL, z = (j + ghash(i, j, 2)) * GCELL, d = Math.hypot(x - cx, z - cz);
-  if (d > GRASS_R || x < H.b.minX || x > H.b.maxX || z < H.b.minZ || z > H.b.maxZ) { grass.setMatrixAt(slot, ZERO_M); return; }
-  const s = surfAt(x, z), q = ghash(i, j, 3);
+const gDummy = new THREE.Object3D(), gCol = new THREE.Color(), gDry = new THREE.Color(.62, .56, .22);
+const turfPatch = (x, z) => .5 + .5 * Math.sin(x * .071 + Math.sin(z * .047) * 2.1) * Math.sin(z * .058 + Math.sin(x * .039) * 1.7); // slow patchiness: 0 damp ... 1 dry
+function grassSlot(L, slot, ci, cj, cx, cz) {
+  const GN = L.N, a = slot % GN, b = (slot / GN) | 0, i0 = ci - (GN >> 1), j0 = cj - (GN >> 1);
+  const i = i0 + ((a - i0) % GN + GN) % GN, j = j0 + ((b - j0) % GN + GN) % GN, S = L.salt;
+  const x = (i + ghash(i + S, j, 1)) * L.cell, z = (j + ghash(i + S, j, 2)) * L.cell, d = Math.hypot(x - cx, z - cz);
+  if (d > L.R || x < H.b.minX || x > H.b.maxX || z < H.b.minZ || z > H.b.maxZ || (!L.near && d < NEAR_R * .8)) { L.mesh.setMatrixAt(slot, ZERO_M); return; }
+  const s = surfAt(x, z), q = ghash(i + S, j, 3);
   let h;
-  if (s === 'rough' || s === 'ob') h = .12 + q * .22;
+  if (s === 'rough' || s === 'ob') h = .14 + q * .26; // long, clumpy
   else if (s === 'fairway' || s === 'tee') h = .035 + q * .025;
   else if (s === 'fringe') h = .05 + q * .02;
   else if (s === 'green' && q > .6) h = .015 + q * .008;
-  else { grass.setMatrixAt(slot, ZERO_M); return; }
-  const fade = 1 - sstep(GRASS_R * .65, GRASS_R, d), wsc = .8 + ghash(i, j, 4) * .7, hh = h * (.2 + .8 * fade);
-  gDummy.position.set(x, heightAt(x, z) - .01, z); gDummy.rotation.set(0, ghash(i, j, 5) * 6.28, 0); gDummy.scale.set(hh * 1.5 * wsc, hh, hh * 1.5 * wsc); gDummy.updateMatrix();
-  grass.setMatrixAt(slot, gDummy.matrix);
-  const T = H.texData, px = clamp(Math.floor((x - H.b.minX) * T.s), 0, T.w - 1), pz = clamp(Math.floor((z - H.b.minZ) * T.s), 0, T.h - 1), k = (pz * T.w + px) * 4, v = .85 + ghash(i, j, 6) * .35;
-  gCol.setRGB(T.data[k] / 255 * v, T.data[k + 1] / 255 * v, T.data[k + 2] / 255 * v).convertSRGBToLinear(); grass.setColorAt(slot, gCol);
+  else { L.mesh.setMatrixAt(slot, ZERO_M); return; }
+  const fade = L.near ? 1 - sstep(L.R * .7, L.R, d) : (1 - sstep(L.R * .65, L.R, d)) * sstep(NEAR_R * .8, NEAR_R + 3, d), wsc = (.8 + ghash(i + S, j, 4) * .7) * (L.near ? .55 : 1), hh = h * (.2 + .8 * fade);
+  if (fade <= .01) { L.mesh.setMatrixAt(slot, ZERO_M); return; }
+  gDummy.position.set(x, heightAt(x, z) - .01, z); gDummy.rotation.set(0, ghash(i + S, j, 5) * 6.28, 0); gDummy.scale.set(hh * 1.5 * wsc, hh, hh * 1.5 * wsc); gDummy.updateMatrix();
+  L.mesh.setMatrixAt(slot, gDummy.matrix);
+  const T = H.texData, px = clamp(Math.floor((x - H.b.minX) * T.s), 0, T.w - 1), pz = clamp(Math.floor((z - H.b.minZ) * T.s), 0, T.h - 1), k = (pz * T.w + px) * 4, v = .78 + ghash(i + S, j, 6) * .42;
+  const rough = s === 'rough' || s === 'ob', dry = clamp((turfPatch(x, z) - .55) * 3, 0, 1) * (rough ? .8 : .35);
+  gCol.setRGB(T.data[k] / 255 * v * (rough ? .88 : 1), T.data[k + 1] / 255 * v * (rough ? .9 : 1), T.data[k + 2] / 255 * v * (rough ? .85 : 1)).convertSRGBToLinear();
+  if (dry > 0) gCol.lerp(gDry, dry * .35); // sun-bleached patches
+  L.mesh.setColorAt(slot, gCol);
 }
 function streamGrass(center, budget) { // refresh the next slice of slots around the current centre
   if (!H || !H.texData) return;
-  const ci = Math.floor(center.x / GCELL), cj = Math.floor(center.z / GCELL);
-  const start = gCursor, n = Math.min(budget, CLUMPS - gCursor);
-  for (let k = 0; k < n; k++) grassSlot(start + k, ci, cj, center.x, center.z);
-  gCursor = (gCursor + n) % CLUMPS;
-  const im = grass.instanceMatrix, ic = grass.instanceColor;
-  if (n === CLUMPS) { im.updateRange.count = -1; ic.updateRange.count = -1; }
-  else { im.updateRange.offset = start * 16; im.updateRange.count = n * 16; ic.updateRange.offset = start * 3; ic.updateRange.count = n * 3; }
-  im.needsUpdate = true; ic.needsUpdate = true;
+  for (const L of [GL_FAR, GL_NEAR]) {
+    const ci = Math.floor(center.x / L.cell), cj = Math.floor(center.z / L.cell), n = Math.min(Math.ceil(L.count * budget / CLUMPS), L.count - L.cursor), start = L.cursor;
+    for (let k = 0; k < n; k++) grassSlot(L, start + k, ci, cj, center.x, center.z);
+    L.cursor = (L.cursor + n) % L.count;
+    const im = L.mesh.instanceMatrix, ic = L.mesh.instanceColor;
+    if (n === L.count) { im.updateRange.count = -1; ic.updateRange.count = -1; }
+    else { im.updateRange.offset = start * 16; im.updateRange.count = n * 16; ic.updateRange.offset = start * 3; ic.updateRange.count = n * 3; }
+    im.needsUpdate = true; ic.needsUpdate = true;
+  }
 }
-function scatterGrass(center) { gCursor = 0; streamGrass(center, CLUMPS); }
+function scatterGrass(center) { GL_FAR.cursor = GL_NEAR.cursor = 0; streamGrass(center, CLUMPS); }
 
 function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
@@ -445,18 +474,27 @@ function loadHole(i, opts = {}) {
   const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: .95 });
   const mc = document.createElement('canvas'); mc.width = Math.ceil(H.b.W); mc.height = Math.ceil(H.b.Hh); paintCourse(mc.getContext('2d'), 1, 'mask');
   const maskTex = new THREE.CanvasTexture(mc);
-  groundMat.onBeforeCompile = sh => { // grass detail, plus mowing stripes that brighten or darken with the angle you view them from
-    Object.assign(sh.uniforms, { detailMap: { value: grassDetailTex }, stripeMask: { value: maskTex }, detailRep: { value: new THREE.Vector2(H.b.W / 1.3, H.b.Hh / 1.3) } });
+  groundMat.onBeforeCompile = sh => { // grass detail, blotchy colour variation, mowing stripes that brighten or darken with the viewing angle, a shiny green and a little relief up close
+    Object.assign(sh.uniforms, { detailMap: { value: grassDetailTex }, macroMap: { value: grassMacroTex }, stripeMask: { value: maskTex }, detailRep: { value: new THREE.Vector2(H.b.W / 1.3, H.b.Hh / 1.3) } });
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform sampler2D stripeMask;\nuniform vec2 detailRep;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform sampler2D macroMap;\nuniform sampler2D stripeMask;\nuniform vec2 detailRep;\nvarying vec3 vWP;\nfloat gdt;\nvec4 gsm;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   float dtl = texture2D(detailMap, vUv * detailRep).r * .6 + texture2D(detailMap, vUv * detailRep * .137).r * .4;
-  diffuseColor.rgb *= .5 + dtl * 1.05;
-  vec4 sm = texture2D(stripeMask, vUv);
+  gdt = dtl; diffuseColor.rgb *= .5 + dtl * 1.05;
+  vec4 sm = texture2D(stripeMask, vUv); gsm = sm;
+  float fineK = sm.r + sm.g; // 0 in the rough, 1 on short turf
+  float mc = texture2D(macroMap, vWP.xz / 53.0).r * .55 + texture2D(macroMap, vWP.xz / 17.3 + .37).r * .45; // two unrelated scales: no visible repeat
+  vec3 tpatch = mix(vec3(.8, .97, .86), vec3(1.2, 1.03, .66), smoothstep(.38, .72, mc)); // damp and dark -> dry and yellow
+  diffuseColor.rgb *= mix(tpatch, vec3(1.0), clamp(fineK, 0.0, 1.0) * .55);
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(.96, 1.0, 1.03), smoothstep(.55, .9, sm.g)); // greens and tees read a little bluer
   vec2 vd = normalize(vWP.xz - cameraPosition.xz + vec2(.0001));
   float an = (sm.b - .5) * 3.14159; vec2 ax = vec2(sin(an), cos(an)); vec2 pp = vec2(-ax.y, ax.x);
-  float sp = dot(vWP.xz, pp) / 6.0; float pass = smoothstep(.4, .6, abs(fract(sp) * 2.0 - 1.0)) * 2.0 - 1.0; // soft-edged alternating passes
+  float sp = dot(vWP.xz, pp) / 3.6; float pass = smoothstep(.4, .6, abs(fract(sp) * 2.0 - 1.0)) * 2.0 - 1.0; // soft-edged alternating passes, about 3.6 yd each
   vec2 qf = vWP.xz / 8.0; float chk = (smoothstep(.4, .6, abs(fract(qf.x) * 2.0 - 1.0)) * 2.0 - 1.0) * (smoothstep(.4, .6, abs(fract(qf.y) * 2.0 - 1.0)) * 2.0 - 1.0);
-  diffuseColor.rgb *= 1.0 + .1 * pass * dot(vd, ax) * sm.r + .07 * chk * (vd.x + vd.y) * .7071 * sm.g;`);
+  diffuseColor.rgb *= 1.0 + (.07 * dot(vd, ax) + .028) * pass * sm.r + .07 * chk * (vd.x + vd.y) * .7071 * sm.g;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, .52, smoothstep(.9, 1.0, gsm.g)); // the putting surface catches the sun`);
+    if (!LOWQ) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { float nk = (1.0 - smoothstep(5.0, 38.0, length(vWP.xz - cameraPosition.xz))) * (1.0 - .7 * smoothstep(.9, 1.0, gsm.g)); normal = normalize(normal + vec3(dFdx(gdt), dFdy(gdt), 0.0) * 2.4 * nk); } // blade-scale relief close to the camera`);
   };
   const gg = new THREE.PlaneGeometry(H.b.W, H.b.Hh, Math.round(H.b.W / 1.6), Math.round(H.b.Hh / 1.6));
   gg.rotateX(-Math.PI / 2); gg.translate(minX + H.b.W / 2, 0, minZ + H.b.Hh / 2);
@@ -485,21 +523,22 @@ function loadHole(i, opts = {}) {
   const addTree = (x, z) => { const pine = r() < .3; trees.push({ x, z, y: heightAt(x, z), tr: .55 + r() * .3, cr: pine ? 3.2 + r() * 1.6 : 4.8 + r() * 3, h: pine ? 16 + r() * 8 : 13 + r() * 8, pine, tint: r() }); };
   // lines of trees along both sides of the hole
   const path = [[0, -10], ...H.fairway, [H.green[0], H.green[1] + 20]];
-  for (let k = 0; k < path.length - 1; k++) {
+  for (let k = 0; k < path.length - 1 && !H.sparse; k++) { // (an open, view-first hole skips the lines of trees)
     const [ax, az] = path[k], [bx, bz] = path[k + 1]; const L = Math.hypot(bx - ax, bz - az); const nx = -(bz - az) / L, nz = (bx - ax) / L;
     for (let d = 0; d < L; d += 13) for (const side of [-1, 1]) {
       const off = H.fw + 8 + r() * 26; const x = ax + (bx - ax) * d / L + nx * off * side, z = az + (bz - az) * d / L + nz * off * side;
       if (okSpot(x, z, 6)) addTree(x, z);
     }
   }
-  for (let n = 0; n < 260; n++) { const x = H.ob.minX + r() * (H.ob.maxX - H.ob.minX), z = H.ob.minZ + r() * (H.ob.maxZ - H.ob.minZ); if (okSpot(x, z, 14)) addTree(x, z); }
-  for (const [x, z] of [[-13, 4], [13, -2], [-17, -12], [18, 12]]) if (okSpot(x, z, -10)) addTree(x, z); // shelter near the tee
+  for (let n = 0; n < (H.sparse ? 45 : 260); n++) { const x = H.ob.minX + r() * (H.ob.maxX - H.ob.minX), z = H.ob.minZ + r() * (H.ob.maxZ - H.ob.minZ); if (okSpot(x, z, 14)) addTree(x, z); }
+  if (!H.sparse) for (const [x, z] of [[-13, 4], [13, -2], [-17, -12], [18, 12]]) if (okSpot(x, z, -10)) addTree(x, z); // shelter near the tee
   if (H.coastal && !H.beach) { // windswept cypresses on the clifftops, leaning inland away from the sea wind
     const c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
     for (let zz = c0 + 20; zz < c1 - 10; zz += 9 + r() * 14) {
       const x = coastX(zz) - 4 - r() * 12, z = zz;
       if (x < H.ob.minX + 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) continue;
       if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + 4 || Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 6 || Math.hypot(x, z) < 14) continue;
+      if (H.sparse && distToPolyline(x, z, [[0, 0], [H.green[0], H.green[1]]]) < 22) continue; // keep the line of the shot clear so the whole carry can be seen
       if (trees.some(t => Math.hypot(x - t.x, z - t.z) < 6)) continue;
       trees.push({ x, z, y: heightAt(x, z), tr: .6 + r() * .25, cr: 5 + r() * 3.5, h: 9 + r() * 6, cypress: true, tint: r() });
     }
@@ -514,7 +553,7 @@ function loadHole(i, opts = {}) {
   }
   buildTrees();
   buildBridges();
-  buildRocks();
+  buildRocks(); gullsPlace();
 
   // pin, cup, tee markers, OB stakes
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.6, 6), M(0xffffff)); pole.position.set(H.pin[0], H.pinV.y + 1.3, H.pin[1]); holeGroup.add(pole);
@@ -539,9 +578,68 @@ function buildRocks() { // boulders along the foot of the cliffs and sea stacks 
   const r = rng(H.seed * 3), list = [], c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
   if (!H.beach) for (let i = 0; i < 160; i++) { const z = c0 + r() * (c1 - c0), x = coastX(z) + 3 + r() * 14; list.push([x, H.seaY - 1 + r() * 1.5, z, .8 + r() * 2.6]); }
   for (let i = 0; i < 7; i++) { const z = c0 + 40 + r() * (c1 - c0 - 80), x = coastX(z) + 40 + r() * 120; list.push([x, H.seaY - 2, z, 5 + r() * 6, 1.6 + r()]); }
+  for (const [x, z, rad, tall] of H.stacks || []) list.push([x, H.seaY - 2, z, rad, tall]); // sea stacks standing in the inlet
   const geo = new THREE.DodecahedronGeometry(1, 1); const im = new THREE.InstancedMesh(geo, rockMat, list.length); const d = new THREE.Object3D();
   list.forEach(([x, y, z, sc, tall], i) => { d.position.set(x, y, z); d.rotation.set(r() * 3, r() * 3, r() * 3); d.scale.set(sc, sc * (tall || (.6 + r() * .5)), sc * (.8 + r() * .4)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
   im.castShadow = im.receiveShadow = true; holeGroup.add(im);
+  buildSurf();
+}
+/* Surf: foam streaming along the foot of every cliff, plus a ring of white water round each sea stack. Both are flat strips just above the sea,
+   animated from main.js (surfUpdate) so the foam surges in and out. */
+const foamTex = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); const r = rng(9);
+  for (let i = 0; i < 520; i++) { const x = r() * 256, y = Math.pow(r(), 1.7) * 64, w = 4 + r() * 22, a = (1 - y / 64) * (.12 + r() * .4); g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.ellipse(x, y, w, 1 + r() * 3.5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x - 256, y, w, 1 + r() * 3.5, 0, 0, 7); g.fill(); }
+  const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.3, 'rgba(255,255,255,.5)'); gr.addColorStop(.6, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 64);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+})();
+const foamTexB = foamTex.clone(); foamTexB.needsUpdate = true;
+const foamMatA = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .85 });
+const foamMatB = new THREE.MeshBasicMaterial({ map: foamTexB, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .6 });
+const foamRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .5 });
+let foamRings = [];
+function buildSurf() {
+  if (!H.coastal || H.beach) return;
+  const c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1], y = H.seaY + .09;
+  const strip = (w0, w1, mat, off) => { // a ribbon along the coast, from w0 to w1 yards out from the cliff foot, measured along the surface normal
+    const pos = [], uv = [], idx = []; let len = 0, prev = null;
+    for (let z = c0; z <= c1; z += 3) {
+      const x = coastX(z), s = (coastX(z + 1) - coastX(z - 1)) / 2, k = 1 / Math.hypot(1, s), nx = k, nz = -s * k; // outward (seaward) normal
+      if (prev) len += Math.hypot(x - prev[0], z - prev[1]); prev = [x, z];
+      pos.push(x + nx * w0, y, z + nz * w0, x + nx * w1, y, z + nz * w1); uv.push(len / 14, 1, len / 14, 0);
+      if (pos.length > 6) { const i = pos.length / 3 - 4; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.position.y = off; holeGroup.add(m);
+  };
+  strip(1, 12, foamMatA, 0); strip(3.5, 9, foamMatB, .02);
+  foamRings = (H.stacks || []).map(([x, z, rad]) => { const m = new THREE.Mesh(new THREE.RingGeometry(rad * .9, rad * 1.7, 36), foamRingMat); m.rotation.x = -Math.PI / 2; m.position.set(x, y + .02, z); m.userData.r = rad; holeGroup.add(m); return m; });
+}
+function surfUpdate(t) { // foam surges toward the cliffs and back, rings breathe around the stacks
+  foamTex.offset.x = t * .018; foamTexB.offset.x = -t * .011 + .3;
+  foamMatA.opacity = .8 + .2 * Math.sin(t * .9); foamMatB.opacity = .55 + .35 * Math.sin(t * .9 + 2);
+  foamRings.forEach((m, i) => { const s = 1 + .12 * Math.sin(t * 1.3 + i * 1.7); m.scale.set(s, s, 1); });
+  foamRingMat.opacity = .38 + .2 * Math.sin(t * 1.1);
+}
+/* A handful of gulls wheeling over the water (scenery only). */
+const gullGroup = new THREE.Group(); gullGroup.visible = false; scene.add(gullGroup);
+const gullList = [];
+{
+  const wingGeo = new THREE.BoxGeometry(1.5, .05, .32), bodyGeo = new THREE.SphereGeometry(.28, 8, 6), mat = new THREE.MeshBasicMaterial({ color: 0xf4f4f0 });
+  for (let i = 0; i < 7; i++) {
+    const g = new THREE.Group(), body = new THREE.Mesh(bodyGeo, mat); body.scale.set(1, .8, 2.2); g.add(body);
+    const wl = new THREE.Mesh(wingGeo, mat), wr = new THREE.Mesh(wingGeo, mat); wl.position.x = -.75; wr.position.x = .75;
+    const pl = new THREE.Group(), pr = new THREE.Group(); pl.add(wl); pr.add(wr); g.add(pl, pr); g.userData = { pl, pr, ph: i * 1.7, rad: 14 + i * 5, sp: .12 + (i % 3) * .05, h: 10 + (i * 5) % 17 }; gullGroup.add(g); gullList.push(g);
+  }
+}
+function gullsPlace() { // wheel over the inlet (or just off the cliffs on other coastal holes)
+  gullGroup.visible = !!H.coastal && !H.beach; if (!gullGroup.visible) return;
+  const st = H.stacks && H.stacks[0]; H.gullAt = st ? [st[0] - 4, st[1] + 4] : [coastX(60) + 40, 60];
+}
+function gullUpdate(t) {
+  if (!gullGroup.visible) return;
+  for (const g of gullList) { const u = g.userData, a = t * u.sp + u.ph;
+    g.position.set(H.gullAt[0] + Math.cos(a) * u.rad * 1.5, H.seaY + u.h + Math.sin(t * .7 + u.ph) * 1.5, H.gullAt[1] + Math.sin(a) * u.rad);
+    g.rotation.y = -a; g.rotation.z = .25; const f = Math.sin(t * 5 + u.ph * 3) * .55; u.pl.rotation.z = f; u.pr.rotation.z = -f; }
 }
 let surfNodes = null;
 function setSurf(on) { // waves on the rocks below and the odd gull

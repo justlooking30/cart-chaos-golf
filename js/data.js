@@ -7,9 +7,16 @@ const COAST_HOLES = [
   { name: "Gull's Rest", par: 4, pin: [-3, 376], green: [-4, 374, 14], fw: 19,
     fairway: [[0, 30], [6, 150], [1, 260], [-4, 350]], coast: [[48, -80], [52, 90], [38, 250], [34, 430]],
     bunkers: [[-24, 240, 8], [12, 360, 5], [-20, 382, 6]], water: [], seed: 21 },
-  { name: 'Sea Spray', par: 3, pin: [21, 151], green: [20, 150, 13], fw: 12, teeLift: 3.5,
-    fairway: [[0, 10], [2, 32]], coast: [[30, -80], [26, 18], [-14, 58], [-22, 92], [6, 124], [46, 148], [46, 260]],
-    bunkers: [[2, 156, 5], [36, 162, 5], [14, 134, 4]], water: [], seed: 23 },
+  /* The signature hole: a par 3 over a sea inlet. The tee sits on one headland and the green on the next, with crashing surf, sea stacks and sheer
+     cliffs between them. Short or right is the ocean; the safe miss is wide left on the cliff top, round the head of the inlet.
+     opts: sparse = keep the headlands open to the view; aim = where the default aim points; route = a land path round the head of the inlet for
+     Daisy's cart (west side first); carry = how risky Paul finds the carry; stacks = [x, z, radius, tallness] rocks standing in the water. */
+  { name: 'The Leap', par: 3, pin: [24, 149], green: [23, 150, 12], fw: 13, knoll: [0, -8, 50, 11], seaY: -17, camLift: 0, seed: 31, sparse: true, aim: [23, 150], carry: 1,
+    tag: 'Carry the inlet. The safe miss is left, round the cliff.',
+    fairway: [[0, 8], [1, 22]], coast: [[42, -80], [44, -10], [40, 20], [26, 36], [4, 46], [-20, 58], [-36, 74], [-34, 96], [-14, 114], [18, 126], [44, 136], [48, 260]],
+    route: [[-46, 40], [-52, 86], [-40, 128]],
+    stacks: [[20, 80, 5.5, 2.8], [-8, 96, 3.4, 1.9], [36, 96, 7, 3.4], [58, 70, 4.5, 2.2], [2, 70, 2.6, 1.6]],
+    bunkers: [[6, 154, 5], [11, 139, 4.2], [37, 161, 5]], water: [] },
   { name: 'Long Shore', par: 5, pin: [73, 516], green: [72, 514, 15], fw: 21,
     fairway: [[0, 30], [0, 200], [25, 330], [58, 440], [70, 494]], coast: [[42, -80], [46, 150], [78, 300], [112, 420], [122, 600]],
     bunkers: [[-20, 215, 8], [48, 345, 7], [52, 520, 6], [90, 500, 5]], water: [], seed: 27 },
