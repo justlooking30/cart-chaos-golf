@@ -163,5 +163,5 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
     const look = cart.pos.clone().addScaledVector(f, 7); look.y += F.p * 4 + .6; const dx = look.x - cam.pos.x, dy = look.y - cam.pos.y, dz = look.z - cam.pos.z;
     cam.yaw = lerpAngle(cam.yaw, yawTo(dx, dz), Math.min(1, dt * 6)); cam.pitch = lerp(cam.pitch, Math.atan2(dy, Math.hypot(dx, dz)), Math.min(1, dt * 6)); cam.roll = lerp(cam.roll, F.r * .3, Math.min(1, dt * 4));
   } else { const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos); cam.pos.copy(seat); cam.yaw = cart.h + Math.PI; cam.pitch = F.p * .7 - .06; cam.roll = -F.r * .5; }
-  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4; camShake = Math.max(0, camShake - dt * 1.6); }
+  if (camShake > 0) { cam.pos.y += (Math.random() - .5) * camShake * .4 * shakeK(); camShake = Math.max(0, camShake - dt * 1.6); }
 }

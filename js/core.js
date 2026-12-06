@@ -13,6 +13,10 @@ const fwdOf = yaw => new V3(-Math.sin(yaw), 0, -Math.cos(yaw));
 const rightOf = yaw => new V3(Math.cos(yaw), 0, -Math.sin(yaw));
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// prefers-reduced-motion: no white flash, and the camera shake is a quarter as strong (read live, so changing the setting applies at once)
+const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const shakeK = () => reduceMotion() ? .25 : 1;
+
 
 /* Loading screen: #loading covers the first paint until the cart and Daisy models are in (or 12 s pass, or one fails: the game never waits on them for good). */
 const LOAD = {

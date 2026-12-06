@@ -233,7 +233,7 @@ function touchMode(mode) {
   ['tAimL', 'tAimR', 'tClub', 'tSwing'].forEach(id => show(id, mode === 'aim'));
   ['joyZone', 'tSprint'].forEach(id => show(id, mode === 'chase' || mode === 'drive'));
   show('tSteal', mode === 'chase'); show('tFish', false); // FISH is shown by updateHud only while the cart is a boat
-  $('tSprint').textContent = mode === 'drive' ? 'BOOST' : 'SPRINT';
+  $('tSprint').textContent = mode === 'drive' ? 'BOOST' : 'SPRINT'; $('tSprint').setAttribute('aria-label', mode === 'drive' ? 'Boost' : 'Sprint');
   if (mode !== 'chase' && mode !== 'drive') joyReset();
   for (const k of ['ArrowLeft', 'ArrowRight', 'KeyQ', 'Space', 'ShiftLeft', 'KeyF', 'KeyE']) keys[k] = false; // a button hidden mid-press never gets its pointerup
 }
