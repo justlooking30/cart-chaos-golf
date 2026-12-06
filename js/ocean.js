@@ -46,15 +46,16 @@ const oceanMat = new THREE.ShaderMaterial({
     vec3 col = mix(body, refl, clamp(fres, 0., 1.));
     float glint = pow(max(dot(R, sunDir), 0.), ${LOWQ ? '180.' : '700.'}); col += sunCol * glint * ${LOWQ ? '2.5' : '4.'};
     // foam: laps in and out along the shore (waterline = zero depth), broken up by the ripple map
+    float sd = uv.x > 1. ? 12. : texture2D(uDepth, vec2(uv.x, clamp(uv.y, 0., 1.))).a * 12.; // metres from the waterline
     float lap = .5 + .5 * sin(uTime * .85 + p.y * .045 + p.x * .02), w = .35 + 1.05 * lap, a = mix(.6, .97, dk) * smoothstep(0., .4, dep);
-    if (uDepthOn > .5 && dep < 2.5) {
+    if (uDepthOn > .5 && (dep < 2.5 || sd < 5.)) {
       #if OCEAN_HIGH
       float nz = texture2D(uMap, p / 3.3 + vec2(uTime * .03, 0.)).x * .6 + texture2D(uMap, p / 1.7 - vec2(0., uTime * .02)).y * .4;
       #else
       float nz = texture2D(uMap, p / 3.3 + vec2(uTime * .03, 0.)).x;
       #endif
-      float band = 1. - smoothstep(w * .35, w, dep), trail = (1. - smoothstep(w * 1.2, w * 2.4, dep)) * smoothstep(w * .9, w * 1.5, dep) * .55;
-      float foam = clamp((band + trail) * (.35 + 1.3 * nz), 0., 1.) * (1. - smoothstep(1.6, 2.5, dep));
+      float w2 = .5 + 1.7 * lap, band = max(1. - smoothstep(w * .35, w, dep), 1. - smoothstep(w2 * .3, w2, sd)), trail = max((1. - smoothstep(w * 1.2, w * 2.4, dep)) * smoothstep(w * .9, w * 1.5, dep), (1. - smoothstep(w2 * 1.2, w2 * 2.4, sd)) * smoothstep(w2 * .9, w2 * 1.5, sd)) * .55;
+      float foam = clamp((band + trail) * (.35 + 1.3 * nz), 0., 1.) * (1. - smoothstep(1.6, 2.5, dep) * smoothstep(3., 5., sd));
       col = mix(col, vec3(.96, .98, .97), foam * .92); a = max(a, foam * .9);
     }
     gl_FragColor = vec4(col, uDepthOn > .5 ? a : .96);
@@ -67,10 +68,15 @@ function oceanRipple(f) { oceanU.uRip.value = f; } // 1 = full ripples; flight.j
 function oceanBake() { // a coarse water-depth texture around the coast of the current hole (depth in the red channel, 0 to 24 m), so the shader can find the waterline
   oceanU.uSea.value = H.coastal ? H.seaY : -1e5; // the terrain shader (world.js) darkens the wet sand just above this level
   if (!H.coastal) { oceanU.uDepthOn.value = 0; return; }
-  const c0 = H.coast[0][1] - 150, c1 = H.coast[H.coast.length - 1][1] + 150, cell = 3; let xa = 1e9, xb = -1e9;
+  const c0 = H.coast[0][1] - 150, c1 = H.coast[H.coast.length - 1][1] + 150, cell = 2; let xa = 1e9, xb = -1e9;
   for (let z = c0; z <= c1; z += 20) { const x = coastX(z); xa = Math.min(xa, x); xb = Math.max(xb, x); }
-  const x0 = Math.floor((xa - 60) / cell) * cell, x1 = Math.ceil((xb + 150) / cell) * cell, w = Math.round((x1 - x0) / cell), h = Math.round((c1 - c0) / cell), data = new Uint8Array(w * h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) data[j * w + i] = Math.round(clamp((H.seaY - heightAt(x0 + (i + .5) * cell, c0 + (j + .5) * cell)) / 24, 0, 1) * 255);
-  const t = new THREE.DataTexture(data, w, h, THREE.LuminanceFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+  const x0 = Math.floor((xa - 60) / cell) * cell, x1 = Math.ceil((xb + 150) / cell) * cell, w = Math.round((x1 - x0) / cell), h = Math.round((c1 - c0) / cell), data = new Uint8Array(w * h * 2), dist = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = clamp((H.seaY - heightAt(x0 + (i + .5) * cell, c0 + (j + .5) * cell)) / 24, 0, 1); data[(j * w + i) * 2] = Math.round(d * 255); dist[j * w + i] = d > .001 ? 1e3 : 0; }
+  // distance (in metres) from the waterline for every water texel, by a two-pass chamfer sweep: the foam band follows steep cliffs too, where the depth changes too fast to use
+  const D1 = cell, D2 = cell * 1.414, at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h) ? 1e3 : dist[j * w + i];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i; dist[k] = Math.min(dist[k], at(i - 1, j) + D1, at(i, j - 1) + D1, at(i - 1, j - 1) + D2, at(i + 1, j - 1) + D2); }
+  for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) { const k = j * w + i; dist[k] = Math.min(dist[k], at(i + 1, j) + D1, at(i, j + 1) + D1, at(i + 1, j + 1) + D2, at(i - 1, j + 1) + D2); }
+  for (let k = 0; k < w * h; k++) data[k * 2 + 1] = Math.round(clamp(dist[k] / 12, 0, 1) * 255);
+  const t = new THREE.DataTexture(data, w, h, THREE.LuminanceAlphaFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
   if (oceanU.uDepth.value) oceanU.uDepth.value.dispose(); oceanU.uDepth.value = t; oceanU.uRect.value.set(x0, c0, 1 / (w * cell), 1 / (h * cell)); oceanU.uDepthOn.value = 1;
 }
