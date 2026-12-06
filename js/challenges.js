@@ -6,7 +6,7 @@
 /* ---------------- Saved progress ---------------- */
 const CHS = { done: {}, sel: { radio: 0, horn: 0, paint: 0, trail: 1 }, tt: {}, name: '', best: { air: 0, mph: 0 }, ghost: {} };
 const CH_KEY = 'ccg-chal';
-try { const o = JSON.parse(localStorage.getItem(CH_KEY) || 'null'); if (o) { Object.assign(CHS.done, o.done); Object.assign(CHS.sel, o.sel); Object.assign(CHS.tt, o.tt); Object.assign(CHS.best, o.best); Object.assign(CHS.ghost, o.ghost); CHS.name = o.name || ''; } } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem(CH_KEY) || 'null'); if (o) { Object.assign(CHS.done, o.done); Object.assign(CHS.sel, o.sel); Object.assign(CHS.tt, o.tt); Object.assign(CHS.best, o.best); Object.assign(CHS.ghost, o.ghost); CHS.name = (typeof NameFilter === 'undefined' || NameFilter.isClean(o.name || '')) ? (o.name || '') : ''; } } catch (e) {}
 function chSave() { try { localStorage.setItem(CH_KEY, JSON.stringify(CHS)); } catch (e) {} }
 
 const CHAL = [
@@ -279,7 +279,7 @@ async function chSharedInit() { // once, at load; never writes
   } catch (e) { SB.db = null; SB.status = 'local'; }
 }
 function chSharedEntries(course) { // everyone's best for a course, fastest first (names are untrusted: only ever shown with textContent)
-  const out = []; for (const id in SB.docs) { const d = SB.docs[id], c = d && d[course]; if (c && typeof c.ms === 'number' && isFinite(c.ms) && c.ms > 0) out.push({ id, name: typeof d.name === 'string' ? d.name.slice(0, 12) : '', t: c.ms / 1000, at: c.at, me: id === SB.uid }); }
+  const out = []; for (const id in SB.docs) { const d = SB.docs[id], c = d && d[course]; if (c && typeof c.ms === 'number' && isFinite(c.ms) && c.ms > 0) out.push({ id, name: NameFilter.display(d.name, id), t: c.ms / 1000, at: c.at, me: id === SB.uid }); }
   return out.sort((a, b) => a.t - b.t);
 }
 function chShNote(text) { SB.note = text; SB.noteT = performance.now(); document.querySelectorAll('[data-shnote]').forEach(e => { e.textContent = text; }); }
@@ -287,6 +287,7 @@ function chShNote(text) { SB.note = text; SB.noteT = performance.now(); document
 function chSharedSubmit(course, ms, name) {
   if (!SB.db || !SB.uid) return Promise.resolve('local');
   SB.chain = SB.chain.then(async () => {
+    if (!NameFilter.isClean(name)) name = NameFilter.fallback(SB.uid);
     const ref = SB.db.collection('laps').doc(SB.uid); let cur = SB.docs[SB.uid];
     if (!SB.loaded) { try { const sn = await ref.get(); cur = sn.exists ? sn.data() : undefined; } catch (e) {} }
     const prev = cur && cur[course] && cur[course].ms;
@@ -297,7 +298,7 @@ function chSharedSubmit(course, ms, name) {
   return SB.chain;
 }
 function chSharedRename(name) { // changing your name updates your own document, if you have one
-  if (!SB.db || !SB.uid) return;
+  if (!SB.db || !SB.uid || !NameFilter.isClean(name)) return;
   SB.chain = SB.chain.then(async () => { const cur = SB.docs[SB.uid]; if (!cur || cur.name === name) return; SB.writes++; await SB.db.collection('laps').doc(SB.uid).update({ name }); chShNote('Name updated on the shared board'); }).catch(() => chShNote("Couldn't save to the shared board."));
 }
 chSharedInit();
@@ -489,13 +490,13 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace) {
   const el = chEl('chFinish'), tr = TRACKS[track], board = chBoard(track); CH.hold = 'ui';
   const prev = board[0]; el.innerHTML = `<div class="chBox"><h2>${tr.name} <span style="font-size:13px;opacity:.7">finished</span></h2><div class="big">${chFmt(entry.t)}</div>
   <div style="text-align:center;font-size:14px;opacity:.85">${newBest ? '🏅 New personal best!' : prev ? `Best ${chFmt(prev.t)} · ${entry.t - prev.t >= 0 ? '+' : ''}${(entry.t - prev.t).toFixed(1)}` : ''} ${rank < 10 ? `· #${rank + 1} on your board` : '· not in your top 10'}</div>
-  ${qualifies ? `<div class="chBtns" style="justify-content:center;margin-top:10px"><label for="chName">Your name</label><input id="chName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters" value="${(CHS.name || '').replace(/"/g, '')}"><button class="pri" id="chSaveBtn" type="button">Save time</button></div><div id="chNameErr" style="text-align:center;color:#ff9a9a;font-size:13px;min-height:18px"></div>` : ''}
+  ${qualifies ? `<div class="chBtns" style="justify-content:center;margin-top:10px"><label for="chName">Your name</label><input id="chName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters" value="${(CHS.name || '').replace(/"/g, '')}"><button type="button" id="chRandBtn" title="Random name" aria-label="Random name">🎲</button><button class="pri" id="chSaveBtn" type="button">Save time</button></div><div id="chNameErr" style="text-align:center;color:#ff9a9a;font-size:13px;min-height:18px"></div>` : ''}
   <div data-shnote="1" style="text-align:center;font-size:12.5px;opacity:.85;min-height:16px"></div>
   <h3>Splits</h3><div style="font-size:13px;opacity:.85">${entry.splits.map((s, i) => `G${i + 1} ${chFmt(s)}`).join(' · ')}</div>
   <h3>Top 10</h3><div id="chLb"></div><div class="chBtns" style="justify-content:center;margin-top:12px"><button id="chRetry" type="button">Retry</button><button id="chOther" type="button">Other track</button><button id="chMenu" type="button">Main menu</button><button class="pri" id="chDone" type="button">Keep driving</button></div></div>`;
   el.classList.add('open'); chLbRender(chEl('chLb'), track, qualifies && rank < 10 ? entry : null);
   const finish = () => { chFinishClose(); }, save = () => {
-    if (qualifies) { const nm = chEl('chName').value.trim(); if (nm.length < 3 || nm.length > 12) { chEl('chNameErr').textContent = 'Please use 3 to 12 characters'; return false; } entry.name = nm.replace(/[<>&"]/g, ''); CHS.name = entry.name; if (rank < 10) { board.push(entry); board.sort((a, b) => a.t - b.t); board.length = Math.min(board.length, 10); } }
+    if (qualifies) { const nm = chEl('chName').value.trim().replace(/[<>&"]/g, ''), ck = NameFilter.check(nm); if (!ck.ok) { chEl('chNameErr').textContent = ck.reason === 'length' ? 'Please use 3 to 12 characters' : 'Pick another name (try the dice button)'; return false; } entry.name = nm; CHS.name = entry.name; if (rank < 10) { board.push(entry); board.sort((a, b) => a.t - b.t); board.length = Math.min(board.length, 10); } }
     else entry.name = CHS.name || 'Driver';
     chSharedSubmit(tr.course, Math.round(entry.t * 1000), CHS.name || entry.name);
     if (newBest && trace) CHS.ghost[track] = trace.map(p => [+p[0].toFixed(1), +p[1].toFixed(1), +p[2].toFixed(1), +p[3].toFixed(2)]); chSave(); return true;
@@ -505,7 +506,7 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace) {
   chEl('chRetry').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); ttStart(track); };
   chEl('chOther').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); const ks = Object.keys(TRACKS), nx = ks[(ks.indexOf(track) + 1) % ks.length]; if (TRACKS[nx].course !== tr.course) { exitDrive(); ttStartFromTitle(nx); } else ttStart(nx); };
   chEl('chMenu').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); exitDrive(); };
-  if (qualifies) { chEl('chSaveBtn').onclick = () => { if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } }; setTimeout(() => { try { chEl('chName').focus(); chEl('chName').select(); } catch (e) {} }, 50); }
+  if (qualifies) { chEl('chRandBtn').onclick = () => { const i = chEl('chName'); i.value = NameFilter.random(i.value); chEl('chNameErr').textContent = ''; }; chEl('chSaveBtn').onclick = () => { if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } }; setTimeout(() => { try { chEl('chName').focus(); chEl('chName').select(); } catch (e) {} }, 50); }
 }
 function chFinishClose() { chEl('chFinish').classList.remove('open'); if (CH.hold === 'ui') CH.hold = null; }
 function chLbRender(el, track, pending, mark) {
@@ -551,9 +552,9 @@ function chPanelRender() {
     <div class="chBtns"><label>Pro rod</label><span style="opacity:.8;font-size:13px">${chHas('rod') ? 'Unlocked. Easier reeling in the boat.' : 'Locked: Gone fishing'}</span></div>
     <div class="chBtns"><label>Replay (Y)</label><span style="opacity:.8;font-size:13px">${chHas('replay') ? (CH.replayData ? 'Your last crash is ready.' : 'Crash at 60+ mph to record one.') : 'Locked: Survivor'}</span> ${chHas('replay') && CH.replayData ? '<button type="button" data-replay="1">Play it</button>' : ''}</div>`;
   const tts = Object.keys(TRACKS).map(k => `<h3>${TRACKS[k].name}</h3><div style="font-size:13px;opacity:.8;margin-bottom:6px">${TRACKS[k].desc}</div><div class="chBtns"><button class="pri" type="button" data-tt="${k}">Start time trial</button>${chBoard(k)[0] ? `<span>Best <b>${chFmt(chBoard(k)[0].t)}</b></span>` : ''}</div><div data-lb="${k}"></div>`).join('');
-  el.innerHTML = `<div class="chBox"><h2><span>🏆 Challenges <span style="font-size:13px;opacity:.7">${n}/${CHAL.length}</span></span><button type="button" id="chClose" aria-label="Close">✕</button></h2>${rows}${feats}<h2 style="margin-top:18px">⏱️ Time trials</h2>${tts}<div class="chBtns" style="margin-top:12px"><label for="chPName">Your name</label><input id="chPName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters"><button type="button" id="chPNameSave">Save name</button></div><div data-shnote="1" style="font-size:12.5px;opacity:.85;min-height:16px"></div><div style="font-size:12px;opacity:.6;margin-top:12px">Keys: G goals · K radio · H horn · N nitro · Y replay</div></div>`;
+  el.innerHTML = `<div class="chBox"><h2><span>🏆 Challenges <span style="font-size:13px;opacity:.7">${n}/${CHAL.length}</span></span><button type="button" id="chClose" aria-label="Close">✕</button></h2>${rows}${feats}<h2 style="margin-top:18px">⏱️ Time trials</h2>${tts}<div class="chBtns" style="margin-top:12px"><label for="chPName">Your name</label><input id="chPName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters"><button type="button" id="chPNameRand" title="Random name" aria-label="Random name">🎲</button><button type="button" id="chPNameSave">Save name</button></div><div data-shnote="1" style="font-size:12.5px;opacity:.85;min-height:16px"></div><div style="font-size:12px;opacity:.6;margin-top:12px">Keys: G goals · K radio · H horn · N nitro · Y replay</div></div>`;
   el.querySelectorAll('[data-lb]').forEach(d => chLbRender(d, d.dataset.lb));
-  { const inp = chEl('chPName'); inp.value = CHS.name || ''; chEl('chPNameSave').onclick = () => { const nm = inp.value.trim().replace(/[<>&"]/g, ''); if (nm.length < 3 || nm.length > 12) { chShNote('Please use 3 to 12 characters'); return; } if (nm !== CHS.name) { CHS.name = nm; chSave(); chSharedRename(nm); chShNote(SB.db ? 'Saving your name...' : 'Name saved on this device'); } }; if (SB.note) chShNote(SB.note); }
+  { const inp = chEl('chPName'); inp.value = CHS.name || ''; chEl('chPNameRand').onclick = () => { inp.value = NameFilter.random(inp.value); chShNote(''); }; chEl('chPNameSave').onclick = () => { const nm = inp.value.trim().replace(/[<>&"]/g, ''), ck = NameFilter.check(nm); if (!ck.ok) { chShNote(ck.reason === 'length' ? 'Please use 3 to 12 characters' : 'Pick another name (try the dice button)'); return; } if (nm !== CHS.name) { CHS.name = nm; chSave(); chSharedRename(nm); chShNote(SB.db ? 'Saving your name...' : 'Name saved on this device'); } }; if (SB.note) chShNote(SB.note); }
   chEl('chClose').onclick = chPanelClose;
   el.querySelectorAll('[data-radio]').forEach(b => b.onclick = () => { CHS.sel.radio = +b.dataset.radio; chSave(); radPlay(!!CHS.sel.radio); chRefreshQuick(); chPanelRender(); });
   el.querySelectorAll('[data-horn]').forEach(b => b.onclick = () => { CHS.sel.horn = +b.dataset.horn; chSave(); audioInit(); HORNS[CHS.sel.horn].play(); chPanelRender(); });

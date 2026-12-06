@@ -1,0 +1,9 @@
+iphone14-portrait 01-driving-at-speed {"box":2.06,"band":2.06,"all":12.89,"smallTargets":[],"targets":3}
+iphone14-portrait 02-unlock {"box":2.06,"band":2.06,"all":13.27,"smallTargets":[],"targets":3}
+iphone14-portrait 03-daisy-line {"box":2.39,"band":2.51,"all":20.98,"smallTargets":[],"targets":3}
+iphone14-portrait 04-ejected-msg {"box":5.94,"band":4.39,"all":18.71,"smallTargets":[],"targets":3}
+iphone14-portrait 05-menu-open {"box":32.46,"band":28.46,"all":35.88,"smallTargets":[],"targets":9}
+iphone14-portrait 06-drink-menu {"box":100,"band":100,"all":100,"smallTargets":[],"targets":14,"extra":{"panel":[10,10,370,644],"scrolls":true,"overJoystick":true,"overBoost":true,"paused":true}}
+iphone14-portrait 07-goals-panel {"box":100,"band":100,"all":100,"smallTargets":[],"targets":15,"extra":{"rows":7,"lastRowBottom":493,"innerHeight":664,"panelScrolls":false,"paused":true}}
+iphone14-portrait 08-time-trial {"box":4.41,"band":5.03,"all":16,"smallTargets":[],"targets":3}
+iphone14-portrait errors 0 []
