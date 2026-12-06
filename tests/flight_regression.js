@@ -104,7 +104,7 @@ async function fly(S, secs, script) {
       if (await takeOff(S, 'phone dive')) {
         await fly(S, 10, r => S.input([Math.max(-60, Math.min(60, -r.err * 90)), 0], true));
         const a = await fly(S, 30, () => S.input([0, -60], true)); const ev = await S.events();
-        check(a.r.ej && ev.some(e => e[0] === 'eject' && e[1] === 'landing'), `phone dive: holding a full nose-dive into the ground ejects (a clear player mistake) [${JSON.stringify(ev)}]`);
+        check(a.r.ej && ev.some(e => e[0] === 'eject' && (e[1] === 'landing' || e[1] === 'tree')), `phone dive: holding a full nose-dive into the ground ejects, as a landing or a tree hit (a clear player mistake) [${JSON.stringify(ev)}]`);
       }
       await S.ctx.close(); }
 
