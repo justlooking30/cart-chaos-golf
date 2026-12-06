@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hudclean.css">
+<link rel="stylesheet" href="css/readability.css">
 </head>
 <body>
 <div id="hud" class="hidden">
@@ -90,6 +91,8 @@
       <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
       <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
     </div>
+    <div class="voiceRow" role="radiogroup" aria-label="Text size"><span>Text size</span>
+      <button type="button" class="tsBtn" data-ts="normal" role="radio" aria-checked="true">Normal</button><button type="button" class="tsBtn" data-ts="large" role="radio" aria-checked="false">Large</button><button type="button" class="tsBtn" data-ts="xl" role="radio" aria-checked="false">Extra large</button></div>
     <div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="on" role="switch" aria-checked="true">On</button></div>
     <div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" role="switch" aria-checked="true">On</button></div>
     <div class="adultBox"><b>Adult content</b>
@@ -170,6 +173,7 @@
 <script src="js/namefilter.js"></script>
 <script src="js/challenges.js"></script>
 <script src="js/hudclean.js"></script>
+<script src="js/textsize.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
