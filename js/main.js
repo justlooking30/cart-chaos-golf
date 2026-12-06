@@ -70,7 +70,7 @@ function frameStep() {
   aimRing.visible = showAim;
   if (showAim && H) {
     const club = CLUBS[G.club]; const lie = (SURF[surfAt(G.ball.x, G.ball.z)] || {}).lie || 1;
-    const dist = G.club === PUTTER ? Math.min(d2(G.ball, H.pinV), club.carry) : club.carry * lie;
+    const dist = G.club === PUTTER ? Math.min(d2(G.ball, H.pinV), clubCarry(G.club)) : clubCarry(G.club) * lie;
     const f = fwdOf(G.aimYaw);
     aimRing.position.copy(G.ball).addScaledVector(f, dist); aimRing.position.y = heightAt(aimRing.position.x, aimRing.position.z) + .08;
     const sc = G.club === PUTTER ? .15 : 1 + dist / 120; aimRing.scale.setScalar(sc);

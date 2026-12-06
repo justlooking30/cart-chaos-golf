@@ -27,7 +27,7 @@ function autoClub() {
   const d = Math.max(20, d2(G.ball, H.pinV) - dropK()); const s = surfAt(G.ball.x, G.ball.z);
   if (s === 'green' || (s === 'fringe' && d < 30)) return PUTTER;
   const lie = SURF[s] ? SURF[s].lie || 1 : 1;
-  let best = 0; for (let i = 0; i < PUTTER; i++) if (CLUBS[i].carry * lie >= d * .92) best = i;
+  let best = 0; for (let i = 0; i < PUTTER; i++) if (clubCarry(i) * lie >= d * .92) best = i;
   return best;
 }
 
@@ -94,11 +94,11 @@ function hit(power, acc) {
   const yaw = G.aimYaw + err * (club.loft ? .05 : .12);
   const dir = fwdOf(yaw);
   if (G.club === PUTTER) {
-    const dist = club.carry * power; const dec = SURF[lieS].decel || 6;
+    const dist = clubCarry(G.club) * power; const dec = SURF[lieS].decel || 6;
     sim.mode = 'roll'; sim.putt = true; sim.vel.copy(dir).multiplyScalar(Math.sqrt(2 * dec * dist)); sfx.putt();
   } else {
     let lie = (SURF[lieS] && SURF[lieS].lie) || 1; if (lieS === 'bunker' && club.name === 'Sand Wedge') lie = .92;
-    let carry = club.carry * power * lie; if (sim.shank) carry *= .5;
+    let carry = clubCarry(G.club) * power * lie; if (sim.shank) carry *= .5;
     const th = club.loft * Math.PI / 180; const v = Math.sqrt(carry * GRAV / Math.sin(2 * th));
     sim.vel.copy(dir).multiplyScalar(v * Math.cos(th)); sim.vel.y = v * Math.sin(th);
     const t = 2 * v * Math.sin(th) / GRAV;
