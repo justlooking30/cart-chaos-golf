@@ -4,6 +4,7 @@
 /* ---------------- Scorecard ---------------- */
 function holeDone() {
   G.scores[G.hole] = Math.min(G.strokes, curHoles()[G.hole].par + 6);
+  if (G.quick) return quickDone();
   if (G.vsPaul) G.pscores[G.hole] = Math.min(G.pstrokes, curHoles()[G.hole].par + 6);
   G.state = 'card'; touchMode('none');
   const last = G.hole === curHoles().length - 1;
@@ -24,6 +25,51 @@ function holeDone() {
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); if (last) { G.hole = 0; G.scores = []; } else G.hole++; startHole(); };
 }
 
+/* ---------------- Quick round: one easy hole, solo, for new players ---------------- */
+const QUICK_KEY = 'ccg-quick-done';
+function quickDoneBefore() { try { return !!localStorage.getItem(QUICK_KEY); } catch (e) { return false; } }
+function syncQuickBadge() { $('quickBadge').hidden = quickDoneBefore(); }
+function quickRestore() { // the quick round borrows the level and partner; give the player's own choices back
+  if (G.quickPrev) { G.diff = G.quickPrev.diff; G.vsPaul = G.quickPrev.vsPaul; G.quickPrev = null; }
+  G.quick = false;
+}
+function startQuick() {
+  audioInit(); if (!G.quickPrev) G.quickPrev = { diff: G.diff, vsPaul: G.vsPaul };
+  G.diff = 'easy'; G.vsPaul = false; G.quick = true; // the first hole of either course; not The Leap
+  $('title').classList.add('hidden');
+  if (quickDoneBefore()) { quickBegin(); return; }
+  $('premise').classList.remove('hidden'); $('premiseGo').focus({ preventScroll: true });
+}
+function quickBegin() {
+  $('premise').classList.add('hidden');
+  document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
+  G.hole = 0; G.scores = []; startHole(); $('hud').classList.remove('hidden');
+}
+function backToTitle() {
+  $('card').classList.add('hidden'); quickRestore();
+  G.enc = null; G.sim = null; tracerKill(); chaseGuideHide(); dmgReset();
+  G.state = 'title'; cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl(); bubble.until = 0;
+  $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); touchMode('none');
+  loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
+  syncQuickBadge();
+}
+function quickDone() {
+  const h = curHoles()[G.hole], sc = G.scores[G.hole], rel = sc - h.par;
+  G.state = 'card'; touchMode('none'); try { localStorage.setItem(QUICK_KEY, '1'); } catch (e) {}
+  const verdict = rel <= -1 ? 'Daisy wants your autograph. 💖' : rel <= 1 ? 'Nice start. Daisy saved you a cold one. 🍹' : 'You survived Daisy. That counts. 🛺';
+  $('cardBody').innerHTML = `<h2>Quick round done!</h2>
+    <table class="sc"><tr><th>Hole</th><th>Par</th><th>Score</th></tr>
+    <tr><td>1. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc}</td></tr>
+    <tr><td><b>Total</b></td><td>${h.par}</td><td><b>${sc}</b> (${relName(rel)})</td></tr></table>
+    <p>${verdict}</p>
+    <p class="sub">Ready for more? A full round is three holes, on the level you choose.</p>
+    <button class="go" id="cardBtn">Play full round</button><button class="go alt" id="cardTitle">Back to title</button>`;
+  $('card').classList.remove('hidden');
+  $('cardBtn').onclick = () => { $('card').classList.add('hidden'); quickRestore(); startGame(); };
+  $('cardTitle').onclick = backToTitle;
+}
+$('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQuickBadge();
+
 /* ---------------- Input ---------------- */
 function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
 function toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); syncMute(); }
@@ -38,6 +84,7 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (G.state === 'title' && sheetOpen()) { if (e.code === 'Escape') closeSheets(); return; }
   if (G.state === 'title' && e.target && /^(BUTTON|SELECT)$/.test(e.target.tagName)) return; // let focused buttons handle their own keys
+  if (!$('premise').classList.contains('hidden')) { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); quickBegin(); } return; }
   if (G.state === 'title' && (e.code === 'Space' || e.code === 'Enter')) { startGame(); return; }
   if (G.state === 'card' && (e.code === 'Space' || e.code === 'Enter')) { $('cardBtn').click(); return; }
   if (e.code === 'Space') { if (G.state === 'aim') swingPress(); else if (G.state === 'cart' && G.enc && G.enc.phase === 'talk') G.enc.skip = true; }

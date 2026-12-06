@@ -133,7 +133,7 @@
       <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
         <button type="button" class="partnerBtn on" data-partner="solo" role="radio" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
     </div>
-    <div class="goRow"><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button><button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button><button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button></div>
+    <div class="goRow"><button class="go" id="quickBtn" title="One easy hole with Daisy, about two minutes. A good first game.">Quick round <small>(1 hole)</small><i class="newBadge" id="quickBadge" hidden>New? Start here</i></button><button class="go" id="startBtn">Tee off</button><button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button><button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button><button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button></div>
     <div class="tLinks"><button type="button" class="linkBtn" id="lbBtn">🏆 Leaderboard</button><button type="button" class="linkBtn" data-open="helpSheet">How to play</button><button type="button" class="linkBtn" data-open="settingsSheet">⚙ Settings</button></div>
   </div>
 </div>
@@ -144,6 +144,7 @@
 </div></div>
 <div id="cigarAsk" class="card hidden" role="dialog" aria-label="Light the cigar?"><b>Want me to light it for you?</b>
   <div class="dBtns"><button id="cigYes" type="button">Yes <kbd>Y</kbd></button><button id="cigNo" type="button">No thanks <kbd>N</kbd></button></div></div>
+<div id="premise" class="overlay hidden" role="dialog" aria-label="How this works"><div class="panel"><h2>Quick round</h2><p id="premiseText">Hit the ball, keep Daisy happy. Bad shots and she runs you over (cartoon). Hide, steal her cart, or take +1.</p><button class="go" id="premiseGo" type="button">Got it, tee off</button></div></div>
 <div id="card" class="overlay hidden"><div class="panel" id="cardBody"></div></div>
 
 <!-- Game code: plain scripts sharing one global scope, loaded in this order (see js/README.md) -->

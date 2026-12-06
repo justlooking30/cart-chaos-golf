@@ -331,6 +331,14 @@ body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: 
   body.touch #chaseHud .bar { margin: 0; height: 8px; }
 }
 @keyframes hintGone { to { opacity: 0; max-height: 0; margin: 0; } }
+/* quick round: the first-time entry on the title screen, plus its premise card */
+#title .goRow #quickBtn { position: relative; overflow: visible; background: var(--gold); color: #2b1300; line-height: 1.05; }
+#quickBtn small { font: 700 .62em var(--display); display: block; opacity: .8; }
+#quickBadge { top: -9px; right: 4px; font-size: 10px; white-space: nowrap; background: var(--pink, #ff5fa2); color: #fff; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+#premise { z-index: 6; } #premise .panel { max-width: 380px; text-align: center; } #premise p { font-size: 17px; line-height: 1.35; }
+#premise .go { margin: 8px auto 0; }
+@media (max-width: 520px) { #title .goRow #quickBtn { grid-column: auto; } #title .goRow #startBtn { grid-column: auto; } }
+@media (orientation: landscape) and (max-height: 520px) { #title .goRow { grid-template-columns: 1fr 1fr; margin-top: 12px; } #title .goRow #quickBtn, #title .goRow #startBtn { grid-column: auto; } #title .goRow button.go { font-size: 15px; min-height: 40px; } #quickBtn small { display: inline; } }
 /* narrow phones (380 px and below): no room in the bottom control row, and lifting the button lands on the swing
    meter, so it moves to the top-right corner, just under the To-pin card */
 @media (max-width: 380px) { body.touch:not(.driving):not(.ranging) #drinkBtn { top: calc(max(8px, var(--sat)) + 92px); bottom: auto; left: auto; right: max(8px, var(--sar)); } }
