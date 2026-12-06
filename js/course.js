@@ -122,14 +122,17 @@ function makeHills() { // free-drive only: big rolling hills everywhere, plus a 
   }
   for (let k = 0; k < H.fairway.length - 1; k++) { // ramps: short, steep humps you can jump off at speed
     const [ax, az] = H.fairway[k], [bx, bz] = H.fairway[k + 1], L = Math.hypot(bx - ax, bz - az);
-    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) out.push([x, z, 6 + r() * 2.5, 2.4 + r() * 1.1]); }
+    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) out.push([x, z, 6 + r() * 2.5, 2.4 + r() * 1.1, true]); }
   }
   return out;
 }
+const FAIRWAY_FLAT = .68, FAIRWAY_BLEND = 12; // fairways keep about a third of the land's undulation, fading back to the full hills over 12 m of rough
 function rawHeight(x, z) {
-  const rw = sstep(-4, 24, distToPolyline(x, z, H.fairway) - H.fw); // 0 on the fairway, 1 deep in the rough
-  let hl = 0; for (const [hx, hz, hr, hh] of H.hills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (hr * hr); if (q < 9) hl += hh * Math.exp(-q); }
-  return (H.range ? .3 : 1) * (hl + fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * (.45 + .75 * rw) + rw * fbm(x / 10 - 3, z / 10 + 9) * .75);
+  const d = distToPolyline(x, z, H.fairway) - H.fw, rw = sstep(-4, 24, d); // rw: 0 on the fairway, 1 deep in the rough
+  const de = distToPolyline(x, z, H.fwExt || (H.fwExt = [[0, 0], ...H.fairway])) - H.fw; // the strip from the tee to the first fairway point is flattened too, so there is no step off the tee
+  const k = 1 - FAIRWAY_FLAT * (1 - sstep(0, FAIRWAY_BLEND, Math.min(d, de))); // 1/3 on the fairway, 1 in the rough: gently rolling playing surface, soft edges, no steps
+  let hl = 0, ramps = 0; for (const [hx, hz, hr, hh, ramp] of H.hills) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (hr * hr); if (q < 9) { if (ramp) ramps += hh * Math.exp(-q); else hl += hh * Math.exp(-q); } } // the free-drive jump ramps stay as they are
+  return (H.range ? .3 : 1) * (ramps + k * (hl + fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * .45) + rw * (fbm(x / 28 + 11, z / 28 - 4) * .75 + fbm(x / 10 - 3, z / 10 + 9) * .75));
 }
 function knollAt(x, z) { // a rounded headland raised under the tee (hole option knoll: [x, z, radius, height])
   const k = H.knoll; if (!k) return 0; return k[3] * (1 - sstep(0, 1, Math.hypot(x - k[0], z - k[1]) / k[2]));
@@ -219,7 +222,7 @@ function paintCourse(ctx, s, mode) {
     return;
   }
   // rough: mottled, with straw-coloured and dark patches
-  ctx.fillStyle = tex ? '#37551f' : idc(0); ctx.fillRect(0, 0, W * s, Hh * s);
+  ctx.fillStyle = tex ? '#2f4a1b' : idc(0); ctx.fillRect(0, 0, W * s, Hh * s);
   if (tex) { // real turf is never one colour: damp dark patches, lush green, dry yellow-brown spots, then a fine speckle of individual blades
     for (let i = 0; i < W * Hh / 14; i++) { const q = r(); soft(ctx, minX + r() * W, minZ + r() * Hh, 1.5 + r() * r() * 16, q < .3 ? '24,42,12' : q < .5 ? '58,86,30' : q < .72 ? '92,112,44' : q < .88 ? '128,120,56' : '150,128,64', .06 + r() * .12); }
     for (let i = 0; i < W * Hh * (LOWQ ? .25 : .5); i++) { const q = r(); ctx.fillStyle = q < .4 ? 'rgba(25,45,14,.45)' : q < .7 ? 'rgba(110,135,55,.4)' : q < .9 ? 'rgba(150,135,70,.35)' : 'rgba(190,175,110,.3)'; const [px, pz] = P(minX + r() * W, minZ + r() * Hh); ctx.fillRect(px, pz, 1 + r() * 1.5, 1 + r() * 2); }
@@ -236,7 +239,7 @@ function paintCourse(ctx, s, mode) {
     strokePath(H.fairway, H.fw * 2, '#4f8a30', t);
     t.globalCompositeOperation = 'source-atop';
     for (let i = 0; i < 700; i++) soft(t, minX + r() * W, minZ + r() * Hh, 3 + r() * 7, r() < .5 ? '60,95,25' : '140,170,70', .1);
-    for (let i = 0; i < 2400; i++) soft(t, minX + r() * W, minZ + r() * Hh, 1 + r() * 3.2, r() < .5 ? '70,112,38' : '150,185,85', .07); // finer, tighter mottle
+    for (let i = 0; i < 5200; i++) soft(t, minX + r() * W, minZ + r() * Hh, .7 + r() * 2.6, r() < .55 ? '58,98,30' : '140,172,72', .09); // finer, tighter mottle
     for (const [wx, wz, wr] of [[0, 10, 9], [H.green[0], H.green[1] - H.green[2] - 6, 8]]) soft(t, wx, wz, wr, '150,128,64', .28); // worn, a touch dry round the tee and in front of the green
     // divots in the landing zone: small scars filled with sand
     for (let i = 0; i < 260; i++) {
@@ -352,9 +355,10 @@ function buildTrees() {
   lm.castShadow = !LOWQ; lm.receiveShadow = true; holeGroup.add(lm);
 }
 
-/* Grass: clumps of curved, tapered blades around the golfer, coloured from the ground beneath, swaying in the wind. Two layers share the blade
+/* Grass: clumps of curved, tapered blades around the golfer, coloured from the ground beneath, standing still. Two layers share the blade
    mesh: a dense, fine one right around the camera and a coarser one beyond it, so the turf looks thick underfoot and still reaches far out. */
-const grassWind = { value: 0 };
+const grassSunView = { value: new THREE.Vector3(0, 1, 0) }; // sun direction in view space, set once per frame by updateGrassLight()
+function updateGrassLight(cam) { grassSunView.value.copy(SUN_DIR).transformDirection(cam.matrixWorldInverse); }
 const bladeGeo = (() => {
   const pos = [], col = [], nrm = [], idx = []; const r = rng(3), NB = LOWQ ? 3 : 4;
   for (let b = 0; b < NB; b++) {
@@ -377,18 +381,16 @@ const bladeGeo = (() => {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setIndex(idx);
   return g;
 })();
-const grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 });
-grassMat.onBeforeCompile = sh => {
-  sh.uniforms.uTime = grassWind;
-  sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-#ifdef USE_INSTANCING
-  vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
-  float hy = length(vec3(instanceMatrix[1][0], instanceMatrix[1][1], instanceMatrix[1][2]));
-  float sw = sin(uTime * 1.6 + ip.x * .31 + ip.z * .23) * .6 + sin(uTime * 3.7 + ip.x * 1.7 - ip.z * 1.1) * .25; // gusts rolling across the course
-  float bendK = position.y * position.y * .35;
-  float fl = sin(uTime * 5.1 + ip.x * 2.9 + ip.z * 3.7 + position.x * 40.0) * .07 * position.y; // a little flutter in each blade
-  transformed.x += sw * bendK + fl; transformed.z += sw * .6 * bendK + fl * .6;
-#endif`);
+const grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1, metalness: 0 });
+grassMat.onBeforeCompile = sh => { // static blades, lit like leaves: dark at the root, a soft sun-side glow where light comes through, no specular sheen
+  sh.vertexShader = 'varying float vGh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGh = clamp(position.y * 1.6, 0.0, 1.0);');
+  sh.fragmentShader = 'varying float vGh;\nuniform vec3 gSunDir;\n' + sh.fragmentShader
+    .replace('#include <color_fragment>', `#include <color_fragment>
+  diffuseColor.rgb *= .62 + .5 * vGh; // blades are darker and cooler down in the thatch, lighter at the tips`)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { vec3 vdir = normalize(vViewPosition); float tr = pow(clamp(dot(-vdir, gSunDir), 0.0, 1.0), 3.0); // looking toward the sun: light glows through the blades
+    reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.55, .62, .16) * tr * vGh * .55; }`);
+  sh.uniforms.gSunDir = grassSunView;
 };
 const GRASS_R = LOWQ ? 26 : 36, GCELL = LOWQ ? .7 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -471,7 +473,7 @@ function loadHole(i, opts = {}) {
   const ictx = ic.getContext('2d'); paintCourse(ictx, is, 'id');
   H.idMap = { data: ictx.getImageData(0, 0, ic.width, ic.height).data, w: ic.width, h: ic.height, s: is };
   const texture = new THREE.CanvasTexture(tc); texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); texture.encoding = THREE.sRGBEncoding;
-  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: .95 });
+  const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 1 });
   const mc = document.createElement('canvas'); mc.width = Math.ceil(H.b.W); mc.height = Math.ceil(H.b.Hh); paintCourse(mc.getContext('2d'), 1, 'mask');
   const maskTex = new THREE.CanvasTexture(mc);
   groundMat.onBeforeCompile = sh => { // grass detail, blotchy colour variation, mowing stripes that brighten or darken with the viewing angle, a shiny green and a little relief up close
@@ -479,20 +481,22 @@ function loadHole(i, opts = {}) {
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform sampler2D macroMap;\nuniform sampler2D stripeMask;\nuniform vec2 detailRep;\nvarying vec3 vWP;\nfloat gdt;\nvec4 gsm;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   float dtl = texture2D(detailMap, vUv * detailRep).r * .6 + texture2D(detailMap, vUv * detailRep * .137).r * .4;
-  gdt = dtl; diffuseColor.rgb *= .5 + dtl * 1.05;
+  float fn = texture2D(detailMap, vUv * detailRep * 3.7 + .31).r; dtl = dtl * .75 + fn * .25; // a finer octave so close turf isn't smooth
+  gdt = dtl; diffuseColor.rgb *= .46 + dtl * 1.05;
   vec4 sm = texture2D(stripeMask, vUv); gsm = sm;
   float fineK = sm.r + sm.g; // 0 in the rough, 1 on short turf
   float mc = texture2D(macroMap, vWP.xz / 53.0).r * .55 + texture2D(macroMap, vWP.xz / 17.3 + .37).r * .45; // two unrelated scales: no visible repeat
   vec3 tpatch = mix(vec3(.8, .97, .86), vec3(1.2, 1.03, .66), smoothstep(.38, .72, mc)); // damp and dark -> dry and yellow
-  diffuseColor.rgb *= mix(tpatch, vec3(1.0), clamp(fineK, 0.0, 1.0) * .55);
+  diffuseColor.rgb *= mix(tpatch, vec3(1.0), clamp(fineK, 0.0, 1.0) * .3); // short turf keeps most of its patchiness
+  diffuseColor.rgb *= vec3(.93, .96, .84); // pull the lime towards a natural, slightly olive turf green
   diffuseColor.rgb *= mix(vec3(1.0), vec3(.96, 1.0, 1.03), smoothstep(.55, .9, sm.g)); // greens and tees read a little bluer
   vec2 vd = normalize(vWP.xz - cameraPosition.xz + vec2(.0001));
   float an = (sm.b - .5) * 3.14159; vec2 ax = vec2(sin(an), cos(an)); vec2 pp = vec2(-ax.y, ax.x);
   float sp = dot(vWP.xz, pp) / 3.6; float pass = smoothstep(.4, .6, abs(fract(sp) * 2.0 - 1.0)) * 2.0 - 1.0; // soft-edged alternating passes, about 3.6 yd each
   vec2 qf = vWP.xz / 8.0; float chk = (smoothstep(.4, .6, abs(fract(qf.x) * 2.0 - 1.0)) * 2.0 - 1.0) * (smoothstep(.4, .6, abs(fract(qf.y) * 2.0 - 1.0)) * 2.0 - 1.0);
-  diffuseColor.rgb *= 1.0 + (.07 * dot(vd, ax) + .028) * pass * sm.r + .07 * chk * (vd.x + vd.y) * .7071 * sm.g;`)
+  diffuseColor.rgb *= 1.0 + (.045 * dot(vd, ax) + .018) * pass * sm.r + .07 * chk * (vd.x + vd.y) * .7071 * sm.g;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  roughnessFactor = mix(roughnessFactor, .52, smoothstep(.9, 1.0, gsm.g)); // the putting surface catches the sun`);
+  roughnessFactor = mix(roughnessFactor, .8, smoothstep(.9, 1.0, gsm.g)); // the putting surface is a touch smoother, never glossy`);
     if (!LOWQ) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { float nk = (1.0 - smoothstep(5.0, 38.0, length(vWP.xz - cameraPosition.xz))) * (1.0 - .7 * smoothstep(.9, 1.0, gsm.g)); normal = normalize(normal + vec3(dFdx(gdt), dFdy(gdt), 0.0) * 2.4 * nk); } // blade-scale relief close to the camera`);
   };

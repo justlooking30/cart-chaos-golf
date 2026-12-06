@@ -290,6 +290,32 @@ body.touch #cigarAsk .dBtns { justify-content: center; }
 }
 body.touch .card { box-sizing: border-box; }
 
+/* driving range: desktop keeps the card; the extra bar pieces only exist on touch */
+.rPop { display: contents; } .rClub, .rQuick, #rMore { display: none; }
+body.touch.ranging #tr { display: none !important; }
+body.touch #rangeHud { left: max(8px, var(--sal)); right: max(8px, var(--sar)); top: max(6px, var(--sat)); width: auto; box-sizing: border-box; min-height: 44px; padding: 0 0 0 10px; display: none; align-items: center; gap: 10px; background: rgba(18,44,30,.55); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+body.touch.ranging #rangeHud { display: flex; }
+body.touch #rangeHud .big { display: none; }
+body.touch #rangeHud .rClub { display: block; flex: none; font: 700 15px var(--display); color: var(--gold); white-space: nowrap; }
+body.touch #rangeHud .rQuick { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px var(--display); font-variant-numeric: tabular-nums; }
+body.touch #rangeHud .rQuick b { color: var(--gold); }
+body.touch #rMore { display: block; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font: 700 24px/1 var(--display); pointer-events: auto; cursor: pointer; }
+/* the full per-shot readout drops in under the bar for a few seconds, then shrinks away */
+body.touch #rangeHud .rLast { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px 10px; border-radius: 12px; background: rgba(18,44,30,.82); font: 700 13px/1.3 var(--display); }
+body.touch #rangeHud.flash .rLast { display: block; animation: rFlash 4.5s forwards; }
+@keyframes rFlash { 0%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px) scale(.96); visibility: hidden; } }
+body.touch #rangeHud .rPop { display: none; position: absolute; top: calc(100% + 6px); right: 0; width: min(280px, 100%); box-sizing: border-box; padding: 10px; background: rgba(18,44,30,.94); border: 1px solid var(--line); border-radius: 14px; z-index: 4; }
+body.touch #rangeHud.open .rPop { display: block; } body.touch #rangeHud.open .rLast { display: none; }
+body.touch #rangeHud .rSum { margin: 0 0 8px; } body.touch #rangeHud ol { display: block; }
+body.touch #rangeHud .rBtns { justify-content: stretch; } body.touch #rangeHud .rBtns button { flex: 1; min-height: 44px; }
+/* landscape phone range: the swing meter drops under the slim bar, and the per-shot readout drops under the meter */
+@media (orientation: landscape) and (max-height: 520px) {
+  body.touch.ranging #meterWrap { top: calc(max(6px, var(--sat)) + 54px); left: calc(max(8px, var(--sal)) + 170px); right: calc(max(8px, var(--sar)) + 170px); }
+  body.touch.ranging #rangeHud .rLast { top: calc(100% + 56px); }
+}
+/* range: the drink pill sits below the per-shot readout instead of under it */
+body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: auto; left: auto; right: max(8px, var(--sar)); height: 44px; }
+@media (orientation: landscape) and (max-height: 520px) { body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 160px); bottom: auto; } }
 /* slimmer top cards on phones: the stats flow inline so the hole name stays readable but the cards are 2-3 lines shorter */
 @media (max-width: 520px), (max-height: 520px) {
   body.touch #tl .sub, body.touch #tl .kv, body.touch #tr .sub, body.touch #tr .kv { display: inline; margin-right: 8px; white-space: normal; overflow: visible; }
@@ -308,5 +334,6 @@ body.touch .card { box-sizing: border-box; }
   body.touch #chaseHud .bar { margin: 0; height: 8px; }
 }
 @keyframes hintGone { to { opacity: 0; max-height: 0; margin: 0; } }
-/* small phones (iPhone SE width): nudge the aim-screen drink button clear of CLUB */
-@media (max-width: 380px) { body.touch:not(.driving) #drinkBtn { bottom: calc(var(--iy) + 80px); } }
+/* narrow phones (380 px and below): no room in the bottom control row, and lifting the button lands on the swing
+   meter, so it moves to the top-right corner, just under the To-pin card */
+@media (max-width: 380px) { body.touch:not(.driving):not(.ranging) #drinkBtn { top: calc(max(8px, var(--sat)) + 92px); bottom: auto; left: auto; right: max(8px, var(--sar)); } }
