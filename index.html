@@ -7,11 +7,13 @@
 <title>Cart Chaos Golf</title>
 <script src="vendor/three/three.min.js"></script>
 <script src="vendor/three/GLTFLoader.js"></script>
+<style>#loading{pointer-events:none;position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#14301c;color:#f3ead0;font-family:Georgia,serif}#loading[hidden]{display:none}#loading .lTitle{font-size:28px;letter-spacing:.06em}#loading .lTrack{width:min(260px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}#loadBar{height:100%;width:20%;background:#e8c46a;transition:width .3s}#loading .lSub{font-size:13px;opacity:.7}</style>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hudclean.css">
 </head>
 <body>
+<div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
 <div id="hud" class="hidden">
   <div id="tl" class="card">
     <div class="big" id="holeTitle">Hole 1</div>
@@ -90,6 +92,9 @@
       <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
       <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
     </div>
+    <div class="voiceRow" role="radiogroup" aria-label="Graphics quality"><span>Graphics</span>
+      <button type="button" class="qBtn" data-q="auto" role="radio">Auto</button><button type="button" class="qBtn" data-q="high" role="radio">High</button><button type="button" class="qBtn" data-q="low" role="radio">Low</button></div>
+    <p class="sub" style="margin:2px 0 0">Low: standard pixel density, harder shadows, less grass and a shorter view. Auto picks Low on phones and small devices. Changing it reloads the game.</p>
     <div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="on" role="switch" aria-checked="true">On</button></div>
     <div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" role="switch" aria-checked="true">On</button></div>
     <div class="adultBox"><b>Adult content</b>
@@ -188,6 +193,8 @@
 <script src="js/damage.js"></script>
 <script src="js/range.js"></script>
 <script src="js/paul.js"></script>
+<script src="js/wind.js"></script>
+<script src="js/shotfeel.js"></script>
 <script src="js/eject.js"></script>
 <script src="js/flight.js"></script>
 <script src="js/paulrun.js"></script>

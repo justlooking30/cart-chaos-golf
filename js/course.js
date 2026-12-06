@@ -122,7 +122,7 @@ function makeHills() { // free-drive only: big rolling hills everywhere, plus a 
   }
   for (let k = 0; k < H.fairway.length - 1; k++) { // ramps: short, steep humps you can jump off at speed
     const [ax, az] = H.fairway[k], [bx, bz] = H.fairway[k + 1], L = Math.hypot(bx - ax, bz - az);
-    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) out.push([x, z, 6 + r() * 2.5, 2.4 + r() * 1.1, true]); }
+    for (let d = 35; d < L - 15; d += 55) { const x = ax + (bx - ax) * d / L + (r() - .5) * 12, z = az + (bz - az) * d / L; if (clearOf(x, z, 6)) { const rr = 6 + r() * 2.5, hh = 2.4 + r() * 1.1, first = !out.some(o => o[4]); out.push(first ? [x, z, 5.4, 4.4, true] : [x, z, rr, hh, true]); } } // the very first ramp is taller and steeper: at the speeds you reach it (about 35 mph) it is a real launch, not a hop
   }
   return out;
 }
@@ -392,7 +392,7 @@ grassMat.onBeforeCompile = sh => { // static blades, lit like leaves: dark at th
     reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.55, .62, .16) * tr * vGh * .55; }`);
   sh.uniforms.gSunDir = grassSunView;
 };
-const GRASS_R = LOWQ ? 26 : 36, GCELL = LOWQ ? .7 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
+const GRASS_R = LOWQ ? 24 : 36, GCELL = LOWQ ? .8 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 function makeGrassLayer(R, cell, salt) {
   const N = Math.ceil(R * 2 / cell), count = N * N, mesh = new THREE.InstancedMesh(bladeGeo, grassMat, count);
