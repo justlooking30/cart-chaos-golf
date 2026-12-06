@@ -2,9 +2,13 @@
 // Cart flight: boost past 150 mph in Free Drive and the cart unfolds wings from its roof and flies.
 // Arcade flight (no stalls that kill you): up/down pitch, left/right bank, boost adds thrust and a little lift, no boost glides down slowly.
 // Landing folds the wings away; a fast nose-dive into the ground or a tree throws everyone out (eject.js). drive.js calls flightUpdate().
+// Takeoff needs throttle held forward (W / stick up) with boost, and forward is also "nose down" in the air. So the pitch input that is
+// held at the moment the wings come out is ignored until it is let go once (FL.latch); otherwise every takeoff became a dive into the
+// ground. Near the ground the cart flares by itself unless you are actively pushing the nose down, and the physics runs in small
+// substeps so a slow phone frame rate (big dt) cannot change the outcome.
 
-const FLY_MPH = 150, FL = {
-  on: false, k: 0, s: 0, p: 0, r: 0, vy: 0, grace: 0, air: 0, hold: 0, sayT: 4, edgeT: 0, t: 0, trailI: 0,
+const FLY_MPH = 150, FL_STEP = 1 / 60, FL = {
+  on: false, k: 0, s: 0, p: 0, r: 0, vy: 0, grace: 0, air: 0, hold: 0, latch: false, sayT: 4, edgeT: 0, t: 0, trailI: 0,
   center: [110, 300], radius: 950, maxAlt: 120,
 };
 const FLY_LINES = {
@@ -67,10 +71,13 @@ function flightUpdate(dt, boost) { // called from updateDrive each frame; true w
     if (!DRV.boat && !DRV.eject && boost && cart.v * 2.045 >= FLY_MPH && G.state === 'drive') { FL.hold += dt; if (FL.hold > .12) flightStart(); } else FL.hold = 0;
     return false;
   }
-  flightStep(dt, !!(keys.ShiftLeft || keys.ShiftRight)); return true; // in the air BOOST alone is thrust (no throttle needed)
+  // in the air BOOST alone is thrust (no throttle needed). Substeps of at most 1/60 s: a 10 fps phone flies exactly like a 60 fps desktop
+  const n = Math.max(1, Math.ceil(dt / FL_STEP - 1e-6)), h = dt / n;
+  for (let i = 0; i < n && FL.on && !DRV.eject && !DRV.boat; i++) flightStep(h, !!(keys.ShiftLeft || keys.ShiftRight), i === n - 1 ? dt : 0);
+  return true;
 }
 function flightStart() {
-  Object.assign(FL, { on: true, hold: 0, s: Math.abs(cart.v), p: .34, r: 0, grace: 2.2, air: 0, sayT: 2.2, edgeT: 0 }); FL.vy = Math.max(14, FL.s * Math.sin(FL.p)); // an immediate climb impulse
+  Object.assign(FL, { on: true, hold: 0, s: Math.abs(cart.v), p: .34, r: 0, grace: 2.2, air: 0, sayT: 2.2, edgeT: 0, latch: true }); FL.vy = Math.max(14, FL.s * Math.sin(FL.p)); // an immediate climb impulse
   cart.pos.y += 1.6; // and a lift, so the wheels are clear of the ground within a few frames
   endFishing(); DRV.air = 1; cart.vy = 0; camShake = Math.max(camShake, .5);
   noise(.9, .3, 2600); tone(260, .8, 'sawtooth', .05, 900); tone(520, .5, 'triangle', .06, 700, .1);
@@ -89,14 +96,21 @@ function flTreeHit() { // course trees, then the endless country's instanced one
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ck = W.maps[0].get((ci + di) + ',' + (cj + dj)); if (!ck || !ck.trees) continue; for (const [tx, tz, ty, tr, th] of ck.trees) { const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz); if (d < tr + rad && y - ty < th) return { x: tx, z: tz, d, min: tr + rad }; } }
   return null;
 }
-function flightStep(dt, boost) {
+function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frameDt (the whole frame, on its last substep) drives the camera, HUD and talk
   const k = keys, F = FL, now = performance.now() / 1000;
-  const pu = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0) + joy.y; // pull back = nose up, push forward = nose down
+  let pu = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0) + joy.y; // pull back = nose up, push forward = nose down
   const br = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0) + joy.x;
+  if (F.latch) { if (Math.abs(pu) < .25) F.latch = false; else pu = 0; } // the throttle held for takeoff is not a dive command: wait for a release
   if (F.grace > 0) F.grace -= dt; F.air += dt;
   // attitude
-  if (Math.abs(pu) > .12) F.p += clamp(pu, -1, 1) * 1.15 * dt; else F.p += ((F.air < 3 ? .24 : boost ? .09 : -.14) - F.p) * Math.min(1, dt * .9); // hands off: trim to a gentle glide; for the first 3 s a climb-out so a takeoff always gets clear // hands off: trim to a gentle glide (or a gentle climb on boost)
-  F.p = clamp(F.p, -1.15, 1.0);
+  // the stick sets the nose angle (a light push is a shallow descent, a full push a steep dive); hands off trims to a gentle glide
+  // (a gentle climb on boost), and for the first 3 s a climb-out so a takeoff always gets clear
+  if (Math.abs(pu) > .12) F.p += (clamp(pu, -1, 1) * (pu < 0 ? 1 : .85) - F.p) * Math.min(1, dt * 2.2); else F.p += ((F.air < 3 ? .24 : boost ? .09 : -.14) - F.p) * Math.min(1, dt * .9);
+  F.p = clamp(F.p, -1.0, 1.0);
+  { // ground proximity: unless you are pushing the nose down, the cart flares near the ground so letting go always means a landing, never a crash
+    const a0 = cart.pos.y - heightAt(cart.pos.x, cart.pos.z), lim = -.1 - .4 * clamp((a0 - 4) / 26, 0, 1);
+    if (pu > -.12 && F.vy < 0 && F.p < lim) F.p += (lim - F.p) * Math.min(1, dt * 3);
+  }
   F.r += (clamp(br, -1, 1) * .95 - F.r) * Math.min(1, dt * 3.5);
   cart.h = wrap(cart.h - F.r * 1.05 * clamp(F.s / 40, .55, 1.2) * dt);
   // speed: boost pushes, a climb costs speed and a dive gains it, otherwise drag
@@ -122,16 +136,18 @@ function flightStep(dt, boost) {
   gY = heightAt(cart.pos.x, cart.pos.z);
   if (cart.pos.y - gY < .8 && (F.grace > 0 || F.air < 1 || F.vy >= 0)) { cart.pos.y = gY + .9; F.vy = Math.max(F.vy, 3); } // takeoff: a bump or rising hillside bounces you up, it never lands or ejects you
   else if (cart.pos.y - gY < .7) { // (only after more than a second in the air, and descending)
-    const mph = F.s * 2.045, descent = Math.max(0, -F.vy), steep = F.p < -.3 && descent > 6, lvl = waterLevelAt(cart.pos.x, cart.pos.z);
+    const mph = F.s * 2.045, descent = Math.max(0, -F.vy), steep = F.p < -.45 && descent > 34, lvl = waterLevelAt(cart.pos.x, cart.pos.z);
     if (lvl !== null && gY < lvl) { // over water: you land as the boat
       flFold('water'); cart.pos.y = lvl; enterBoat(F.vy); cart.v = hs * .65; return;
     }
-    if (mph >= 60 && steep) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; }
+    if (mph >= 60 && steep) { flFold('crash'); if (ejectCheck(F.s, 'landing', F.vy)) return; } // only a hard nose-dive into the ground (nose 26°+ down, falling 76 mph+) throws you out
+    if (descent > 14) dmgLand(F.vy); // a heavy landing can dent the cart (damage mode only), but you keep driving
     flFold('land'); cart.pos.y = gY; cart.v = hs; if (descent > 9) { camShake = Math.max(camShake, clamp(descent / 14, .3, 1)); sfx.thud(); }
     sfx.thud(); say(pick(FLY_LINES[G.pax === 'paul' ? 'landPaul' : 'land']), 2.2); showMsg('Touchdown!', '', 1.2); return;
   }
   // the cart, the passenger and the speech
   cart.group.position.copy(cart.pos); cart.group.rotation.set(-F.p, cart.h, F.r * .9);
+  if (!frameDt) return; dt = frameDt;
   F.sayT -= dt; if (F.sayT <= 0) { F.sayT = 7 + Math.random() * 4; if (bubble.until < now) say(pick(FLY_LINES[G.pax === 'paul' ? 'paul' : 'daisy']), 2.6); }
   const nowS = now; poseGirl(paxFig(), 'ride', nowS, { air: true, lat: F.r * 1.3, accel: 0, bump: 0 }); if (MIX.active) updateMix(dt, { lookYaw: .85 });
   flTrailTick(dt, F.s > 30);
