@@ -1,1 +1,12 @@
 PASS  load  (15s)
+PASS  aimSwing  (36s)
+PASS  helpUp  (54s)
+PASS  vsPaul  (55s)
+PASS  driveEject  (51s)
+PASS  drinks  (44s)
+PASS  titleIphone14  (20s)
+PASS  glb404  (40s)
+PASS  leapHunt  (64s)
+PASS  titlePixel7  (23s)
+
+10/10 passed

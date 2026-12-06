@@ -1,0 +1,6 @@
+desktop_chaos quit via Menu mid-run: no prompt, no card, back on title PASS {"s":{"prompt":false,"card":false,"name":"","run":false,"state":"title","family":false},"menuVisible":false}
+desktop_chaos finished run: prompt first, then (not yet) card PASS {"prompt":true,"card":false,"name":"","run":false,"state":"drive","family":false}
+desktop_chaos prompt: field, Submit, Skip all on screen and tappable; field in top half on phones PASS {"card":{"l":413,"t":38.796875,"r":867,"b":311.09375},"field":{"l":541,"t":170.09375,"r":739,"b":214.09375,"vis":true},"ok":{"l":634.328125,"t":242.09375,"r":711.359375,"b":286.09375,"vis":true},"skip":{"l":568.625,"t":242.09375,"r":626.328125,"b":286.09375,"v
+desktop_chaos prompt: nothing from the HUD sits over the field or Submit PASS ["chPromptName","chPromptOk"]
+desktop_chaos rejected name blocked PASS "Pick another name"
+desktop_chaos valid name saved, results card opens PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":false}

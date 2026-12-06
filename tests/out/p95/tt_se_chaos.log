@@ -1,0 +1,10 @@
+se_chaos quit via Menu mid-run: no prompt, no card, back on title PASS {"s":{"prompt":false,"card":false,"name":"","run":false,"state":"title","family":false},"menuVisible":false}
+se_chaos finished run: prompt first, then (not yet) card PASS {"prompt":true,"card":false,"name":"","run":false,"state":"drive","family":false}
+se_chaos prompt: field, Submit, Skip all on screen and tappable; field in top half on phones PASS {"card":{"l":12,"t":36.671875,"r":363,"b":308.96875},"field":{"l":88.5,"t":167.96875,"r":286.5,"b":211.96875,"vis":true},"ok":{"l":181.828125,"t":239.96875,"r":258.859375,"b":283.96875,"vis":true},"skip":{"l":116.125,"t":239.96875,"r":173.828125,"b":283.96875,
+se_chaos prompt: nothing from the HUD sits over the field or Submit PASS ["chPromptName","chPromptOk"]
+se_chaos rejected name blocked PASS "Pick another name"
+se_chaos valid name saved, results card opens PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":false}
+se_chaos saved name prefilled; one tap submits PASS 
+se_chaos one-tap submit PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":false}
+se_chaos Skip -> results card, name kept PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":false}
+se_chaos noJsErrors PASS {"e":[],"f":[]}

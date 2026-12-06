@@ -1,2 +1,32 @@
 phone 390x844
   ok   quitting a run (ttStop) shows no prompt
+  ok   leaving the drive after 2 gates shows no prompt
+  ok   a finished run shows the name prompt first
+  ok   the prompt shows the run time
+  ok   no saved name: the field is empty
+  ok   the field sits in the top half, above a phone keyboard (bottom 219 of 844)
+  ok   a rejected name is blocked with the filter message and not saved
+  ok   a too-short name is blocked
+  ok   typing W A S D M goes into the field and does not drive or mute
+  ok   a clean name is saved and the results card opens
+  ok   the run is on the local board under that name
+  ok   the saved name is prefilled
+  ok   one tap on Submit with the prefilled name
+  ok   the second run was added under the saved name
+  ok   Skip closes the prompt, keeps the saved name and opens the results
+  ok   Esc skips
+  ok   Enter submits
+  ok   offline and not in the local top 10: no prompt, the results card opens
+  ok   no JS errors
+phone SE 375x667
+  ok   quitting a run (ttStop) shows no prompt
+  ok   leaving the drive after 2 gates shows no prompt
+  ok   a finished run shows the name prompt first
+  ok   the prompt shows the run time
+  ok   no saved name: the field is empty
+  ok   the field sits in the top half, above a phone keyboard (bottom 212 of 667)
+  ok   a rejected name is blocked with the filter message and not saved
+  ok   a too-short name is blocked
+  ok   typing W A S D M goes into the field and does not drive or mute
+  ok   a clean name is saved and the results card opens
+  ok   the run is on the local board under that name

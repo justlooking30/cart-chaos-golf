@@ -1,0 +1,10 @@
+phone_family quit via Menu mid-run: no prompt, no card, back on title PASS {"s":{"prompt":false,"card":false,"name":"","run":false,"state":"title","family":true},"menuVisible":false}
+phone_family finished run: prompt first, then (not yet) card PASS {"prompt":true,"card":false,"name":"","run":false,"state":"drive","family":true}
+phone_family prompt: field, Submit, Skip all on screen and tappable; field in top half on phones PASS {"card":{"l":12,"t":43.75,"r":378,"b":316.046875},"field":{"l":96,"t":175.046875,"r":294,"b":219.046875,"vis":true},"ok":{"l":189.328125,"t":247.046875,"r":266.359375,"b":291.046875,"vis":true},"skip":{"l":123.625,"t":247.046875,"r":181.328125,"b":291.046875,"
+phone_family prompt: nothing from the HUD sits over the field or Submit PASS ["chPromptName","chPromptOk"]
+phone_family rejected name blocked PASS "Pick another name"
+phone_family valid name saved, results card opens PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":true}
+phone_family saved name prefilled; one tap submits PASS 
+phone_family one-tap submit PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":true}
+phone_family Skip -> results card, name kept PASS {"prompt":false,"card":true,"name":"Cassidy","run":false,"state":"drive","family":true}
+phone_family noJsErrors PASS {"e":[],"f":[]}
