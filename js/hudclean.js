@@ -27,7 +27,7 @@ const hcMk = (tag, id, cls) => { const e = document.createElement(tag); if (id) 
   hud.append(TL, BAR, NOTE, HINT, LEG); // attach first so getElementById still finds the nodes we move
   const dh = $('driveHud'), more = $('dMore'), btns = dh.querySelector('.dBtns');
   // speed strip, time-trial text and the toast / bubble slot share one column at the top left
-  TL.append(dh, chEl('chTT'), chEl('chHint'), SLOT); SLOT.append(chEl('chToast'), $('bubble'), $('dmgHud'));
+  TL.append(dh, chEl('chTT'), chEl('chHint'), SLOT); SLOT.append(chEl('chToast'), $('bubble'));
   // one Menu button: Camera, Passenger, Goals (already added by challenges.js), Radio, Horn, Exit
   more.innerHTML = '☰ Menu<i class="hcDot"></i>'; more.setAttribute('aria-label', 'Menu'); more.title = 'Menu';
   const goals = $('dChal'); if (goals) { goals.innerHTML = '🏆 Goals<i class="hcDot"></i>'; }
@@ -170,7 +170,8 @@ function hcTick(dt) {
   const b = document.body, now = hcNow(), drive = G.state === 'drive';
   if (drive && HC.prevState !== 'drive') hcEnter();
   if (!drive && HC.prevState === 'drive') { $('hcNote').classList.remove('on'); $('hcBar').classList.remove('open'); $('hcHint').classList.remove('on'); $('hcLegend').classList.remove('on'); HC.legendOn = false; }
-  HC.prevState = G.state; if (!drive) return;
+  HC.prevState = G.state; const dmg = document.getElementById('dmgHud'); if (dmg && dmg.parentNode !== $('hcSlot')) $('hcSlot').append(dmg); // the damage card joins the slot once it exists
+  if (!drive) return;
   const mph = hcMph(), air = DRV.air > .15, tt = !!TT.run, boosting = DRV.boostVis > 0 || CH.nitroOn > 0;
   b.classList.toggle('hcAir', air); b.classList.toggle('hcTT', tt); b.classList.toggle('hcNoDrink', tt || mph > 15);
   // the speed strip fades to ~40% after 3 s without a change, and comes back on boost, a jump, a change of speed or nitro
