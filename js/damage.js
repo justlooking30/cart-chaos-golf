@@ -270,7 +270,8 @@ function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD
   U.hud.classList.toggle('hidden', !inGame || G.state === 'card');
   if (inGame) {
     // touch: the meter only shows for ~4s after something changes (hit, run-over, crash, heal), then fades out
-    const sig = Math.round(d) + '|' + Math.round(W.player.lvl) + '|' + Math.round(W.daisy.lvl) + '|' + DMG.broken; if (sig !== DMG.sig) { DMG.sig = sig; DMG.hudAt = performance.now(); }
+    const tot = d + W.player.lvl + W.daisy.lvl, last = DMG.lastTot == null ? tot : DMG.lastTot; // show on new damage or a real heal, not the slow natural recovery
+    if (tot > last + .5 || tot < last - 5 || DMG.broken !== DMG.lastBroken) { DMG.hudAt = performance.now(); DMG.lastTot = tot; DMG.lastBroken = DMG.broken; } else if (tot < last) DMG.lastTot = tot;
     U.hud.classList.toggle('dmgIdle', isTouch && !DMG.broken && performance.now() - (DMG.hudAt || 0) > 4000);
     U.cartFill.style.width = d + '%'; U.cartTxt.textContent = DMG.broken ? 'BROKEN' : Math.round(d) + '%'; U.repair.hidden = d <= 0;
     const ic = w => (w.lvl >= 15 ? '🩹' : '') + (w.ice > 0 ? '🧊' : '') + (w.lvl >= 40 ? '🩼' : '') + (w.stars > 0 ? '💫' : '');
