@@ -57,6 +57,7 @@ function updateGoodEncounter(dt) {
   if (e.phase.startsWith('rd_')) { updateRide(dt); return; }
   if (e.phase === 'arrive') {
     cartDrive(dt, { arrive: true }); girlHeadLookAt(head); poseGirl(cart.girl, 'sit', e.t);
+    if (e.skip) { e.skip = false; cart.pos.set(e.stop.x, heightAt(e.stop.x, e.stop.z), e.stop.z); cart.v = 0; } // a tap while she drives up: she is already here
     if (d2(cart.pos, e.stop) < 1 || e.t > 9) { e.phase = e.type === 'order' ? 'menu' : 'talk'; e.t = 0; say(e.line, e.type === 'order' ? 60 : 3.4); sfx.horn(); if (e.type === 'order') showDrinkMenu(); }
   } else if (e.phase === 'menu') {
     cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head); poseGirl(cart.girl, 'drive', e.t);
