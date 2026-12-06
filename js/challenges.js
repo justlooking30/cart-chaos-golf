@@ -43,6 +43,12 @@ body.driving #chQuick { display: flex; }
 #chCount { position: fixed; left: 50%; top: 32%; transform: translate(-50%, -50%); z-index: 8; font: 900 96px var(--display, system-ui); color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 30px rgba(0,0,0,.4); display: none; pointer-events: none; }
 #chPanel, #chFinish { position: fixed; inset: 0; z-index: 80; background: rgba(6,18,14,.82); display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; color: #fff; font-family: var(--body, system-ui); }
 #chPanel.open, #chFinish.open { display: block; }
+/* name prompt after a finished Time Trial: pinned to the top so a phone keyboard never covers the field */
+#chNamePrompt { position: fixed; inset: 0; z-index: 81; background: rgba(6,18,14,.72); display: none; overflow-y: auto; padding: max(10px, env(safe-area-inset-top)) 12px 12px; box-sizing: border-box; color: #fff; font-family: var(--body, system-ui); }
+#chNamePrompt.open { display: block; }
+#chNamePrompt .chBox { margin-top: 4vh; max-width: 420px; text-align: center; }
+#chNamePrompt .big { font: 900 40px var(--display, system-ui); color: #ffd24a; margin: 2px 0 6px; }
+#chNamePrompt input { font: 700 18px var(--display, system-ui); width: 11em; max-width: 100%; padding: 8px 10px; border-radius: 10px; border: 2px solid rgba(255,255,255,.35); background: rgba(0,0,0,.35); color: #fff; text-align: center; box-sizing: border-box; }
 .chBox { max-width: 640px; margin: 0 auto; background: rgba(20,52,40,.96); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 14px 16px 18px; }
 .chBox h2 { margin: 2px 0 8px; font: 800 22px var(--display, system-ui); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .chBox h3 { margin: 16px 0 6px; font: 800 15px var(--display, system-ui); text-transform: uppercase; letter-spacing: .06em; color: #ffd24a; }
@@ -63,9 +69,9 @@ table.chLb { width: 100%; border-collapse: collapse; font-size: 14px; } table.ch
   const qb = (id, txt, title) => { const b = mk('button', id); b.type = 'button'; b.title = title; b.innerHTML = txt; return b; };
   quick.append(qb('chBtnReplay', '⏪ <span>Replay</span>', 'Replay your last crash (Y)'), qb('chBtnNitro', '⚡ <span>Nitro</span><i class="fill"></i>', 'Nitro burst (N)'), qb('chBtnHorn', '📯 <span>Horn</span>', 'Honk (H)'), qb('chBtnRadio', '📻 <span>Radio</span>', 'Radio (K)'), qb('chBtnGoals', '🏆 <span>Goals</span>', 'Challenges (G)'));
   ['chBtnReplay', 'chBtnNitro', 'chBtnHorn', 'chBtnRadio'].forEach(id => quick.querySelector('#' + id).hidden = true);
-  const toast = mk('div', 'chToast'), tt = mk('div', 'chTT'), count = mk('div', 'chCount'), panel = mk('div', 'chPanel'), fin = mk('div', 'chFinish');
+  const toast = mk('div', 'chToast'), tt = mk('div', 'chTT'), count = mk('div', 'chCount'), panel = mk('div', 'chPanel'), fin = mk('div', 'chFinish'), nameP = mk('div', 'chNamePrompt');
   tt.innerHTML = '<span class="arr">➤</span><span class="gt"></span><b class="tm">0:00.0</b><span class="sp"></span>';
-  document.body.append(quick, toast, tt, count, panel, fin);
+  document.body.append(quick, toast, tt, count, panel, fin, nameP);
   // typing in a text box must not drive the game
   addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') e.stopPropagation(); }, true);
 }
@@ -487,9 +493,34 @@ function ttFinish() {
   ttStop(); if (G.state === 'drive') chComplete('lap');
   const entry = { t: total, name: CHS.name || '', date: new Date().toISOString().slice(0, 10), splits: t.splits };
   t.trace.push([cart.pos.x, cart.pos.y, cart.pos.z, cart.h]);
-  chFinishOpen(track, entry, rank, qualifies, newBest, newBest ? t.trace : null);
+  const open = named => chFinishOpen(track, entry, rank, qualifies, newBest, newBest ? t.trace : null, named);
+  // a finished run (every gate, across the finish) asks for a name; quitting or leaving never gets here. Only when it can land on a board.
+  if (qualifies || SB.db) chNamePrompt(track, total, open); else open(null);
 }
-function chFinishOpen(track, entry, rank, qualifies, newBest, trace) {
+/* Name prompt after a finished run: prefilled with the saved name (one tap), Skip, the profanity filter, Enter submits / Esc skips. done(name) gets the clean name, or null when skipped. */
+function chNamePrompt(track, total, done) {
+  const el = chEl('chNamePrompt'); CH.hold = 'ui';
+  el.innerHTML = `<div class="chBox"><h2 style="justify-content:center">${TRACKS[track].name} <span style="font-size:13px;opacity:.7">finished</span></h2><div class="big">${chFmt(total)}</div>
+  <label for="chPromptName" style="display:block;font-size:14px;opacity:.9;margin-bottom:6px">Your name for the leaderboard</label>
+  <input id="chPromptName" type="text" maxlength="12" minlength="3" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="3-12 letters" value="${(CHS.name || '').replace(/"/g, '')}">
+  <div id="chPromptErr" style="color:#ff9a9a;font-size:13px;min-height:18px;margin-top:4px"></div>
+  <div class="chBtns" style="justify-content:center;margin-top:6px"><button type="button" id="chPromptSkip">Skip</button><button class="pri" type="button" id="chPromptOk">Submit</button></div></div>`;
+  el.classList.add('open');
+  const inp = chEl('chPromptName'); let over = false;
+  CH.promptCancel = () => { over = true; removeEventListener('keydown', keys, true); el.classList.remove('open'); CH.promptCancel = null; }; // leaving the drive while it is open
+  const end = name => { if (over) return; CH.promptCancel(); if (CH.hold === 'ui') CH.hold = null; done(name); };
+  const submit = () => {
+    const nm = inp.value.trim().replace(/[<>&"]/g, ''), ck = NameFilter.check(nm);
+    if (!ck.ok) { chEl('chPromptErr').textContent = ck.reason === 'length' ? 'Please use 3 to 12 characters' : 'Pick another name'; return; }
+    CHS.name = nm; chSave(); end(nm);
+  };
+  const keys = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(null); } else if (e.target && e.target.tagName === 'INPUT') e.stopPropagation(); };
+  addEventListener('keydown', keys, true);
+  chEl('chPromptOk').onclick = submit; chEl('chPromptSkip').onclick = () => end(null);
+  inp.addEventListener('input', () => { chEl('chPromptErr').textContent = ''; });
+  setTimeout(() => { try { inp.focus({ preventScroll: true }); inp.select(); inp.scrollIntoView({ block: 'center' }); } catch (e) {} }, 60);
+}
+function chFinishOpen(track, entry, rank, qualifies, newBest, trace, named) {
   const el = chEl('chFinish'), tr = TRACKS[track], board = chBoard(track); CH.hold = 'ui';
   const prev = board[0]; el.innerHTML = `<div class="chBox"><h2>${tr.name} <span style="font-size:13px;opacity:.7">finished</span></h2><div class="big">${chFmt(entry.t)}</div>
   <div style="text-align:center;font-size:14px;opacity:.85">${newBest ? '🏅 New personal best!' : prev ? `Best ${chFmt(prev.t)} · ${entry.t - prev.t >= 0 ? '+' : ''}${(entry.t - prev.t).toFixed(1)}` : ''} ${rank < 10 ? `· #${rank + 1} on your board` : '· not in your top 10'}</div>
@@ -509,6 +540,7 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace) {
   chEl('chRetry').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); ttStart(track); };
   chEl('chOther').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); const ks = Object.keys(TRACKS), nx = ks[(ks.indexOf(track) + 1) % ks.length]; if (TRACKS[nx].course !== tr.course) { exitDrive(); ttStartFromTitle(nx); } else ttStart(nx); };
   chEl('chMenu').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); exitDrive(); };
+  if (named && qualifies) { chEl('chName').value = named; if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } } // the name was just given in the prompt: save it straight away
   if (qualifies) { chEl('chRandBtn').onclick = () => { const i = chEl('chName'); i.value = NameFilter.random(i.value); chEl('chNameErr').textContent = ''; }; chEl('chSaveBtn').onclick = () => { if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } }; setTimeout(() => { try { chEl('chName').focus(); chEl('chName').select(); } catch (e) {} }, 50); }
 }
 function chFinishClose() { chEl('chFinish').classList.remove('open'); if (CH.hold === 'ui') CH.hold = null; }
@@ -677,7 +709,7 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && !chEl('lbSheet').c
 
 /* ---------------- Per-frame ---------------- */
 function chEnterDrive() { chRefreshQuick(); chApplyPaint(); CH.prevJumps = 0; CH.jumpTimes = []; CH.prevBoat = false; CH.prevEject = false; REC.buf.length = 0; REC.ejStart = -1; CH.nitro = 1; CH.nitroOn = 0; if (chHas('radio') && CHS.sel.radio) radPlay(true); }
-function chLeaveDrive() { radPlay(false); ttStop(); chPanelClose(); chFinishClose(); CH.hold = null; if (CH.rp) { try { chReplayEnd(); } catch (e) {} } if (TR2.pts) TR2.pts.visible = false; }
+function chLeaveDrive() { radPlay(false); ttStop(); chPanelClose(); chFinishClose(); if (CH.promptCancel) CH.promptCancel(); CH.hold = null; if (CH.rp) { try { chReplayEnd(); } catch (e) {} } if (TR2.pts) TR2.pts.visible = false; }
 function chHoldActive() { return !!CH.hold; }
 function chHoldStep(dt) { if (CH.hold === 'replay') chReplayStep(dt); else if (CH.hold === 'fly') chFlyStep(dt); cart.v = cart.v; }
 function chTick(dt) {
