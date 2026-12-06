@@ -11,6 +11,15 @@ const cfgs = [['desktop', { viewport: { width: 1280, height: 720 } }], ['iphone1
     await page.goto('http://localhost:8400/'); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
     const fit = await page.evaluate(() => { const o = document.getElementById('title'), p = document.querySelector('#title .tmain'), r = p.getBoundingClientRect(); const bs = [...document.querySelectorAll('#title .goRow button')].map(b => { const q = b.getBoundingClientRect(); return [b.id, Math.round(q.width), Math.round(q.height), b.scrollWidth > b.clientWidth + 1]; }); return { overlayScroll: o.scrollHeight > o.clientHeight + 1, panelScroll: p.scrollHeight > p.clientHeight + 1, panelH: Math.round(r.height), vh: innerHeight, top: Math.round(r.top), bottom: Math.round(r.bottom), bs }; });
     await page.screenshot({ path: `shots/trialnav_title_${name}.png` });
+    const links = await page.evaluate(() => { const r = document.querySelector('#title .tLinks').getBoundingClientRect(), p = document.querySelector('#title .tmain').getBoundingClientRect(); return { linksW: Math.round(r.width), panelW: Math.round(p.width), inside: r.right <= p.right + 1 && r.left >= p.left - 1, h: Math.round(r.height) }; });
+    // leaderboard: seed local times, open, switch tab, race
+    await page.evaluate(() => { CHS.tt.fairway = [{ t: 61.2, name: 'Tester', date: '2026-12-06', splits: [] }, { t: 64.8, name: 'Ace', date: '2026-12-05', splits: [] }]; });
+    const tap0 = async sel => { const e = page.locator(sel).first(); await (opts.hasTouch ? e.tap() : e.click()); };
+    await tap0('#lbBtn'); await page.waitForTimeout(400); await page.screenshot({ path: `shots/trialnav_lb_${name}.png` });
+    const lb = await page.evaluate(() => { const s = document.querySelector('#lbSheet .panel'); return { rows: document.querySelectorAll('#lbSheet tr').length, scroll: s.scrollHeight > s.clientHeight + 1, ph: Math.round(s.getBoundingClientRect().height), vh: innerHeight }; });
+    await tap0('#lbSheet .lbTabs button:nth-child(2)'); await page.waitForTimeout(200); const tab2 = await page.evaluate(() => document.querySelector('#lbSheet .go').textContent);
+    await tap0('#lbSheet .lbBtns .alt'); await page.waitForTimeout(200);
+    console.log(name, 'LINKS', JSON.stringify(links), 'LB', JSON.stringify(lb), tab2);
     // tap 1: Time Trial, tap 2: Start on the first card
     const tap = async sel => { const e = page.locator(sel).first(); await (opts.hasTouch ? e.tap() : e.click()); };
     await tap('#ttBtn'); await page.waitForTimeout(500); await page.screenshot({ path: `shots/trialnav_picker_${name}.png` });

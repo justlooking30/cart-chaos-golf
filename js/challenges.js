@@ -377,13 +377,11 @@ function ttTick(dt, ej) { // ej: thrown out of the cart: the clock keeps running
   if (TT.ghost && TT.ghostTrace && t.count <= 0) { const tr = TT.ghostTrace, k = t.t / .25, a = Math.floor(k); if (a >= tr.length - 1) TT.ghost.visible = false; else { const A = tr[a], B = tr[a + 1], f = k - a; TT.ghost.visible = true; TT.ghost.position.set(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f); TT.ghost.rotation.y = A[3] + wrap(B[3] - A[3]) * f; } }
 }
 
-/* ---------------- Time-trial navigation: guide arrow, beacon, racing line, mini-map, edge arrow, flyover ---------------- */
+/* ---------------- Time-trial navigation: guide arrow, beacon, racing line, edge arrow, flyover ---------------- */
 const NAV = { arrow: null, beacon: null, line: null, yaw: 0, away: 0, bb: null, mapT: 0, hudT: 0, built: false, lineMat: null };
 {
   const css = document.createElement('style');
   css.textContent = `
-#chMap { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 64px; z-index: 5; display: none; pointer-events: none; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-body.driving #chMap.on { display: block; }
 #chEdge { position: fixed; left: 0; top: 0; z-index: 6; display: none; pointer-events: none; width: 54px; height: 54px; margin: -27px 0 0 -27px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
 #chEdge svg { width: 100%; height: 100%; } #chEdge.on { display: block; }
 #chHint { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); z-index: 7; display: none; pointer-events: none; background: rgba(255,90,60,.94); color: #fff; font: 900 clamp(15px, 4.2vw, 22px) var(--display, system-ui); padding: 8px 18px; border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.4); text-align: center; width: max-content; max-width: 86vw; }
@@ -392,11 +390,10 @@ body.driving #chMap.on { display: block; }
 #chFlyTip.on { display: block; }
 `;
   document.head.appendChild(css);
-  const mapc = document.createElement('canvas'); mapc.id = 'chMap';
   const edge = document.createElement('div'); edge.id = 'chEdge'; edge.innerHTML = '<svg viewBox="0 0 54 54"><path d="M27 4 L48 46 L27 36 L6 46 Z" fill="#ffd24a" stroke="#2b1300" stroke-width="3" stroke-linejoin="round"/></svg>';
   const hint = document.createElement('div'); hint.id = 'chHint'; hint.textContent = '↩ Turn around! The next gate is behind you';
   const tip = document.createElement('div'); tip.id = 'chFlyTip'; tip.textContent = 'Route preview · tap or press any key to skip';
-  document.body.append(mapc, edge, hint, tip);
+  document.body.append(edge, hint, tip);
 }
 function navBuild(tr) {
   navDispose();
@@ -421,7 +418,7 @@ function navBuild(tr) {
 }
 function navDispose() {
   for (const k of ['arrow', 'beacon', 'line']) { const o = NAV[k]; if (o) { scene.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); NAV[k] = null; } }
-  NAV.built = false; chEl('chMap').classList.remove('on'); chEl('chEdge').classList.remove('on'); chEl('chHint').classList.remove('on'); chEl('chFlyTip').classList.remove('on');
+  NAV.built = false; chEl('chEdge').classList.remove('on'); chEl('chHint').classList.remove('on'); chEl('chFlyTip').classList.remove('on');
 }
 const _nm = new THREE.Matrix4(), _nq = new THREE.Quaternion(), _ne = new THREE.Euler(), _ns = new V3(), _np = new V3(), _nup = new V3(0, 1, 0);
 function chNav(dt, t) { // called every frame while a trial runs (and during the flyover)
@@ -449,9 +446,7 @@ function chNav(dt, t) { // called every frame while a trial runs (and during the
     _ne.set(0, yaw, 0); _nq.setFromEuler(_ne); _ns.set(sc, 1, sc); _np.set(x, y, z); _nm.compose(_np, _nq, _ns); NAV.line.setMatrixAt(n++, _nm);
   }
   NAV.line.count = n; NAV.line.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .7 + .25 * pulse;
-  // 4. the mini-map (redrawn about 15 times a second)
-  NAV.mapT -= dt; if (NAV.mapT <= 0) { NAV.mapT = .066; navMap(t, g); }
-  // 5. off-screen edge arrow, and a hint if you keep driving away
+  // 4. off-screen edge arrow, and a hint if you keep driving away
   const edge = chEl('chEdge'), v = new V3(g.x, g.y + 5, g.z).project(camera), behind = v.z > 1, offscr = behind || Math.abs(v.x) > .9 || Math.abs(v.y) > .86;
   if (offscr && !CH.hold) {
     let ex = v.x, ey = v.y; if (behind) { ex = -ex; ey = -ey; if (Math.abs(ex) < .01 && Math.abs(ey) < .01) ey = -1; } const m = Math.max(Math.abs(ex) / .86, Math.abs(ey) / .8, 1e-3); ex /= m; ey /= m;
@@ -461,24 +456,6 @@ function chNav(dt, t) { // called every frame while a trial runs (and during the
   } else edge.classList.remove('on');
   if (ar > 1.9 && Math.abs(cart.v) > 2.5 && t.count <= 0) NAV.away += dt; else NAV.away = Math.max(0, NAV.away - dt * 2);
   chEl('chHint').classList.toggle('on', NAV.away > 3 && !CH.hold);
-}
-function navMap(t, g) {
-  const c = chEl('chMap'), dpr = Math.min(2, devicePixelRatio || 1), coarse = matchMedia('(pointer: coarse)').matches;
-  const sz = Math.round(clamp(Math.min(innerWidth * .22, innerHeight * .34), 84, 170)); if (c._sz !== sz || c._dpr !== dpr) { c._sz = sz; c._dpr = dpr; c.width = c.height = Math.round(sz * dpr); c.style.width = c.style.height = sz + 'px'; }
-  NAV.hudT -= 1; if (NAV.hudT <= 0) { NAV.hudT = 20; const hud = document.getElementById('driveHud'), r = hud && hud.getBoundingClientRect(); const top = coarse && r && r.top < innerHeight / 2 ? r.bottom + 6 : coarse ? 8 : 64; c.style.top = Math.max(8, top) + 'px'; }
-  c.classList.toggle('on', G.state === 'drive' && CH.hold !== 'ui');
-  const x = c.getContext('2d'), S = c.width, pad = 6 * dpr, b = NAV.bb, sc = Math.min((S - 2 * pad) / (b.x1 - b.x0), (S - 2 * pad) / (b.z1 - b.z0)), ox = (S - (b.x1 - b.x0) * sc) / 2, oz = (S - (b.z1 - b.z0) * sc) / 2;
-  const mx = X => ox + (X - b.x0) * sc, mz = Z => S - (oz + (Z - b.z0) * sc); // +z is up the map
-  x.clearRect(0, 0, S, S); x.fillStyle = 'rgba(10,32,26,.74)'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, S, S, 12 * dpr) : x.rect(0, 0, S, S); x.fill(); x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = dpr; x.stroke();
-  const tr = TRACKS[t.track], pts = [tr.start, ...tr.gates, tr.start];
-  x.lineWidth = 2.2 * dpr; x.lineJoin = 'round'; x.strokeStyle = 'rgba(255,255,255,.32)'; x.beginPath(); pts.forEach(([X, Z], i) => i ? x.lineTo(mx(X), mz(Z)) : x.moveTo(mx(X), mz(Z))); x.stroke();
-  x.strokeStyle = 'rgba(125,255,176,.95)'; x.lineWidth = 2.6 * dpr; x.setLineDash([4 * dpr, 3 * dpr]); x.beginPath(); x.moveTo(mx(cart.pos.x), mz(cart.pos.z)); x.lineTo(mx(g.x), mz(g.z)); x.stroke(); x.setLineDash([]);
-  const pulse = .5 + .5 * Math.sin(performance.now() / 260);
-  TT.gates.forEach((q, i) => { const done = i < t.next, nxt = i === t.next, r = (nxt ? 5.2 + 1.6 * pulse : q.finish ? 4.2 : 3.2) * dpr;
-    x.beginPath(); if (q.finish) { x.rect(mx(q.x) - r, mz(q.z) - r, r * 2, r * 2); } else x.arc(mx(q.x), mz(q.z), r, 0, 7);
-    x.fillStyle = nxt ? '#ffd24a' : done ? 'rgba(160,170,165,.8)' : q.finish ? '#ffd24a88' : '#46e0ff'; x.fill(); if (nxt) { x.strokeStyle = '#fff'; x.lineWidth = 1.6 * dpr; x.stroke(); } });
-  const cx = mx(cart.pos.x), cz = mz(cart.pos.z), hx = Math.sin(cart.h), hz = -Math.cos(cart.h), r = 6 * dpr; // heading triangle
-  x.save(); x.translate(cx, cz); x.rotate(Math.atan2(hx, -hz)); x.beginPath(); x.moveTo(0, -r * 1.2); x.lineTo(r * .8, r * .8); x.lineTo(-r * .8, r * .8); x.closePath(); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = '#102'; x.lineWidth = 1.3 * dpr; x.stroke(); x.restore();
 }
 /* the pre-start flyover: 2-3 s over the first few gates, then in behind the cart (any key or tap skips it) */
 function chFlyStart() {
@@ -660,6 +637,39 @@ function ttStartFromTitle(track) { // Free Drive straight into the trial: flyove
 chEl('ttBtn').onclick = ttPickOpen;
 addEventListener('keydown', e => { if (e.code === 'Escape' && !chEl('ttSheet').classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); ttPickClose(); } }, true);
 function chSharedRefreshPicker() { if (!chEl('ttSheet').classList.contains('hidden')) ttPickRender(); }
+
+
+/* ---------------- Title screen: Leaderboard sheet (tabs per track, Race buttons) ---------------- */
+{
+  const css = document.createElement('style');
+  css.textContent = `
+body #title .tLinks { flex-wrap: nowrap; gap: 6px; } body #title .tLinks .linkBtn { white-space: nowrap; padding-left: 9px; padding-right: 9px; font-size: 13px; flex: 0 1 auto; min-width: 0; }
+#lbSheet .panel { max-width: 560px; padding: 16px 18px 14px; }
+#lbSheet h2 { margin: 0 0 8px; }
+.lbTabs { display: flex; gap: 8px; margin-bottom: 8px; }
+.lbTabs button { flex: 1; min-height: 44px; font: 800 16px var(--display, system-ui); color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.lbTabs button.on { background: #ffd24a; color: #2b1300; border-color: #ffd24a; }
+#lbSheet .lbBody table.chLb { width: 100%; border-collapse: collapse; font-size: 14px; } #lbSheet .lbBody td, #lbSheet .lbBody th { padding: 4px 6px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.1); } #lbSheet .lbBody th { font-size: 11px; text-transform: uppercase; opacity: .65; } #lbSheet .lbBody tr.me td { color: #ffd24a; font-weight: 800; }
+#lbSheet .lbBtns { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+#lbSheet .lbBtns button.go { margin: 0; min-height: 48px; }
+@media (max-height: 500px) { #lbSheet .panel { padding: 8px 14px 8px; } #lbSheet h2 { font-size: 20px; margin-bottom: 4px; } .lbTabs button { min-height: 36px; } #lbSheet .lbBody td, #lbSheet .lbBody th { padding: 2px 6px; font-size: 12.5px; } #lbSheet .lbBtns { margin-top: 6px; } }
+`;
+  document.head.appendChild(css);
+}
+const LBS = { track: 'fairway' };
+function lbRender() {
+  const panel = chEl('lbSheet').firstElementChild; panel.textContent = '';
+  const h = document.createElement('h2'); h.textContent = '🏆 Leaderboard'; const tabs = document.createElement('div'); tabs.className = 'lbTabs'; tabs.setAttribute('role', 'tablist');
+  for (const k of Object.keys(TRACKS)) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.className = k === LBS.track ? 'on' : ''; b.setAttribute('aria-selected', k === LBS.track); b.textContent = TRACKS[k].name; b.onclick = () => { LBS.track = k; lbRender(); }; tabs.appendChild(b); }
+  const body = document.createElement('div'); body.className = 'lbBody';
+  const btns = document.createElement('div'); btns.className = 'lbBtns'; const race = document.createElement('button'); race.type = 'button'; race.className = 'go'; race.textContent = '⏱ Race ' + TRACKS[LBS.track].name; race.onclick = () => { lbClose(); ttStartFromTitle(LBS.track); };
+  const back = document.createElement('button'); back.type = 'button'; back.className = 'go alt'; back.textContent = 'Back'; back.onclick = lbClose; btns.append(race, back);
+  panel.append(h, tabs, body, btns); chLbRender(body, LBS.track);
+}
+function lbOpen() { lbRender(); chEl('lbSheet').classList.remove('hidden'); }
+function lbClose() { chEl('lbSheet').classList.add('hidden'); }
+chEl('lbBtn').onclick = lbOpen;
+addEventListener('keydown', e => { if (e.code === 'Escape' && !chEl('lbSheet').classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); lbClose(); } }, true);
 
 /* ---------------- Per-frame ---------------- */
 function chEnterDrive() { chRefreshQuick(); chApplyPaint(); CH.prevJumps = 0; CH.jumpTimes = []; CH.prevBoat = false; CH.prevEject = false; REC.buf.length = 0; REC.ejStart = -1; CH.nitro = 1; CH.nitroOn = 0; if (chHas('radio') && CHS.sel.radio) radPlay(true); }
