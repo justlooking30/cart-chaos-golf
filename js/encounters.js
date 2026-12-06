@@ -222,7 +222,7 @@ function updateChase(dt) {
     const dist = d2(cart.pos, player.pos);
     const sees = !blocker || dist < e.cfg.see;
     if (sees) {
-      const c = e.cfg; e.lastKnown.copy(player.pos); cart.target.copy(player.pos);
+      const c = e.cfg; e.lastKnown.copy(player.pos); cart.target.copy(huntTarget(player.pos));
       cart.vmax = c.slowR && dist < c.slowR ? lerp(c.slowV, c.speed, clamp((dist - 2) / (c.slowR - 2), 0, 1)) : c.speed; // she eases off as she closes in: a window to grab the cart
       if (!e.sees) say(pick(LINES.chase), 1.8, true);
     } else {
@@ -237,6 +237,7 @@ function updateChase(dt) {
     $('chaseTitle').textContent = sees ? 'RUN!' : (nearTree ? 'Stay hidden...' : 'Find cover!');
     e.taunt -= dt; if (e.taunt < 0 && sees) { e.taunt = 3.5 + Math.random() * 2; say(pick(LINES.chase), 1.8, true); if (Math.random() < .5) sfx.horn(); }
     cartDrive(dt, { onBonk: () => { cart.stall = 1.8; sfx.bonk(); say(pick(LINES.bonk), 1.8, true); } });
+    huntUnstick(e, dt);
     girlHeadLookAt(eye); poseGirl(cart.girl, 'sit', e.t);
     const canSteal = dist < e.cfg.steal && Math.abs(cart.v) < e.cfg.stealV;
     $('stealPrompt').classList.toggle('hidden', !canSteal);
@@ -268,6 +269,35 @@ function updateChase(dt) {
   if (driving) { player.yaw = lerpAngle(player.yaw, cart.h + Math.PI, dt * 5); }
   cam.yaw = player.yaw; cam.roll = 0;
   if (e.phase === 'arrive' || e.phase === 'warn') chaseTurnToDaisy(dt); // the cart is off to one side: swing round to show her
+}
+/* Water between two points (the cart can't cross it: cartDrive pushes it back, so a hunt across an inlet used to stall for ever). */
+function waterBetween(a, b) {
+  const L = d2(a, b), n = Math.max(1, Math.ceil(L / 2));
+  for (let k = 1; k < n; k++) { const s = surfAt(a.x + (b.x - a.x) * k / n, a.z + (b.z - a.z) * k / n); if (s === 'water') return true; }
+  return false;
+}
+/* Where Daisy should drive to reach `goal`: straight at it, or, if water is in the way, through the hole's land route (The Leap's path round the inlet). */
+function huntTarget(goal) {
+  if (!waterBetween(cart.pos, goal)) return goal;
+  let best = null, bd = 1e9;
+  for (const [x, z] of H.route || []) {
+    const w = new V3(x, 0, z); if (d2(w, cart.pos) < 6 || waterBetween(cart.pos, w)) continue;
+    const c = d2(w, cart.pos) + d2(w, goal) * (waterBetween(w, goal) ? 1.6 : 1); if (c < bd) { bd = c; best = w; }
+  }
+  return best || goal;
+}
+/* Safety net for a hunt that makes no progress (stuck behind water, a cliff edge or a tree): after a few seconds, put her on dry land close to you and let her drive in. */
+function huntUnstick(e, dt) {
+  const dist = d2(cart.pos, player.pos);
+  if (e.bestD === undefined || dist < e.bestD - 1.5) { e.bestD = dist; e.noProg = 0; return; }
+  e.noProg = (e.noProg || 0) + dt; if (e.noProg < 4 || dist < 8) return;
+  for (let r = 14; r <= 26; r += 4) for (let k = 0; k < 16; k++) {
+    const a = player.yaw + Math.PI + k * .39 * (k % 2 ? 1 : -1), p = new V3(player.pos.x + Math.sin(a) * r, 0, player.pos.z + Math.cos(a) * r), s = surfAt(p.x, p.z);
+    if (s === 'water' || s === 'ob' || waterBetween(p, player.pos) || trees.some(t => Math.hypot(t.x - p.x, t.z - p.z) < t.tr + 3)) continue;
+    cart.pos.set(p.x, heightAt(p.x, p.z), p.z); cart.h = Math.atan2(player.pos.x - p.x, player.pos.z - p.z); cart.v = 0; cart.stall = 0; placeCart();
+    e.bestD = d2(cart.pos, player.pos); e.noProg = 0; return;
+  }
+  e.noProg = 0;
 }
 /* ---------------- Chase guidance: turn toward Daisy, an edge arrow while she is off-screen, a glowing hiding tree on Easy ---------------- */
 function chaseTurnToDaisy(dt) {

@@ -53,6 +53,15 @@ const CHECKS = {
     await page.evaluate(() => chooseDrink(DRINKS[2])); await wait(page, () => MIX.active || MIX.holding, null, 60000); await wait(page, () => !MIX.active && !MIX.holding && !SERVE.on && !SERVE.pre, null, 240000);
     const r = await page.evaluate(() => ({ menu: G.drinksMenu, inCart: cart.girl.parent === cart.group, st: G.state })); return { pass: items >= 5 /* the drinks menu is a menu of the day: 5 items */ && !r.menu && r.inCart && r.st === 'drive' && !bad(log).length, info: { items, ...r, bad: bad(log) } };
   },
+  async leapHunt({ page, log }) { // #83: after a splash on The Leap, Daisy stood 30 yd away across the inlet and the hunt never ended
+    await page.evaluate(() => { G.course = 'coast'; document.getElementById('startBtn').click(); G.hole = 1; startHole(); }); await wait(page, () => G.state === 'aim' && H.name === 'The Leap');
+    await page.evaluate(() => { const x = -32, z = 56; cam.pos.set(x, heightAt(x, z) + 1.7, z); cam.yaw = 0; G.ball.set(30, -17, 70); G.shotFrom.set(x, heightAt(x, z), z); G.sim = G.sim || {}; G.state = 'flight'; ballStop('water'); });
+    await wait(page, () => G.enc && G.enc.phase === 'hunt', null, 120000);
+    await page.evaluate(() => { const x = -32, z = 87; cart.pos.set(x, heightAt(x, z), z); cart.v = 0; cart.stall = 0; G.enc.t = 0; G.enc.bestD = undefined; window.__lh = { d: d2(cart.pos, player.pos), water: surfAt(player.pos.x, player.pos.z) }; }); // across the inlet from her
+    await wait(page, () => !G.enc || G.enc.phase !== 'hunt' || G.enc.t > 10.5, null, 240000);
+    const r = await page.evaluate(() => ({ phase: G.enc ? G.enc.phase : 'ended', t: G.enc ? G.enc.t : 0, lh: window.__lh }));
+    return { pass: r.phase !== 'hunt' && !bad(log).length, info: { ...r, bad: bad(log) } }; // the hunt must end (splat, steal or escape) within ~10 s of hunting
+  },
   async glb404({ page, log }) {
     await page.waitForTimeout(6000); const r = await page.evaluate(() => ({ daisyGlb: !!DAISY.glb, paulGlb: !!PAUL.glb, standIn: cart.girl.visible })); await startGolf(page);
     return { pass: !r.daisyGlb && !r.paulGlb && r.standIn && !bad(log).length, info: { ...r, bad: bad(log) } };
