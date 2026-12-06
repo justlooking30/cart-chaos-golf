@@ -16,7 +16,7 @@ html body #title .tHead h1 { margin: 0 0 2px; } html body #title .tHead .sub { m
 
 /* secondary: the other ways to play, quieter than Quick round */
 #title .tSecondary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-#title .tSecondary button.go { position: relative; margin: 0; padding: 6px 8px; min-height: 48px; font-size: calc(16px * var(--ts, 1)); white-space: nowrap; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+#title .tSecondary button.go { position: relative; margin: 0; padding: 6px 8px; min-height: 48px; font-size: calc(16px * var(--ts, 1)); white-space: normal; line-height: 1.1; overflow-wrap: break-word; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
 #title .tSecondary button.go:hover, #title .tSecondary button.go:focus-visible { background: rgba(255,255,255,.2); }
 #title .tSecondary .newBadge { top: -9px; right: -2px; }
 
