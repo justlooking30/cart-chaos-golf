@@ -40,6 +40,7 @@ addEventListener('keydown', e => { // capture phase, so a cigar key never also t
   e.preventDefault(); e.stopPropagation(); if (!e.repeat) chooseDrink(DRINKS[i]);
 }, true);
 function showDrinkMenu() {
+  if (G.state !== 'drive') touchMode('none'); // the aim controls (arrows, CLUB, SWING) hide during an order and handover; endEncounter() puts 'aim' back
   const list = $('drinkList'); list.textContent = '';
   DRINKS.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button';
