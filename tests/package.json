@@ -1,0 +1,12 @@
+{
+  "name": "cart-chaos-golf-tests",
+  "private": true,
+  "description": "Headless Playwright tests for Cart Chaos Golf (the game itself has no build step)",
+  "scripts": {
+    "smoke": "node smoke.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0",
+    "three": "0.128.0"
+  }
+}
