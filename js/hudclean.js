@@ -126,7 +126,7 @@ function hcShort(t) { // the bubble shows a short version; the spoken line is un
 }
 
 /* ---------------- Mini-map removed ---------------- */
-navMap = function () {};
+if (typeof navMap === "function") navMap = function () {};
 
 /* ---------------- Goals panel: one-line cards (icon, name, progress), details on tap, tabs for the rest ---------------- */
 function hcProgress(c) {
