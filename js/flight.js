@@ -43,7 +43,9 @@ const flWings = (() => {
 })();
 function flWingAnim(dt) {
   const target = FL.on ? 1 : 0; FL.k += clamp(target - FL.k, -dt / .5, dt / .7); const k = FL.k; flWings.visible = k > .01; if (!flWings.visible) return;
-  const e = k < 1 ? (target ? 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2) : k * k * (3 - 2 * k)) : 1, flut = Math.sin(FL.t * 15) * .025 * (FL.on ? 1 : 0);
+  const eu = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2), ef = k * k * (3 - 2 * k); // unfold overshoots a little; fold eases out
+  const want = k >= 1 ? 1 : target ? eu : ef; FL.e = FL.e === undefined || k <= 0 ? want : FL.e + clamp(want - FL.e, -8 * dt, 8 * dt); // slew-limited: reversing mid-way between the two curves never jumps
+  const e = Math.max(0, FL.e), flut = Math.sin(FL.t * 15) * .025 * (FL.on ? 1 : 0);
   for (const pv of flWings.userData.pivots) { const s = pv.userData.side; pv.scale.set(Math.max(.02, e), 1, 1); pv.rotation.set(0, s * (1 - e) * .95, -s * ((1 - e) * 1.5 + .07 + flut)); }
   flWings.userData.fin.scale.set(1, Math.max(.02, e), Math.max(.2, e));
 }
@@ -62,7 +64,7 @@ function flTrailTick(dt, emit) {
 }
 
 /* ---------------- Deploying, flying, landing ---------------- */
-function flightReset() { FL.on = false; FL.k = 0; FL.hold = 0; flWings.visible = false; flTrail.pts.visible = false; flTrail.life.fill(0); }
+function flightReset() { FL.on = false; FL.k = 0; FL.e = 0; FL.hold = 0; flWings.visible = false; flTrail.pts.visible = false; flTrail.life.fill(0); }
 function flightActive() { return FL.on; }
 function flightUpdate(dt, boost) { // called from updateDrive each frame; true when flight ran this frame (the caller then returns)
   FL.t += dt; flWingAnim(dt);
@@ -86,7 +88,7 @@ function flightStart() {
 }
 function flFold(how, vyHit) { // wings away: how = 'land' | 'water' | 'crash'
   FL.on = false; DRV.air = 0; cart.vy = 0; flTrailTick(0, false);
-  if (how === 'crash') { FL.k = 0; flWings.visible = false; } // thrown out: they are gone in a flash
+  if (how === 'crash') { FL.k = 0; FL.e = 0; flWings.visible = false; } // thrown out: they are gone in a flash
   DRV.pitch = -FL.p * .8; DRV.roll = FL.r * .9; void vyHit;
 }
 function flTreeHit() { // course trees, then the endless country's instanced ones; first one the cart is inside
