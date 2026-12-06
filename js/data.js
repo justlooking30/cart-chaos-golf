@@ -1,0 +1,63 @@
+'use strict';
+// Course data (holes, clubs, surfaces) and Daisy's lines.
+
+/* ---------------- Course data (1 unit = 1 yard; holes run toward +z) ---------------- */
+/* An original clifftop links course. The ocean lies east (+x) of each hole's coastline. */
+const COAST_HOLES = [
+  { name: "Gull's Rest", par: 4, pin: [-3, 376], green: [-4, 374, 14], fw: 19,
+    fairway: [[0, 30], [6, 150], [1, 260], [-4, 350]], coast: [[48, -80], [52, 90], [38, 250], [34, 430]],
+    bunkers: [[-24, 240, 8], [12, 360, 5], [-20, 382, 6]], water: [], seed: 21 },
+  { name: 'Sea Spray', par: 3, pin: [21, 151], green: [20, 150, 13], fw: 12, teeLift: 3.5,
+    fairway: [[0, 10], [2, 32]], coast: [[30, -80], [26, 18], [-14, 58], [-22, 92], [6, 124], [46, 148], [46, 260]],
+    bunkers: [[2, 156, 5], [36, 162, 5], [14, 134, 4]], water: [], seed: 23 },
+  { name: 'Long Shore', par: 5, pin: [73, 516], green: [72, 514, 15], fw: 21,
+    fairway: [[0, 30], [0, 200], [25, 330], [58, 440], [70, 494]], coast: [[42, -80], [46, 150], [78, 300], [112, 420], [122, 600]],
+    bunkers: [[-20, 215, 8], [48, 345, 7], [52, 520, 6], [90, 500, 5]], water: [], seed: 27 },
+];
+const HOLES = [
+  { name: 'The Welcome Mat', par: 4, pin: [12, 352], green: [10, 350, 15], fw: 20,
+    fairway: [[0, 30], [0, 130], [14, 240], [10, 330]],
+    bunkers: [[30, 336, 7], [-14, 250, 8], [-8, 366, 6]], water: [[-50, 175, 22]], seed: 3 },
+  { name: 'Splash Zone', par: 3, pin: [2, 166], green: [0, 165, 15], fw: 14,
+    fairway: [[0, 20], [0, 62]],
+    bunkers: [[-19, 171, 6], [19, 158, 6], [0, 186, 5]], water: [[0, 112, 24]], seed: 7 },
+  { name: 'Cart Path Carnage', par: 5, pin: [122, 500], green: [120, 498, 16], fw: 22,
+    fairway: [[0, 30], [0, 230], [55, 330], [105, 430], [118, 478]],
+    bunkers: [[-21, 225, 9], [84, 352, 8], [139, 506, 7], [100, 488, 6]], water: [[45, 262, 24]], seed: 11 },
+];
+const CLUBS = [
+  { name: 'Driver', carry: 245, loft: 12 },
+  { name: '3 Wood', carry: 220, loft: 14 },
+  { name: '5 Iron', carry: 185, loft: 18 },
+  { name: '7 Iron', carry: 160, loft: 24 },
+  { name: '9 Iron', carry: 130, loft: 32 },
+  { name: 'Pitching Wedge', carry: 105, loft: 38 },
+  { name: 'Sand Wedge', carry: 70, loft: 50 },
+  { name: 'Putter', carry: 40, loft: 0 },
+];
+const PUTTER = CLUBS.length - 1;
+const GRAV = 10.7;
+const SURF = {
+  rough:   { decel: 14, rest: .15, keep: .3, lie: .85, label: 'rough' },
+  tee:     { decel: 7, rest: .25, keep: .42, lie: 1, label: 'tee box' },
+  fairway: { decel: 7, rest: .25, keep: .42, lie: 1, label: 'fairway' },
+  fringe:  { decel: 5, rest: .22, keep: .45, lie: .97, label: 'fringe' },
+  green:   { decel: 2.8, rest: .2, keep: .5, lie: 1, label: 'green' },
+  bunker:  { decel: 30, rest: 0, keep: 0, lie: .6, label: 'bunker' },
+  water:   { decel: 99, rest: 0, keep: 0, lie: 0, label: 'water' },
+  ob:      { decel: 13, rest: .2, keep: .45, lie: 0, label: 'out of bounds' },
+};
+const SURF_IDS = [[0, 'rough'], [30, 'tee'], [60, 'fairway'], [110, 'fringe'], [160, 'green'], [210, 'bunker'], [250, 'water']];
+
+/* ---------------- Lines for Daisy ---------------- */
+const LINES = {
+  good: ['Nice shot, hon! 😍', 'Ooh, look at you go!', 'Wow! Cold drink on the house? 🍹', "That's going in my highlight reel!", 'Smooth swing, champ!', 'Pure! Did you hear that sound?!', 'Be still my heart... what a strike! 💖', "You're the best golfer I've seen all day!"],
+  great: ['NO WAY! Drinks are on me! 🎉', "That's the best thing I've seen all week!", 'Marry me. Kidding! ...mostly. 💍', 'Legend! I\'m telling the whole clubhouse!'],
+  bad: ['Ew. That was hideous.', 'You call that a golf swing?!', "That's it. I'm running you over. 🚗💨", 'Prepare to meet my bumper!', "I've seen better swings on a porch!", 'You owe me a new set of eyes. Hold still.'],
+  chase: ['Beep beep! 😈', 'Hold still!', 'Come back here!', 'Nowhere to run, hacker!', 'This cart does 15 mph, baby!', 'FORE! 🏎️'],
+  lost: ["Where'd you go?!", 'Hiding like your ball, huh?', 'I know you\'re out here...'],
+  bonk: ['OW! Who put a tree there?!', 'My cart! My beautiful cart!'],
+  steal: ["HEY! That's MY cart!", 'Get back here, you thief!', 'The drinks are in there!!'],
+  splat: ['Gotcha! 💅', 'Fore! ...oops, too late.', 'Next time, hit the fairway. 😘'],
+  hid: ['Ugh, fine. You win this time.', 'Hmph. I have drinks to sell anyway.'],
+};

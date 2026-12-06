@@ -1,7 +1,8 @@
 # Cart Chaos Golf
 
-`index.html` is a single-file, first-person golf game (no build step) over three holes, built
-with three.js r128 and its Sky shader from cdnjs/jsDelivr. You aim with ← / →, pick a club with ↑ / ↓ and swing with a
+Cart Chaos Golf is a first-person golf game over three holes, built with three.js r128 from cdnjs. There is no build
+step: open `index.html`, which loads `css/style.css` and the game scripts in `js/` (see `js/README.md` for what each
+file holds). You aim with ← / →, pick a club with ↑ / ↓ and swing with a
 three-press meter (start, power, accuracy). After a good shot Daisy, the cart girl, drives up to congratulate you. After a
 bad one (water, sand, out of bounds, the rough, a shank or a tree) she tries to run you over with her golf cart. You can
 escape by hiding behind a tree trunk until she loses track of you, or by stealing her cart (E) while it is slowed down.
