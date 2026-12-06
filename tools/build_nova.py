@@ -31,7 +31,7 @@ macro = {"gender": 0.0, "age": 0.5, "muscle": 0.62, "weight": 0.42, "proportions
 body = HumanService.create_human(mask_helpers=True, detailed_helpers=False, extra_vertex_groups=True, feet_on_ground=False, scale=0.1, macro_detail_dict=macro)
 body.name = 'Nova'
 SHAPE = {'head-oval': .4, 'l-eye-scale-incr': .2, 'r-eye-scale-incr': .2, 'l-cheek-bones-incr': .35, 'r-cheek-bones-incr': .35,
-         'chin-prominent-decr': .15, 'mouth-cupidsbow-incr': .35, 'eyebrows-angle-up': .2, 'nose-scale-horiz-decr': .15,
+         'chin-prominent-decr': .15, 'mouth-cupidsbow-incr': .3, 'mouth-lowerlip-volume-decr': .35, 'mouth-upperlip-volume-decr': .2, 'mouth-scale-horiz-decr': .12, 'eyebrows-angle-up': .2, 'nose-scale-horiz-decr': .15,
          # curvy, athletic figure: defined waist, fuller hips and seat
          'measure-waist-circ-decr': .5, 'hip-scale-horiz-incr': .3, 'buttocks-volume-incr': .3, 'measure-hips-circ-incr': .2,
          'stomach-tone-incr': .6, 'measure-neck-height-incr': .2}
@@ -108,7 +108,15 @@ def recolor(obj, tint, lo=.35, hi=1.15, name=None, alpha=False):
         new = bpy.data.images.new((name or obj.name) + '_tinted', w, h, alpha=alpha)   # opaque images export as JPEG
         px[:, :3] = np.clip(np.outer(f, tint), 0, 1); new.pixels.foreach_set(px.ravel()); new.update()
         new.file_format = img.file_format; node.image = new
-for m, node in base_color_images(parts['eyes']): node.image = bpy.data.images.load(f'{D}/eyes/materials/brown_eye.png')
+for m, node in base_color_images(parts['eyes']):
+    img = bpy.data.images.load(f'{D}/eyes/materials/brown_eye.png'); w, h = img.size
+    px = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)
+    lum = px[:, :3] @ np.array([.299, .587, .114]); sat = px[:, :3].max(1) - px[:, :3].min(1)
+    iris = np.maximum(np.clip((sat - .035) / .03, 0, 1), np.clip((.3 - lum) / .1, 0, 1))[:, None]   # the whites are almost colourless
+    dark = np.clip(lum[:, None] * 2.2, 0, 1) ** .8 * np.array([.42, .25, .13])   # iris: rich dark brown, keeps the texture's detail
+    white = px[:, :3] * .55 + np.array([.9, .88, .86]) * .45                      # whites: less red
+    px[:, :3] = np.clip(iris * dark + (1 - iris) * white, 0, 1)
+    img.pixels.foreach_set(px.ravel()); img.update(); img.pack(); img.name = 'eye_dark_brown'; node.image = img   # edit in place: keeps the image's alpha settings
 recolor(parts['top'], (0.03, 0.55, 0.52), lo=.55, hi=1.08, name='top_teal')
 recolor(parts['shorts'], (0.10, 0.24, 0.85), lo=.45, hi=1.1, name='shorts_blue')
 recolor(parts['shoes'], (0.97, 0.97, 0.97), lo=.78, hi=1.03, name='sneakers_white')
@@ -144,6 +152,7 @@ def makeup(body, eyes_obj):
         aegyo = np.maximum(aegyo, np.clip(1 - np.abs(d - .0145) / .0035, 0, 1) * (co[:, 2] < E[2] - .004) * front)   # under-eye shimmer
     inner = lipw * np.clip(1.25 - np.linalg.norm(co - lips_c, axis=1) / .02, 0, 1)                    # gradient lip: deeper at the centre
     uvl = body.data.uv_layers.active.data
+    lipw = np.clip((lipw - .45) * 4, 0, 1); inner = np.minimum(inner, lipw)        # colour stays inside the lip line
     effects = {'lips': lipw, 'inner': inner, 'blush': blush, 'shadow': shadow, 'liner': liner, 'aegyo': aegyo}
     for m, node in base_color_images(body):
         img = node.image; w, h = img.size
@@ -151,6 +160,7 @@ def makeup(body, eyes_obj):
         masks = {k: np.zeros((h, w), np.float32) for k in effects}
         sig = max(2.0, .0035 * w); rad = int(sig * 3)
         yy, xx = np.mgrid[-rad:rad + 1, -rad:rad + 1]; ker = np.exp(-(xx ** 2 + yy ** 2) / (2 * sig * sig)).astype(np.float32)
+        lk = np.exp(-(xx ** 2 + yy ** 2) / (2 * 1.1 ** 2)).astype(np.float32)   # tight kernel for a crisp lip line
         for poly in body.data.polygons:
             for li_ in poly.loop_indices:
                 vi = body.data.loops[li_].vertex_index
@@ -159,7 +169,8 @@ def makeup(body, eyes_obj):
                     u, v = uvl[li_].uv; cx, cy = int(u * w), int(v * h)
                     x0, x1, y0, y1 = max(cx - rad, 0), min(cx + rad + 1, w), max(cy - rad, 0), min(cy + rad + 1, h)
                     if x0 >= x1 or y0 >= y1: continue
-                    sub = ker[y0 - (cy - rad):y1 - (cy - rad), x0 - (cx - rad):x1 - (cx - rad)] * wv[vi]
+                    kk = lk if k in ('lips', 'inner') else ker
+                    sub = kk[y0 - (cy - rad):y1 - (cy - rad), x0 - (cx - rad):x1 - (cx - rad)] * wv[vi]
                     masks[k][y0:y1, x0:x1] = np.maximum(masks[k][y0:y1, x0:x1], sub)
         rgb = px[:, :, :3]
         def mix(mask, color, strength):
@@ -167,13 +178,15 @@ def makeup(body, eyes_obj):
         rgb = mix(masks['blush'], (.62, .3, .24), .3)           # warm rose-bronze blush
         rgb = mix(masks['shadow'], (.6, .4, .24), .32)         # soft bronze shimmer shadow
         rgb = mix(masks['aegyo'], (.75, .55, .4), .12)          # a soft warm highlight under the eyes
-        rgb = mix(masks['lips'], (.5, .24, .2), .5)             # nude-rose lip...
+        rgb = mix(masks['lips'], (.5, .22, .2), .55)            # nude-rose lip...
         rgb = mix(masks['inner'], (.4, .06, .11), .5)           # ...with a berry centre
         rgb = mix(masks['liner'], (.05, .03, .025), .65)        # soft dark liner with a small wing
         px[:, :, :3] = np.clip(rgb, 0, 1)
         new = bpy.data.images.new('skin_makeup', w, h, alpha=False); new.pixels.foreach_set(px.ravel()); new.update()
         new.file_format = img.file_format; node.image = new
 makeup(body, parts['eyes'])
+for sl in parts['eyes'].material_slots:   # wet, glossy eyes: MPFB's roughness 0.7 leaves a grey haze over the iris
+    sl.material.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .22
 
 # ---------------------------------------------------------------- binding helpers: everything we model is weighted like the nearest skin
 BONES = [b.name for b in rig.data.bones]
@@ -263,8 +276,9 @@ def jv(v, off):
     if key not in vmap:
         nv = bmj.verts.new(v.co + v.normal * off); vmap[key] = nv; src_of[nv] = v.index
     return vmap[key]
-OUT_OFF, IN_OFF = .019, .011
+OUT_OFF, IN_OFF = .03, .022            # a looser fit than the skin-tight first pass
 outer = [bmj.faces.new([jv(v, OUT_OFF) for v in f.verts]) for f in keep]
+OUTER = {v for f in outer for v in f.verts}
 inner = [bmj.faces.new([jv(v, IN_OFF) for v in f.verts][::-1]) for f in keep]
 bmj.edges.ensure_lookup_table()
 rims = []; keep_set = set(keep)
@@ -277,6 +291,14 @@ for f in keep:  # close the shell along the open edges and remember them for the
         rims.append((a.index, b.index))
 bmesh.ops.recalc_face_normals(bmj, faces=bmj.faces)
 jacket_mat = mat('jacket_magenta', (.48, .01, .2), rough=.2, metal=.25, coat=1.)
+for it in range(10):  # relax the shell so it hangs like fabric instead of following every curve of the body
+    bmesh.ops.smooth_vert(bmj, verts=bmj.verts[:], factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    for v in bmj.verts:  # but keep it clear of the skin
+        co, vi, d = kd.find(v.co); bv = body.data.vertices[vi]; gap = (v.co - bv.co).dot(bv.normal)
+        want = .014 if v in OUTER else .008
+        if gap < want: v.co += bv.normal * (want - gap)
+bmesh.ops.recalc_face_normals(bmj, faces=bmj.faces)
+JPOS = {k: v.co.copy() for k, v in vmap.items()}
 jacket = new_mesh('nova_jacket', bmj, [jacket_mat])
 bind(jacket)
 # gold piping along every open edge (hem, front, collar, cuffs)
@@ -292,7 +314,7 @@ for start in list(adj):
         cur = nxt[0]; loop.append(cur); used.add(cur)
     if len(loop) < 4: continue
     closed = start in adj[cur]
-    pts = [body.data.vertices[i].co + body.data.vertices[i].normal * (OUT_OFF + IN_OFF) / 2 for i in loop]
+    pts = [(JPOS[(i, OUT_OFF)] + JPOS[(i, IN_OFF)]) / 2 for i in loop]   # follow the relaxed jacket edge
     tube_into(bmt, pts, .0045, 6, closed=closed)
 trim = new_mesh('nova_jacket_trim', bmt, [GOLD]); bind(trim)
 bm_src.free()
