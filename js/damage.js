@@ -10,6 +10,7 @@ const DMG = {
   emit: 0, emitS: 0, parts: null, ui: null, flash: 0,
 };
 try { DMG.on = localStorage.getItem('ccg-damage') === '1'; } catch (e) {}
+if (!ADULT.crashes) DMG.on = false; // Settings > Adult content > Crashes off forces damage mode off
 const DMG_LINES = {
   hurt: ['Ow! My head!', 'Owwie! That really hurt!', 'Ow, ow, ow!', "I'm seeing little stars!", "Ooh, that's gonna leave a bruise.", "Okay, I'm okay! I think I'm okay!"],
   cart: ['Uh oh, the cart is smoking!', 'That noise does not sound healthy.', "I think we're losing a wheel!", 'Is it supposed to lean like that?', 'Sparks! There are sparks!'],
@@ -237,9 +238,9 @@ body:not(.driving) #dmgHud { top: auto; bottom: calc(max(10px, env(safe-area-ins
   // the title-screen switch, styled like the voice buttons
   const row = document.createElement('div'); row.className = 'voiceRow'; row.innerHTML = '<span>Slapstick mode</span><button id="dmgToggle" type="button" role="switch"></button><span class="sub" style="flex:1 1 180px">Dents, dizzy stars and yelps. Cartoon only, no blood.</span>';
   document.querySelector('.courseRow').before(row);
-  const sync = () => { const b = $('dmgToggle'); b.textContent = 'Damage & injuries: ' + (DMG.on ? 'On' : 'Off'); b.classList.toggle('dmgOn', DMG.on); b.setAttribute('aria-checked', DMG.on); };
-  $('dmgToggle').onclick = () => { DMG.on = !DMG.on; try { localStorage.setItem('ccg-damage', DMG.on ? '1' : '0'); } catch (e) {} dmgReset(); sync(); if (DMG.on) audioInit(); };
-  sync();
+  const sync = () => { const b = $('dmgToggle'); b.textContent = 'Damage & injuries: ' + (DMG.on ? 'On' : 'Off'); b.disabled = !ADULT.crashes; b.classList.toggle('dmgOn', DMG.on); b.setAttribute('aria-checked', DMG.on); };
+  $('dmgToggle').onclick = () => { if (!ADULT.crashes) return; DMG.on = !DMG.on; try { localStorage.setItem('ccg-damage', DMG.on ? '1' : '0'); } catch (e) {} dmgReset(); sync(); if (DMG.on) audioInit(); };
+  sync(); adultApply(); // adultApply greys the switch out while Crashes is off
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && DMG.on && G.state !== 'title' && !G.drinksMenu) dmgRepair(); });
 }
 function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD and the injured-camera wobble
