@@ -104,7 +104,7 @@ function updateFishing(dt) {
     if (F.t > 1.3) { endFishing(); say(pick(RIDE_LINES.escape), 2); showMsg('Too slow!', 'It stole the bait.', 1.6); }
   } else if (F.phase === 'reel') { // keep the line tight but not too tight
     const reeling = keys.KeyF, p = F.fish.power, surge = Math.sin(now * (2 + p * 3)) > .85 ? p * 1.4 : 0;
-    F.ten += ((reeling ? .5 + p * .55 : -.7) + surge) * dt; F.ten = Math.max(0, F.ten);
+    const gain = (reeling ? .5 + p * .55 : -.7) + surge; F.ten += (gain > 0 ? gain * chRodK() : gain) * dt; F.ten = Math.max(0, F.ten); // chRodK: the Pro Rod unlock
     F.dist += (reeling ? -(2.6 - p * 1.1) : p * .9) * dt;
     F.slack = F.ten < .08 ? F.slack + dt : 0;
     bob = cart.pos.clone().lerp(F.target, clamp(F.dist / (10 + F.fish.wt * .6), .05, 1.2)); bob.y = lvl - .05 + Math.sin(now * 9) * .06 * p;

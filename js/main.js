@@ -13,6 +13,7 @@ function frameStep() {
   const t = clock.elapsedTime;
   stateWatchdog(dt);
   if (flag) flag.rotation.y = Math.sin(t * 2) * .35;
+  surfUpdate(t); gullUpdate(t);
   rippleTex.offset.set(t * .012, t * .007); oceanTex.offset.set(t * .004, t * .0025);
   if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); } grassWind.value = t;
   { // keep the sun's shadow box centred just ahead of the viewer
@@ -81,9 +82,10 @@ function frameStep() {
   skyU.time.value = t; skyDome.position.copy(cam.pos);
   mixFollow(dt);
   { // a gentle zoom while Daisy mixes a drink for you on the course
-    const fovT = G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62;
+    const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62);
     if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
   }
+  chTick(dt);
   paulFrame(dt);
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
   chaseGuideUpdate(dt);

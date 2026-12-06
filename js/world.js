@@ -69,11 +69,12 @@ function worldMaterials() {
     const hole = new THREE.Vector4(1e9, 1e9, -1e9, -1e9);
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide, polygonOffset: L > 0, polygonOffsetFactor: L * 2, polygonOffsetUnits: L * 2 });
     m.onBeforeCompile = sh => {
-      sh.uniforms.uHole = { value: hole }; sh.uniforms.detailMap = { value: grassDetailTex };
+      sh.uniforms.uHole = { value: hole }; sh.uniforms.detailMap = { value: grassDetailTex }; sh.uniforms.macroMap = { value: grassMacroTex };
       sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform vec4 uHole;\nuniform sampler2D detailMap;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.fragmentShader = 'uniform vec4 uHole;\nuniform sampler2D detailMap;\nuniform sampler2D macroMap;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   if (vWP.x > uHole.x && vWP.z > uHole.y && vWP.x < uHole.z && vWP.z < uHole.w) discard;
   float fdet = 1.0 - smoothstep(50.0, 220.0, length(vWP.xz - cameraPosition.xz));
+  { float mc = texture2D(macroMap, vWP.xz / 61.0).r * .55 + texture2D(macroMap, vWP.xz / 19.7 + .21).r * .45; diffuseColor.rgb *= mix(vec3(.84, .98, .88), vec3(1.16, 1.03, .7), smoothstep(.38, .72, mc)); } // blotchy damp and dry patches, no visible tiling
   if (fdet > .01) { float dtl = texture2D(detailMap, vWP.xz / 1.3).r * .6 + texture2D(detailMap, vWP.xz / 9.5).r * .4; diffuseColor.rgb *= mix(1.0, .5 + dtl * 1.05, fdet); }`);
     };
     m.userData.hole = hole; W.mats.push(m);

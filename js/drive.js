@@ -52,6 +52,7 @@ function cartGround(x, z) { // ground (or bridge deck) under the four wheels
 const DRV_CAP = 30 / 2.045, DRV_SLOPE_MAX = 32 / 2.045;
 function updateDrive(dt) {
   dmgTick(dt);
+  if (chHoldActive()) { chHoldStep(dt); return; } // the goals panel, a replay or a results screen has the game paused (challenges.js)
   if (DRV.eject) { DRV.ejectCd = 0; updateEject(dt); return; } // thrown out of the cart: see eject.js
   DRV.ejectCd = Math.max(0, (DRV.ejectCd || 0) - dt);
   // touch joystick: a firm push forward (40% of the stick's travel) is full throttle, and a mostly-forward push has a wide steering dead
