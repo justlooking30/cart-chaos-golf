@@ -9,7 +9,7 @@ const { launch, shot } = require('./lib');
     let last = ''; setInterval(() => { const e = G.enc, key = G.state + ':' + (e ? e.phase + ':' + e.type : '') + (G.pturn ? ':P' : ''); const fo = +$('fade').style.opacity || 0; __marks.maxFade = Math.max(__marks.maxFade || 0, fo);
       if (key !== last) { last = key; const o = { k: key, fade: fo }; if (e && /^rd_/.test(e.phase) && !__marks.cartBall) { __marks.cartBall = +d2(cart.pos, G.ball).toFixed(1); } if (G.state === 'aim') o.camBall = +cam.pos.distanceTo(G.ball).toFixed(1); if (e && e.phase === 'rd_arrive') o.arriveCamBall = +cam.pos.distanceTo(G.ball).toFixed(1); __tr.push(o); } }, 20);
   });
-  const trace = () => page.evaluate(() => __tr), keys = async () => (await trace()).map(t => t.k);
+  const trace = () => page.evaluate(() => __tr), keys = async () => { await page.waitForTimeout(300); return (await trace()).map(t => t.k); };
   const fire = (club, power) => page.evaluate(([c, p]) => { G.club = c; G.aimYaw = smartAim(); hit(p, 0); }, [club, power]);
   const waitKey = (re, ms = 200000) => page.waitForFunction(r => __tr.some(t => new RegExp(r).test(t.k)), re, { timeout: ms }).then(() => true).catch(() => false);
   const backToAim = (ms = 250000) => page.waitForFunction(() => { const k = __tr.map(t => t.k); const li = k.lastIndexOf('flight::'); return G.state === 'aim' && !G.pturn && k.some(x => /^flight/.test(x)) && !G.enc; }, null, { timeout: ms }).then(() => true).catch(() => false);
