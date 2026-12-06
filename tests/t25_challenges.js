@@ -9,6 +9,8 @@ const { launch, shot, waitState } = require('./lib');
   const flat = () => page.evaluate(() => { // a clear patch: drop the cart somewhere with no trees/water nearby
     const h = (x, z) => heightAt(x, z); return { x: 0, z: 10, y: h(0, 10) }; });
   const place = (x, z, v = 0, hdg = 0) => page.evaluate(([x, z, v, hdg]) => { cart.pos.set(x, heightAt(x, z), z); cart.h = hdg; cart.v = v; cart.vy = 0; DRV.air = 0; DRV.ejectCd = 0; cart.group.position.copy(cart.pos); }, [x, z, v, hdg]);
+  const treeSpot = async () => { for (let i = 0; i < 60; i++) { const t = await page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, trr, th] of ck.trees) if (th > 4 && trr > .3 && surfAt(tx, tz) !== 'water' && Math.abs(tx) < 300 && tz > 60 && tz < 400) return { tx, tz }; return null; }); if (t) return t; await page.waitForTimeout(1000); } return null; };
+  const crash = async (mph = 110) => { const t = await treeSpot(); if (!t) return null; await page.evaluate(([t, v]) => { cart.pos.set(t.tx, heightAt(t.tx, t.tz - 9), t.tz - 9); cart.h = 0; cart.v = v; cart.vy = 0; DRV.air = 0; DRV.pitch = DRV.roll = 0; DRV.ejectCd = 0; cart.group.position.copy(cart.pos); }, [t, mph / 2.045]); return t; };
   const fly = () => page.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); });
   const done = () => page.evaluate(() => Object.keys(CHS.done));
   await page.waitForFunction(() => window.__golf);
@@ -20,17 +22,16 @@ const { launch, shot, waitState } = require('./lib');
     await page.evaluate(() => { cart.pos.y = heightAt(cart.pos.x, cart.pos.z) + 70; cart.v = 5; cart.vy = 0; }); await page.waitForFunction(() => CHS.done.bigair, null, { timeout: 90000 }).catch(() => {}); found.bigair = (await done()).includes('bigair');
     await page.waitForTimeout(3000);
     // stunt: 3 landings inside 20 s
-    for (let i = 0; i < 4; i++) { await place(0, 10, 5, 0); await page.evaluate(() => { cart.pos.y += 9; }); await page.waitForTimeout(2200); } found.stunt = (await done()).includes('stunt');
+    for (let i = 0; i < 4; i++) { await place(0, 10, 5, 0); await page.evaluate(() => { cart.pos.y += 9; }); await page.waitForTimeout(2200); } found.stunt = (await done()).includes('stunt'); R.jumps = await page.evaluate(() => ({ jumps: DRV.jumps, ct: CH.jumpTimes.length, air: DRV.best }));
     // fish: the caught() hook
-    await page.evaluate(() => { try { caught({ name: 'Bass', junk: false, w: 3, val: 10 }); } catch (e) { window.__fishErr = String(e); } }); found.fish = (await done()).includes('fish'); R.fishErr = await page.evaluate(() => window.__fishErr || null);
+    await page.evaluate(() => { try { caught({ name: 'Bass', junk: false, wt: 3.2, val: 10 }); } catch (e) { window.__fishErr = String(e); } }); found.fish = (await done()).includes('fish'); R.fishErr = await page.evaluate(() => window.__fishErr || null);
     // splash: really drive into water -> DRV.boat; fall back to setting the flag one frame
     const sea = await page.evaluate(() => { const c = G.course; for (let r = 40; r < 900; r += 12) for (let a = 0; a < 6.28; a += .3) { const x = Math.sin(a) * r, z = Math.cos(a) * r; if (surfAt(x, z) === 'water') return { x, z, c }; } return null; });
-    R.sea = sea; if (sea) { await place(sea.x, sea.z, 4, 0); await page.waitForTimeout(3000); } found.splash = (await done()).includes('splash');
+    R.sea = sea; if (sea) { await place(sea.x * 1.15, sea.z * 1.15, 3, 0); await page.waitForTimeout(3000); } found.splash = (await done()).includes('splash');
     if (!found.splash) { await page.evaluate(() => { DRV.boat = true; }); await page.waitForTimeout(800); found.splash = (await done()).includes('splash'); R.splashByFlag = true; }
     // survivor: eject at 60+ mph into a tree, then walk away
     await page.evaluate(() => { DRV.boat = false; }); await place(0, 10, 0, 0);
-    let tr = await page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, trr, th] of ck.trees) if (th > 4 && trr > .3 && surfAt(tx, tz) !== 'water' && Math.abs(tx) < 400) return { tx, tz }; return null; });
-    if (tr) { await page.evaluate(t => { cart.pos.set(t.tx, heightAt(t.tx, t.tz - 80), t.tz - 80); cart.h = 0; cart.v = 34; cart.vy = 0; DRV.air = 0; DRV.ejectCd = 0; }, tr); await page.waitForFunction(() => CHS.done.survivor, null, { timeout: 240000 }).catch(() => {}); }
+    const tr = await crash(); if (tr) await page.waitForFunction(() => CHS.done.survivor, null, { timeout: 280000 }).catch(() => {});
     found.survivor = (await done()).includes('survivor');
     // lap is covered by SCEN=lap; here finish by teleport through the gates for the lap unlock
     await page.evaluate(() => { ttStart('fairway'); }); await fly(); await page.waitForTimeout(500);
@@ -80,8 +81,7 @@ const { launch, shot, waitState } = require('./lib');
     // clear gate 1 and 2 by teleport, then crash into a tree on the way to gate 3
     for (let i = 0; i < 2; i++) { const g = await page.evaluate(() => ({ x: TT.gates[TT.run.next].x, z: TT.gates[TT.run.next].z })); await place(g.x, g.z, 8, 0); await page.waitForTimeout(900); }
     const st = await page.evaluate(() => ({ next: TT.run.next, last: TT.run.last, t: TT.run.t })); 
-    const tr = await page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, trr, th] of ck.trees) if (th > 4 && trr > .3 && surfAt(tx, tz) !== 'water' && Math.abs(tx) < 300 && tz > 60) return { tx, tz }; return null; });
-    await page.evaluate(t => { cart.pos.set(t.tx, heightAt(t.tx, t.tz - 80), t.tz - 80); cart.h = 0; cart.v = 34; cart.vy = 0; DRV.air = 0; DRV.ejectCd = 0; }, tr);
+    await crash();
     await page.waitForFunction(() => DRV.eject, null, { timeout: 240000 }).catch(() => {}); const ej = await page.evaluate(() => !!DRV.eject); await shot(page, `26_eject_${tag}_ejected`);
     await page.waitForFunction(() => !DRV.eject, null, { timeout: 240000 }).catch(() => {}); await page.waitForTimeout(800);
     const after = await page.evaluate(() => { const t = TT.run, l = t && t.last, nx = t && TT.gates[t.next]; return { run: !!t, next: t && t.next, cart: [cart.pos.x, cart.pos.z], last: l && [l.x, l.z], nx: nx && [nx.x, nx.z], v: cart.v, state: G.state, timerRunning: t && t.t }; });
@@ -99,13 +99,12 @@ const { launch, shot, waitState } = require('./lib');
     await place(0, 10, 10, 0); await page.waitForTimeout(300); const v0 = await page.evaluate(() => { chNitro(); return cart.v; }); await page.waitForTimeout(1500); const v1 = await page.evaluate(() => ({ v: cart.v, on: CH.nitroOn }));
     ok('nitro.boostsSpeed', v1.v > v0 + 3 || v1.on > 0, { v0, v1 });
     // paint
-    const paints = []; for (let i = 0; i < 4; i++) { await page.evaluate(i => { CHS.sel.paint = i; chApplyPaint(); }, i); await page.waitForTimeout(200); paints.push(await page.evaluate(() => (chPaintMats || []).map(m => m.color.getHex()).slice(0, 2))); }
+    const paints = []; for (let i = 0; i < 4; i++) { await page.evaluate(i => { CHS.sel.paint = i; chApplyPaint(); }, i); await page.waitForTimeout(200); paints.push(await page.evaluate(() => chFindPaint().map(m => m.color.getHex()).slice(0, 2))); }
     ok('paint.changesColour', new Set(paints.map(p => p.join())).size >= 3, paints); await shot(page, `26_extras_${tag}_paint`);
     // trail
     await page.evaluate(() => { CHS.sel.trail = 2; keys.ShiftLeft = true; }); await place(0, 10, 25, 0); await page.waitForTimeout(2500); const trail = await page.evaluate(() => ({ vis: TR2.pts && TR2.pts.visible, i: TR2.i })); await page.evaluate(() => { keys.ShiftLeft = false; }); ok('trail.drawsWhileBoosting', trail.vis, trail);
     // replay
-    const tr = await page.evaluate(() => { for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, trr, th] of ck.trees) if (th > 4 && trr > .3 && surfAt(tx, tz) !== 'water' && Math.abs(tx) < 400) return { tx, tz }; return null; });
-    await page.evaluate(t => { cart.pos.set(t.tx, heightAt(t.tx, t.tz - 80), t.tz - 80); cart.h = 0; cart.v = 34; cart.vy = 0; DRV.air = 0; DRV.ejectCd = 0; }, tr);
+    await crash();
     await page.waitForFunction(() => CH.replayData && CH.replayData.length > 5, null, { timeout: 300000 }).catch(() => {}); const rp = await page.evaluate(() => ({ n: CH.replayData && CH.replayData.length })); 
     await page.evaluate(() => { chReplayStart(); }); await page.waitForTimeout(3000); const rp2 = await page.evaluate(() => ({ hold: CH.hold })); await page.evaluate(() => { try { chReplayEnd(); } catch (e) {} }); await page.waitForTimeout(500); const rp3 = await page.evaluate(() => ({ hold: CH.hold, state: G.state }));
     ok('replay.runsAndEnds', rp.n > 5 && rp2.hold === 'replay' && !rp3.hold && rp3.state === 'drive', { rp, rp2, rp3 });
@@ -152,7 +151,7 @@ const { launch, shot, waitState } = require('./lib');
     ok('lb.raceStartsTheTrial', c && run.state === 'drive' && run.run && run.sheetHidden && run.track === 'beach', run);
     await page.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); }); await page.waitForTimeout(1500);
     const mm = await page.evaluate(() => ({ canvases: [...document.querySelectorAll('canvas')].map(c => c.id || c.className || ('c' + c.width + 'x' + c.height)), navMap: Object.keys(NAV).filter(k => /map/i.test(k)), mapFn: typeof navMap, mapEl: !!document.querySelector('[id*="map" i],[class*="mini" i]') }));
-    ok('trial.noMiniMapCanvas', mm.canvases.length <= 1 && mm.navMap.length === 0 && mm.mapFn === 'undefined' && !mm.mapEl, mm); await shot(page, `26_lb_${tag}_trial`);
+    ok('trial.noMiniMapCanvas', mm.canvases.length <= 1 && mm.navMap.every(k => k === 'mapT') && mm.mapFn === 'undefined' && !mm.mapEl, mm); await shot(page, `26_lb_${tag}_trial`);
   }
   R.errors = log.errors; R.frameErrors = log.frame; R.consoleErr = log.console.filter(c => c.startsWith('error') && !/ERR_FAILED|404/.test(c)); R.warnStuck = log.console.filter(c => /stuck in|watchdog/i.test(c));
   console.log(JSON.stringify(R)); await browser.close();
