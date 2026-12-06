@@ -560,10 +560,7 @@ function loadHole(i, opts = {}) {
   buildRocks(); gullsPlace();
 
   // pin, cup, tee markers, OB stakes
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.6, 6), M(0xffffff)); pole.position.set(H.pin[0], H.pinV.y + 1.3, H.pin[1]); holeGroup.add(pole);
-  const flagShape = new THREE.Shape(); flagShape.moveTo(0, 0); flagShape.lineTo(1.1, -.32); flagShape.lineTo(0, -.64);
-  flag = new THREE.Mesh(new THREE.ShapeGeometry(flagShape), new THREE.MeshStandardMaterial({ color: 0xd8222f, side: THREE.DoubleSide, roughness: .8 })); flag.position.set(H.pin[0], H.pinV.y + 2.58, H.pin[1]); holeGroup.add(flag);
-  const cup = new THREE.Mesh(new THREE.CircleGeometry(.14, 16), new THREE.MeshBasicMaterial({ color: 0x111111 })); cup.rotation.x = -Math.PI / 2; cup.position.set(H.pin[0], H.pinV.y + .02, H.pin[1]); holeGroup.add(cup);
+  buildPin(holeGroup, i);
   for (const sx of [-4, 4]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 24, 16), M(0xc81e1e, { roughness: .3 })); m.position.set(sx, heightAt(sx, 1) + .09, 1); m.castShadow = true; holeGroup.add(m); }
   const stakeGeo = new THREE.CylinderGeometry(.06, .06, 1.1, 5), stakeMat = M(0xffffff);
   const { minX: ox0, maxX: ox1, minZ: oz0, maxZ: oz1 } = H.ob;
