@@ -127,6 +127,7 @@ function stateWatchdog(dt) {
     } catch (err) { console.error('scorecard', err); }
   };
 }
+syncResume(); // ui.js loads before range.js (DIFFS), so the title's Resume button is set here
 loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
 requestAnimationFrame(frame);
 // debug/test hook
