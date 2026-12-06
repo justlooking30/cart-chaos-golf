@@ -224,8 +224,11 @@ html body #dmgHud.dmgOpen { width: min(210px, 56vw); padding: 6px 9px; backgroun
 #dmgHud.dmgOpen .r > span:first-child, #dmgHud.dmgOpen #dmgCartTxt, #dmgHud.dmgOpen #dmgYouTxt, #dmgHud.dmgOpen #dmgDaisyTxt { display: inline; }
 #dmgHud.dmgOpen .bar { height: 8px; }
 #dmgHud button { pointer-events: auto; font: 700 12px var(--display); border: 1px solid var(--line); background: var(--pink); color: #fff; cursor: pointer; }
-#dmgHud #dmgRepair { position: absolute; right: 0; top: calc(100% + 6px); width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; margin: 0; border-radius: 50%; font-size: 0; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+/* phones in golf / range: the right side is crowded (drink, swing, club), so the bars sit on the left edge and Repair opens to their right */
+html body.touch:not(.driving) #dmgHud { right: auto; left: max(4px, env(safe-area-inset-left)); }
+#dmgHud #dmgRepair { position: absolute; right: calc(100% + 6px); top: 50%; margin-top: -22px !important; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 0; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
 #dmgHud #dmgRepair::before { content: '🔧'; font-size: 22px; line-height: 42px; } #dmgHud #dmgRepair kbd { display: none; }
+html body.touch:not(.driving) #dmgHud #dmgRepair { right: auto; left: calc(100% + 6px); }
 #dmgHud.dmgBroke #dmgRepair { animation: dmgPulse .6s infinite alternate; } @keyframes dmgPulse { to { transform: scale(1.12); } }
 #dmgHud button[hidden] { display: none; } #dmgCartFill { background: #ffb347; } #dmgHud.dmgBroke #dmgCartFill { background: #ff5a4d; } #dmgYouFill, #dmgDaisyFill { background: #c58bff; }
 #dmgDizzy { position: fixed; left: 0; right: 0; top: 0; height: 30vh; pointer-events: none; z-index: 5; } #dmgDizzy span { position: absolute; font-size: clamp(22px, 4vw, 38px); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
