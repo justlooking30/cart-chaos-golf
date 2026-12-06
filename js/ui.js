@@ -102,8 +102,8 @@ document.querySelectorAll('.tbtn').forEach(b => {
     if (k === 'KeyF' && G.state === 'drive') fishPress();
   });
   // keep the press until the finger actually lifts; sliding a little off the button no longer releases it
-  b.addEventListener('pointerdown', e => { try { b.setPointerCapture(e.pointerId); } catch (err) {} });
-  const up = () => { keys[k] = false; }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('pointerdown', e => { b._t = (b._t || 0) + 1; try { b.setPointerCapture(e.pointerId); } catch (err) {} });
+  const up = () => { const t = b._t; requestAnimationFrame(() => requestAnimationFrame(() => { if (b._t === t) keys[k] = false; })); }; /* held for at least a frame so a quick tap is never missed */ b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
 });
 const jz = $('joyZone'), jb = $('joyBase'), knob = $('joyKnob'), JR = 46, JDEAD = .12;
 function joyMove(e) {
@@ -142,7 +142,7 @@ if (isTouch) {
   addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest || !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault());
   $('drinkBtn').textContent = '🍹 Drink';
-  const TSUB = { 'W / S drive · A / D steer · Shift boost · C camera · Esc menu': 'Joystick to drive and steer · BOOST for speed · Menu top right',
+  const TSUB = { 'W / S drive · A / D steer · Shift boost · C camera · Esc menu': 'Joystick to drive and steer · BOOST for speed · Menu in the top panel',
     'Unlimited balls · up/down picks a club · Esc for the menu': 'Unlimited balls · CLUB picks a club · Menu to leave', 'Press R (or Repair) to fix the cart': 'Tap Repair to fix the cart', 'W to floor it, A/D to steer': 'Stick up to floor it, left / right to steer' };
   const showMsg0 = showMsg; showMsg = (text, sub = '', secs) => showMsg0(text, TSUB[sub] || sub, secs);
   const ch = $('chaseHelp'), fixCh = () => { const t = ch.textContent; let n = t;

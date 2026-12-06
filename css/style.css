@@ -275,3 +275,4 @@ body.touch #cigarAsk .dBtns { justify-content: center; }
   #tClub { right: calc(var(--ir) + 90px); width: 54px; height: 54px; } #tSwing { width: 80px; height: 80px; font-size: 16px; }
   #joyBase { width: 116px; height: 116px; } #tSprint { width: 76px; height: 76px; } #tFish { right: calc(var(--ir) + 84px); }
 }
+body.touch .card { box-sizing: border-box; }
