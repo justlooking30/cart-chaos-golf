@@ -146,8 +146,8 @@ if (isTouch) {
     'Unlimited balls · up/down picks a club · Esc for the menu': 'Unlimited balls · CLUB picks a club · Menu to leave', 'Press R (or Repair) to fix the cart': 'Tap Repair to fix the cart', 'W to floor it, A/D to steer': 'Stick up to floor it, left / right to steer' };
   const showMsg0 = showMsg; showMsg = (text, sub = '', secs) => showMsg0(text, TSUB[sub] || sub, secs);
   const ch = $('chaseHelp'), fixCh = () => { const t = ch.textContent; let n = t;
-    if (/^Run to the glowing tree/.test(t)) n = 'Drag the stick to the glowing tree and keep its trunk between you and Daisy · STEAL her cart when it is slow';
-    else if (/^Hide behind/.test(t)) n = 'Drag the stick to run · hide behind a tree · STEAL her cart when it is slow';
+    if (/^Run to the glowing tree/.test(t)) n = 'Drag the stick to the glowing tree and keep its trunk between you and Daisy · tap STEAL to take her cart while it\'s slow';
+    else if (/^Hide behind/.test(t)) n = 'Drag the stick to run · hide behind a tree · tap STEAL to take her cart while it\'s slow';
     else if (/^W to floor/.test(t)) n = 'Stick up to floor it, left / right to steer. Keep away from her!';
     if (n !== t) ch.textContent = n; };
   new MutationObserver(fixCh).observe(ch, { childList: true, characterData: true, subtree: true }); fixCh();
