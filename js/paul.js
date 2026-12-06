@@ -154,8 +154,16 @@ function resetGuyJoints() { // clear what the golf poses set that poseGirl() doe
 function glbLoad(fig, cfg, label) { // fetch lazily; failures keep the stand-in
   if (cfg.modelRequested) return; cfg.modelRequested = true;
   try {
-    if (!THREE.GLTFLoader || location.protocol === 'file:') return; // browsers block file:// reads, so keep the stand-in quietly
-    new THREE.GLTFLoader().load(cfg.GLB_URL, gltf => { try { glbAttach(fig, cfg, gltf.scene); } catch (e) { console.warn(label + ' model not used:', e && e.message); } }, undefined, () => {});
+    if (!THREE.GLTFLoader) return;
+    // the model ships as <name>.glb.js (base64 in window.CCG_MODELS), which loads from file:// and from hosts that don't serve .glb
+    const key = cfg.GLB_URL.replace(/^.*\//, '').replace(/\.glb$/, '');
+    const use = () => {
+      const b64 = (window.CCG_MODELS || {})[key]; if (!b64) return;
+      const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      delete window.CCG_MODELS[key]; // free the base64 copy
+      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { glbAttach(fig, cfg, gltf.scene); } catch (e) { console.warn(label + ' model not used:', e && e.message); } }, () => {});
+    };
+    const s = document.createElement('script'); s.src = cfg.GLB_URL + '.js'; s.onload = use; s.onerror = () => {}; document.head.appendChild(s);
   } catch (e) {}
 }
 const ensurePaulModel = () => glbLoad(paul, PAUL, 'Paul');
