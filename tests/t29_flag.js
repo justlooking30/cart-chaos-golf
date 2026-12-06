@@ -23,15 +23,18 @@ const { launch, shot } = require('./lib');
     const ring = [L, Rr, T, Bt].filter(Boolean); if (!inner || !ring.length) return null; const rm = [0, 1, 2].map(k => ring.reduce((a, r) => a + r[k], 0) / ring.length); const lum = c => .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
     return { dist: Math.round(Math.hypot(inner[0] - rm[0], inner[1] - rm[1], inner[2] - rm[2])), dLum: Math.round(Math.abs(lum(inner) - lum(rm))), inner: inner.map(Math.round), ring: rm.map(Math.round) };
   }, [m, buf.toString('base64')]);
+  const fs = require('fs'), path = require('path');
+  const zoom = async (m, buf, name) => { const b64 = await page.evaluate(async ([m, b64]) => { const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode(); const sc = img.width / innerWidth, cx = (m.x0 + m.x1) / 2 * sc, cy = (m.y0 + m.y1) / 2 * sc, w = 200, h = 120, x = Math.max(0, Math.min(img.width - w, cx - w / 2)), y = Math.max(0, Math.min(img.height - h, cy - h / 2)), Z = 4; const c = document.createElement('canvas'); c.width = w * Z; c.height = h * Z; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, x, y, w, h, 0, 0, w * Z, h * Z); g.strokeStyle = 'rgba(255,255,0,.9)'; g.lineWidth = 2; g.strokeRect((m.x0 * sc - x) * Z, (m.y0 * sc - y) * Z, (m.x1 - m.x0) * sc * Z, (m.y1 - m.y0) * sc * Z); return c.toDataURL('image/png').split(',')[1]; }, [m, buf.toString('base64')]); fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true }); fs.writeFileSync(path.join(__dirname, 'shots', name + '.png'), Buffer.from(b64, 'base64')); };
   for (const course of ['coast', 'parkland']) for (let h = 0; h < 3; h++) {
     await page.evaluate(([c, h]) => { G.course = c; G.hole = h; startHole(); }, [course, h]); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 120000 }); await page.waitForTimeout(1800);
+    await page.evaluate(() => { const e = document.getElementById('msg'); if (e) e.style.display = 'none'; }); /* the hole-intro banner sits over the horizon where the pin is */ await page.waitForTimeout(300);
     const m = await measure(); if (!m) { R.holes.push({ course, h, none: true }); continue; }
-    const buf = await page.screenshot(); await shot(page, `31_flag_${tag}_${course}${h}_tee`); const ct = await contrast(m, buf).catch(e => ({ err: String(e).slice(0, 80) }));
+    const buf = await page.screenshot(); await shot(page, `31_flag_${tag}_${course}${h}_tee`); await zoom(m, buf, `31_flag_${tag}_${course}${h}_tee_zoom`); const ct = await contrast(m, buf).catch(e => ({ err: String(e).slice(0, 80) }));
     R.holes.push({ course, h, name: await page.evaluate(() => H.name), w: Math.round(m.w), hgt: Math.round(m.h), area: Math.round(m.area), onscreen: +m.onscreen.toFixed(2), behind: m.behind, dist: Math.round(m.dist), contrast: ct });
     // approach / putting views: the ball at 150, 60, 25 and 8 yd from the pin on the line back toward the tee, aimed at the pin (the game's own aim camera)
     for (const d of [150, 60, 25, 8]) {
       await page.evaluate(d => { const px = H.pin[0], pz = H.pin[1], len = Math.hypot(px, pz) || 1, bx = px - px / len * d, bz = pz - pz / len * d; G.ball.set(bx, heightAt(bx, bz) + BALL_R, bz); G.aimYaw = yawTo(px - bx, pz - bz); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0; }, d);
-      await page.waitForTimeout(900); const mv = await measure(); if (!mv) continue; const bv = await page.screenshot(); if (h === 0 || d === 150) await shot(page, `31_flag_${tag}_${course}${h}_d${d}`); const cv2 = await contrast(mv, bv).catch(e => ({ err: String(e).slice(0, 80) }));
+      await page.waitForTimeout(900); const mv = await measure(); if (!mv) continue; const bv = await page.screenshot(); if (h === 0 || d === 150) await shot(page, `31_flag_${tag}_${course}${h}_d${d}`); if (d === 150) await zoom(mv, bv, `31_flag_${tag}_${course}${h}_d150_zoom`); const cv2 = await contrast(mv, bv).catch(e => ({ err: String(e).slice(0, 80) }));
       (R.views = R.views || []).push({ course, h, d, w: Math.round(mv.w), hgt: Math.round(mv.h), area: Math.round(mv.area), onscreen: +mv.onscreen.toFixed(2), behind: mv.behind, contrast: cv2 });
     }
   }
