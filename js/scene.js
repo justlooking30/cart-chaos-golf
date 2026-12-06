@@ -72,17 +72,9 @@ skyDome.scale.setScalar(2500); skyDome.renderOrder = -10; skyDome.frustumCulled 
   const pm = new THREE.PMREMGenerator(renderer); const envScene = new THREE.Scene(); const em = new THREE.Mesh(skyDome.geometry, skyMat); em.scale.setScalar(2500); envScene.add(em);
   scene.environment = pm.fromScene(envScene, 0, 0.1, 5000).texture; pm.dispose();
 }
-{ // solve the fog colour so that, after ACES tone mapping, it lands on the sky's horizon haze colour
-  const aces = c => {
-    const m = (a, b, d) => [0.59719 * a + 0.35458 * b + 0.04823 * d, 0.076 * a + 0.90834 * b + 0.01566 * d, 0.0284 * a + 0.13383 * b + 0.83777 * d];
-    let v = m(c[0], c[1], c[2]).map(q => q * renderer.toneMappingExposure / 0.6);
-    v = v.map(q => (q * (q + 0.0245786) - 0.000090537) / (q * (0.983729 * q + 0.4329510) + 0.238081));
-    return [1.60475 * v[0] - 0.53108 * v[1] - 0.07367 * v[2], -0.10208 * v[0] + 1.10813 * v[1] - 0.00605 * v[2], -0.00327 * v[0] - 0.07276 * v[1] + 1.07602 * v[2]].map(q => Math.min(.999, Math.max(1e-4, q)));
-  };
-  const tg = lin(SKY_HORIZON), t = [tg.r, tg.g, tg.b]; let f = t.slice();
-  for (let i = 0; i < 40; i++) { const o = aces(f); f = f.map((q, k) => Math.min(8, q * t[k] / o[k])); }
-  scene.fog.color.setRGB(f[0], f[1], f[2]);
-}
+// Fog is mixed in after tone mapping and sRGB encoding (three r128 puts fog_fragment last), so its colour is a plain display colour: exactly the sky's horizon haze.
+// (It used to be solved so that it "came out" right after ACES, which gave components above 1 that clamp to a glowing cyan band at the horizon.)
+scene.fog.color.set(SKY_HORIZON);
 
 const hemi = new THREE.HemisphereLight(0x8fbaf5, 0x4f6a2e, 0.66); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe0ae, 2.8);
