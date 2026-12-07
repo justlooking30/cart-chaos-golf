@@ -1,0 +1,9 @@
+desktop_chaos mode in effect: false
+desktop_chaos title texts 30 BAD: [] tabs: []
+desktop_chaos aim texts 34 BAD: ["Bar tab"] tabs: ["Bar tab"]
+desktop_chaos drinks_menu_golf texts 19 BAD: ["Bar tab"] tabs: ["Bar tab"]
+desktop_chaos card texts 22 BAD: ["Bar tab"] tabs: ["Bar tab"]
+desktop_chaos drive_hud texts 32 BAD: [] tabs: []
+desktop_chaos drinks_menu_drive texts 24 BAD: ["Grape juice, ginger ale and lime. No vodka."] tabs: ["The game is paused. It all goes on your tab."]
+desktop_chaos card text: "Hole 1 · Gull's Rest\nPar 4 · 376 yds\nStrokes 1 · Total E\nBar tab $7"
+desktop_chaos errors 0 0
