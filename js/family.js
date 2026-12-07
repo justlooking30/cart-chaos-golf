@@ -13,7 +13,7 @@ function famApply() {
   famSwap(FOOTLONG, 'desc', FAMILY_FOOTLONG.desc); famSwap(FOOTLONG, 'line', FAMILY_FOOTLONG.line);
   famSwap(MIX_LINES, 'greet', FAMILY_MIX.greet);
   const sp = DRINK_POOL.find(d => d.name === 'Sports drink'); if (sp) { famSwap(sp, 'desc', FAMILY_SPORTS); famSwap(sp, 'line', 'Sports drink! Cold and fruity.'); }
-  const vt = DRINK_POOL.find(d => d.name === 'Virgin Transfusion'); if (vt) { famSwap(vt, 'desc', FAMILY_VIRGIN.desc); famSwap(vt, 'line', FAMILY_VIRGIN.line); }
+  const vt = DRINK_POOL.find(d => d.name === 'Virgin Transfusion' || d.name === FAMILY_VIRGIN.name); if (vt) { famSwap(vt, 'name', FAMILY_VIRGIN.name); famSwap(vt, 'desc', FAMILY_VIRGIN.desc); famSwap(vt, 'line', FAMILY_VIRGIN.line); }
   const pt = $('premiseText'); if (pt) pt.textContent = pt.dataset[famOn() ? 'family' : 'chaos'];
   const hf = $('helpFam'); if (hf) hf.hidden = !famOn();
   if (famOn() && typeof ensureFamilyModel === 'function') ensureFamilyModel();
