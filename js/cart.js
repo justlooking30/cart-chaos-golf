@@ -192,6 +192,8 @@ function poseGirl(girl, mode, t, ctx = {}) {
     if (side > 0) { T.a0x = -1.12; T.a0z = .28; T.e0x = -.45; T.a1x = -1.3; T.a1z = .6; T.e1x = -.2; T.e1z = 0; }
     else { T.a1x = -1.12; T.a1z = -.28; T.e1x = -.45; T.a0x = -1.3; T.a0z = -.6; T.e0x = -.2; T.e0z = 0; }
     T.sy = lookY * .4; T.sx = .06;
+  } else if (mode === 'wipe') { // Caddy mode: holds the club out in front and rubs it down with the towel
+    const s = Math.sin(now * 11); T.a0x = -1.1; T.a0z = -.12; T.e0x = -.95; T.a1x = -1.15 + s * .16; T.a1z = .1 + s * .1; T.e1x = -.95 + s * .12; T.sx = .1; T.hx += .3; T.hy *= .5;
   } else if (mode === 'ride') { // passenger: hangs on to the roof post, leans with the turns, arms up in the air
     T.a0x = -2.0; T.a0z = -.42; T.e0x = -.35; T.a1x = -.55; T.a1z = .15; T.e1x = -.95;
     T.sz = -(ctx.lat || 0) * .1; T.sx = -(ctx.accel || 0) * .015;
