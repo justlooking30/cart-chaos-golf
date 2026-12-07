@@ -858,5 +858,29 @@
  {
   "t": "Sports drink! Cold and fruity.",
   "angry": false
+ },
+ {
+  "t": "Paul's buying, hon! Cold ones all round!",
+  "angry": false
+ },
+ {
+  "t": "Paul won! You're buying the round, hon!",
+  "angry": false
+ },
+ {
+  "t": "A tie? Then you split the tab!",
+  "angry": false
+ },
+ {
+  "t": "Paul's buying the lemonades!",
+  "angry": false
+ },
+ {
+  "t": "You're buying the lemonades, champ!",
+  "angry": false
+ },
+ {
+  "t": "Halved! Lemonades for everyone!",
+  "angry": false
  }
 ]
