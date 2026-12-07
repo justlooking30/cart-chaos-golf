@@ -26,15 +26,21 @@ const noRender = (page, on = true) => page.evaluate(on => { const r = __golf.ren
         let top = -1e9; for (const [tx, tz, ty, cr, th] of crowns()) if (Math.hypot(cart.pos.x - tx, cart.pos.z - tz) < 30) top = Math.max(top, ty + th);
         const want = Math.max(top, heightAt(cart.pos.x, cart.pos.z)) + (window.__clear || 2.2); keys.KeyW = cart.pos.y < want; keys.KeyS = cart.pos.y >= want; keys.ShiftLeft = true;
         const cs = crowns(), c = cam.pos; r.n++; if (inside(c, cs)) { r.inTree++; if (r.worst.length < 3) r.worst.push(['cam', +c.x.toFixed(1), +c.y.toFixed(1), +c.z.toFixed(1)]); }
+        const insideL = (p) => { for (const [tx, tz, ty, cr, th] of cs) { if (Math.hypot(p.x - tx, p.z - tz) < cr && p.y > ty + th * .25 && p.y < ty + th + .6) return true; } return false; }; // looser: the full crown cylinder
+        if (insideL(c)) r.inTreeLoose = (r.inTreeLoose || 0) + 1; let bl = false; for (let k = 1; k <= 4; k++) { const q = { x: c.x + (cart.pos.x - c.x) * k * .2, y: c.y + (cart.pos.y + 1.2 - c.y) * k * .2, z: c.z + (cart.pos.z - c.z) * k * .2 }; if (insideL(q)) { bl = true; break; } } if (bl) r.blockedLoose = (r.blockedLoose || 0) + 1;
         let b = false; for (let k = 1; k <= 4; k++) { const q = { x: c.x + (cart.pos.x - c.x) * k * .2, y: c.y + (cart.pos.y + 1.2 - c.y) * k * .2, z: c.z + (cart.pos.z - c.z) * k * .2 }; if (inside(q, cs)) { b = true; break; } } if (b) r.blocked++;
       }, 100);
     });
-    await page.waitForFunction(() => FL.on, null, { timeout: 120000 }).catch(() => {}); const took = await page.evaluate(() => FL.on);
-    const t0 = Date.now(); while (Date.now() - t0 < 90000 && await page.evaluate(() => FL.on && __rec.n < 260 && !DRV.eject)) await page.waitForTimeout(500);
+    let took = false;
+    for (let attempt = 0; attempt < 6 && (await page.evaluate(() => __rec.n)) < 400; attempt++) {
+      if (attempt) { await page.waitForFunction(() => !DRV.eject, null, { timeout: 90000 }).catch(() => {}); await page.waitForTimeout(1500); await page.evaluate(p => { cart.pos.set(0, heightAt(0, 10), 10); cart.h = p.a; cart.v = 58; cart.vy = 0; DRV.air = 0; DRV.ejectCd = 0; keys.KeyW = true; keys.ShiftLeft = true; }, plan); }
+      await page.waitForFunction(() => FL.on, null, { timeout: 60000 }).then(() => { took = true; }).catch(() => {});
+      const t0 = Date.now(); while (Date.now() - t0 < 60000 && await page.evaluate(() => FL.on && !DRV.eject)) await page.waitForTimeout(400);
+    }
     R.flight = await page.evaluate(() => ({ ...__rec, on: FL.on, eject: !!DRV.eject, cam: typeof DRV !== 'undefined' ? DRV.camMode : null }));
     ok('flight.tookOff', took && R.flight.n >= 60, { took, n: R.flight.n });
-    ok('flight.cameraNeverInsideACrown', R.flight.n >= 60 && R.flight.inTree === 0, { inTree: R.flight.inTree, of: R.flight.n, worst: R.flight.worst, minAlt: +R.flight.minAlt.toFixed(1) });
-    ok('flight.cartNeverHiddenBehindACrown', R.flight.n >= 60 && R.flight.blocked <= Math.max(1, R.flight.n * .02), { blocked: R.flight.blocked, of: R.flight.n });
+    ok('flight.cameraNeverInsideACrown', R.flight.n >= 60 && R.flight.inTree === 0 && !(R.flight.inTreeLoose > 0), { strict: R.flight.inTree, loose: R.flight.inTreeLoose || 0, of: R.flight.n, worst: R.flight.worst, minAlt: +R.flight.minAlt.toFixed(1) });
+    ok('flight.cartNeverHiddenBehindACrown', R.flight.n >= 60 && R.flight.blocked <= Math.max(1, R.flight.n * .02) && (R.flight.blockedLoose || 0) <= Math.max(1, R.flight.n * .02), { strict: R.flight.blocked, loose: R.flight.blockedLoose || 0, of: R.flight.n });
   }
   if (sc === 'helpup') {
     await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 240000 });
