@@ -30,7 +30,7 @@ fs.mkdirSync(OUT, { recursive: true });
     for (const name of WANT) {
       if (mode === 'family' && /beer|seltzer|special|cigar/i.test(name)) continue; // alcohol and cigars are off in Family mode
       const tag = `${LABEL}${process.env.SEATED ? 'seated' : ''}_${mode}_${name.replace(/[^a-z]+/gi, '').toLowerCase()}`;
-      await p.evaluate(sd => { window.__cu = false; cart.v = 0; if (sd) { clearInterval(window.__mv); window.__mv = setInterval(() => { cart.v = 4; }, 30); } }, !!process.env.SEATED); // SEATED=1: the cart keeps rolling, so she works and hands across from her seat
+      await p.evaluate(sd => { window.__cu = false; cart.v = 0; if (sd) { clearInterval(window.__mv); DRV.boat = true; cart.v = 0; } }, !!process.env.SEATED); // SEATED=1: boat mode (the cart is in the water), so she works and hands across from her seat
       const got = await p.evaluate(n => { const d = [...DRINK_POOL, FOOTLONG, ...CIGARS].find(x => x.name === n); if (!d) return false; G.drinksMenu = false; MIX.active = false; MIX.holding = false; try { chooseDrink(d); } catch (e) { return 'threw ' + e.message; } return true; }, name);
       if (got !== true) { console.log('skip', name, got); continue; }
       await p.evaluate(() => { window.__shots = {}; window.__cu = true; }); const t0 = Date.now();
