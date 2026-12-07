@@ -76,6 +76,8 @@ async function run(profile) {
       await clipCheck(page).then(r => { ok(`${profile}: every Family line has a Kokoro clip (heart + nicole), none falls back to the browser voice`, !r.miss.length && !r.fallbacks.length, r); });
       const lines = await page.evaluate(() => { const all = []; const walk = x => { if (typeof x === 'string') all.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x) Object.values(x).forEach(walk); }; walk(FAMILY_LINES); walk(LINES); all.push(FOOTLONG.line, FOOTLONG.desc); return all; });
       ok(`${profile}: Family line set has no flirting (no Marry me, 💍, 😘)`, !lines.filter(t => flirty.test(t)).length && /^One footlong hot dog, mustard's on it!$/.test(await page.evaluate(() => FOOTLONG.line)), lines.filter(t => flirty.test(t)));
+      const tl = await page.evaluate(() => ({ hud: $('tabLbl').textContent, menu: $('menuTab').textContent, card: tabName() }));
+      ok(`${profile}: Family: no "Bar tab" wording (HUD, menu, card say Snack tab)`, tl.hud === 'Snack tab' && /snack tab/.test(tl.menu) && tl.card === 'Snack tab', tl);
       await page.evaluate(() => { daisyVoice = 'heart'; voiceOn = true; muted = false; });
       await startGolf(page); await watchEnc(page); const s0 = await page.evaluate(() => G.strokes);
       await badShot(page); const e1 = await page.evaluate(() => window.__enc.slice());

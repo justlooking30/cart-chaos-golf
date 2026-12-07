@@ -22,7 +22,7 @@
     <div class="sub" id="holeSub">Par 4 · 360 yds</div>
     <div class="kv">Strokes <b id="strokes">0</b> · Total <b id="total">E</b></div>
     <div class="sub" id="paulHud" style="display:none">Paul <b id="pStrokes">0</b> · Total <b id="pTotal">E</b></div>
-    <div class="sub">Bar tab <b id="tab" style="color:var(--gold)">$0</b><span id="perk"></span></div>
+    <div class="sub"><span id="tabLbl">Bar tab</span> <b id="tab" style="color:var(--gold)">$0</b><span id="perk"></span></div>
   </div>
   <div id="tr" class="card">
     <div class="big" id="clubName">Driver</div>
@@ -203,7 +203,7 @@
   </div>
 </div>
 <div id="drinkMenu" class="overlay hidden"><div class="panel">
-  <h2>Today's drinks</h2><p class="sub">Pick one (or press 1-5). It all goes on your tab.<small>Menu changes daily.</small></p>
+  <h2>Today's drinks</h2><p class="sub">Pick one (or press 1-5). It all goes on <span id="menuTab">your tab</span>.<small>Menu changes daily.</small></p>
   <div id="drinkList" class="drinkList"></div>
   <button id="drinkCancel" class="go alt" type="button">Never mind</button>
 </div></div>
