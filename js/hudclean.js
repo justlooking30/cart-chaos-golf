@@ -151,9 +151,10 @@ function hcProgress(c) {
       head.insertBefore(tabs, close);
       const stats = hcMk('div', null, 'hcStats'); stats.textContent = `Best air ${(Math.max(DRV.best || 0, CHS.best.air || 0)).toFixed(1)}s · ${DRV.jumps} jumps · top speed ${CHS.best.mph || 0} mph`;
       const grid = hcMk('div', null, 'hcGoals'); const gp = hcMk('div', null, 'hcPane'), fp = hcMk('div', null, 'hcPane'), tp = hcMk('div', null, 'hcPane');
-      CHAL.forEach(c => {
-        const pr = hcProgress(c), b = hcMk('button', null, 'hcGoal' + (chDone(c.id) ? ' ok' : '')); b.type = 'button'; b.style.setProperty('--p', pr.p + '%');
-        b.innerHTML = `<span class="hcLine"><span class="ic">${c.icon}</span><span class="nm">${c.name}</span><span class="pg">${pr.txt}</span></span><span class="hcDet"><b style="display:inline">${c.how}</b><br>Unlocks ${c.unlock}: ${c.blurb}</span>`;
+      CHAL.forEach(c0 => {
+        const c = c0.view ? Object.assign({}, c0, c0.view()) : c0, pr = hcProgress(c);
+        const b = hcMk('button', null, 'hcGoal' + (chDone(c.id) ? ' ok' : '')); b.type = 'button'; b.style.setProperty('--p', pr.p + '%');
+        b.innerHTML = `<span class="hcLine"><span class="ic">${c.icon}</span><span class="nm">${c.name}</span><span class="pg">${pr.txt}</span></span><span class="hcDet"><b style="display:inline">${c.how}</b>${c.unlock ? `<br>Unlocks ${c.unlock}: ${c.blurb}` : ''}</span>`;
         b.setAttribute('aria-expanded', 'false'); b.onclick = () => { const o = b.classList.toggle('open'); b.setAttribute('aria-expanded', o); }; grid.append(b);
       });
       gp.append(stats, grid); fp.append(...feats); tp.append(...trials); rows.forEach(r => r.remove());

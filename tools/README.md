@@ -44,4 +44,6 @@ All from the MakeHuman community asset packs (http://www.makehumancommunity.org/
   When you add or change a spoken line, add it to `daisy_lines.json` / `paul_lines.json` (with the right `angry` flag) and rebuild.
 - `tests/voice_fallback.test.js`: loads the game headless, orders every drink (Footlong included), speaks every scripted line and fails if any of
   them falls back to the browser voice. `node tests/voice_fallback.test.js [game root]`.
+- `build_flo_voice.py`: records Flo's lines (`flo_lines.json`, Kokoro voice af_bella) into `voices/voice-flo.js`. Island Paul's lines live in `paul_lines.json`; add new ones and run `build_paul_voice.py ... --merge` to record only the missing lines.
+- `tests/secret_island.js`: flies to the secret island for real (desktop and phone), plays Lava Lagoon, checks the lock, the boat current and Exit to title. `SHOTS=1` writes screenshots to `docs/shots/secret-island/`.
 - `tests/voice_coverage.test.js`: fails if any spoken line (static literals in speech calls, plus every line table incl. the Family set) has no recorded clip.

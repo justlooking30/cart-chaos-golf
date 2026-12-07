@@ -59,10 +59,10 @@ function updateDrive(dt) {
   // zone, so finger wobble no longer bleeds throttle and drags the cart off line (that kept touch play well under the keyboard's top speed)
   const jy = -joy.y, jThr = Math.abs(jy) < .1 ? 0 : Math.sign(jy) * clamp((Math.abs(jy) - .1) / .3, 0, 1);
   const jDead = .15 + .2 * clamp(jy, 0, 1), jSteer = Math.abs(joy.x) < jDead ? 0 : Math.sign(joy.x) * (Math.abs(joy.x) - jDead) / (1 - jDead);
-  const parked = MIX.stand && (MIX.active || MIX.holding || SERVE.on); // parked while she is out of the cart
+  const parked = (MIX.stand && (MIX.active || MIX.holding || SERVE.on)) || siFrozen(); // parked while she is out of the cart (or the secret island's welcome scene is playing)
   const k = keys, thr = parked ? 0 : clamp((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + jThr, -1, 1);
   const steer = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + jSteer, -1, 1);
-  const boost = (k.ShiftLeft || k.ShiftRight) && thr > .15; // needs a clear throttle, so joystick noise can't toggle it
+  const boost = (k.ShiftLeft || k.ShiftRight) && thr > .15 && !siBoostBlocked(); // needs a clear throttle, so joystick noise can't toggle it (island.js: no boost on the secret island until the hole is done)
   if (flightUpdate(dt, boost)) return; // wings out: flight.js flies the cart
   const fast = boost || (typeof CH !== 'undefined' && CH.nitroOn > 0); // boost (or a nitro burst) lifts the 30 mph limit
   const fishing = DRV.fish.phase !== 'idle';
@@ -78,7 +78,7 @@ function updateDrive(dt) {
       cart.h = wrap(cart.h - steer * 1.25 * clamp(Math.abs(cart.v) / 3, .35, 1) * Math.sign(cart.v || 1) * h);
       if (n === steps - 1) trackTurn(DRV.hPrev ?? cart.h, dt);
       const px = cart.pos.x, pz = cart.pos.z;
-      cart.pos.addScaledVector(cartFwd(), cart.v * h);
+      cart.pos.addScaledVector(cartFwd(), cart.v * h); siReef(h); // (island.js: a current turns boats back from the secret island)
       const lvl = waterLevelAt(cart.pos.x, cart.pos.z);
       if (lvl === null || heightAt(cart.pos.x, cart.pos.z) > lvl - .25) { leaveBoat(); continue; } // beached: back to a cart
       const swell = lvl + .3 + Math.sin(nowB * 1.3 + cart.pos.x * .08) * .12 + Math.sin(nowB * 2.1 + cart.pos.z * .11) * .07;

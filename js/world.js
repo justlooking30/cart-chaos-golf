@@ -27,6 +27,7 @@ const wmix = (a, b, t, o) => { o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b
 const groveAt = (x, z) => sstep(.05, .45, vnoise(x / 260 + 31.1, z / 260 + 7.9));
 const wTmp = [0, 0, 0];
 function worldColor(x, z, h, slope, fine, out) {
+  if (H.isle) return isleColor(x, z, h, slope, fine, out);
   const b = H.b, q = Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ));
   const dry = clamp(sstep(-.25, .55, vnoise(x / 300 + 4.4, z / 300 - 2.2)) * .7 + sstep(6, 45, h) * .4, 0, 1);
   wmix(WC.lush, WC.dry, dry, out); if (dry > .6) wmix(out, WC.gold, (dry - .6) * 1.2, out);
@@ -194,4 +195,4 @@ function worldTreeCollide() { // cart against the instanced trees of the endless
     }
   }
 }
-function farSurf(x, z) { return H.coastal && coastX(z) - x < -2 ? 'water' : 'rough'; } // free drive beyond the hand-made course
+function farSurf(x, z) { if (H.isle) return heightAt(x, z) < H.seaY ? 'water' : 'rough'; return H.coastal && coastX(z) - x < -2 ? 'water' : 'rough'; } // free drive beyond the hand-made course

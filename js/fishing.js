@@ -21,6 +21,7 @@ const wakeGeo = new THREE.CircleGeometry(1, 20); wakeGeo.rotateX(-Math.PI / 2);
 const wakes = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(wakeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return { m, t: 9 }; });
 let wakeI = 0, wakeT = 0;
 function waterLevelAt(x, z) { // the water surface here, or null on dry land
+  if (H.isle) return heightAt(x, z) < H.seaY ? H.seaY : null; // the secret island: sea and lagoon are one water level
   if (H.coastal && coastX(z) - x < 3) return H.seaY;
   for (let p = 0; p < H.water.length; p++) { const [px, pz, pr] = H.water[p]; if (Math.hypot(x - px, z - pz) < pr * 1.35 && surfAt(x, z) === 'water') return H.waterLevels[p]; }
   return null;

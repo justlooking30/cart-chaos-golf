@@ -17,6 +17,7 @@ const CHAL = [
   { id: 'fish', icon: '🎣', name: 'Gone fishing', how: 'Catch a fish (not junk) from the boat.', unlock: 'Pro Rod', blurb: 'The line holds more tension, so big ones are easier.' },
   { id: 'survivor', icon: '🩹', name: 'Survivor', how: 'Be thrown out of the cart at 60 mph and walk away from it.', unlock: 'Crash Replay', blurb: 'An instant slow-motion replay of your last ejection.' },
   { id: 'lap', icon: '⏱️', name: 'Gate runner', how: 'Finish a time trial lap.', unlock: 'Boost Trail', blurb: 'Sparkles or smoke behind the cart.' },
+  { id: 'aloha', icon: '🌺', name: 'Aloha', how: 'Land on the secret island and finish Lava Lagoon.', unlock: 'Lei & Hula Dashboard', blurb: 'A flower lei on the cart and a hula figure on the dashboard.', view: () => (typeof siGoalView === 'function' ? siGoalView() : null) }, // the secret island (island.js): shows as ??? until you first fly
 ];
 const chDone = id => !!CHS.done[id];
 const chHas = key => ({ radio: 'splash', horn: 'bigair', nitro: 'tonup', paint: 'stunt', rod: 'fish', replay: 'survivor', trail: 'lap' }[key] && chDone({ radio: 'splash', horn: 'bigair', nitro: 'tonup', paint: 'stunt', rod: 'fish', replay: 'survivor', trail: 'lap' }[key]));
@@ -575,7 +576,7 @@ function chPanelOpen() {
 function chPanelClose() { chEl('chPanel').classList.remove('open'); CH.panelOpen = false; if (CH.hold === 'panel') CH.hold = null; }
 function chPanelRender() {
   const el = chEl('chPanel'), n = CHAL.filter(c => chDone(c.id)).length;
-  const rows = CHAL.map(c => `<div class="chRow"><div class="ic">${c.icon}</div><div class="tx"><b>${c.name}</b><span>${c.how}</span><span>Unlocks: <b style="display:inline">${c.unlock}</b> · ${c.blurb}</span></div><div class="st ${chDone(c.id) ? 'ok' : ''}">${chDone(c.id) ? 'DONE' : 'LOCKED'}</div></div>`).join('');
+  const rows = CHAL.map(c0 => { const c = c0.view ? Object.assign({}, c0, c0.view()) : c0; return `<div class="chRow"><div class="ic">${c.icon}</div><div class="tx"><b>${c.name}</b><span>${c.how}</span>${c.unlock ? `<span>Unlocks: <b style="display:inline">${c.unlock}</b> · ${c.blurb}</span>` : ''}</div><div class="st ${chDone(c.id) ? 'ok' : ''}">${chDone(c.id) ? 'DONE' : 'LOCKED'}</div></div>`; }).join('');
   const sel = (arr, cur, attr) => arr.map((a, i) => `<button type="button" class="${i === cur ? 'on' : ''}" data-${attr}="${i}">${a}</button>`).join('');
   const feats = `
     <h3>Your features</h3>

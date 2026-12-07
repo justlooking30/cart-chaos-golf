@@ -1,0 +1,393 @@
+'use strict';
+// The secret island, the visit: landing, the welcome scene (Flo, Island Paul and the lei), playing Lava Lagoon with Flo as the cheerful
+// host, the lock on leaving until the hole is done, the Goals unlock (Aloha) and flying home. The world itself is in island.js.
+//
+// Flow: Free Drive -> fly over the crater and down at the lagoon island -> siBegin() fades out, loads the island hole in Free Drive
+// mode (G.state stays 'drive': you can drive and swim round the island) and plays the landing and welcome scene -> "Tee off" starts the
+// hole (G.secret, state 'aim', Flo's cart does the congratulating) -> holing out gives the card, the Goals unlock and the cart cosmetics
+// -> "Fly home" (locked until then) loads Free Drive again and takes off. Exit to title always works (siExitTitle).
+// Test hooks: window.SIP (the visit), siBegin(), siStartHole(), siFlyHome().
+
+/* ---------------- Lines (every one is recorded: tools/flo_lines.json for Flo, tools/paul_lines.json for Island Paul) ---------------- */
+const FLO_LINES = {
+  hi: 'Aloha! You flew all the way out here? Welcome to Lava Lagoon!',
+  meet: "I'm Flo. Yes, Daisy's sister. No, I do not drive nearly as fast as she does.",
+  hold: 'Hold still, this is the best part.',
+  lei: 'There! A real flower lei, picked this morning. Very hard to get past customs.',
+  rule: 'House rule: nobody leaves this island without finishing the hole.',
+  tee: 'The tee is right over there. Mind the lagoon, it loves golf balls.',
+  back: 'Welcome back! The hole is all yours, no pressure.',
+  locked: ['Not so fast! Finish the hole first.', 'Aloha means hello and goodbye, but only after the hole!', 'The volcano says you cannot leave yet. Finish the hole!'],
+  good: ['Nice shot! Aloha, golfer!', 'Ooh, that one is going to make the volcano jealous.', 'Beautiful! Even the palm trees are clapping.', 'Smooth swing! Coconut water is on the house.'],
+  great: ['Wow! The whole lagoon just gasped!', 'Spectacular! I am telling every coconut crab I know.'],
+  bad: ['Oops! The lagoon says thank you for the ball.', 'Do not worry, the fish were getting hungry.', 'Oh no! A sea turtle just borrowed your ball.', 'Shake it off! The volcano has had worse days.'],
+  holed: ['You did it! Lava Lagoon is yours!', 'The volcano is doing a little happy dance! Aloha, champion!'],
+  bye: ['You can fly home any time. Tell Daisy I still have her sunglasses!', 'Come back soon! The lagoon will miss you.'],
+  fly: 'Wings out, golfer! Fly safe!',
+};
+const IPAUL_LINES = {
+  hi: 'Aloha. Yes, it is me. No, I do not know how I got here either.',
+  land: 'Splendid landing. Though I do prefer runways without coconuts.',
+  shirt: 'Flo made me wear this shirt. I find it rather liberating.',
+  hole: 'A par three over a lagoon. Positively civilised.',
+  lei: 'Lovely lei. It suits you better than it suits me.',
+  good: 'Marvellous! I would clap, but I am holding a coconut.',
+  holed: 'Bravo! I shall write a postcard to the Queen.',
+  bye: 'Safe travels, old chap. Mind the pigeons.',
+};
+const FLO_ALL = new Set(Object.values(FLO_LINES).flat());
+
+/* ---------------- State ---------------- */
+const SIP = { phase: '', t: 0, script: false, lock: true, play: false, leiOn: false, leiK: 0, leiShow: 0, figs: null, prev: null, lastLock: 0, said: 0, flo: null, ip: null, skip: false, prevLook: null };
+const siFrozen = () => SIP.phase === 'glide' || SIP.phase === 'roll' || SIP.phase === 'greet' || SIP.phase === 'fadeout';
+const siLocked = () => SI.on && !SI.done && !SIP.holed; // on the island, the hole not yet done (once you have done it, ever, you are free to go)
+try { SIP.leiOn = false; } catch (e) {}
+
+/* ---------------- Voices: Flo's recorded pack stands in for Daisy's whenever Flo is the one speaking ---------------- */
+{
+  const baseSpeak = speak, baseSay = say;
+  speak = function (text, mood, force) {
+    if (!(G.secret || SIP.floNow)) return baseSpeak(text, mood, force);
+    const d = daisyVoice; daisyVoice = 'flo'; loadVoicePack('flo');
+    try { return baseSpeak(text, mood, force); } finally { daisyVoice = d; }
+  };
+  say = function (text, secs, angry) { // on the island Daisy's drive-by quips would have no recording: Flo congratulates instead
+    if (G.secret && !FLO_ALL.has(text)) text = pick(FLO_LINES.good);
+    return baseSay(text, secs, angry);
+  };
+}
+function floSay(text, secs = 3.4, angry = false) {
+  SIP.who = 'Flo · Island Host'; SIP.floNow = true; loadVoicePack('flo'); bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry;
+  try { speak(text, angry ? 'angry' : 'happy'); } finally { SIP.floNow = false; }
+}
+function ipSay(text, secs = 3.4) {
+  SIP.who = 'Island Paul'; loadPaulVoice(); bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = false; speakPaul(text);
+}
+const lineSecs = t => Math.max(2.2, t.length * .058 + .4);
+
+/* ---------------- Characters: Flo (Daisy's rig, new look) and Island Paul (Paul's rig, aloha shirt and straw hat) ---------------- */
+function siTex(draw, w = 256, h = 256) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+function siFlower(g, x, y, r, col, rot = 0) { // a five-petal hibiscus with a pale throat and a bright centre
+  for (let i = 0; i < 5; i++) { const a = rot + i / 5 * 6.283; g.fillStyle = col; g.beginPath(); g.ellipse(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .55, r * .38, a, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(255,240,200,.9)'; g.beginPath(); g.arc(x, y, r * .28, 0, 7); g.fill(); g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(x, y, r * .1, 0, 7); g.fill();
+}
+const FLO_TOP = () => siTex((g, w, h) => { g.fillStyle = '#16a3a8'; g.fillRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 14; i++) { g.fillStyle = '#0d7f80'; g.beginPath(); g.ellipse(r() * w, r() * h, 22, 8, r() * 3, 0, 7); g.fill(); } for (let i = 0; i < 9; i++) siFlower(g, r() * w, r() * h, 20 + r() * 8, ['#ff5a7d', '#ffb02e', '#ffffff', '#ff7bd0'][i % 4], r() * 6); });
+const IP_SHIRT = () => siTex((g, w, h) => { g.fillStyle = '#fff3d6'; g.fillRect(0, 0, w, h); const r = rng(9); for (let i = 0; i < 12; i++) { g.fillStyle = '#2b9a5a'; g.beginPath(); g.ellipse(r() * w, r() * h, 26, 9, r() * 3, 0, 7); g.fill(); } for (let i = 0; i < 10; i++) siFlower(g, r() * w, r() * h, 22 + r() * 8, ['#e8452c', '#ff8f1f', '#2a74c8', '#e8452c'][i % 4], r() * 6); });
+function siRecolour(root, kind, on) { // kind 'flo' on Daisy's materials, 'paul' on Paul's; on=false puts everything back
+  root.traverse(o => {
+    if (!o.isMesh) return; const m = o.material, n = (m && m.name) || ''; let rule = null;
+    if (kind === 'flo') {
+      if (/ponytail/i.test(n)) rule = { color: 0x8e2a1e, map: null };
+      else if (/tank/i.test(n)) rule = { color: 0xffffff, map: 'FLO_TOP' };
+      else if (/pleated|skirt/i.test(n)) rule = { color: 0xff8f5c, map: null };
+      else if (/tennis/i.test(n)) rule = { color: 0xd9b27a, map: null };
+      else if (/visor|sunglass/i.test(n)) rule = { hide: true };
+    } else {
+      if (/polo/i.test(n)) rule = { color: 0xffffff, map: 'IP_SHIRT' };
+      else if (/cap|PaulCap/i.test(n) || /cap/i.test(o.name)) rule = { hide: true };
+      else if (/trouser|short_2/i.test(n)) rule = { color: 0xe9d7a8, map: null };
+    }
+    if (!rule) return;
+    if (!m.userData.orig) m.userData.orig = { map: m.map, color: m.color.getHex(), vis: o.visible };
+    if (!on) { m.map = m.userData.orig.map; m.color.setHex(m.userData.orig.color); o.visible = m.userData.orig.vis; m.needsUpdate = true; return; }
+    if (rule.hide) { o.visible = false; return; }
+    m.color.copy(lin(rule.color)); m.map = rule.map ? (SIP.tex[rule.map] || (SIP.tex[rule.map] = rule.map === 'FLO_TOP' ? FLO_TOP() : IP_SHIRT())) : null; m.needsUpdate = true;
+  });
+}
+SIP.tex = {};
+function siStrawHat() {
+  const g = new THREE.Group(), straw = M(lin(0xe2c46a), { roughness: .95 }), band = M(lin(0xd23a2a), { roughness: .8 });
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(.075, .092, .09, 20), straw); crown.position.y = .1; g.add(crown);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(.21, .21, .012, 28), straw); brim.position.y = .058; brim.scale.set(1, 1, 1.08); g.add(brim);
+  const rib = new THREE.Mesh(new THREE.TorusGeometry(.093, .011, 6, 22), band); rib.rotation.x = Math.PI / 2; rib.position.y = .075; g.add(rib);
+  g.position.set(0, .055, .005); return g;
+}
+function siHairFlower() { // a hibiscus tucked behind the ear
+  const g = new THREE.Group(), pet = M(lin(0xff4f86), { roughness: .6 });
+  for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(.026, 10, 8), pet); p.scale.set(1, .35, 1.2); const a = i / 5 * 6.283; p.position.set(Math.cos(a) * .025, 0, Math.sin(a) * .025); p.rotation.y = -a; g.add(p); }
+  const c = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), M(lin(0xffd23a))); c.position.y = .008; g.add(c); g.position.set(.095, .05, .01); g.rotation.z = -1.1; return g;
+}
+function siSarong() { // a floral wrap skirt over her stand-in's legs, for the standing Flo
+  const prof = [[0, 0], [.205, 0], [.23, -.1], [.27, -.3], [.31, -.48], [0, -.48]].map(([x, y]) => new THREE.Vector2(x, y));
+  const m = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), new THREE.MeshStandardMaterial({ map: FLO_TOP(), roughness: .9, side: THREE.DoubleSide })); m.scale.z = .8; m.position.y = .98; m.castShadow = true; return m;
+}
+function siMakeFigs() {
+  if (SIP.figs) return SIP.figs;
+  const flo = makeGirl(), ip = makeGuy(), figs = { flo, ip, floCfg: Object.assign({}, DAISY, { glb: null, modelRequested: false }), ipCfg: Object.assign({}, PAUL, { glb: null, modelRequested: false }), ready: 0 };
+  for (const f of [flo, ip]) { f.visible = false; f.userData.standing = true; scene.add(f); }
+  flo.userData.head.add(siHairFlower()); flo.userData.pelvis.add(siSarong()); ip.userData.head.add(siStrawHat());
+  const load = (fig, cfg, kind) => { // a second copy of the character model, parsed from the same file, then recoloured
+    const key = cfg.GLB_URL.replace(/^.*\//, '').replace(/\.glb$/, ''); if (!THREE.GLTFLoader) return;
+    const s = document.createElement('script'); s.src = cfg.GLB_URL + '.js';
+    s.onload = () => { const b64 = (window.CCG_MODELS || {})[key]; if (!b64) return; const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS[key];
+      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { glbAttach(fig, cfg, gltf.scene); siRecolour(gltf.scene, kind, true); figs.ready++; } catch (e) { console.warn('island figure model not used:', e && e.message); } }, () => {}); };
+    document.head.appendChild(s);
+  };
+  load(flo, figs.floCfg, 'flo'); load(ip, figs.ipCfg, 'paul');
+  return (SIP.figs = figs);
+}
+function siFloLook(on) { // Daisy's cart girl wears Flo's look while Flo is the one who drives up after your shots
+  if (on === !!SIP.floLook) return; const g = DAISY.glb; SIP.floLook = on; if (!g) return;
+  siRecolour(g.root, 'flo', on); const hat = cart.girl.userData.head;
+  if (on) { SIP.cgFlower = siHairFlower(); hat.add(SIP.cgFlower); } else if (SIP.cgFlower) { hat.remove(SIP.cgFlower); SIP.cgFlower = null; }
+}
+function siFigPose(fig, cfg, mode, t, ctx) { poseGirl(fig, mode, t, ctx); glbSync(fig, cfg); }
+function siWave(fig, now) { const A = fig.userData.arms[1]; A.sh.rotation.set(-.2, 0, 2.55 + Math.sin(now * 6) * .12); A.elbow.rotation.set(-.4 + Math.sin(now * 9) * .35, 0, 0); } // an arm up and waving, after poseGirl
+
+/* ---------------- The lei: a ring of hibiscus on the camera (first person) and a chip on the HUD ---------------- */
+function siBuildLei() {
+  if (SIP.lei) return SIP.lei; scene.add(camera);
+  const grp = new THREE.Group(), cols = ['#ff4f86', '#ff9a2e', '#fff3d6', '#ff6fd0', '#ffd23a'], mats = cols.map((c, k) => new THREE.MeshBasicMaterial({ map: siTex((g, w, h) => { g.clearRect(0, 0, w, h); siFlower(g, w / 2, h / 2, w * .4, c, k); }, 64, 64), transparent: true, depthTest: false, fog: false }));
+  mats.forEach(m => { m.map.wrapS = m.map.wrapT = THREE.ClampToEdgeWrapping; });
+  const leaf = new THREE.MeshBasicMaterial({ color: 0x2f9a45, depthTest: false, fog: false }), N = 30, geo = new THREE.PlaneGeometry(1, 1), leafGeo = new THREE.CircleGeometry(.5, 8);
+  for (let i = 0; i < N; i++) { const t = i / (N - 1); const l = new THREE.Mesh(leafGeo, leaf); l.userData.t = t; l.userData.leaf = true; l.scale.set(.1, .05, 1); l.renderOrder = 998; grp.add(l); const f = new THREE.Mesh(geo, mats[i % 5]); f.userData.t = t; f.scale.set(.095, .095, 1); f.renderOrder = 999; grp.add(f); }
+  grp.visible = false; camera.add(grp); return (SIP.lei = grp);
+}
+function siLeiUpdate(dt) { // k: 0 off screen above, 1 resting round the neck at the bottom of the view
+  const want = SIP.leiOn && SIP.leiShow > 0 ? 1 : 0; SIP.leiK += clamp(want - SIP.leiK, -dt * 1.6, dt * .6); const grp = siBuildLei();
+  grp.visible = SIP.leiK > .01; if (!grp.visible) return;
+  const k = SIP.leiK, e = k * k * (3 - 2 * k), sway = Math.sin(performance.now() / 1000 * 1.7) * .006, hw = Math.min(.52, Math.max(.2, camera.aspect * .3)), now = performance.now() / 1000;
+  grp.children.forEach(c => { const t = c.userData.t, u = t * 2 - 1, x = u * hw + sway, y = lerp(.62, -.5 + .56 * u * u, e) + (c.userData.leaf ? -.012 : 0) + Math.sin(now * 1.3 + t * 9) * .003; c.position.set(x, y, -.7 + (c.userData.leaf ? .002 : 0)); c.rotation.z = u * .5 + (c.userData.leaf ? 1 : 0); });
+}
+function siLeiChip(on) { const c = $('isleLei'); if (c) c.hidden = !on; }
+
+/* ---------------- Cart cosmetics: a lei over the dashboard and a hula figure that sways with the road ---------------- */
+function siCosmetics() {
+  const own = chDone('aloha'); if (!own) { if (SIP.deco) SIP.deco.visible = false; return; }
+  if (!SIP.deco) {
+    const g = new THREE.Group(), cols = [0xff4f86, 0xff9a2e, 0xfff3d6, 0xff6fd0, 0xffd23a];
+    for (let i = 0; i < 17; i++) { const u = i / 16 * 2 - 1, f = new THREE.Mesh(new THREE.SphereGeometry(.052, 8, 6), M(lin(cols[i % 5]), { roughness: .6 })); f.scale.set(1, .75, 1); f.position.set(u * .6, 1.93 - .2 * (1 - u * u), 1.04 - .05 * u * u); g.add(f); } // a garland hung from the roof's front edge
+    const hula = new THREE.Group(); hula.position.set(-.3, 1.1, .6); hula.scale.setScalar(1.1);
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(.075, .13, 10, 1, true), M(lin(0xf2c14a), { roughness: .95, side: THREE.DoubleSide })); skirt.position.y = .07; skirt.rotation.x = Math.PI; hula.add(skirt);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, .1, 8), M(lin(0xd9a06a))); body.position.y = .17; hula.add(body);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(.043, .043, .04, 8), M(lin(0xff4f86))); top.position.y = .19; hula.add(top);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.032, 10, 8), M(lin(0xd9a06a))); head.position.y = .255; hula.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(.036, 10, 8, 0, 6.283, 0, 1.6), M(lin(0x2a1a12))); hair.position.y = .262; hula.add(hair);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, .02, 12), M(lin(0x3a2a1c))); base.position.y = .01; hula.add(base); hula.userData.sk = skirt; g.add(hula); g.userData.hula = hula;
+    cart.group.add(g); SIP.deco = g;
+  }
+  SIP.deco.visible = true; const h = SIP.deco.userData.hula, now = performance.now() / 1000; h.rotation.z = Math.sin(now * 5) * (.12 + Math.min(.4, Math.abs(cart.v) * .03)); h.userData.sk.rotation.z = Math.sin(now * 5 + 1) * .2; // sway, more on the move
+}
+
+/* ---------------- HUD: Tee off, Fly home (locked until the hole is done), Menu while playing, Skip during the scene ---------------- */
+{
+  const css = document.createElement('style');
+  css.textContent = `
+#isleBar { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 8; display: none; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 16px); pointer-events: none; }
+#isleBar.on { display: flex; }
+#isleBar button, #isleBar .chip { pointer-events: auto; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.4); background: linear-gradient(180deg, rgba(255,150,80,.92), rgba(224,86,70,.92)); color: #fff; font: 800 14px var(--display, system-ui); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+#isleBar button.lock { background: rgba(40,60,66,.85); }
+#isleBar button.go { background: linear-gradient(180deg, #3ed8b0, #12a18a); }
+#isleBar .chip { cursor: default; background: rgba(255,255,255,.88); color: #7a2340; text-shadow: none; }
+#isleBar [hidden] { display: none; }
+#isleMenuPop { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(8,24,30,.55); }
+#isleMenuPop.on { display: flex; }
+#isleMenuPop .box { background: #fff8ea; color: #3a2a1c; border-radius: 18px; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; min-width: 240px; font: 700 16px var(--display, system-ui); text-align: center; }
+#isleMenuPop button { min-height: 46px; border-radius: 14px; border: 0; font: 800 16px var(--display, system-ui); cursor: pointer; background: #12a18a; color: #fff; }
+#isleMenuPop button.alt { background: #e6d8b8; color: #3a2a1c; }
+#isleSkip { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 9; display: none; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.5); background: rgba(10,30,36,.7); color: #fff; font: 800 14px var(--display, system-ui); cursor: pointer; }
+#isleSkip.on { display: block; }
+body.isleScene #hud .card, body.isleScene #drinkBtn { opacity: 0; pointer-events: none; }
+body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar { display: none !important; }`;
+  document.head.appendChild(css);
+  const bar = document.createElement('div'); bar.id = 'isleBar';
+  bar.innerHTML = '<span class="chip" id="isleLei" hidden>🌺 Lei</span><button type="button" id="isleTee" class="go">⛳ Tee off</button><button type="button" id="isleFly">✈ Fly home</button><button type="button" id="isleMenu">☰ Menu</button>';
+  const pop = document.createElement('div'); pop.id = 'isleMenuPop'; pop.innerHTML = '<div class="box">Lava Lagoon<button type="button" id="isleKeep">Keep playing</button><button type="button" id="isleExit" class="alt">⏏ Exit to title</button></div>';
+  const skip = document.createElement('button'); skip.id = 'isleSkip'; skip.type = 'button'; skip.textContent = 'Skip ▶';
+  document.body.append(bar, pop, skip);
+  $('isleTee').onclick = () => { if (SI.on && G.state === 'drive' && !siFrozen()) siStartHole(); };
+  $('isleFly').onclick = () => { if (!SI.on || G.state !== 'drive' || siFrozen()) return; if (siLocked()) siLockedSay(true); else siFlyHome(); };
+  $('isleMenu').onclick = () => pop.classList.add('on');
+  $('isleKeep').onclick = () => pop.classList.remove('on');
+  $('isleExit').onclick = () => { pop.classList.remove('on'); siExitTitle(); };
+  skip.onclick = () => { SIP.skip = true; };
+  addEventListener('keydown', e => { // Esc in the island's golf opens the little menu (in Free Drive the usual Menu has Exit to title); Space / Enter skip the welcome scene
+    if (!SI.on) return;
+    if (e.code === 'Escape' && !e.repeat && (G.state !== 'drive' || siFrozen()) && G.state !== 'title' && G.state !== 'card') { e.stopPropagation(); pop.classList.toggle('on'); }
+    if ((e.code === 'Space' || e.code === 'Enter') && SIP.phase === 'greet') { e.stopPropagation(); SIP.skip = true; }
+  }, true);
+  $('dMenu').onclick = () => siExitTitle(); // Free Drive's Menu > Exit to title also tidies the island visit
+}
+function siLockedSay(force) { // Flo's friendly no
+  const now = performance.now(); if (!force && now - SIP.lastLock < 4500) return; SIP.lastLock = now; const t = FLO_LINES.locked[SIP.said++ % FLO_LINES.locked.length];
+  floSay(t, 3, true); showMsg('🔒 Not so fast!', 'Finish Lava Lagoon first. Flo says: house rule.', 2.6); sfx.bonk();
+}
+function siBoostBlocked() { if (!siLocked() || G.state !== 'drive') return false; siLockedSay(false); return true; } // the lock: no boost, so no wings, until the hole is done
+{ const baseFS = flightStart; flightStart = function () { if (siLocked()) { siLockedSay(false); return; } if (!SI.seen) { SI.seen = true; try { localStorage.setItem('ccg-isle-seen', '1'); } catch (e) {} setTimeout(() => { try { chToast('A new mystery on your Goals list', '❓ Something is out there over the sea...'); } catch (e) {} }, 3500); } baseFS(); }; }
+{ const baseFU = flightUpdate; flightUpdate = function (dt, boost) { if (SIP.script) { FL.t += dt; flWingAnim(dt); return true; } return baseFU(dt, boost); }; } // the landing is scripted: no physics
+{ const baseRide = startRide; startRide = function () { return G.secret ? false : baseRide(); }; } // Flo does not give rides across the lagoon
+function siGoalView() { // the Goals row: ??? until you have flown once, then the hint, then Aloha
+  if (chDone('aloha')) return { icon: '🌺', name: 'Aloha', how: 'You landed on the secret island and finished Lava Lagoon.' };
+  if (!SI.seen) return { icon: '❓', name: '???', how: '???', unlock: '', blurb: '' };
+  return { icon: '🌋', name: 'Find the secret island', how: 'Smoke on the horizon out over the sea. Fly over the volcano and land on the island behind it.' };
+}
+
+/* ---------------- Arrival: fade, land and welcome ---------------- */
+function siBegin() { if (SIP.phase || !siFdActive() || G.state !== 'drive') return; loadVoicePack('flo'); loadPaulVoice(); SIP.phase = 'fadeout'; SIP.t = 0; $('fade').style.opacity = 1; }
+function siLoadIsle() {
+  SIP.prev = { course: G.course, hole: G.hole, scores: G.scores, vsPaul: G.vsPaul, ball: G.ballHidden };
+  flightReset(); DRV.boat = false; DRV.air = 0; endFishing(); cart.v = 0;
+  loadHole(0, { drive: true, isle: true }); G.ballHidden = true; SIP.holed = false; SIP.leiOn = false; SIP.leiK = 0; SIP.lei && (SIP.lei.visible = false);
+  const f = siMakeFigs(); f.flo.visible = f.ip.visible = true;
+  cart.pos.set(-4, 14, -92); cart.h = 0; cart.v = 34; cart.vy = 0; cart.group.visible = true; cart.active = 'drive'; seatGirl(); scatterGrass(cart.pos);
+  FL.on = true; FL.k = 1; FL.e = 1; flWings.visible = true; FL.p = -.08; FL.s = 34; FL.r = 0; SIP.script = true; SIP.phase = 'glide'; SIP.t = 0; SIP.leiShow = 0;
+  f.flo.position.set(9, heightAt(9, 4), 4); f.ip.position.set(14, heightAt(14, 0), 0); f.flo.rotation.y = f.ip.rotation.y = -2.2;
+  document.body.classList.add('isleScene'); SI.holeGroup = true; cam.pos.set(cart.pos.x + 7, 12, cart.pos.z - 12); cam.yaw = Math.PI * 1.15; cam.pitch = -.05; cam.roll = 0;
+  if (SI.done) { SIP.skipHint = true; }
+}
+function siCamLook(from, to, dt, rate = 8) { const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z; cam.pos.copy(from); cam.yaw = lerpAngle(cam.yaw, yawTo(dx, dz), Math.min(1, dt * rate)); cam.pitch = lerp(cam.pitch, Math.atan2(dy, Math.hypot(dx, dz)), Math.min(1, dt * rate)); cam.roll = 0; }
+const SI_SCRIPT = (() => { // the welcome scene: [time, who, line, secs]; the lei goes on at LEI_AT
+  const L = FLO_LINES, P = IPAUL_LINES; let t = .6; const out = [], add = (who, text, gap = .5) => { const d = lineSecs(text); out.push({ t, who, text, d }); t += d + gap; };
+  add('flo', L.hi, .25); add('flo', L.meet, .25); add('ip', P.hi, .25); add('flo', L.hold, .2); const leiAt = t; t += 2.4; add('flo', L.lei, .25); add('flo', L.rule, .25);
+  return { lines: out, leiAt, end: t + .4 };
+})();
+const SI_SCRIPT_BACK = (() => { let t = .6; const out = [], add = (who, text, gap = .5) => { const d = lineSecs(text); out.push({ t, who, text, d }); t += d + gap; }; add('flo', FLO_LINES.back); add('flo', FLO_LINES.tee); return { lines: out, end: t + .2 }; })();
+
+function siGreetTick(dt) {
+  const f = siMakeFigs(), S = SIP.back ? SI_SCRIPT_BACK : SI_SCRIPT, now = performance.now() / 1000, t = SIP.t; if (SIP.skip) { SIP.t = t > S.end ? t : S.end; SIP.skip = false; }
+  const c = cart.pos, fwd = cartFwd(), right = new V3(fwd.z, 0, -fwd.x); // the driver's side (the cart's local +x)
+  // positions: Flo steps up to the driver's side of the cart, Paul a little behind her
+  const floGoal = new V3().copy(c).addScaledVector(right, 2.1).addScaledVector(fwd, 1.1), ipGoal = new V3().copy(c).addScaledVector(right, 3.7).addScaledVector(fwd, -.4);
+  const stepTo = (fig, goal, rate0) => { const rate = rate0 * 2.2, d = new V3(goal.x - fig.position.x, 0, goal.z - fig.position.z), L = d.length(); if (L < .08) return false; d.multiplyScalar(Math.min(1, rate * dt / L)); fig.position.x += d.x; fig.position.z += d.z; fig.position.y = heightAt(fig.position.x, fig.position.z); fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(d.x, d.z), Math.min(1, dt * 7)); return L > .3; };
+  const walkF = stepTo(f.flo, floGoal, 1.5), walkP = stepTo(f.ip, ipGoal, 1.3);
+  const faceCart = fig => { fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(c.x - fig.position.x, c.z - fig.position.z), Math.min(1, dt * 6)); };
+  if (!walkF) faceCart(f.flo); if (!walkP) faceCart(f.ip);
+  // lines
+  for (const l of S.lines) if (!l.done && t >= l.t) { l.done = true; if (l.who === 'flo') floSay(l.text, l.d + .3); else ipSay(l.text, l.d + .3); }
+  const talking = S.lines.find(l => l.done && t < l.t + l.d);
+  // the lei
+  if (!SIP.back && t >= S.leiAt && !SIP.leiOn) { SIP.leiOn = true; SIP.leiShow = 1; siLeiChip(true); sfx.cheer(); tone(880, .3, 'sine', .08, 0, .05); }
+  // poses
+  poseGirl(paxFig(), 'wave', now, {}); // the passenger waves to her sister
+  siFigPose(f.flo, f.floCfg, walkF ? 'walk' : 'stand', t, {}); siFigPose(f.ip, f.ipCfg, walkP ? 'walk' : 'stand', t, {});
+  if (!walkF && SIP.t < S.leiAt - 1.2) siWave(f.flo, now); // a wave hello
+  if (!walkF && !SIP.back && t >= S.leiAt - 1.4 && t < S.leiAt + 1.6) { const A = f.flo.userData.arms; for (const a of A) { a.sh.rotation.set(-2.1, 0, a === A[1] ? .35 : -.35); a.elbow.rotation.set(-.6, 0, 0); } } // both hands up to lower the lei over your head
+  if (!walkP && talking && talking.who === 'ip') siWave(f.ip, now + 1);
+  f.flo.userData.lookT = now; f.flo.userData.lookYaw = 0; // glances toward the cart come from the facing above
+  // camera: first person at the wheel for the lei, an easy eye-level three-shot for the rest
+  const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(c);
+  const tFlo = f.flo.position.clone(); tFlo.y += 1.35;
+  if (!SIP.back && t < S.leiAt + 2.2) siCamLook(seat, tFlo, dt, 6);
+  else { const w = new V3().copy(c).addScaledVector(fwd, 5.6).addScaledVector(right, 3.3); w.y = heightAt(w.x, w.z) + 1.55; const mid = f.flo.position.clone().lerp(f.ip.position, .4).lerp(c, .3); mid.y += 1.15; siCamLook(w, mid, dt, 3); }
+  SIP.leiShow = SIP.leiOn && t < S.leiAt + 2.4 ? 1 : 0.0001; // after the ceremony the lei hangs out of the shot (it shows again from the seat camera)
+  if (t >= S.end) siGreetEnd();
+}
+function siGreetEnd() {
+  SIP.phase = 'free'; SIP.script = false; $('isleSkip').classList.remove('on'); document.body.classList.remove('isleScene'); SIP.back = false; SIP.leiShow = 0; DRV.camMode = DRV.camMode; bubble.until = 0; PAUL.pb.until = 0;
+  const f = siMakeFigs(); const tee = new V3(10, 0, -3); f.flo.position.set(tee.x, heightAt(tee.x, tee.z), tee.z); f.ip.position.set(15, heightAt(15, -7), -7);
+  showMsg('Lava Lagoon · Par 3', 'Tee off, or explore the island. Leaving is for after the hole.', 4);
+}
+function siRollTick(dt) {
+  const t = SIP.t, c = cart.pos, f = siMakeFigs();
+  if (SIP.phase === 'glide') {
+    const D = 2.9, k = clamp(t / D, 0, 1), e = k * k * (3 - 2 * k), gz = -92 + 84 * k, gy = heightAt(-4, gz) + .9;
+    cart.pos.set(-4, lerp(15, gy, Math.pow(k, 1.6)), gz); cart.h = 0; FL.on = true; FL.p = lerp(-.1, .02, k);
+    cart.group.position.copy(cart.pos); cart.group.rotation.set(-FL.p, cart.h, Math.sin(t * 1.4) * .05 * (1 - k)); poseGirl(paxFig(), 'ride', performance.now() / 1000, { air: true, lat: 0, accel: 0, bump: 0 });
+    const want = new V3(c.x + 8.5 - e * 3, c.y + 3.2 - k * 1.4, c.z - 10 + e * 4); cam.pos.lerp(want, Math.min(1, dt * 3)); siCamLook(cam.pos.clone(), c.clone().add(new V3(0, 1, 5)), dt, 5);
+    flTrailTick(dt, true); if (SIP.t > .3 && !SIP.said1) { SIP.said1 = true; }
+    if (t >= D) { flFold('land'); cart.pos.y = heightAt(cart.pos.x, cart.pos.z); cart.v = 12; sfx.thud(); sfx.thud(); camShake = .5; flTrailTick(0, false); SIP.phase = 'roll'; SIP.t = 0; showMsg('Touchdown! 🌺', 'Lava Lagoon', 1.6); }
+  } else {
+    cart.v = Math.max(0, cart.v - dt * 11); const f2 = cartFwd(); cart.pos.addScaledVector(f2, cart.v * dt); cart.pos.y = heightAt(cart.pos.x, cart.pos.z);
+    DRV.pitch = lerp(DRV.pitch, 0, Math.min(1, dt * 5)); DRV.roll = lerp(DRV.roll, 0, Math.min(1, dt * 5)); cart.group.position.copy(cart.pos); cart.group.rotation.set(DRV.pitch, cart.h, DRV.roll); cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
+    poseGirl(paxFig(), 'ride', performance.now() / 1000, { air: false, lat: 0, accel: 0, bump: 0 }); if (t > .3 && !SIP.landSaid) { SIP.landSaid = true; ipSay(IPAUL_LINES.land, 3.6); }
+    cam.pos.lerp(new V3(c.x + 6.5, c.y + 2.4, c.z - 7.5), Math.min(1, dt * 2)); siCamLook(cam.pos.clone(), c.clone().add(new V3(0, 1, 3)), dt, 5);
+    for (const g of [f.flo, f.ip]) { siFigPose(g, g === f.flo ? f.floCfg : f.ipCfg, 'stand', t, {}); }
+    if (cart.v <= .05 && t > .5) { SIP.script = false; SIP.phase = 'greet'; SIP.t = 0; $('isleSkip').classList.add('on'); SIP.back = !!SI.done; SI_SCRIPT.lines.forEach(l => l.done = false); SI_SCRIPT_BACK.lines.forEach(l => l.done = false); SIP.visited = true; SIP.landSaid = false; }
+  }
+}
+
+/* ---------------- Playing the hole ---------------- */
+function siStartHole() {
+  if (!SI.on || SIP.play) return; SIP.play = true; G.secret = true; G.course = 'secret'; G.hole = 0; G.scores = []; G.vsPaul = false; G.quick = false; G.enc = null; G.holed = false; G.pickUp = false;
+  SIP.cartSpot = { x: cart.pos.x, z: cart.pos.z, h: cart.h }; cart.group.visible = false; cart.active = false; cart.v = 0; document.body.classList.remove('driving'); document.body.classList.remove('isleScene'); seatGirl(); siFloLook(true); $('isleSkip').classList.remove('on');
+  dmgBetweenHoles(); holeEnv('secret', 0); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0; G.aimYaw = yawTo(H.aim[0], H.aim[1]);
+  Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0; $('driveHud').classList.remove('open');
+  const f = siMakeFigs(); f.flo.visible = f.ip.visible = false;
+  showMsg('Lava Lagoon', `Par ${H.par} · ${H.length} yds<br>${H.tag}`, 4.5); enterAim(); loadVoicePack('flo');
+  setTimeout(() => { if (G.secret && G.state === 'aim' && G.strokes === 0) ipSay(IPAUL_LINES.shirt, 3.2); }, 4800);
+}
+{ // after a shot Flo is the one who drives up, so every encounter gets Flo's lines, land to spawn on, and no chase
+  const baseStart = startEncounter;
+  startEncounter = function (type, line) {
+    if (!G.secret) return baseStart(type, line);
+    const holed = G.holed, bad = type === 'bad', great = !bad && FLO_LINES.great.includes(line) || (!bad && /^NO WAY|best thing|Marry|Legend/.test(line));
+    line = holed ? pick(FLO_LINES.holed) : bad ? pick(FLO_LINES.bad) : great ? pick(FLO_LINES.great) : pick(FLO_LINES.good);
+    baseStart('good', line);
+    const b = G.ball, onGreenSide = b.z > 95, dry = (x, z) => heightAt(x, z) > .5 && surfAt(x, z) !== 'water';
+    let stop = null; for (let r = 4; r < 22 && !stop; r += 2) for (let a = 0; a < 12; a++) { const x = b.x + Math.cos(a / 12 * 6.283 + 2.4) * r, z = b.z + Math.sin(a / 12 * 6.283 + 2.4) * r; if (dry(x, z) && Math.hypot(x - H.pin[0], z - H.pin[1]) > 1) { stop = [x, z]; break; } }
+    stop = stop || [b.x, b.z]; const spawn = onGreenSide ? [-10, 188] : [46, 12];
+    cart.pos.set(spawn[0], heightAt(spawn[0], spawn[1]), spawn[1]); cart.h = Math.atan2(stop[0] - spawn[0], stop[1] - spawn[1]); cart.target.set(stop[0], 0, stop[1]); G.enc.stop = new V3(stop[0], 0, stop[1]);
+    if (!bad) { sfx.cheer(); const ip = siMakeFigs().ip; void ip; if (Math.random() < .4) setTimeout(() => { if (G.secret && !G.holed) ipSay(IPAUL_LINES.good, 3); }, 3800); }
+  };
+}
+{ // holing out: the scorecard, Aloha, the way home
+  const baseDone = holeDone;
+  holeDone = function () { if (!G.secret) return baseDone(); siHoled(); };
+}
+function siHoled() {
+  G.scores[0] = Math.min(G.strokes, H.par + 6); const first = !SI.done; SI.done = true; SIP.holed = true; try { localStorage.setItem('ccg-isle-done', '1'); } catch (e) {} chComplete('aloha');
+  const rel = G.scores[0] - H.par; G.state = 'card'; touchMode('none'); sfx.cheer();
+  const verdict = G.scores[0] === 1 ? 'A hole in one! The coconuts are going wild.' : rel <= -1 ? 'Under par over a volcano. Flo is making you a plaque.' : rel === 0 ? 'Par! The lagoon lets you leave.' : 'The lagoon got some practice balls. You are free to go!';
+  $('cardBody').innerHTML = `<h2>🌺 Lava Lagoon · Aloha!</h2><table class="sc"><tr><th>Hole</th><th>Par</th><th>Score</th></tr><tr><td>1. Lava Lagoon</td><td>${H.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${G.scores[0]}</td></tr></table>
+    <p>${verdict}</p><p class="sub">${first ? 'Unlocked: <b>Lei &amp; Hula Dashboard</b> for your cart. ' : ''}Wings are unlocked on the island, so you can fly home.</p><button class="go" id="cardBtn">Back to the island</button>`;
+  $('card').classList.remove('hidden'); $('cardBtn').onclick = () => siBackToIsland();
+}
+function siRestoreRound() { SIP.play = false; G.secret = false; if (SIP.prev) { G.course = SIP.prev.course; G.hole = SIP.prev.hole; G.scores = SIP.prev.scores; G.vsPaul = SIP.prev.vsPaul; } siFloLook(false); }
+function siBackToIsland() {
+  $('card').classList.add('hidden'); siRestoreRound(); G.state = 'drive'; G.holed = false; G.pickUp = false; G.ballHidden = true; G.enc = null; document.body.classList.add('driving');
+  cart.group.visible = true; cart.active = 'drive'; seatGirl(); cart.pos.set(8, heightAt(8, 176), 176); cart.h = 0; cart.v = 0; cart.vy = 0; DRV.air = 0; DRV.boat = false; touchMode('drive'); bubble.until = 0;
+  const f = siMakeFigs(); f.flo.visible = f.ip.visible = true; f.flo.position.set(14, heightAt(14, 170), 170); f.ip.position.set(19, heightAt(19, 166), 166); f.flo.rotation.y = f.ip.rotation.y = 2.4;
+  cam.pos.set(cart.pos.x + 5, cart.pos.y + 3, cart.pos.z - 8); SIP.bye = 1; SIP.byeT = 0;
+  showMsg('Aloha! 🌺', 'Fly home any time (the Fly home button)', 3.5);
+}
+function siFlyHome() {
+  if (!SI.on || siLocked() || SIP.phase === 'out') return; SIP.phase = 'out'; SIP.t = 0; $('fade').style.opacity = 1; floSay(FLO_LINES.fly, 3);
+}
+function siLoadHome() {
+  flightReset(); loadHole(2, { drive: true }); G.ballHidden = true; G.state = 'drive'; document.body.classList.add('driving'); document.body.classList.remove('isleScene');
+  cart.group.visible = true; cart.active = 'drive'; seatGirl(); cart.pos.set(ISLE_FD.lx - 70, H.seaY + 85, ISLE_FD.lz); cart.h = -Math.PI / 2; cart.v = 36; cart.vy = 0; DRV.boat = false; DRV.air = 0; DRV.eject = null;
+  scatterGrass(cart.pos); cam.pos.set(cart.pos.x + 9, cart.pos.y + 3, cart.pos.z); flightStart(); SIP.phase = ''; SIP.leiShow = 0; SIP.bye = 0; SIP.script = false; SIP.away = false; touchMode('drive');
+  const f = siMakeFigs(); f.flo.visible = f.ip.visible = false; $('fade').style.opacity = 0; showMsg('Aloha! 🌺', 'Fly west to the coast', 3);
+}
+function siReset() { // everything back to normal: used by Exit to title and by the flight home
+  SIP.phase = ''; SIP.script = false; SIP.play = false; SIP.bye = 0; SIP.skip = false; SIP.leiShow = 0; SIP.leiK = 0; SIP.leiOn = false; if (SIP.lei) SIP.lei.visible = false; SIP.back = false;
+  if (SIP.prev && G.secret) { G.course = SIP.prev.course; G.hole = SIP.prev.hole; G.scores = SIP.prev.scores; G.vsPaul = SIP.prev.vsPaul; }
+  G.secret = false; siFloLook(false); if (SIP.figs) SIP.figs.flo.visible = SIP.figs.ip.visible = false;
+  document.body.classList.remove('isleScene'); $('isleSkip').classList.remove('on'); $('isleMenuPop').classList.remove('on'); $('fade').style.opacity = 0; siLeiChip(false);
+}
+function siExitTitle() { // Exit to title from anywhere on the island (golf, drive, the welcome scene) goes cleanly to the title screen
+  const was = SI.on; siReset(); G.holed = false; G.pickUp = false; G.sim = null; G.enc = null; G.drinksMenu = false; try { hideDrinkMenu(); } catch (e) {} $('meterWrap').classList.add('hidden'); $('card').classList.add('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
+  try { tracerEnd(); } catch (e) {} cart.v = 0; exitDrive(); void was;
+}
+
+/* ---------------- Per frame ---------------- */
+function siTick(dt) {
+  isleVolcanoUpdate(dt); siCosmetics(); siLeiUpdate(dt);
+  if (SI.torches.length && SI.flameMat && SI.on) { SI.flameMat.color.setRGB(1, .55 + Math.sin(performance.now() / 90) * .12, .1); }
+  const bar = $('isleBar'), inDrive = G.state === 'drive', show = SI.on && G.state !== 'title' && !siFrozen() && SIP.phase !== 'out';
+  bar.classList.toggle('on', !!show); if (show) {
+    $('isleTee').hidden = !(inDrive && !SIP.holed); $('isleFly').hidden = !inDrive; $('isleMenu').hidden = inDrive || G.state === 'card';
+    const lk = siLocked(); $('isleFly').classList.toggle('lock', lk); $('isleFly').textContent = lk ? '🔒 Fly home' : '✈ Fly home'; siLeiChip((SIP.leiOn || chDone('aloha')) && SI.on);
+  } else if (!SI.on) siLeiChip(false);
+  if (!SI.on) SIP.who = ''; else if (!SIP.who || G.secret) SIP.who = 'Flo · Island Host';
+  // Free Drive: the first flight reveals the goal; the dash to the island starts when you come down low over the lagoon
+  if (siFdActive() && FL.on && !SIP.phase) {
+    const dx = cart.pos.x - ISLE_FD.lx, dz = cart.pos.z - ISLE_FD.lz, dv = Math.hypot(cart.pos.x - ISLE_FD.vx, cart.pos.z - ISLE_FD.vz);
+    const dL = Math.hypot(dx, dz); if (SIP.away === false && dL > 120) SIP.away = true; // a flight home does not land you straight back
+    if (SIP.away !== false && dL < 62 && cart.pos.y - H.seaY < 62) siBegin();
+    else if (dv < 330 && !SIP.hinted && SI.seen) { SIP.hinted = true; showMsg('A volcano! 🌋', 'What is hiding behind it?', 2.8); }
+  }
+  if (!siFdActive() && !SI.on) SIP.hinted = false;
+  if (!SIP.phase) return;
+  SIP.t += dt;
+  if (SIP.phase === 'fadeout') { if (SIP.t > .55) siLoadIsle(); }
+  else if (SIP.phase === 'glide' || SIP.phase === 'roll') { if (SIP.t === dt) $('fade').style.opacity = 0; siRollTick(dt); if (SIP.phase === 'glide' && SIP.t > .15) $('fade').style.opacity = 0; }
+  else if (SIP.phase === 'greet') siGreetTick(dt);
+  else if (SIP.phase === 'out') { if (SIP.t > .5) siLoadHome(); }
+  if (SIP.bye && SI.on && G.state === 'drive') { // Flo and Island Paul say goodbye once you are back on the island's wheels
+    SIP.byeT += dt; const f = siMakeFigs(), now = performance.now() / 1000; siFigPose(f.flo, f.floCfg, 'stand', now, {}); siWave(f.flo, now); siFigPose(f.ip, f.ipCfg, 'stand', now, {});
+    if (SIP.bye === 1 && SIP.byeT > 1.2) { SIP.bye = 2; floSay(FLO_LINES.bye[0], 5); } else if (SIP.bye === 2 && SIP.byeT > 6.5) { SIP.bye = 3; ipSay(IPAUL_LINES.bye, 3.4); } else if (SIP.bye === 3 && SIP.byeT > 10.5) { SIP.bye = 4; floSay(FLO_LINES.bye[1], 3.6); }
+  }
+  if (SIP.phase === 'free' && SI.on && SIP.figs && SIP.figs.flo.visible) { const f = SIP.figs, now = performance.now() / 1000; siFigPose(f.flo, f.floCfg, 'stand', now, {}); siFigPose(f.ip, f.ipCfg, 'stand', now, {}); }
+}
+window.SIP = SIP;

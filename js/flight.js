@@ -132,6 +132,7 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
   // soft edge of the world: turn back toward the course, with a hint
   { const dx = F.center[0] - cart.pos.x, dz = F.center[1] - cart.pos.z, d = Math.hypot(dx, dz), e0 = F.radius * .85;
     if (d > e0) { const kk = clamp((d - e0) / (F.radius - e0), 0, 1.4); cart.h = lerpAngle(cart.h, Math.atan2(dx, dz), Math.min(1, dt * (.5 + 2.5 * kk))); F.edgeT -= dt; if (F.edgeT <= 0) { F.edgeT = 6; showMsg('Edge of the world', 'Turning you back toward the course', 2.2); } } }
+  siFlightStep(dt); // island.js: the volcano is solid, and the lagoon island is a landing
   // the ceiling: about 120 m above the ground
   let gY = heightAt(cart.pos.x, cart.pos.z); const alt = cart.pos.y - gY;
   if (alt > F.maxAlt) { cart.pos.y = gY + F.maxAlt; F.vy = Math.min(F.vy, -1); F.p = Math.min(F.p, 0); }

@@ -1,11 +1,13 @@
 """Records Paul's lines (tools/paul_lines.json) with the open-source Kokoro-82M TTS model (Apache-2.0)
 into voices/voice-paul.js (window.PAUL_CLIPS, keyed by voiceKey(clean(text)) exactly as js/paul.js speakPaul does).
 Paul is a British man: Kokoro voice bm_george, British English (lang en-gb).
-Run: cd <kokoro dir> && ./venv/bin/python -I <repo>/tools/build_paul_voice.py <kokoro dir> <repo>/tools/paul_lines.json <repo>/voices
+Run: cd <kokoro dir> && ./venv/bin/python -I <repo>/tools/build_paul_voice.py <kokoro dir> <repo>/tools/paul_lines.json <repo>/voices [--merge]
+--merge keeps the clips already in voices/voice-paul.js and records only the lines that have none (a few new lines in seconds instead of a full rebuild).
 The kokoro dir holds model/model.onnx and voices/<VOICE>.bin (from onnx-community/Kokoro-82M-v1.0-ONNX)."""
 import sys, json, re, base64, subprocess, io, numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 K, LINES, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+MERGE = '--merge' in sys.argv[4:]
 EMOJI = re.compile('[\U0001F000-\U0001FFFF☀-➿️]')
 def clean(t):  # must match speakPaul() in js/paul.js
     t = EMOJI.sub('', t).replace('...', ', ')
@@ -25,6 +27,9 @@ kok = Kokoro(f'{K}/model/model.onnx', f'{K}/voices_paul.npz')
 lines = json.load(open(LINES))
 for vid, (vname, sp_happy, sp_angry) in voices.items():
     clips, total = {}, 0
+    if MERGE:
+        try: clips = json.loads(re.search(r'window\.PAUL_CLIPS = (\{.*\});', open(f'{OUT}/voice-{vid}.js').read(), re.S).group(1))
+        except Exception as e: print('no clips to merge:', e)
     for item in lines:
         c = clean(item['t']); k = key(c)
         if k in clips: continue

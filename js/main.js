@@ -87,6 +87,7 @@ function frameStep() {
     if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
   }
   chTick(dt);
+  siTick(dt);
   paulFrame(dt);
   if (famOn() && (G.state === 'cart' || (G.state === 'drive' && (MIX.active || MIX.holding || SERVE.on)))) { // Family mode: eye-level cameras while she serves or gives a ride; never looking up from the ground or from low behind her
     cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.6); cam.pitch = Math.min(cam.pitch, .04);
