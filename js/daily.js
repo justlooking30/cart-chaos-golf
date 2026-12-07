@@ -60,11 +60,11 @@ function dailyCard(key, track, ms, newBest, prev) {
   <div style="text-align:center;font-size:14px;opacity:.9">${newBest ? '🏅 New best for today!' : `Your best today ${chFmt(best / 1000)}`}${us && newBest ? ' · ' + us : ''}</div>
   <div data-dnote="1" style="text-align:center;font-size:12.5px;opacity:.85;min-height:16px;margin-top:4px"></div>
   <h3>Today's best</h3><div id="dailyLb" data-daily-lb="1"></div>
-  <div class="chBtns" style="justify-content:center;margin-top:12px"><button id="dRetry" type="button">Retry</button><button id="dMenu" type="button">Main menu</button><button class="pri" id="dDone" type="button">Keep driving</button></div></div>`;
+  <div class="chBtns" style="justify-content:center;margin-top:12px"><button id="dRetry" type="button">Retry</button><button id="dailyMenu" type="button">Main menu</button><button class="pri" id="dDone" type="button">Keep driving</button></div></div>`;
   el.classList.add('open'); dailyRender(chEl('dailyLb'));
   chEl('dDone').onclick = () => chFinishClose();
   chEl('dRetry').onclick = () => { chFinishClose(); dailyBegin(); };
-  chEl('dMenu').onclick = () => { chFinishClose(); exitDrive(); };
+  chEl('dailyMenu').onclick = () => { chFinishClose(); exitDrive(); }; // not dMenu: the Free Drive HUD's Exit to title button already has that id
 }
 function dailyRender(el) {
   el.textContent = ''; const key = DAILY.shown ? DAILY.shown.key : dailyToday(), mine = dailyLocalBest(key);
