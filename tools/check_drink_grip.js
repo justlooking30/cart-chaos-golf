@@ -24,13 +24,13 @@ fs.mkdirSync(OUT, { recursive: true });
         const u = cart.girl.userData, i = MIX.holding ? u.holdArm : (MIX.scoopArm >= 0 ? MIX.scoopArm : MIX.bottleArm >= 0 ? MIX.bottleArm : MIX.cupArm >= 0 ? MIX.cupArm : MIX.cigArm >= 0 ? MIX.cigArm : MIX.front), t = daisyWrist(i, new V3());
         const q = cart.girl.getWorldQuaternion(new THREE.Quaternion()), f = new V3(0, 0, 1).applyQuaternion(q).setY(0).normalize(), rt = new V3(f.z, 0, -f.x);
         if (SERVE.on) c.position.copy(t).addScaledVector(f, .75).addScaledVector(rt, -.3).add(new V3(0, .1, 0)); else c.position.copy(t).addScaledVector(f, .1).addScaledVector(rt, -.8).add(new V3(0, .1, 0)); c.up.set(0, 1, 0); c.lookAt(t.clone().add(new V3(0, -.04, 0))); c.fov = 30; c.updateProjectionMatrix(); c.updateMatrixWorld(true); } catch (e) {} } o(s, c);
-        if (window.__cu) { const st = SERVE.on && SERVE.ph === 'walk' && SERVE.t > .5 ? '2walk' : SERVE.on && SERVE.ph === 'give' && SERVE.t > .7 ? '3give' : MIX.active && MIX.scoopArm >= 0 && MIX.steps[MIX.i] && MIX.steps[MIX.i].mode === 'scoop' ? '1scoop' : MIX.active && MIX.bottleArm >= 0 && MIX.props.stream.visible ? '1pour' : MIX.active && (MIX.props.cup.visible || MIX.props.cigar.visible) && MIX.steps[MIX.i] && MIX.steps[MIX.i].mode === 'mix' && MIX.cupArm + MIX.cigArm > -2 ? '1mix' : null;
+        if (window.__cu) { const st = MIX.holding && !SERVE.on ? '3give' : SERVE.on && SERVE.ph === 'walk' && SERVE.t > .5 ? '2walk' : SERVE.on && SERVE.ph === 'give' && SERVE.t > .7 ? '3give' : MIX.active && MIX.scoopArm >= 0 && MIX.steps[MIX.i] && MIX.steps[MIX.i].mode === 'scoop' ? '1scoop' : MIX.active && MIX.bottleArm >= 0 && MIX.props.stream.visible ? '1pour' : MIX.active && (MIX.props.cup.visible || MIX.props.cigar.visible) && MIX.steps[MIX.i] && MIX.steps[MIX.i].mode === 'mix' && MIX.cupArm + MIX.cigArm > -2 ? '1mix' : null;
           if (st && !window.__shots[st]) window.__shots[st] = r.domElement.toDataURL('image/png'); } };
     });
     for (const name of WANT) {
       if (mode === 'family' && /beer|seltzer|special|cigar/i.test(name)) continue; // alcohol and cigars are off in Family mode
-      const tag = `${LABEL}_${mode}_${name.replace(/[^a-z]+/gi, '').toLowerCase()}`;
-      await p.evaluate(() => { window.__cu = false; cart.v = 0; });
+      const tag = `${LABEL}${process.env.SEATED ? 'seated' : ''}_${mode}_${name.replace(/[^a-z]+/gi, '').toLowerCase()}`;
+      await p.evaluate(sd => { window.__cu = false; cart.v = 0; if (sd) { clearInterval(window.__mv); window.__mv = setInterval(() => { cart.v = 4; }, 30); } }, !!process.env.SEATED); // SEATED=1: the cart keeps rolling, so she works and hands across from her seat
       const got = await p.evaluate(n => { const d = [...DRINK_POOL, FOOTLONG, ...CIGARS].find(x => x.name === n); if (!d) return false; G.drinksMenu = false; MIX.active = false; MIX.holding = false; try { chooseDrink(d); } catch (e) { return 'threw ' + e.message; } return true; }, name);
       if (got !== true) { console.log('skip', name, got); continue; }
       await p.evaluate(() => { window.__shots = {}; window.__cu = true; }); const t0 = Date.now();
