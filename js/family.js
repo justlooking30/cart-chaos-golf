@@ -13,10 +13,19 @@ function famApply() {
   famSwap(FOOTLONG, 'desc', FAMILY_FOOTLONG.desc); famSwap(FOOTLONG, 'line', FAMILY_FOOTLONG.line);
   famSwap(MIX_LINES, 'greet', FAMILY_MIX.greet);
   const sp = DRINK_POOL.find(d => d.name === 'Sports drink'); if (sp) { famSwap(sp, 'desc', FAMILY_SPORTS); famSwap(sp, 'line', 'Sports drink! Cold and fruity.'); }
+  const vt = DRINK_POOL.find(d => d.name === 'Virgin Transfusion'); if (vt) { famSwap(vt, 'desc', FAMILY_VIRGIN.desc); famSwap(vt, 'line', FAMILY_VIRGIN.line); }
   const pt = $('premiseText'); if (pt) pt.textContent = pt.dataset[famOn() ? 'family' : 'chaos'];
   const hf = $('helpFam'); if (hf) hf.hidden = !famOn();
   if (famOn() && typeof ensureFamilyModel === 'function') ensureFamilyModel();
   if (typeof daisyOutfit === 'function') daisyOutfit();
+}
+// The drink menu's "goes on your tab" wording is fixed up after every showDrinkMenu (whichever code path built the text), so it can never lag behind the mode
+{
+  const show = showDrinkMenu;
+  showDrinkMenu = function () {
+    show(); const sub = document.querySelector('#drinkMenu .sub'); if (!sub) return;
+    const w = document.createTreeWalker(sub, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeValue = n.nodeValue.replace(/your (snack )?tab/, tabName(true));
+  };
 }
 // first launch: nothing stored yet, so ask before the first game
 {
