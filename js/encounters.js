@@ -200,6 +200,7 @@ function movePlayer(dt, driving) {
   player.bob = (player.bob || 0) + mv.length() * speed * dt;
 }
 
+const CHASE_FOV = { arrive: 46, hunt: 52 }; // normal field of view is 62: a tighter lens frames Daisy and her cart bigger in both Classic and Family
 function updateChase(dt) {
   dmgTick(dt);
   const e = G.enc;
@@ -207,8 +208,10 @@ function updateChase(dt) {
     const dx = player.pos.x - cart.pos.x, dz = player.pos.z - cart.pos.z, d = Math.hypot(dx, dz) || 1, cf = cartFwd();
     const slow = d < 4.8 && cart.v > 5 && (cf.x * dx + cf.z * dz) / d > .85 && !e.noSlow;
     if (slow && !e.slow) { tone(200, .7, 'triangle', .16, -130); noise(.5, .08, 900); }
-    e.slow = slow; G.fovOverride = slow ? 46 : 0; if (slow) dt *= .3;
+    e.slow = slow; G.fovOverride = slow ? 46 : CHASE_FOV.hunt; if (slow) dt *= .3;
   } else if (e.slow) { e.slow = false; G.fovOverride = 0; }
+  else if (e.phase === 'arrive' || e.phase === 'warn') G.fovOverride = CHASE_FOV.arrive; // zoom in so Daisy isn't a dot at the far side of the fairway
+  else if (e.phase === 'steal') G.fovOverride = 0;
   e.t += dt;
   if (e.hu) { updateHelpUp(dt); return; }
   const driving = e.phase === 'steal';
@@ -508,6 +511,7 @@ function huFinish(fade) {
 function noCups() { // poseGirl leaves cup.visible = undefined, which three.js draws: keep her hands empty while she helps you up
   const u = cart.girl && cart.girl.userData; if (u && u.arms) u.arms.forEach(a => { a.cup.visible = false; });
 }
+const HU_EYE = 1.45; // camera height above the ground while Daisy helps you up
 function updateHelpUp(dt) { _updateHelpUp(dt); noCups(); }
 function _updateHelpUp(dt) {
   const e = G.enc, g = cart.girl, u = g.userData;
@@ -517,8 +521,8 @@ function _updateHelpUp(dt) {
   const ph = e.phase, gnd = heightAt(e.lie.x, e.lie.z), head = new V3(), hand = new V3();
   const place = (p) => { g.position.set(p.x, heightAt(p.x, p.z), p.z); };
   const face = (yaw, r) => { g.rotation.y = lerpAngle(g.rotation.y, yaw, dt * r); };
-  const lying = (roll) => { cam.pos.set(e.lie.x, lerp(cam.pos.y, gnd + .3, dt * 5), e.lie.z); cam.roll = lerp(cam.roll, roll, dt * 3); };
-  const lookFace = (rate = 3.5) => { u.head.getWorldPosition(head); u.arms[0].hand.getWorldPosition(hand); lookAtSmooth(ph === 'hu_reach' ? head.clone().lerp(hand, .45) : head, dt, rate); };
+  const lying = (roll) => { cam.pos.set(e.lie.x, lerp(cam.pos.y, gnd + HU_EYE, dt * 5), e.lie.z); cam.roll = lerp(cam.roll, roll * .5, dt * 3); }; // eye level (not a worm's-eye view from the grass); a gentle tilt keeps the woozy feel
+  const lookFace = (rate = 3.5) => { u.head.getWorldPosition(head); u.arms[0].hand.getWorldPosition(hand); lookAtSmooth(ph === 'hu_reach' ? head.clone().lerp(hand, .2) : head, dt, rate); };
   if (ph !== 'hu_ride') { cart.stall = 1; cart.v *= Math.pow(.05, dt); cartDrive(dt); } // the cart sits parked
   if (ph === 'hu_out') { // climbs out of the cart
     const k = huEase(clamp(e.t / 1.1, 0, 1));
@@ -539,7 +543,7 @@ function _updateHelpUp(dt) {
   } else if (ph === 'hu_pull') {
     const k = huEase(clamp(e.t / 1.9, 0, 1));
     place(e.stand); face(e.faceYaw, 8); poseGirl(g, 'pullup', e.t, { k });
-    cam.pos.set(e.lie.x, lerp(gnd + .3, gnd + 1.75, k), e.lie.z); cam.roll = lerp(cam.roll, 0, dt * 4); lookFace(3.5);
+    cam.pos.set(e.lie.x, lerp(gnd + HU_EYE, gnd + 1.75, k), e.lie.z); cam.roll = lerp(cam.roll, 0, dt * 4); lookFace(3.5);
     if (e.t > 1.9) { e.phase = 'hu_hop'; e.t = 0; cam.roll = 0; huSay(pick(HELP_LINES.hop), 3); }
   } else if (ph === 'hu_hop') {
     place(e.stand); face(e.faceYaw, 8); poseGirl(g, 'beckon', e.t);

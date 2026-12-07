@@ -107,6 +107,24 @@ function flTreeHit() { // course trees, then the endless country's instanced one
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ck = W.maps[0].get((ci + di) + ',' + (cj + dj)); if (!ck || !ck.trees) continue; for (const [tx, tz, ty, tr, th] of ck.trees) { const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz); if (d < tr + rad && y - ty < th) return { x: tx, z: tz, d, min: tr + rad }; } }
   return null;
 }
+/* The flight chase camera sits behind and above the cart, so at low altitude over a forest it ended up inside a canopy. If it, or its view of the cart, goes through a tree's crown, pull it toward the cart until it is clear. */
+function flCamInTree(p) {
+  const hit = (tx, tz, ty, cr, th) => { const d = Math.hypot(p.x - tx, p.z - tz); return d < cr + .6 && p.y > ty + th * .2 && p.y < ty + th + .6; };
+  for (const t of trees) if (hit(t.x, t.z, t.y, t.cr, t.h)) return true;
+  const lv = WLV[0], ci = Math.floor(p.x / lv.size), cj = Math.floor(p.z / lv.size);
+  for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const ck = W.maps[0].get((ci + di) + ',' + (cj + dj)); if (!ck || !ck.trees) continue; for (const [tx, tz, ty, tr, th] of ck.trees) if (hit(tx, tz, ty, Math.max(3.5, tr * 6), th)) return true; }
+  return false;
+}
+const _flP = new V3();
+function flCamBlocked(target) { // the camera or the view of the cart (up to 85% of the way to it) passes through a crown
+  for (let k = 0; k <= 4; k++) { _flP.lerpVectors(cam.pos, target, k * .2125); if (flCamInTree(_flP)) return true; }
+  return false;
+}
+function flCamClearTrees(target) {
+  const y0 = cam.pos.y;
+  for (let i = 0; i < 6 && flCamBlocked(target) && cam.pos.y < y0 + 15; i++) cam.pos.y += 2.5; // first rise over the canopy
+  for (let i = 0; i < 4 && flCamBlocked(target); i++) cam.pos.lerp(target, .3); // still blocked (cart deep in a forest): close in on it
+}
 function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frameDt (the whole frame, on its last substep) drives the camera, HUD and talk
   const k = keys, F = FL, now = performance.now() / 1000;
   let pu = (k.ArrowUp || k.KeyW ? 1 : 0) - (k.ArrowDown || k.KeyS ? 1 : 0) - joy.y; // forward (W / up / stick up) = nose up, back (S / down / stick down) = nose down; joy.y is negative when pushed forward
@@ -170,6 +188,7 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
   // camera: behind and above, or the seat
   if (DRV.camMode === 'chase') {
     const back = 11 + F.s * .05, want = cart.pos.clone().addScaledVector(f, -back); want.y += 3.6 - F.p * 4; cam.pos.lerp(want, Math.min(1, dt * 3.5)); cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.5);
+    flCamClearTrees(cart.pos);
     const look = cart.pos.clone().addScaledVector(f, 7); look.y += F.p * 4 + .6; const dx = look.x - cam.pos.x, dy = look.y - cam.pos.y, dz = look.z - cam.pos.z;
     cam.yaw = lerpAngle(cam.yaw, yawTo(dx, dz), Math.min(1, dt * 6)); cam.pitch = lerp(cam.pitch, Math.atan2(dy, Math.hypot(dx, dz)), Math.min(1, dt * 6)); cam.roll = lerp(cam.roll, F.r * .3, Math.min(1, dt * 4));
   } else { const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos); cam.pos.copy(seat); cam.yaw = cart.h + Math.PI; cam.pitch = F.p * .7 - .06; cam.roll = -F.r * .5; }
