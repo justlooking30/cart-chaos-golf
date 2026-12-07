@@ -40,8 +40,8 @@ CADDY.bag = (() => {
   g.userData.top = new V3(0, .5, 0); g.visible = false; g.rotation.order = 'YXZ';
   return g;
 })();
-const CADDY_SLOT = { pos: new V3(0, .78, -1.42), rotX: -.3 }; // on the back of the cart, leaning away from the drinks cabinet
-function caddyBagStow() { const b = CADDY.bag; cart.group.add(b); b.position.copy(CADDY_SLOT.pos); b.rotation.set(CADDY_SLOT.rotX, 0, 0); b.scale.setScalar(1); }
+const CADDY_SLOT = { pos: new V3(0, .86, -1.46), rotX: -.3, scale: 1.3 }; // on the back of the cart, leaning away from the drinks cabinet
+function caddyBagStow() { const b = CADDY.bag; cart.group.add(b); b.position.copy(CADDY_SLOT.pos); b.rotation.set(CADDY_SLOT.rotX, 0, 0); b.scale.setScalar(CADDY_SLOT.scale); }
 caddyBagStow();
 
 /* Props in her hands: the club being handed over or wiped, and the towel. Both live in the scene and follow her hand. */
@@ -62,10 +62,10 @@ function caddyClubLook(i) { // a wood is chunky, an iron thin, a putter long and
 /* ---------------- Beat machine ---------------- */
 const CADDY_DUR = { load: 2.6, clean: 1.9, stow: .7, hand: 2.2 };
 const caddyEase = k => k * k * (3 - 2 * k);
-function caddyPark() { // where her cart stops: ahead of the camera, broadside, far enough in that she and the bag fit the screen on a phone too
-  const f = fwdOf(cam.yaw), r = rightOf(cam.yaw), asp = innerWidth / Math.max(1, innerHeight), depth = clamp(3.7 / asp + 1, 5.5, 12);
+function caddyPark() { // where her cart stops: ahead of the camera and to one side, broadside, far enough in that she and the bag fit the screen on a phone too
+  const f = fwdOf(cam.yaw), r = rightOf(cam.yaw), asp = innerWidth / Math.max(1, innerHeight), depth = clamp(3.7 / asp + 1, 5.5, 12), lat = clamp(depth * .6 * asp - 1.6, 0, 2.6);
   for (const side of [1, -1]) {
-    const p = cam.pos.clone().setY(0).addScaledVector(f, depth).addScaledVector(r, side * .2); const q = p.clone().addScaledVector(r, side * 1.4);
+    const p = cam.pos.clone().setY(0).addScaledVector(f, depth).addScaledVector(r, side * lat); const q = p.clone().addScaledVector(r, side * 1.4);
     if (caddyDry(p) && caddyDry(q) && Math.abs(heightAt(p.x, p.z) - heightAt(cam.pos.x, cam.pos.z)) < 6) return { p, side, r };
   }
   return null;
@@ -121,7 +121,7 @@ function caddyTick(dt) {
     return;
   }
   const k = b.steps[b.i]; b.t += dt; const d = CADDY_DUR[k], u = clamp(b.t / d, 0, 1);
-  cart.v = 0; cartDrive(dt, { arrive: true }); cart.target.copy(cart.pos); girlHeadLookAt(head);
+  cart.v = 0; cart.h = b.stopH; placeCart(); girlHeadLookAt(head);
   const hand = i => { const v = new V3(); g.userData.arms[i].hand.getWorldPosition(v); return v; }, bagTop = () => { const v = CADDY.bag.userData.top.clone(); CADDY.bag.localToWorld(v); return v; };
   const P = CADDY_PROPS;
   if (k === 'load') {
