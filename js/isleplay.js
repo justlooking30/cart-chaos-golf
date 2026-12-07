@@ -188,7 +188,9 @@ function siCosmetics() {
 #isleSkip { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 9; display: none; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.5); background: rgba(10,30,36,.7); color: #fff; font: 800 14px var(--display, system-ui); cursor: pointer; }
 #isleSkip.on { display: block; }
 body.isleScene #hud .card, body.isleScene #drinkBtn { opacity: 0; pointer-events: none; }
-body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar { display: none !important; }`;
+body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar { display: none !important; }
+body.isleScene #touch { visibility: hidden; }
+#isleBar { transition: top .15s; }`;
   document.head.appendChild(css);
   const bar = document.createElement('div'); bar.id = 'isleBar';
   bar.innerHTML = '<span class="chip" id="isleLei" hidden>🌺 Lei</span><button type="button" id="isleTee" class="go">⛳ Tee off</button><button type="button" id="isleFly">✈ Fly home</button><button type="button" id="isleMenu">☰ Menu</button>';
@@ -366,10 +368,14 @@ function siTick(dt) {
   if (SI.torches.length && SI.flameMat && SI.on) { SI.flameMat.color.setRGB(1, .55 + Math.sin(performance.now() / 90) * .12, .1); }
   const bar = $('isleBar'), inDrive = G.state === 'drive', show = SI.on && G.state !== 'title' && !siFrozen() && SIP.phase !== 'out';
   bar.classList.toggle('on', !!show);
-  if (show && document.body.classList.contains('touch')) { // phones: sit just below the hole and club cards (their height changes with the text size), never over them
-    let low = 0; for (const id of ['tl', 'tr']) { const el = $(id), r = el.getBoundingClientRect(); if (el.offsetParent !== null && r.height) low = Math.max(low, r.bottom); }
-    bar.style.top = (low ? low + 6 : 8) + 'px';
-  } else bar.style.top = '';
+  if (show) { // sit just below whatever is on screen at the top (the hole and club cards, the Free Drive speed strip, Flo's bubble, Free Drive's Menu), never over it
+    const br = bar.getBoundingClientRect(), bw = br.width, bh = br.height, left = (innerWidth - bw) / 2; let top = 8;
+    const obs = []; for (const id of ['tl', 'tr', 'hcTL', 'hcBar', 'bubble']) { const el = $(id); if (!el || el.offsetParent === null) continue; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < .05) continue; const r = el.getBoundingClientRect(); if (r.height > 2 && r.width > 2 && r.right > left && r.left < left + bw) obs.push(r); }
+    obs.sort((x, y) => x.top - y.top); for (const r of obs) if (r.bottom + 4 > top && r.top < top + bh) top = r.bottom + 6;
+    bar.style.top = Math.round(top) + 'px'; SIP.barBottom = top + bh;
+  } else { bar.style.top = ''; SIP.barBottom = 0; }
+  { const dk = $('drinkBtn'); // on a phone, the drink button's usual spot is right where the ball sits during island golf: park it under the bar at the right edge instead
+    if (show && document.body.classList.contains('touch') && G.state !== 'drive') { dk.style.top = Math.round(SIP.barBottom + 8) + 'px'; dk.style.right = '10px'; dk.style.bottom = 'auto'; dk.style.left = 'auto'; } else if (dk.style.top) { dk.style.top = dk.style.right = dk.style.bottom = dk.style.left = ''; } }
   if (show) {
     $('isleTee').hidden = !(inDrive && !SIP.holed); $('isleFly').hidden = !inDrive; $('isleMenu').hidden = inDrive || G.state === 'card';
     const lk = siLocked(); $('isleFly').classList.toggle('lock', lk); $('isleFly').textContent = lk ? '🔒 Fly home' : '✈ Fly home'; siLeiChip((SIP.leiOn || chDone('aloha')) && SI.on);
