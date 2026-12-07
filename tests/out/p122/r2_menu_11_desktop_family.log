@@ -1,0 +1,7 @@
+desktop_family mode in effect true
+desktop_family build 0 sub: "The game is paused. It all goes on your snack tab." BAD=none ["$4 | 1. Fresh lemonade | Squeezed this morning.","$5 | 2. Grape fizz | Grape juice, ginger ale and lime."]
+desktop_family build 1 sub: "The game is paused. It all goes on your snack tab." BAD=none 
+desktop_family build 2 sub: "The game is paused. It all goes on your snack tab." BAD=none 
+desktop_family build 3 sub: "The game is paused. It all goes on your snack tab." BAD=none 
+desktop_family ordered grape drink index 1 {"fb":[],"plays":1}
+desktop_family RESULT PASS errors 0 0

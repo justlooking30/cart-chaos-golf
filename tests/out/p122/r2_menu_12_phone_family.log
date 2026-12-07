@@ -1,0 +1,7 @@
+phone_family mode in effect true
+phone_family build 0 sub: "The game is paused. It all goes on your snack tab." BAD=none ["$4 | 1. Fresh lemonade","$5 | 2. Grape fizz"]
+phone_family build 1 sub: "The game is paused. It all goes on your snack tab." BAD=none 
+phone_family build 2 sub: "The game is paused. It all goes on your snack tab." BAD=none 
+phone_family build 3 sub: "The game is paused. It all goes on your snack tab." BAD=none 
+phone_family ordered grape drink index 1 {"fb":[],"plays":1}
+phone_family RESULT PASS errors 0 0

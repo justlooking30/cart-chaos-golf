@@ -1,1 +1,8 @@
 PASS desktop: first launch shows the two-option choice
+PASS desktop: choosing Family is stored and applied
+PASS desktop: the choice is remembered (no second prompt)
+PASS desktop: first-launch screen: no JS errors
+PASS desktop: every Family line has a Kokoro clip (heart + nicole), none falls back to the browser voice
+PASS desktop: Family line set has no flirting (no Marry me, 💍, 😘)
+PASS desktop: Family: no "Bar tab" wording (HUD, menu, card say Snack tab)
+PASS desktop: Family: hole, match and round-complete cards say Snack tab, never Bar tab

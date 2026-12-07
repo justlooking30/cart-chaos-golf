@@ -1,0 +1,7 @@
+desktop_chaos mode in effect false
+desktop_chaos build 0 sub: "The game is paused. It all goes on your tab."  ["$5 | 1. Virgin Transfusion | Grape juice, ginger ale and lime. No vodka.","$5 | 2. Half & half | Half iced tea, half lemonade."]
+desktop_chaos build 1 sub: "The game is paused. It all goes on your tab."  
+desktop_chaos build 2 sub: "The game is paused. It all goes on your tab."  
+desktop_chaos build 3 sub: "The game is paused. It all goes on your tab."  
+desktop_chaos ordered grape drink index 0 {"fb":[],"plays":1}
+desktop_chaos RESULT info errors 0 0
