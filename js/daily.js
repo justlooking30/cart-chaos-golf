@@ -69,7 +69,8 @@ function dailyCard(key, track, ms, newBest, prev) {
 function dailyRender(el) {
   el.textContent = ''; const key = DAILY.shown ? DAILY.shown.key : dailyToday(), mine = dailyLocalBest(key);
   let rows, note;
-  if (dailyShared() && DAILY.status === 'live') { rows = DailyCore.entries(DAILY.docs, NameFilter, SB.uid).map(e => ({ name: e.name, ms: e.ms, me: e.me })); note = 'Shared board: everyone who plays today'; }
+  if (dailyShared() && DAILY.status === 'live') { rows = DailyCore.entries(DAILY.docs, NameFilter, SB.uid).map(e => ({ name: e.name, ms: e.ms, me: e.me })); note = 'Shared board: everyone who plays today';
+    if (mine != null && !(SB.uid in DAILY.docs)) { rows.push({ name: CHS.name || NameFilter.fallback(SB.uid), ms: mine, me: true }); rows.sort((x, y) => x.ms - y.ms); } } // your post can lag behind the live board: show your best meanwhile
   else { rows = mine != null ? [{ name: CHS.name || 'You', ms: mine, me: true }] : []; note = SB.db ? (DAILY.status === 'loading' ? 'Loading the shared board...' : 'Offline: your best on this device') : 'Your best on this device'; }
   const n = document.createElement('div'); n.style.cssText = 'font-size:12px;opacity:.65;margin:0 0 4px'; n.textContent = note;
   const tbl = document.createElement('table'); tbl.className = 'chLb';
