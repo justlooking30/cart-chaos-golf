@@ -148,6 +148,11 @@ async function run(profile) {
       const c = await page.evaluate(o => ({ fam: famOn(), stored: localStorage.getItem('ccg-mode'), alc: ADULT.alcohol, crash: ADULT.crashes, foot: /twelve inches/.test(FOOTLONG.line), lines: LINES.great.some(t => /Marry me/.test(t)) && LINES.splat.some(t => /😘/.test(t)), body: document.body.classList.contains('family'),
         pool: DRINK_POOL.filter(d => d.alc).length > 0, chaosLine: LINES.good.some(t => /😍/.test(t)) }));
       ok(`${profile}: switching back to Full chaos restores everything`, !c.fam && c.stored === 'chaos' && c.alc && c.crash && c.foot && c.lines && !c.body && c.pool && c.chaosLine, c);
+      { // chaos round trip: every swapped object keeps its OWN values (the footlong and Virgin Transfusion once shared 'desc' and 'line')
+        const rt = await page.evaluate(() => { const vt = DRINK_POOL.find(d => /Virgin Transfusion|Grape fizz/.test(d.name)), sp = DRINK_POOL.find(d => d.name === 'Sports drink');
+          const snap = () => JSON.stringify([FOOTLONG, vt, sp, LINES, MIX_LINES.greet]); setMode('chaos', true); const c1 = snap(); setMode('family'); const f1 = snap(); setMode('chaos', true); const c2 = snap(); setMode('family'); setMode('chaos', true);
+          return { same: c1 === c2 && c1 === snap(), differs: c1 !== f1, vt: [vt.name, vt.desc, vt.line], foot: [FOOTLONG.desc, FOOTLONG.line], sp: sp.desc }; });
+        ok(`${profile}: chaos round trip: every swapped object keeps its own values (Virgin Transfusion, Footlong, Sports drink, lines)`, rt.same && rt.differs && rt.vt[0] === 'Virgin Transfusion' && /vodka/.test(rt.vt[1]) && /vodka/.test(rt.vt[2]) && /twelve inches/.test(rt.foot[0]) && /twelve inches/.test(rt.foot[1]) && /chase/.test(rt.sp), rt); }
       await page.evaluate(() => { renderer.render = window.__r0; document.querySelector('[data-close=settingsSheet]').click(); });
       // regression: chase, ejection, alcohol
       await startGolf(page); await watchEnc(page); await badShot(page);
