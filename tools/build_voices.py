@@ -1,6 +1,7 @@
 import sys, json, re, base64, subprocess, io, numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
 K, LINES, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+MERGE = '--merge' in sys.argv[4:]  # keep the clips already in voices/voice-<id>.js and record only the lines that have none
 EMOJI = re.compile('[\U0001F000-\U0001FFFF☀-➿️]')
 def clean(t):  # must match speak() in js/audio.js
     t = EMOJI.sub('', t).replace('...', ', ')
@@ -18,6 +19,9 @@ kok = Kokoro(f'{K}/model/model.onnx', f'{K}/voices.npz')
 lines = json.load(open(LINES))
 for vid, (vname, sp_happy, sp_angry) in voices.items():
     clips, total = {}, 0
+    if MERGE:
+        try: clips = json.loads(re.search(r'window\.DAISY_CLIPS\["%s"\] = (\{.*\});' % vid, open(f'{OUT}/voice-{vid}.js').read(), re.S).group(1))
+        except Exception as e: print('no clips to merge:', e)
     for item in lines:
         c = clean(item['t']); k = key(c)
         if k in clips: continue
