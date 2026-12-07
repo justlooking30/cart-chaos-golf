@@ -1,0 +1,9 @@
+phone_family mode in effect: true
+phone_family title texts 30 BAD: [] tabs: []
+phone_family aim texts 30 BAD: [] tabs: ["Snack tab"]
+phone_family drinks_menu_golf texts 23 BAD: [] tabs: ["Snack tab"]
+phone_family card texts 22 BAD: [] tabs: ["Snack tab"]
+phone_family drive_hud texts 12 BAD: [] tabs: []
+phone_family drinks_menu_drive texts 22 BAD: [] tabs: []
+phone_family card text: "Hole 1 · Gull's Rest\nPar 4 · 376 yds\nStrokes 1 · Total E\nSnack tab $7"
+phone_family errors 0 0
