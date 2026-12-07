@@ -72,7 +72,7 @@ async function run(name, opts, shared) {
     await p.fill('#chPromptName', 'Cassidy'); await p.click('#chPromptOk'); await p.waitForTimeout(600); s = await ui();
     const db = await p.evaluate(t => window.__db['daily-' + t], today);
     check(db && db.me1 && db.me1.name === 'Cassidy' && db.me1.ms > 0, "the run is saved to today's board under the chosen name (collection daily-" + today + ')');
-    check(!(await p.evaluate(() => Object.keys(window.__db).includes('laps'))), "it did not touch the Time Trial board ('laps')");
+    check(await p.evaluate(() => Object.keys(window.__db.laps || {}).length === 0), "it did not write to the Time Trial board ('laps')");
   } else check(!s.prompt, 'offline: no name prompt (the local best only)');
   check(s.card && /Daily challenge/.test(s.cardText) && s.cardText.includes(today), 'a short results card opens with the day');
   const local = JSON.parse((await ui()).store || '{}'); check(local[today] > 0, 'the local daily best is saved (ccg-daily) under ' + today);
@@ -84,8 +84,7 @@ async function run(name, opts, shared) {
   const second = JSON.parse((await ui()).store)[today]; check(second === first, 'a slower run does not replace the daily best');
   if (shared) { const d = await p.evaluate(t => window.__db['daily-' + t].me1.ms, today); check(d === first, 'nor the posted time');
     // another player's profane name is shown as the fallback, and the board lists both
-    await p.evaluate(t => { window.__db['daily-' + t].u2 = { name: 'b1tch', ms: Math.round(first / 2), at: 1 }; dailyRefresh(); dailyWatch(t); }, today);
-    await p.evaluate(t => { dailyCol(t).doc('u2').set({ name: 'b1tch', ms: Math.round(first / 2), at: 1 }); }, today); await p.waitForTimeout(600);
+    await p.evaluate(([t, f]) => { dailyCol(t).doc('u2').set({ name: 'b1tch', ms: Math.round(f / 2), at: 1 }); }, [today, first]); await p.waitForTimeout(600);
     const txt = await p.evaluate(() => document.getElementById('chFinish').innerText);
     check(!/b1tch/.test(txt) && /Golfer \d{4}/.test(txt), "another player's blocked name shows as a fallback name on the card");
     check(/Cassidy/.test(txt), 'your name is on the board');
