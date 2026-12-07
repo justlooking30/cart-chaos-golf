@@ -1,6 +1,6 @@
 // Damage meter placement (#114): in every state that shows it (golf aim, flight, range, chase, Free Drive) on phone portrait / SE / landscape phone / iPad / desktop at
 // Normal, Large and XL text, the strip sits at the top-left edge, never over the ball / pin / cart / central play corridor, never over another HUD element, never off screen.
-//   node tests/damage_hud.js [quick]      (quick = Normal text only, no chase)
+//   node tests/damage_hud.js [quick]      (quick = Normal text only, no chase)   VP=<0-4> runs a single viewport (so they can run in parallel)
 const { chromium } = require('playwright'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..'); let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const QUICK = process.argv[2] === 'quick';
@@ -33,7 +33,7 @@ const hurt = page => page.evaluate(() => { DMG.on = true; DMG.cart = 55; DMG.who
 const settle = page => page.evaluate(() => { DMG.cart = 55; DMG.who.daisy.lvl = 40; DMG.who.player.lvl = 25; DMG.lastTot = DMG.cart + DMG.who.daisy.lvl + DMG.who.player.lvl; DMG.hudAt = 0; });
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  for (const [tag, opt] of VPS) {
+  for (const [tag, opt] of VPS.filter((_, i) => process.env.VP === undefined || +process.env.VP === i)) {
     const page = await (await browser.newContext({ ...opt, deviceScaleFactor: 1 })).newPage(); page.setDefaultTimeout(240000); const errs = [];
     page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (m.type() === 'error' && /^(frame|scorecard)/.test(m.text())) errs.push(m.text()); });
     await page.route('**/*', r => /^https?:/.test(r.request().url()) ? r.abort() : r.continue());
