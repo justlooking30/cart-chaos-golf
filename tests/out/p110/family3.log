@@ -54,3 +54,21 @@ PASS desktop: Family: 0 browser-voice fallbacks during play
 PASS desktop: Family: no JS errors
 PASS desktop: Family: Paul's bad shot (water) has no run-over
 PASS desktop: Paul vs (family): no JS errors
+PASS desktop: Full chaos regression: Paul's bad shot still triggers the run-over
+PASS desktop: Paul vs (chaos): no JS errors
+PASS desktop: gate shows "Grown-up check: hold for 3 seconds" in Family mode, toggles have descriptions
+PASS desktop: Off is dark and On is gold
+PASS desktop: locked: Full chaos and the adult toggles do nothing without the check
+PASS desktop: a short tap does not unlock
+PASS desktop: releasing before 3 seconds does not unlock
+PASS desktop: holding for 3 seconds unlocks
+PASS desktop: unlocked: an adult toggle can change in Family (Family set only)
+PASS desktop: switching back to Full chaos restores everything
+PASS desktop: Full chaos: a bad shot still brings the Daisy chase
+PASS desktop: Full chaos: ejection at ~100 mph into a tree still happens
+PASS desktop: Full chaos: alcohol is back on the menu
+PASS desktop: gate + Full chaos: no JS errors
+PASS desktop: Daisy outfit hook: uses daisyFamily when present, else the current Daisy
+PASS desktop: outfit: no JS errors
+
+72/72 passed
