@@ -365,7 +365,12 @@ function siTick(dt) {
   isleVolcanoUpdate(dt); siCosmetics(); siLeiUpdate(dt);
   if (SI.torches.length && SI.flameMat && SI.on) { SI.flameMat.color.setRGB(1, .55 + Math.sin(performance.now() / 90) * .12, .1); }
   const bar = $('isleBar'), inDrive = G.state === 'drive', show = SI.on && G.state !== 'title' && !siFrozen() && SIP.phase !== 'out';
-  bar.classList.toggle('on', !!show); if (show) {
+  bar.classList.toggle('on', !!show);
+  if (show && document.body.classList.contains('touch')) { // phones: sit just below the hole and club cards (their height changes with the text size), never over them
+    let low = 0; for (const id of ['tl', 'tr']) { const el = $(id), r = el.getBoundingClientRect(); if (el.offsetParent !== null && r.height) low = Math.max(low, r.bottom); }
+    bar.style.top = (low ? low + 6 : 8) + 'px';
+  } else bar.style.top = '';
+  if (show) {
     $('isleTee').hidden = !(inDrive && !SIP.holed); $('isleFly').hidden = !inDrive; $('isleMenu').hidden = inDrive || G.state === 'card';
     const lk = siLocked(); $('isleFly').classList.toggle('lock', lk); $('isleFly').textContent = lk ? '🔒 Fly home' : '✈ Fly home'; siLeiChip((SIP.leiOn || chDone('aloha')) && SI.on);
   } else if (!SI.on) siLeiChip(false);
