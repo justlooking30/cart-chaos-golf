@@ -93,7 +93,7 @@ function entLoop(now) {
     if (!ENT.honked && k > .55) { ENT.honked = true; sfx.horn(); setTimeout(() => { if (G.state === 'title') sfx.horn(); }, 260); }
     if (k >= 1) { ENT.state = 'park'; cart.v = 0; entPark(); entSay(); }
   } else if (ENT.state === 'park') {
-    poseGirl(cart.girl, 'sit', t); const u = cart.girl.userData; if (u) { u.lookYaw = .3 * Math.sin(t * .8); u.lookPitch = 0; u.lookT = t; }
+    if (t - (ENT.poseT || 0) > .08) { ENT.poseT = t; poseGirl(cart.girl, 'sit', t); const u = cart.girl.userData; if (u) { u.lookYaw = .3 * Math.sin(t * .8); u.lookPitch = 0; u.lookT = t; } } // a gentle idle at ~12 Hz keeps the parked cart cheap (Low quality)
     if (ENT.capUntil && t > ENT.capUntil) { ENT.capUntil = 0; entEl().classList.add('hidden'); }
   }
   // the caption stays beside the cart and clear of the menu panel: above, below, to the right or to the left, whichever fits
