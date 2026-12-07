@@ -17,12 +17,12 @@ async function run(name, opts) {
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
   const vp = p.viewportSize();
   // title fits one screen: the panel and all buttons lie inside the viewport, and nothing scrolls
-  const fit = await p.evaluate(() => { const m = document.querySelector('#title .tmain').getBoundingClientRect(), L = [...document.querySelectorAll('#title .tLinks .linkBtn')].map(e => e.getBoundingClientRect());
+  const fit = await p.evaluate(() => { const m = document.querySelector('#title .tmain').getBoundingClientRect(), L = [...document.querySelectorAll('#title .tIcons .iconBtn')].map(e => e.getBoundingClientRect());
     return { bottom: m.bottom, right: m.right, left: m.left, top: m.top, links: L.map(r => [Math.round(r.left), Math.round(r.right), Math.round(r.top)]), sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, n: L.length }; });
   check(fit.top >= 0 && fit.bottom <= vp.height && fit.left >= 0 && fit.right <= vp.width, `title fits ${vp.width}x${vp.height} (panel ${Math.round(fit.top)}..${Math.round(fit.bottom)})`);
   check(fit.sw <= vp.width && fit.sh <= vp.height, `no page scroll (${fit.sw}x${fit.sh})`);
   let ok = true; for (let i = 0; i < fit.links.length; i++) { if (fit.links[i][2] !== fit.links[0][2]) ok = false; if (i && fit.links[i][0] < fit.links[i - 1][1]) ok = false; if (fit.links[i][1] > vp.width || fit.links[i][0] < 0) ok = false; }
-  check(ok && fit.n === 4, 'the four title links sit in one row without overlapping');
+  check(ok && fit.n === 4, 'the four title icon buttons sit in one row without overlapping');
   await p.screenshot({ path: `${SHOTS}/about-${name}-title.png` });
   await p.click('[data-open="aboutSheet"]'); await p.waitForTimeout(400);
   check(await p.evaluate(() => !document.getElementById('aboutSheet').classList.contains('hidden')), 'About opens');

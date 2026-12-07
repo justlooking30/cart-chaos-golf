@@ -21,8 +21,8 @@
     <div class="big" id="holeTitle">Hole 1</div>
     <div class="sub" id="holeSub">Par 4 · 360 yds</div>
     <div class="kv">Strokes <b id="strokes">0</b> · Total <b id="total">E</b></div>
-    <div class="sub" id="paulHud" style="display:none">Paul <b id="pStrokes">0</b> · Total <b id="pTotal">E</b></div>
-    <div class="sub">Bar tab <b id="tab" style="color:var(--gold)">$0</b><span id="perk"></span></div>
+    <div class="sub" id="paulHud" style="display:none">Paul <b id="pStrokes">0</b> · Total <b id="pTotal">E</b><div id="matchStat" style="font-weight:700;color:var(--gold)">Match: All square</div></div>
+    <div class="sub"><span id="tabLbl">Bar tab</span> <b id="tab" style="color:var(--gold)">$0</b><span id="perk"></span></div>
   </div>
   <div id="tr" class="card">
     <div class="big" id="clubName">Driver</div>
@@ -165,8 +165,8 @@
     </ul>
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
-    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-chal, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-mode, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice. Together they hold your voice, passenger, difficulty, graphics quality, text size and adult-content settings, your best times, your leaderboard name, challenge progress, whether a round is in progress and which tips you have already seen.</p>
-    <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
+    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-mode, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice. Together they hold your voice, passenger, difficulty, graphics quality, text size and adult-content settings, your best times, your leaderboard name, challenge progress, your best Daily Challenge times, whether a round is in progress and which tips you have already seen.</p>
+    <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
     <p class="priv">To erase your data, clear this site's data in your browser or delete the app.</p>
     <p class="sub" style="margin:4px 0 0">The same text is in PRIVACY.md.</p>
@@ -183,6 +183,7 @@
       <button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button>
       <button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button>
       <button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button>
+      <button class="go alt" id="dailyBtn" type="button" title="One seeded Time Trial a day, the same for everyone. Post your time to today's board.">📅 Daily challenge<small></small></button>
     </div>
     <details class="tOptions" id="tOptions"><summary>Round options <span id="optSummary"></span></summary>
     <div class="tOpts">
@@ -203,7 +204,7 @@
   </div>
 </div>
 <div id="drinkMenu" class="overlay hidden"><div class="panel">
-  <h2>Today's drinks</h2><p class="sub">Pick one (or press 1-5). It all goes on your tab.<small>Menu changes daily.</small></p>
+  <h2>Today's drinks</h2><p class="sub">Pick one (or press 1-5). It all goes on <span id="menuTab">your tab</span>.<small>Menu changes daily.</small></p>
   <div id="drinkList" class="drinkList"></div>
   <button id="drinkCancel" class="go alt" type="button">Never mind</button>
 </div></div>
@@ -241,10 +242,13 @@
 <script src="js/paulrun.js"></script>
 <script src="js/namefilter.js"></script>
 <script src="js/challenges.js"></script>
+<script src="js/dailycore.js"></script>
+<script src="js/daily.js"></script>
 <script src="js/hudclean.js"></script>
 <script src="js/island.js"></script>
 <script src="js/isleplay.js"></script>
 <script src="js/family.js"></script>
+<script src="js/entrance.js"></script>
 <script src="js/textsize.js"></script>
 <script src="js/titleui.js"></script>
 <script src="js/main.js"></script>

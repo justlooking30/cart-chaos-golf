@@ -4,7 +4,10 @@
 
 const FAM_KEEP = {}; // the Full chaos values, remembered the first time Family swaps them out
 function famSwap(obj, key, famVal) { if (!(key in FAM_KEEP)) FAM_KEEP[key] = obj[key]; obj[key] = FAM_KEEP[key]; if (famOn() && famVal !== undefined) obj[key] = famVal; }
+// Family mode has no bar: the running total of what she has served is the "Snack tab"
+const tabName = lower => famOn() ? (lower ? 'your snack tab' : 'Snack tab') : (lower ? 'your tab' : 'Bar tab');
 function famApply() {
+  { const a = $('tabLbl'), b = $('menuTab'); if (a) a.textContent = tabName(); if (b) b.textContent = tabName(true); }
   document.body.classList.toggle('family', famOn());
   for (const k of Object.keys(FAMILY_LINES)) famSwap(LINES, k, FAMILY_LINES[k]);
   famSwap(FOOTLONG, 'desc', FAMILY_FOOTLONG.desc); famSwap(FOOTLONG, 'line', FAMILY_FOOTLONG.line);

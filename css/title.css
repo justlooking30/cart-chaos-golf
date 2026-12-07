@@ -45,3 +45,7 @@ html body #title .tHead h1 { margin: 0 0 2px; } html body #title .tHead .sub { m
   #title .tOptions .segRow { margin: 4px 0; }
 }
 @media (max-width: 360px) { html body #title .tmain { padding: 14px 12px 8px; } #title .iconBtn { min-width: 56px; } #title .tPrimary #quickBtn { font-size: calc(24px * var(--ts, 1)); } }
+
+/* Daily challenge: a full-width secondary button with today's track under the label */
+#title .tSecondary #dailyBtn { grid-column: 1 / -1; }
+#title .tSecondary #dailyBtn small { display: block; font-size: calc(12px * var(--ts, 1)); font-weight: 600; opacity: .8; margin-top: 2px; min-height: 1em; }
