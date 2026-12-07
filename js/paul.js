@@ -499,7 +499,20 @@ const PAUL_LINES = {
   win: ["Good round. Next one's on me.", 'That was fun. Rematch?'],
   lose: ['Well played. You got me.', 'Okay, that one is yours.'],
   tie: ['A tie. We should settle this.', 'All square. Rematch?'],
+  holeWin: ['Hole to you. Well played.', "That hole's yours."],   // match play: how Paul takes each hole
+  holeLose: ["That hole's mine.", 'I will take that one.'],
+  holeHalve: ["We'll halve that one.", 'Halved. Honours even.'],
 };
+/* Match-play stakes (issue #108): the loser buys the drinks (Classic) or the lemonades (Family). Paul's line and Daisy's line for each result; keys are YOUR result. All recorded clips. */
+const MATCH_PAUL = {
+  classic: { win: ['You got me. Drinks are on me.'], lose: ['Drinks are on you, then. Something cold, please.'], tie: ['Halved. We split the tab.'] },
+  family: { win: ['Well played. The lemonades are on me.'], lose: ['Well played, me. You owe me a lemonade.'], tie: ['Halved. We both get a lemonade.'] },
+};
+const MATCH_DAISY = {
+  classic: { win: ["Paul's buying, hon! Cold ones all round!"], lose: ["Paul won! You're buying the round, hon!"], tie: ['A tie? Then you split the tab!'] },
+  family: { win: ["Paul's buying the lemonades!"], lose: ["You're buying the lemonades, champ!"], tie: ['Halved! Lemonades for everyone!'] },
+};
+const MATCH_ROUND = 12; // the round of drinks, in bar-tab dollars (Classic only)
 const PAUL_RIDE = {
   air: ['Whoa!', 'Now we are flying!', 'Nice air!', 'Hold on!'],
   big: ['That was huge!', 'Okay, that is a record.', 'We were flying!'],
@@ -587,7 +600,7 @@ function paulSwapOut() {
   G.ball.copy(s.ball); G.strokes = s.strokes; G.holed = s.holed; G.pickUp = s.pick; G.club = s.club; G.aimYaw = s.aim; G.perks.steady = s.steady; G.shotFrom.copy(s.from); G.shotStartDist = s.sd; G.ballHidden = s.hidden; G.pturn = false;
 }
 function paulHoleInit() {
-  if (G.hole === 0) G.pscores = [];
+  if (G.hole === 0) { G.pscores = []; G.stakeDone = false; }
   G.pball.copy(G.ball); G.pstrokes = 0; G.pdone = false; G.pholed = false; G.pturn = false;
   PAUL.phase = ''; PAUL.swingT = -1; PAUL.cheer = 0; PAUL.pb.until = 0;
   PAUL.yaw = G.aimYaw; PAUL.off = 2.6; PAUL.spot.copy(G.ball);
@@ -697,13 +710,39 @@ function paulFinish() { // back to you (or Paul plays on if you are already fini
 const paulRel = () => { let s = 0; G.pscores.forEach((sc, i) => { if (sc != null) s += sc - curHoles()[i].par; }); return s; };
 function paulCardCell(i, h) { const sc = G.pscores[i], rel = sc != null ? sc - h.par : null; return `<td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td>`; }
 function paulCardTotal() { let t = 0; G.pscores.forEach(s => { if (s != null) t += s; }); return `<td><b>${t}</b> (${relName(paulRel())})</td>`; }
-function paulMatchLine(last) {
-  let me = 0, him = 0; G.scores.forEach((s, i) => { if (s != null && G.pscores[i] != null) { me += s; him += G.pscores[i]; } });
-  const diff = me - him, kind = diff < 0 ? 'win' : diff > 0 ? 'lose' : 'tie';
-  const txt = diff < 0 ? `You lead Paul by ${-diff}` : diff > 0 ? `Paul leads by ${diff}` : 'All square with Paul';
-  if (!last) return txt;
-  setTimeout(() => paulSay(pick(PAUL_LINES[kind]), 3.5), 500);
-  return diff < 0 ? `You beat Paul by ${-diff}! 🏆` : diff > 0 ? `Paul wins by ${diff}. Good match!` : 'The match is tied!';
+/* Match play: each hole goes to whoever took fewer strokes (a tie halves it); the match is "N UP" for whoever has won more holes, and is over as soon as the lead is bigger than the holes left
+   ("2 and 1"), or after the last hole. Pure function of the two score lists so it can be tested without playing. */
+function matchState(sc = G.scores, ps = G.pscores, n = curHoles().length) {
+  let up = 0, played = 0; const res = [];
+  for (let i = 0; i < n; i++) {
+    const a = sc[i], b = ps[i]; if (a == null || b == null) { res.push(null); continue; }
+    played++; const r = a < b ? 'W' : a > b ? 'L' : 'H'; res.push(r); up += r === 'W' ? 1 : r === 'L' ? -1 : 0;
+  }
+  const remaining = n - played, lead = Math.abs(up), decided = lead > remaining, over = decided || remaining === 0, who = up > 0 ? 'You' : 'Paul';
+  let label = up === 0 ? 'All square' : `${who} ${lead} UP`;
+  if (!over && up !== 0 && lead === remaining) label += ' · dormie';
+  const final = !over ? '' : up === 0 ? 'Match halved' : `${who} win${up > 0 ? '' : 's'} ${decided && remaining > 0 ? `${lead} and ${remaining}` : `${lead} up`}`;
+  return { up, played, remaining, decided, over, res, label, final, result: !over ? null : up > 0 ? 'win' : up < 0 ? 'lose' : 'tie' };
+}
+const matchMark = r => r === 'W' ? 'You' : r === 'L' ? 'Paul' : r === 'H' ? '½' : '–';
+/* The card's match line, plus (once) the hole-by-hole or final reaction: Paul's line, then Daisy's, and the stake. */
+function paulMatchLine(last, ms = matchState()) {
+  const mode = famOn() ? 'family' : 'classic';
+  if (!last) {
+    const r = ms.res[G.hole]; if (r) setTimeout(() => paulSay(pick(PAUL_LINES[r === 'W' ? 'holeWin' : r === 'L' ? 'holeLose' : 'holeHalve']), 3.2), 500);
+    return `${ms.label}${ms.remaining ? ` · ${ms.remaining} to play` : ''}`;
+  }
+  const k = ms.result;
+  setTimeout(() => paulSay(pick(MATCH_PAUL[mode][k]), 3.5), 500);
+  setTimeout(() => say(pick(MATCH_DAISY[mode][k]), 3.2), 4300);
+  let stake;
+  if (mode === 'family') stake = k === 'win' ? 'Paul buys the lemonades. 🍋' : k === 'lose' ? 'You buy the lemonades. 🍋' : 'Lemonades for everyone. 🍋';
+  else {
+    const owe = k === 'lose' ? MATCH_ROUND : k === 'tie' ? MATCH_ROUND / 2 : 0;
+    if (!G.stakeDone) { G.stakeDone = true; G.tab += owe; }
+    stake = k === 'win' ? 'Paul buys the round. 🍹 Nothing added to your tab.' : k === 'lose' ? `Drinks are on you: +$${owe} on your bar tab. 🍹` : `Halved: you split the round, +$${owe} on your bar tab. 🍹`;
+  }
+  return `${k === 'win' ? '🏆 ' : ''}${ms.final}${k === 'win' ? '!' : '.'}<br><span class="sub" style="font:600 14px var(--body)">${stake}</span>`;
 }
 
 /* ---------- passenger toggle ---------- */
@@ -784,6 +823,7 @@ function paulHud() {
   document.body.classList.toggle('paulTurn', !!vs && (G.state === 'paul' || G.pturn)); // his turn: the club / to-pin box (yours) is hidden
   if (vs) {
     $('pStrokes').textContent = G.pturn ? G.strokes : G.pstrokes; $('pTotal').textContent = relName(paulRel());
+    $('matchStat').textContent = 'Match: ' + matchState().label;
     if (G.pturn) { $('strokes').textContent = PAUL.saved.strokes; $('clubName').textContent = 'Paul · ' + CLUBS[G.club].name; }
   }
   const now = performance.now() / 1000, bb = $('pbubble'), mk = $('pMark');
