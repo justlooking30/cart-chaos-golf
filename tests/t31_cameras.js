@@ -57,16 +57,16 @@ const noRender = (page, on = true) => page.evaluate(on => { const r = __golf.ren
   }
   if (sc === 'fov') {
     await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 240000 });
-    await page.evaluate(() => { window.__f = []; window.__j = 0; let last = camera.fov, lastPh = ''; setInterval(() => { const e = G.enc, ph = e ? e.phase : (G.state === 'aim' ? 'AIM' : G.state); __j = Math.max(__j, Math.abs(camera.fov - last)); last = camera.fov; if (ph !== lastPh) { lastPh = ph; __f.push([ph, +camera.fov.toFixed(1), G.fovOverride]); } }, 33); });
+    await page.evaluate(() => { window.__f = []; window.__j = 0; window.__rate = { max: 0, at: null }; window.__fr = []; let last = camera.fov, lastPh = '', lastT = clock.elapsedTime; const r = __golf.renderer, rr = r.render.bind(r); r.render = function (a, b) { const e = G.enc, ph = e ? e.phase : (G.state === 'aim' ? 'AIM' : G.state), t = clock.elapsedTime, dt = t - lastT, d = camera.fov - last; if (dt > 0 && dt < .2) { const rate = Math.abs(d) / dt; if (rate > __rate.max) __rate = { max: +rate.toFixed(0), at: [ph, +last.toFixed(1), +camera.fov.toFixed(1), +dt.toFixed(3)] }; } if (Math.abs(d) > 4) __fr.push([ph, +last.toFixed(1), +camera.fov.toFixed(1), +dt.toFixed(3)]); __j = Math.max(__j, Math.abs(d)); last = camera.fov; lastT = t; if (ph !== lastPh) { lastPh = ph; __f.push([ph, +camera.fov.toFixed(1), G.fovOverride]); } return rr(a, b); }; });
     await page.evaluate(() => __golf.hit(0.9, -0.25));
     let shotA = false, shotH = false; const t0 = Date.now();
     while (Date.now() - t0 < 300000) { const s = await page.evaluate(() => ({ st: G.state, ph: G.enc && G.enc.phase, fov: camera.fov })); if (s.ph === 'arrive' && !shotA) { await page.waitForTimeout(1500); await shot(page, `32_cam_${tag}_arrive`); shotA = true; } if (s.ph === 'hunt' && !shotH) { await shot(page, `32_cam_${tag}_hunt`); shotH = true; await page.evaluate(() => { const { cart, player } = __golf; window.__park = setInterval(() => { const e = G.enc; if (e && e.phase === 'hunt') { cart.pos.set(player.pos.x + 1, cart.pos.y, player.pos.z); cart.v = 6; } }, 10); }); } if (s.st === 'aim' && !s.ph && (shotA || Date.now() - t0 > 30000)) break; await page.waitForTimeout(300); }
-    await page.waitForTimeout(2500); const f = await page.evaluate(() => ({ list: __f, jump: +__j.toFixed(2), final: +camera.fov.toFixed(1), st: G.state, ov: G.fovOverride }));
+    await page.waitForTimeout(2500); const f = await page.evaluate(() => ({ list: __f, jump: +__j.toFixed(2), rate: __rate, big: __fr.slice(0, 8), final: +camera.fov.toFixed(1), st: G.state, ov: G.fovOverride }));
     R.fov = f; const by = ph => (f.list.find(x => x[0] === ph) || [])[1];
     ok('fov.arriveIs46', Math.abs((by('arrive') || 0) - 46) <= 3, f.list);
     ok('fov.huntIs52OrZoomed', f.list.some(x => x[0] === 'hunt' && (Math.abs(x[1] - 52) <= 3 || Math.abs(x[1] - 46) <= 3)), f.list);
     ok('fov.returnsTo62', Math.abs(f.final - 62) <= .6 && f.ov === 0, { final: f.final, override: f.ov, state: f.st });
-    ok('fov.noJump', f.jump <= 4, { maxPerFrame: f.jump });
+    ok('fov.noJump', f.rate.max <= 120, { maxDegPerGameSecond: f.rate, bigFrameSteps: f.big });
   }
   R.errors = log.errors; R.frameErrors = log.frame; R.consoleErr = log.console.filter(c => c.startsWith('error') && !/ERR_FAILED|404/.test(c));
   ok('noErrors', !R.errors.length && !R.frameErrors.length && !R.consoleErr.length, { e: R.errors.slice(0, 2), f: R.frameErrors, c: R.consoleErr });
