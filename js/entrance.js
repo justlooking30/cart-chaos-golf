@@ -11,8 +11,12 @@ const ENT_MS = 3300; // drive-in time
 {
   const cap = document.createElement('div'); cap.id = 'entCaption'; cap.className = 'hidden'; cap.setAttribute('aria-hidden', 'true');
   const st = document.createElement('style');
-  st.textContent = `#entCaption { position: fixed; z-index: 4; max-width: min(220px, 56vw); padding: 6px 11px; background: #fff; color: #222; border-radius: 14px; font: 700 calc(14px * var(--ts, 1))/1.25 var(--body); box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; transform: translate(-50%, -100%); text-align: center; }
-#entCaption::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  st.textContent = `#entCaption { position: fixed; z-index: 4; max-width: min(220px, 56vw); padding: 6px 11px; background: #fff; color: #222; border-radius: 14px; font: 700 calc(14px * var(--ts, 1))/1.25 var(--body); box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; text-align: center; }
+#entCaption::after { content: ""; position: absolute; border: 8px solid transparent; }
+#entCaption.above { transform: translate(-50%, -100%); } #entCaption.above::after { left: 50%; bottom: -8px; margin-left: -8px; border-top-color: #fff; border-bottom: 0; }
+#entCaption.below { transform: translate(-50%, 0); } #entCaption.below::after { left: 50%; top: -8px; margin-left: -8px; border-bottom-color: #fff; border-top: 0; }
+#entCaption.right { transform: translate(0, -50%); } #entCaption.right::after { top: 50%; left: -8px; margin-top: -8px; border-right-color: #fff; border-left: 0; }
+#entCaption.left { transform: translate(-100%, -50%); } #entCaption.left::after { top: 50%; right: -8px; margin-top: -8px; border-left-color: #fff; border-right: 0; }
 #entCaption .who { display: block; font: 700 calc(10px * var(--ts, 1)) var(--display); color: var(--pink); letter-spacing: .6px; text-transform: uppercase; }`;
   document.head.appendChild(st); document.body.appendChild(cap);
 }
@@ -92,9 +96,16 @@ function entLoop(now) {
     poseGirl(cart.girl, 'sit', t); const u = cart.girl.userData; if (u) { u.lookYaw = .3 * Math.sin(t * .8); u.lookPitch = 0; u.lookT = t; }
     if (ENT.capUntil && t > ENT.capUntil) { ENT.capUntil = 0; entEl().classList.add('hidden'); }
   }
-  // the caption follows the parked cart on screen
+  // the caption stays beside the cart and clear of the menu panel: above, below, to the right or to the left, whichever fits
   const el = entEl(); if (!el.classList.contains('hidden') && ENT.spot) {
-    const p = project(new V3(cart.pos.x, cart.pos.y + 3.1, cart.pos.z)); el.style.left = clamp(p.x, 110, innerWidth - 110) + 'px'; el.style.top = clamp(p.y, 56, innerHeight - 10) + 'px';
+    const vw = innerWidth, vh = innerHeight, pn = (document.querySelector('#title .tmain') || document.body).getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    const foot = project(cart.pos), top = project(new V3(cart.pos.x, cart.pos.y + 2.6, cart.pos.z)), cx = foot.x, cy = (foot.y + top.y) / 2, ch = Math.abs(foot.y - top.y) + 6, cw = ch * 1.3;
+    const opts = [['above', cx - w / 2, top.y - h - 8], ['below', cx - w / 2, foot.y + 10], ['right', cx + cw / 2 + 10, cy - h / 2], ['left', cx - cw / 2 - 10 - w, cy - h / 2]];
+    const fits = o => o[1] >= 4 && o[2] >= 4 && o[1] + w <= vw - 4 && o[2] + h <= vh - 4 && !(o[1] < pn.right + 2 && o[1] + w > pn.left - 2 && o[2] < pn.bottom + 2 && o[2] + h > pn.top - 2);
+    const pick = opts.find(fits); if (!pick) { el.classList.add('hidden'); return; } // no clear room (tiny landscape): the voice carries it, nothing covers the menu
+    const dx = pick[1] < 4 ? 4 - pick[1] : Math.min(0, vw - 4 - (pick[1] + w)), side = pick[0] === 'right' || pick[0] === 'left';
+    el.className = pick[0]; const ax = side ? (pick[0] === 'right' ? pick[1] : pick[1] + w) : pick[1] + w / 2 + dx, ay = side ? pick[2] + h / 2 : pick[0] === 'above' ? pick[2] + h : pick[2];
+    el.style.left = ax + 'px'; el.style.top = ay + 'px';
   }
 }
 // any tap or key skips; starting a game mode also hides her (Free drive and Time Trial place the cart themselves)
