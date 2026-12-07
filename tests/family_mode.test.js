@@ -80,7 +80,7 @@ async function run(profile) {
       ok(`${profile}: Family: no "Bar tab" wording (HUD, menu, card say Snack tab)`, tl.hud === 'Snack tab' && /snack tab/.test(tl.menu) && tl.card === 'Snack tab', tl);
       await page.evaluate(() => { document.querySelector('.partnerBtn[data-partner=paul]').click(); });
       await startGolf(page); // the hole card (and the match / round-complete card: same table) in Family, solo and vs Paul
-      const cards = []; for (const vs of [false, true]) { cards.push(await page.evaluate(v => { G.vsPaul = v; G.hole = v ? 2 : 0; G.scores = [4, 4]; G.strokes = 4; G.tab = 8; holeDone(); const t = $('cardBody').textContent; $('card').classList.add('hidden'); return t; }, vs)); }
+      const cards = []; for (const vs of [false, true]) { cards.push(await page.evaluate(v => { G.vsPaul = v; G.hole = v ? 0 : 2; G.scores = v ? [] : [4, 4]; G.strokes = 4; G.tab = 8; holeDone(); const t = $('cardBody').textContent; $('card').classList.add('hidden'); return t; }, vs)); }
       ok(`${profile}: Family: hole, match and round-complete cards say Snack tab, never Bar tab`, cards.every(t => /Snack tab: \$8/.test(t) && !/Bar tab/i.test(t)), cards);
       await page.evaluate(() => { backToTitle(); document.querySelector('.partnerBtn[data-partner=solo]').click(); });
       await page.evaluate(() => { daisyVoice = 'heart'; voiceOn = true; muted = false; });
