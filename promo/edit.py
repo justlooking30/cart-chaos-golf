@@ -5,7 +5,7 @@ import os, subprocess, sys
 from timeline import layout, FPS
 HERE = os.path.dirname(os.path.abspath(__file__))
 a = sys.argv[1:]; opt = lambda k, d: a[a.index('--' + k) + 1] if '--' + k in a else d
-res = int(opt('res', 1080)); crf = opt('crf', '20'); out = opt('out', os.path.join(HERE, 'cart-chaos-golf-trailer.mp4'))
+res = int(opt('res', 1080)); crf = opt('crf', '20'); out = opt('out', os.path.join(HERE, 'cart-chaos-golf-trailer-v2.mp4'))
 W, H = (1920, 1080) if res == 1080 else (1280, 720)
 L, TOTAL = layout()
 FONT = os.path.join(os.path.dirname(HERE), 'vendor/fonts/Fredoka-Bold.ttf')

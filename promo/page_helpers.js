@@ -25,6 +25,7 @@
   const ev = (k, d) => window.__events.push(Object.assign({ k, t: +window.__t.toFixed(3) }, d || {}));
   { const sp = window.speak; window.speak = (text, mood, force) => { ev('daisy', { text }); return sp(text, mood, force); };
     const spp = window.speakPaul; window.speakPaul = text => { ev('paul', { text }); return spp(text); };
+    const fs0 = window.flightStart; window.flightStart = () => { ev('wings'); return fs0(); };
     for (const k of Object.keys(sfx)) { const o = sfx[k]; sfx[k] = (...a) => { ev('sfx', { name: k }); return o(...a); }; } }
   // catmull-rom through keyframes [[t, x, y, z], ...]
   window.__path = (keys, t) => {

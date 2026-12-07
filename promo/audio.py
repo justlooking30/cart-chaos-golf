@@ -123,10 +123,16 @@ def main():
         p = os.path.join(HERE, 'frames', s['name'], 'events.json')
         if not os.path.exists(p): print('missing events', s['name']); continue
         ev = json.load(open(p)); t_lo, t_hi = s['f0'] / FPS, s['f1'] / FPS
+        wings = [e['t'] for e in ev if e['k'] == 'wings']
+        if s['name'] == 's6_fly' and wings:  # Daisy's shout lands as the wings open (the game's own timer is real-time, so place it on the video clock)
+            x = clip('daisy', "WE'RE FLYING?!"); g0 = s['start'] + wings[0] - t_lo + .2
+            if x is not None: used.append((g0, g0 + len(x) / SR)); add(voice, x, g0, 1.0); vmask[int(g0 * SR):int(g0 * SR) + len(x)] = 1; print(f"  voice daisy {g0:6.2f}s  WE'RE FLYING?! (wings at {s['start'] + wings[0]:.2f}s)")
         for e in ev:
             if not (t_lo <= e['t'] < t_hi): continue
             g = s['start'] + e['t'] - t_lo
+            if e['k'] == 'daisy' and e['text'].startswith("WE'RE FLYING") and wings: g = s['start'] + wings[0] - t_lo + .2  # the shout lands as the wings open
             if e['k'] in ('daisy', 'paul'):
+                if s['name'] in ('s6_fly', 's6b_volcano') and e['k'] == 'daisy': continue
                 if e['text'].startswith(('Press F', 'Scoot', 'Hold to reel')): continue
                 x = clip(e['k'], e['text'])
                 if x is None: continue
@@ -142,8 +148,9 @@ def main():
     def at(name): return [s for s in L if s['name'] == name][0]
     add(sfx, sfx_surf(at('s1_open')['dur'] + 1), 0, .5)
     add(sfx, sfx_whoosh(3.0), at('s1_open')['dur'] - 2.2, .5)
-    f = at('s6_fly'); add(sfx, sfx_engine(3.5, 80, 190, .35), f['start'] - .2); add(sfx, sfx_wings(), f['start'] + 1.45, .9); add(sfx, sfx_whoosh(5), f['start'] + 2.5, .35)
-    add(sfx, sfx_splash(), f['start'] + f['dur'] - 1.0, .9)
+    f = at('s6_fly'); WT = (json.load(open(os.path.join(HERE, 'frames', 's6_fly', 'events.json'))) and [e['t'] for e in json.load(open(os.path.join(HERE, 'frames', 's6_fly', 'events.json'))) if e['k'] == 'wings'] or [1.4])[0]
+    add(sfx, sfx_engine(3.5, 80, 190, .35), f['start'] - .2); add(sfx, sfx_wings(), f['start'] + WT, .9); add(sfx, sfx_whoosh(5), f['start'] + 2.5, .35)
+    v = at('s6b_volcano'); add(sfx, sfx_whoosh(3.4), v['start'], .5); add(sfx, sfx_engine(3.4, 150, 170, .25), v['start'])
     a = at('s7a_boat'); add(sfx, sfx_surf(2.5), a['start'], .5)
     t = at('s7b_trial'); add(sfx, sfx_engine(2.4, 90, 180, .4), t['start'])
     add(sfx, sfx_cheer(), at('s7c_board')['start'] + .2, .6)

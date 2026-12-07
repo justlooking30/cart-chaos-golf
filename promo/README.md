@@ -1,6 +1,10 @@
+> **v2** (`cart-chaos-golf-trailer-v2.mp4`, `poster-v2.png`, 59.9 s, 34 MB) is re-rendered on current main (new ocean and coast, flags, secret volcano island).
+> The wing shot no longer tilts (the cart is released from the throttle once the wings open, and the cameras sit level on the side), "WE'RE FLYING?!" is placed on the video clock at the moment the wings open,
+> the leaderboard uses clearly fictional demo names (DemoDuck, SampleSam, ...) and there is a new volcano fly-over beat (`s6b_volcano`). The timeline below is the v2 cut; v1 is kept for reference.
+
 # Cart Chaos Golf: promo trailer
 
-`cart-chaos-golf-trailer.mp4`: 62.9 s, 1920x1080, 30 fps, H.264 + AAC, about 36 MB. `poster.png` is a 1920x1080 key frame.
+v1 `cart-chaos-golf-trailer.mp4`: 62.9 s, 1920x1080, 30 fps, H.264 + AAC, about 36 MB. `poster.png` is a 1920x1080 key frame.
 Original content only: the game's own art, Daisy's and Paul's recorded voice lines, and an original synthesized soundtrack. Nothing in the game was changed.
 
 ## How it was made
@@ -17,27 +21,21 @@ Rebuild: `node shots.js <shot>` for each shot in `shotdefs.js` (frames go to `pr
 
 ## Shot list (timestamps in the final video)
 ```
-s1_open        0.00s  dur 8.50
-s2_tee         8.00s  dur 6.83
-s3_daisy      14.43s  dur 6.00
-s4_bad        20.03s  dur 9.67
-s5_paul       29.30s  dur 6.83
-s6_fly        35.73s  dur 12.00
-s7a_boat      47.33s  dur 2.50
-s7b_trial     49.75s  dur 2.17
-s7c_board     51.84s  dur 1.83
-s7d_drinks    53.59s  dur 1.83
-s8_end        54.93s  dur 8.00
-total 62.93
+s1_open        0.00s  dur 8.00
+s2_tee         7.50s  dur 6.83
+s3_daisy      13.93s  dur 6.00
+s4_bad        19.53s  dur 9.67
+s5_paul       28.80s  dur 6.83
+s6_fly        35.23s  dur 6.50
+s6b_volcano   41.33s  dur 3.33
+s7a_boat      44.27s  dur 2.50
+s7b_trial     46.69s  dur 2.17
+s7c_board     48.77s  dur 1.83
+s7d_drinks    50.53s  dur 1.83
+s8_end        51.86s  dur 8.00
+total 59.86
 ```
-1. 0:00 Cold open: low push over the surf, sea stacks and cliff of The Leap
-2. 0:08 Tee shot: address, swing, tracer, landing by the flag
-3. 0:14 Daisy drives up and cheers ("Smooth swing, champ!")
-4. 0:20 Bad shot into the rough, Daisy's chase and a cartoon bump
-5. 0:29 Paul's swing and his line
-6. 0:36 Free Drive: boost, wings at 120 mph, coast flight, water landing
-7. 0:47 Montage: boat and fishing catch, time-trial gates, leaderboard, drinks menu
-8. 0:55 End card: title, tagline, "Play free in your browser"
+(see the layout above for exact v2 start times: cold open, tee shot, Daisy's cheer, bad shot and bump, Paul, wing flight, volcano fly-over, montage of boat/fishing, time trial, leaderboard, drinks, end card)
 
 ## Known weak spots
 - The captions and the end card are drawn over the game; the leaderboard names are invented demo entries.

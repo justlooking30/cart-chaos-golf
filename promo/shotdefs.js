@@ -1,6 +1,9 @@
 // Shot definitions. All functions given as strings/functions run INSIDE the game page (they see the game's globals).
 const setup = (body, gold) => `(() => { __golden(${JSON.stringify(gold || {})}); ${body} })()`;
 const HIDE = '__hideHud(true);', SHOW = '__hideHud(false);';
+// scripted flight: take off, then steer by writing the heading toward the volcano in Free Drive (nothing in the game is changed)
+const FLY = `window.__flyAct = t => { keys.KeyW = !FL.on && t < 3; keys.ShiftLeft = t < 2.6 || (t > 5.0 && t < 12); keys.ArrowDown = keys.ArrowLeft = keys.ArrowRight = false;
+  if (t > 3.0 && FL.on) { const tg = Math.atan2(700 - cart.pos.x, 345 - cart.pos.z), d = Math.atan2(Math.sin(tg - cart.h), Math.cos(tg - cart.h)); cart.h += Math.max(-1, Math.min(1, d * 2)) / 30; FL.r = Math.abs(d) > .05 ? -Math.sign(d) * .15 : 0; } };`;
 // ball-follow camera helpers (page side) are inlined in each cam function
 module.exports = {
   /* 1. cold open: low aerial push over the surf, sea stacks and the cliff of The Leap */
@@ -61,18 +64,27 @@ module.exports = {
   s5_paul: { id: 5, frames: 210, wait: 4000, setup: setup(`setPartner('paul'); startGame(); G.hole = 0; startHole(); ${HIDE} `),
     skip: function () { paulBegin(); __ff(20); } },
 
-  /* 6. Free Drive: boost, wings at 120 mph, a flight over the coast, a water landing */
-  s6_fly: { id: 6, frames: 390, setup: setup(`startGame(); startDrive(); ${HIDE} cart.pos.set(14, heightAt(14, 120), 120); cart.h = .1; cart.v = 52; cart.group.position.copy(cart.pos); G.pax = 'daisy';`),
-    act: function (t, f) {
-      keys.KeyW = t < 2.6; keys.ShiftLeft = t < 2.6 || (t > 4.4 && t < 5.2); keys.ArrowLeft = t > 3.2 && t < 4.6; keys.ArrowRight = t > 6.2 && t < 6.9; keys.ArrowUp = t > 7.2 && t < 8.6;
-    },
+  /* 6. Free Drive: boost, wings at 120 mph, a banking flight over the coast (steered by writing the heading, so the cart banks gently) */
+  s6_fly: { id: 6, frames: 200, setup: setup(`startGame(); startDrive(); ${HIDE} cart.pos.set(14, heightAt(14, 120), 120); cart.h = .1; cart.v = 52; cart.group.position.copy(cart.pos); G.pax = 'daisy'; ${FLY}`),
+    act: function (t, f) { __flyAct(t); },
     cam: function (t) {
       const h = cart.h, F = [Math.sin(h), Math.cos(h)], R = [-Math.cos(h), Math.sin(h)];
-      const o = __path([[0, -1, 6.5, 1.4], [1.2, 2, 6, 1.7], [2.4, 8, 5, 3.0], [3.8, 5, -8, 2.6], [5.5, -12, -6.5, 5], [8, -17, 4, 7.5], [10.5, -10, 11, 3.2], [13, -13, 8, 4]], t);
+      const o = __path([[0, -1, 7.5, 1.5], [1.3, 2, 11, 2.0], [2.6, 0, 12, 2.4], [3.8, -8, 10, 3.2], [5.2, -13, 3, 4.6], [6.8, -15, -3, 5.6]], t);
       const c = cart.pos, up = FL.on ? 1.6 : 1.3;
       const pos = [c.x + F[0] * o[0] + R[0] * o[1], c.y + o[2], c.z + F[1] * o[0] + R[1] * o[1]];
       pos[1] = Math.max(pos[1], heightAt(pos[0], pos[2]) + 1.0);
-      return { pos, look: [c.x + F[0] * 3, c.y + up, c.z + F[1] * 3], fov: 46 };
+      return { pos, look: [c.x + F[0] * 3, c.y + up, c.z + F[1] * 3], fov: 38 };
+    } },
+
+  /* 6b. the secret island beat: the same flight, fast-forwarded, passing over the smoking volcano */
+  s6b_volcano: { id: 12, frames: 100, setup: setup(`startGame(); startDrive(); ${HIDE} cart.pos.set(14, heightAt(14, 120), 120); cart.h = .1; cart.v = 52; cart.group.position.copy(cart.pos); G.pax = 'daisy'; ${FLY}`),
+    skip: function () { for (let i = 0; i < 285; i++) { window.__nf = i; __flyAct(i / 30); __ff(1); } },
+    act: function (t, f) { __flyAct(285 / 30 + t); },
+    cam: function (t) {
+      const h = cart.h, F = [Math.sin(h), Math.cos(h)], R = [-Math.cos(h), Math.sin(h)];
+      const o = __path([[0, -16, -9, 5], [1.4, -12, -10, 3.5], [3.3, -6, -12, 2.5]], t), c = cart.pos;
+      const pos = [c.x + F[0] * o[0] + R[0] * o[1], c.y + o[2], c.z + F[1] * o[0] + R[1] * o[1]];
+      return { pos, look: [c.x + F[0] * 4 + R[0] * 2, c.y - 1, c.z + F[1] * 4 + R[1] * 2], fov: 50 };
     } },
 
   /* 7a. boat + fishing catch */
@@ -95,8 +107,8 @@ module.exports = {
 
   /* 7c. leaderboard */
   s7c_board: { id: 9, frames: 60, dom: true, css: '#chFinish .chBox{zoom:2.1}', wait: 2000, setup: setup(`startGame(); startDrive(); ${SHOW} document.getElementById('driveHud').style.display='none';
-      CHS.tt.beach = [{ t: 41.3, name: 'Maple', date: '2026-11-02', splits: [] }, { t: 43.9, name: 'Pickles', date: '2026-11-04', splits: [] }, { t: 45.2, name: 'Juniper', date: '2026-11-07', splits: [] }, { t: 47.8, name: 'Biscuit', date: '2026-11-09', splits: [] }, { t: 49.6, name: 'Waffles', date: '2026-11-12', splits: [] }];
-      chFinishOpen('beach', { t: 42.6, name: 'You', date: '2026-12-01', splits: [8.1, 17.3, 26.9, 33.2, 38.8, 42.6] }, 1, false, false, null);`) },
+      CHS.tt.beach = [{ t: 41.3, name: 'DemoDuck', date: '2026-11-02', splits: [] }, { t: 43.9, name: 'SampleSam', date: '2026-11-04', splits: [] }, { t: 45.2, name: 'TestTiger', date: '2026-11-07', splits: [] }, { t: 47.8, name: 'FakeFrank', date: '2026-11-09', splits: [] }, { t: 49.6, name: 'MockMaple', date: '2026-11-12', splits: [] }];
+      chFinishOpen('beach', { t: 42.6, name: 'PlayerOne', date: '2026-12-01', splits: [8.1, 17.3, 26.9, 33.2, 38.8, 42.6] }, 1, false, false, null);`) },
 
   /* 7d. drinks menu */
   s7d_drinks: { id: 10, frames: 60, dom: true, css: '#drinkMenu .panel{zoom:1.9}', wait: 2000, setup: setup(`startGame(); G.hole = 1; startHole(); ${SHOW} openDrinks();`),

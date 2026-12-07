@@ -2,12 +2,13 @@
 FPS = 30
 # name, first frame, last frame (exclusive), crossfade into this shot (seconds), caption
 SEGS = [
-    ('s1_open',   0, 255, 0.0,  None),
+    ('s1_open',   0, 240, 0.0,  None),
     ('s2_tee',    0, 205, 0.5,  'Nail the shot...'),
     ('s3_daisy',  0, 180, 0.4,  "...and Daisy's thrilled for you."),
     ('s4_bad',    0, 290, 0.4,  "Miss it? She's running you over."),
     ('s5_paul',   0, 205, 0.4,  'Or tee off against Paul. Jolly good.'),
-    ('s6_fly',    0, 360, 0.4,  'Floor it. Hit 120 mph. Grow wings.'),
+    ('s6_fly',    0, 195, 0.4,  'Floor it. Hit 120 mph. Grow wings.'),
+    ('s6b_volcano', 0, 100, 0.4, 'Fly over the secret volcano island.'),
     ('s7a_boat',  0, 75,  0.4,  'Fish. Race. Order a drink.'),
     ('s7b_trial', 0, 65,  0.08, None),
     ('s7c_board', 0, 55,  0.08, None),
