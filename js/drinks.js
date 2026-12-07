@@ -265,12 +265,77 @@ function lightTick(k) {
   P.cigar.userData.ember.material.emissiveIntensity = clamp((k - .3) / .4, 0, 1) * 1.6;
   if (k > .5) MIX.smoking = true;
 }
+/* ---------------- Grip: whatever she carries sits in her palm with the fingers around it ----------------
+   The retargeted wrist is just the forearm's continuation, so a held item used to hang off the wrist point at a guessed offset. With the model on, after the bones are
+   posed (mixAfterSync) each item's hand is turned so the thumb runs along the item's own axis (a cup's is up, the bottle's is its tilt, the cigar's and scoop's lie along
+   them), the fingers are curled around it, and the item is placed against the palm: palm centre + palm normal * (item radius + skin). The hand rest vectors come from the
+   rest pose captured in glbAttach, so it works the same on both outfits (same rig). Fingers go back to rest the moment the hand is free. */
+const GRIP = { w: { l: 0, r: 0 }, want: { l: 0, r: 0 }, kind: { l: null, r: null }, t: 0, cache: new WeakMap() };
+// curl angles (radians) at the 01 / 02 / 03 finger joints, and the thumb's, per kind of hold
+const GRIP_CURL = { fist: { f: [.5, .85, .6], t: [.2, .35, .3] }, pinch: { f: [.7, 1.0, .7], t: [.25, .4, .3] } };
+const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gm = new THREE.Matrix4(), _gm2 = new THREE.Matrix4(), _gv = new V3(), _gv2 = new V3(), _gv3 = new V3();
+function gripSide(i) { const m = DAISY.glb; if (m) for (const sd of ['l', 'r']) if ((m.side['upperarm_' + sd] ?? (sd === 'l' ? 1 : 0)) === i && m.bones['hand_' + sd]) return sd; return null; }
+function gripRest(m, sd) { // rest-pose frame of the hand in figure space: d fingers, s thumb side, n palm normal; the finger bones with their own curl axes
+  const key = m.bones['hand_' + sd]; let r = GRIP.cache.get(key); if (r !== undefined) return r;
+  const P = m.restP, B = m.bones; r = null;
+  if (P['hand_' + sd] && P['middle_01_' + sd] && P['index_01_' + sd] && P['pinky_01_' + sd]) {
+    const hp = P['hand_' + sd], d = P['middle_01_' + sd].clone().sub(hp), palmLen = d.length(); d.normalize();
+    const s = P['index_01_' + sd].clone().sub(P['pinky_01_' + sd]); s.addScaledVector(d, -s.dot(d)).normalize();
+    const n = new V3().crossVectors(d, s); if (n.x * hp.x > 0) n.negate(); // the palm faces the body at rest (toward the midline)
+    r = { d, s, n, palmLen, sign: new V3().crossVectors(d, s).dot(n) > 0 ? 1 : -1, handRest: m.rest['hand_' + sd], fing: [] };
+    for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) for (let k = 1; k <= 3; k++) {
+      const nm = f + '_0' + k + '_' + sd, b = B[nm]; if (!b || !m.rest[nm]) continue;
+      const axis = new V3().crossVectors(d, n).normalize().applyQuaternion(_gq.copy(m.rest[nm]).invert()); // curl toward the palm, about the bone's own rest-frame axis
+      r.fing.push({ b, q0: b.quaternion.clone(), axis, k, thumb: f === 'thumb' });
+    }
+  }
+  GRIP.cache.set(key, r); return r;
+}
+/* Turn hand `i` to hold something whose axis is A (cart space), curl its fingers, and return the grip point (palm centre pushed out by rg along the palm normal), in cart space. */
+function gripHold(i, A, rg, kind) {
+  const m = DAISY.glb, sd = gripSide(i); if (!m || !sd) return null;
+  const r = gripRest(m, sd); if (!r) return null;
+  const B = m.bones, hand = B['hand_' + sd], low = B['lowerarm_' + sd]; if (!low) return null;
+  const fig = cart.girl, cq = cart.group.getWorldQuaternion(new THREE.Quaternion()), fq = fig.getWorldQuaternion(new THREE.Quaternion());
+  const s = A.clone().applyQuaternion(cq).normalize(); // thumb side runs along the item
+  hand.parent.updateWorldMatrix(true, false);
+  const hw = hand.getWorldPosition(new V3()), fw = hw.clone().sub(low.getWorldPosition(new V3())).normalize();
+  let d = fw.clone().addScaledVector(s, -fw.dot(s)); if (d.lengthSq() < .1) d = new V3(0, -1, 0).addScaledVector(s, s.y); // forearm along the item: fingers point down instead
+  d.normalize(); const n = new V3().crossVectors(d, s).multiplyScalar(r.sign);
+  _gm.makeBasis(d, s, n); _gm2.makeBasis(_gv.copy(r.d).applyQuaternion(fq), _gv2.copy(r.s).applyQuaternion(fq), _gv3.copy(r.n).applyQuaternion(fq)); // target frame, rest frame (world)
+  _gq.setFromRotationMatrix(_gm.multiply(_gm2.transpose())); // rotation taking the rest frame onto the target frame
+  _gq2.copy(r.handRest).premultiply(fq).premultiply(_gq); // the hand's target world rotation
+  const now = performance.now(), dt = clamp((now - (GRIP.t || now)) / 1000, 0, .1), w = GRIP.w[sd] = Math.min(1, GRIP.w[sd] + dt * 10); GRIP.t = now; GRIP.want[sd] = 1; GRIP.kind[sd] = kind;
+  const cur = hand.getWorldQuaternion(new THREE.Quaternion()), tgt = cur.clone().slerp(_gq2, w), pq = hand.parent.getWorldQuaternion(new THREE.Quaternion());
+  hand.quaternion.copy(pq.invert().multiply(tgt));
+  gripFingers(r, sd, kind, w);
+  hand.updateWorldMatrix(false, true);
+  // palm centre and normal from the hand as it is now: the rest vectors turned by however far the hand has turned from its rest rotation
+  const hq = hand.getWorldQuaternion(new THREE.Quaternion()), delta = hq.multiply(_gq.copy(r.handRest).premultiply(fq).invert());
+  const dN = r.d.clone().applyQuaternion(fq).applyQuaternion(delta), nN = r.n.clone().applyQuaternion(fq).applyQuaternion(delta);
+  const out = hand.getWorldPosition(new V3()).addScaledVector(dN, r.palmLen * .55).addScaledVector(nN, rg);
+  return cart.group.worldToLocal(out);
+}
+function gripFingers(r, sd, kind, w) {
+  const c = GRIP_CURL[kind] || GRIP_CURL.fist;
+  for (const f of r.fing) { const a = (f.thumb ? c.t : c.f)[f.k - 1] * w; f.b.quaternion.copy(f.q0).multiply(_gq.setFromAxisAngle(f.axis, a)); }
+}
+function gripRelease() { // every frame: the hand that is not gripping eases its fingers open and goes back to the pose the retargeting gave it
+  const m = DAISY.glb; if (!m) return;
+  for (const sd of ['l', 'r']) {
+    if (GRIP.want[sd]) { GRIP.want[sd] = 0; continue; }
+    if (GRIP.w[sd] <= 0) continue;
+    const now = performance.now(), dt = clamp((now - (GRIP.t || now)) / 1000, 0, .1); GRIP.w[sd] = Math.max(0, GRIP.w[sd] - dt * 10);
+    const r = gripRest(m, sd); if (r) gripFingers(r, sd, GRIP.kind[sd], GRIP.w[sd]); // the wrist is re-posed by glbSync every frame
+  }
+}
 /* The model's bones are posed in glbSync, which runs AFTER mixFollow in the frame (paulFrame is called later in main.js), so a prop placed from the wrist in
    mixFollow sat where the wrist was one frame earlier: a few cm while she stands, 30 cm or more when a frame is long and the hand is moving (the cigar on the walk).
    mixAfterSync() runs right after the bones are posed and puts every carried prop rigidly on this frame's wrist. */
 function mixAfterSync() {
-  if (!(MIX.active || MIX.holding)) return;
+  if (!(MIX.active || MIX.holding)) { gripRelease(); return; }
   MIX.rigid = true; try { mixFollow(0); } finally { MIX.rigid = false; }
+  gripRelease();
 }
 function snapProp(o) { o.userData.snap = true; o.visible = true; }
 // runs the timeline and poses Daisy; returns true on the frame the drink is ready to hand over
@@ -415,19 +480,22 @@ function mixFollow(dt) {
   const place = (o, target) => { if (o.userData.snap || SERVE.on || MIX.rigid) { o.position.copy(target); o.userData.snap = false; } else o.position.lerp(target, kf); }; // on foot the prop is rigid in her hand, no lag
   const holdArm = MIX.holding ? u.holdArm : -1;
   const cupArm = MIX.holding && !MIX.d.cigar ? holdArm : MIX.cupArm, cigArm = MIX.holding && MIX.d.cigar ? holdArm : MIX.cigArm;
+  const up = _ikY, rigid = MIX.rigid && DAISY.glb; // with the model on, every carried item is gripped (see gripHold); the stand-in keeps the old wrist offsets
   if (cupArm >= 0) {
-    P.cup.visible = true; const h = handAt(cupArm, _mv).addScaledVector(reachDir(cupArm), .045); h.y -= .075; place(P.cup, h);
+    P.cup.visible = true; const gp = rigid && gripHold(cupArm, up, .042, 'fist'), h = gp ? gp.addScaledVector(up, -.05) : handAt(cupArm, _mv).addScaledVector(reachDir(cupArm), .045);
+    if (!gp) h.y -= .075; place(P.cup, h); P.cup.rotation.set(0, 0, 0);
     const cu = P.cup.userData; cu.cubes.count = MIX.ice; cu.liquid.scale.y = Math.max(.001, MIX.level * .125);
   }
   const cupTop = P.cup.position.clone(); cupTop.y += .14;
   if (MIX.scoopArm >= 0) {
-    const h = handAt(MIX.scoopArm, _mv); place(P.scoop, h);
-    const to = cupTop.clone().sub(P.scoop.position); P.scoop.rotation.set(0, Math.atan2(to.x, to.z), lerp(P.scoop.rotation.z, MIX.roll, 1 - Math.exp(-dt * 10)));
+    const to = cupTop.clone().sub(P.scoop.position), yaw = Math.atan2(to.x, to.z), roll = lerp(P.scoop.rotation.z, MIX.roll, 1 - Math.exp(-dt * 10));
+    const axis = new V3(0, 0, 1).applyEuler(new THREE.Euler(0, yaw, roll)), gp = rigid && gripHold(MIX.scoopArm, axis, .022, 'fist'); // the handle runs along its +z
+    place(P.scoop, gp || handAt(MIX.scoopArm, _mv)); P.scoop.rotation.set(0, yaw, roll);
   }
   if (MIX.bottleArm >= 0) {
-    const h = handAt(MIX.bottleArm, _mv); place(P.bottle, h);
     const to = cupTop.clone().sub(P.bottle.position).setY(0); if (to.lengthSq() < 1e-6) to.set(0, 0, 1); to.normalize();
     const ax = new V3(Math.sin(MIX.tilt) * to.x, Math.cos(MIX.tilt), Math.sin(MIX.tilt) * to.z);
+    const gp = rigid && gripHold(MIX.bottleArm, ax, .048, 'fist'); place(P.bottle, gp || handAt(MIX.bottleArm, _mv)); // held by the body (the group's origin is on it)
     P.bottle.quaternion.setFromUnitVectors(_ikY, ax);
     if (P.stream.visible) {
       const mouth = P.bottle.userData.mouth.clone().applyQuaternion(P.bottle.quaternion).add(P.bottle.position);
@@ -437,10 +505,13 @@ function mixFollow(dt) {
     }
   }
   if (cigArm >= 0) {
-    P.cigar.visible = true; const rd = reachDir(cigArm), h = handAt(cigArm, _mv).addScaledVector(rd, .01); place(P.cigar, h);
-    const f = MIX.holding ? rd : mixSide(MIX.back); P.cigar.rotation.set(0, Math.atan2(f.x, f.z), 0);
+    P.cigar.visible = true; const rd = reachDir(cigArm), f = MIX.holding ? rd : mixSide(MIX.back), gp = rigid && gripHold(cigArm, f, .02, 'pinch');
+    place(P.cigar, gp || handAt(cigArm, _mv).addScaledVector(rd, .01)); P.cigar.rotation.set(0, Math.atan2(f.x, f.z), 0);
   }
-  if (MIX.lighterArm >= 0) { const h = handAt(MIX.lighterArm, _mv); h.y -= .03; place(P.lighter, h); P.lighter.rotation.set(0, 0, 0); }
+  if (MIX.lighterArm >= 0) {
+    const gp = rigid && gripHold(MIX.lighterArm, up, .02, 'pinch');
+    const h = gp ? gp.addScaledVector(up, -.025) : handAt(MIX.lighterArm, _mv); if (!gp) h.y -= .03; place(P.lighter, h); P.lighter.rotation.set(0, 0, 0);
+  }
   // falling ice: a short drop that homes in on the cup, then a clink
   for (const f of MIX.falling) {
     if (!f.on) continue;

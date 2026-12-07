@@ -405,8 +405,9 @@ function glbAttach(fig, cfg, root) {
   const worldQ = b => { new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld).decompose(tv, tq, ts); return tq.clone(); };
   const worldP = b => new V3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld));
   if (!bones.head || !bones.pelvis || Math.abs(worldP(bones.head).y - cfg.H * .93) > cfg.H * .15) { fig.remove(holder); throw new Error('skeleton does not line up with the body'); }
-  const m = { root, holder, bones, rest: {}, corr: {}, side: {}, baseY: root.position.y };
+  const m = { root, holder, bones, rest: {}, corr: {}, side: {}, baseY: root.position.y, restP: {} };
   for (const n of Object.keys(bones)) m.rest[n] = worldQ(bones[n]);
+  for (const n of Object.keys(bones)) if (/^(hand|thumb|index|middle|ring|pinky)/.test(n)) m.restP[n] = worldP(bones[n]); // the rest-pose hand, in figure space: drinks.js builds the grip from it
   for (const n of PG_BONES) { // lining a bone up with a hanging arm or leg: rotate its rest direction to straight down
     const b = bones[n], c = bones[PG_CHILD[n]];
     if (b && c) m.corr[n] = new THREE.Quaternion().setFromUnitVectors(worldP(c).sub(worldP(b)).normalize(), new V3(0, -1, 0));
