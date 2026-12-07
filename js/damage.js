@@ -264,7 +264,7 @@ function dmgPlace(hud) { // keep the strip in the top-left, clear of the HUD car
     if (r.right > left && r.left < left + 300) { const room = r.left - left - 8; if (room >= 130) cap = cap ? Math.min(cap, room) : room; else top = Math.max(top, r.bottom + 6); } // squeeze in beside it if there is room, else sit just below it
   }
   const tight = !tlSeen && top > 0; // pushed below a full-width bar (chase): icons and bars only, narrow, so it stays out of the middle
-  hud.classList.toggle('dmgTight', tight); hud.style.maxWidth = tight ? Math.round(Math.min(300, innerWidth * .38)) + 'px' : cap ? Math.round(cap) + 'px' : '';
+  hud.classList.toggle('dmgTight', tight); { const w = Math.min(tight ? Math.min(300, innerWidth * .38) : 1e9, cap || 1e9); hud.style.maxWidth = w < 1e9 ? Math.round(w) + 'px' : ''; }
   hud.style.top = top ? Math.round(top) + 'px' : '';
 }
 function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD and the injured-camera wobble
