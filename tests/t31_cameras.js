@@ -14,7 +14,7 @@ const noRender = (page, on = true) => page.evaluate(on => { const r = __golf.ren
     // choose the heading with the most trees in a 30 m corridor over 450 m from the tee
     const plan = await page.evaluate(() => { const all = []; for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, tr, th] of ck.trees) all.push([tx, tz]); for (const t of trees) all.push([t.x, t.z]); let best = null; for (let a = 0; a < 6.28; a += .1) { const dx = Math.sin(a), dz = Math.cos(a); let n = 0; for (const [x, z] of all) { const px = x - 0, pz = z - 10, along = px * dx + pz * dz, side = Math.abs(px * dz - pz * dx); if (along > 60 && along < 450 && side < 18) n++; } if (!best || n > best.n) best = { a, n }; } return { ...best, total: all.length }; });
     R.plan = plan;
-    await page.evaluate(p => { cart.pos.set(0, heightAt(0, 10), 10); cart.h = p.a; cart.v = 58; cart.vy = 0; DRV.air = 0; window.__rec = { n: 0, inTree: 0, blocked: 0, minAlt: 1e9, flew: 0, worst: [] }; keys.KeyW = true; keys.ShiftLeft = true; }, plan);
+    await page.evaluate(p => { cart.pos.set(0, heightAt(0, 10), 10); cart.h = p.a; cart.v = 58; cart.vy = 0; DRV.air = 0; window.__clear = +(window.__clearArg || 2.2); window.__rec = { n: 0, inTree: 0, blocked: 0, minAlt: 1e9, flew: 0, worst: [] }; keys.KeyW = true; keys.ShiftLeft = true; }, plan);
     // my own crown test: a tree is "solid" inside 80% of its crown radius between 40% and 95% of its height
     await page.evaluate(() => {
       const crowns = () => { const out = []; for (const ck of W.maps[0].values()) if (ck.trees) for (const [tx, tz, ty, tr, th] of ck.trees) out.push([tx, tz, ty, Math.max(3.5, tr * 6), th]); for (const t of trees) out.push([t.x, t.z, t.y, t.cr, t.h]); return out; };
@@ -22,7 +22,9 @@ const noRender = (page, on = true) => page.evaluate(on => { const r = __golf.ren
       setInterval(() => {
         const r = __rec; if (!FL.on) return; r.flew++; const alt = cart.pos.y - heightAt(cart.pos.x, cart.pos.z); r.minAlt = Math.min(r.minAlt, alt);
         // keep it low: nose down above 12 m, up below 6 m (flight steers with W/S)
-        keys.KeyW = alt < 9; keys.KeyS = alt >= 9; keys.ShiftLeft = true;
+        // hold the cart just above the highest crown within 30 m (skimming the canopy), so the chase camera behind it is the thing that can end up in foliage
+        let top = -1e9; for (const [tx, tz, ty, cr, th] of crowns()) if (Math.hypot(cart.pos.x - tx, cart.pos.z - tz) < 30) top = Math.max(top, ty + th);
+        const want = Math.max(top, heightAt(cart.pos.x, cart.pos.z)) + (window.__clear || 2.2); keys.KeyW = cart.pos.y < want; keys.KeyS = cart.pos.y >= want; keys.ShiftLeft = true;
         const cs = crowns(), c = cam.pos; r.n++; if (inside(c, cs)) { r.inTree++; if (r.worst.length < 3) r.worst.push(['cam', +c.x.toFixed(1), +c.y.toFixed(1), +c.z.toFixed(1)]); }
         let b = false; for (let k = 1; k <= 4; k++) { const q = { x: c.x + (cart.pos.x - c.x) * k * .2, y: c.y + (cart.pos.y + 1.2 - c.y) * k * .2, z: c.z + (cart.pos.z - c.z) * k * .2 }; if (inside(q, cs)) { b = true; break; } } if (b) r.blocked++;
       }, 100);
