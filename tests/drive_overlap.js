@@ -10,14 +10,16 @@ const serve = port => new Promise(res => { const s = http.createServer((q, r) =>
 const VIEWS = { 'phone-portrait': { w: 390, h: 844, touch: true }, 'small-phone': { w: 375, h: 667, touch: true }, 'phone-landscape': { w: 844, h: 390, touch: true }, desktop: { w: 1280, h: 720, touch: false } };
 const MODES = ['chaos', 'family'];
 const STATES = ['boat', 'coach-cast', 'coach-wait', 'coach-reel', 'fish-reel', 'boat-all']; // boat-all: coach + fish HUD + bubble + toast + banner at once
-const ELEMENTS = [['#hcTL #driveHud', 'speed strip'], ['#fishHud', 'fish HUD'], ['#fishCoach', 'fish coach'], ['#chToast', 'toast'], ['#bubble', "Daisy's bubble"], ['#hcNote', 'banner'], ['#msg', 'centre banner'], ['#hcBar #dMore', 'Menu'],
+const ELEMENTS = [['#hcTL #driveHud .dRow', 'speed strip'], ['#fishHud', 'fish HUD'], ['#fishCoach', 'fish coach'], ['#chToast', 'toast'], ['#bubble', "Daisy's bubble"], ['#hcNote', 'banner'], ['#msg', 'centre banner'], ['#hcBar #dMore', 'Menu'],
   ['#hcBar .dBtns', 'Menu popover'], ['#chBtnReplay', 'Replay'], ['#hcHint', 'hint'], ['#chTT', 'time trial text'], ['#joyBase', 'joystick', 0, 1], ['#tFish', 'FISH', 1], ['#tSprint', 'BOOST', 1], ['#tSwing', 'SWING', 1], ['#chBtnNitro', 'Nitro', 1]];
 async function setup(page, st) {
   await page.evaluate(async st => {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     if (G.state !== 'drive') startDrive(); await sleep(400);
     if (typeof HC !== 'undefined') HC.reset();
-    DRV.boat = true; DRV.boatK = 1; cart.v = 0;
+    // park the cart in real deep water (the game drops boat mode the moment the cart is not over water)
+    cart.pos.set(500, H.seaY, 340); cart.h = Math.PI / 2; cart.v = 0; cart.vy = 0; enterBoat(0); await sleep(300); // open sea, as tests/secret_island.js does
+    if (!DRV.boat) { cart.v = 0; DRV.boat = true; }
     try { localStorage.removeItem('ccg-fish-tut'); } catch (e) {} FT.seen = false;
     const F = DRV.fish, ph = { boat: 'idle', 'coach-cast': 'idle', 'coach-wait': 'wait', 'coach-reel': 'reel', 'fish-reel': 'reel', 'boat-all': 'reel' }[st];
     Object.assign(F, { phase: ph, t: 1, ten: .4, dist: 12, slack: 0, reel: .3, target: cart.pos.clone().add(new V3(6, 0, 6)) });

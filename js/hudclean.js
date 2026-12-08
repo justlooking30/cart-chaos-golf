@@ -59,6 +59,7 @@ function hcNote(text, sub, secs) {
   const el = $('hcNote'); let line = String(text || '').replace(/<[^>]*>/g, '');
   if (/^EJECTED/i.test(line)) line = '💥 Ejected' + (sub ? ' · ' + String(sub).split(' · ')[0] : '');
   else if (sub && (line + ' · ' + sub).length <= 52) line += ' · ' + sub;
+  $('hcHint').classList.remove('on'); HC.hintUntil = 0; // the banner and the first-drive hint share the bottom: the banner wins
   el.textContent = line; el.classList.toggle('on', !!line); HC.noteUntil = hcNow() + Math.min(secs || 2.2, 2.4);
 }
 {
@@ -79,7 +80,7 @@ function hcNote(text, sub, secs) {
     if (m) { const c = CHAL.find(x => x.unlock === m[1]); title = `🏆 ${m[1]} unlocked`; sub = c ? `${c.icon} ${c.name} · details in Goals` : ''; }
     if (HC.shown.has(title) || HC.queue.some(q => q[0] === title)) return; HC.queue.push([title, sub]);
   };
-  const quiet = () => G.state === 'drive' && !DRV.eject && DRV.air < .15 && !(CH.nitroOn > 0) && !(DRV.boostVis > 0) && !(keys.ShiftLeft || keys.ShiftRight) && !CH.hold && !CH.panelOpen && !G.drinksMenu && !(TT.run && TT.run.count > 0);
+  const quiet = () => G.state === 'drive' && !DRV.eject && DRV.air < .15 && !(CH.nitroOn > 0) && !(DRV.boostVis > 0) && !(keys.ShiftLeft || keys.ShiftRight) && !CH.hold && !CH.panelOpen && !G.drinksMenu && DRV.fish.phase === 'idle' && !document.body.classList.contains('fcOn') && !(TT.run && TT.run.count > 0);
   chToastTick = function () {
     const el = chEl('chToast'), now = hcNow();
     if (G.state !== 'drive') { el.classList.remove('show'); HC.queue.length = 0; HC.toastUntil = 0; return; } // never on the title screen
@@ -194,7 +195,7 @@ function hcEnter() {
   HC.act = hcNow(); HC.refMph = 0; HC.jumps = DRV.jumps;
   setTimeout(() => { // first Free Drive only (a time trial started from the title does not use it up)
     if (G.state !== 'drive' || TT.run) return;
-    if (document.body.classList.contains('touch')) { if (!hcLS.get('ccg-hc-hint1')) { hcLS.set('ccg-hc-hint1', '1'); $('hcHint').classList.add('on'); HC.hintUntil = hcNow() + 3; } }
+    if (document.body.classList.contains('touch')) { if (!hcLS.get('ccg-hc-hint1') && !$('hcNote').classList.contains('on')) { hcLS.set('ccg-hc-hint1', '1'); $('hcHint').classList.add('on'); HC.hintUntil = hcNow() + 3; } }
     else if (!hcLS.get('ccg-hc-keys1')) { hcLS.set('ccg-hc-keys1', '1'); HC.legendOn = true; HC.legendUntil = hcNow() + 10; $('hcLegend').classList.add('on'); }
   }, 700);
 }
