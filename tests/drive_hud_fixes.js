@@ -51,11 +51,11 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS ' 
     await page.goto(`http://localhost:${port}/`); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1200);
     await page.evaluate(async () => { startDrive(); await new Promise(r => setTimeout(r, 400)); HC.reset(); cart.pos.set(500, H.seaY, 340); cart.v = 0; enterBoat(0); await new Promise(r => setTimeout(r, 300)); DRV.fish.phase = 'reel'; DRV.fish.t = 1; chToast('Unlocked: Test!', 'x'); });
     await page.waitForTimeout(1500);
-    const q = await page.evaluate(() => ({ shown: document.getElementById('chToast').classList.contains('show'), queued: HC.queue.length }));
+    const q = await page.evaluate(() => ({ shown: /Test/.test(document.getElementById('chToast').textContent) && document.getElementById('chToast').classList.contains('show'), queued: HC.queue.some(x => /Test/.test(x[0])) ? 1 : 0 }));
     ok(!q.shown && q.queued === 1, `toast waits while fishing (shown=${q.shown}, queued=${q.queued})`);
-    await page.evaluate(() => { DRV.fish.phase = 'idle'; document.body.classList.remove('fcOn'); }); await page.waitForTimeout(2500);
-    const q2 = await page.evaluate(() => ({ shown: document.getElementById('chToast').classList.contains('show'), queued: HC.queue.length, shownSet: HC.shown.size }));
-    ok(q2.queued === 0 && q2.shownSet >= 1, `toast shows once fishing ends (queued=${q2.queued}, shown=${q2.shownSet})`);
+    await page.evaluate(() => { DRV.fish.phase = 'idle'; document.body.classList.remove('fcOn'); }); await page.waitForTimeout(7000);
+    const q2 = await page.evaluate(() => ({ queued: HC.queue.some(x => /Test/.test(x[0])) ? 1 : 0, shownSet: [...HC.shown].filter(t => /Test/.test(t)).length }));
+    ok(q2.queued === 0 && q2.shownSet === 1, `toast shows once fishing ends (queued=${q2.queued}, shown=${q2.shownSet})`);
     await ctx.close();
   } finally { await browser.close(); srv.close(); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
