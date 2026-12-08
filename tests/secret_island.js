@@ -87,9 +87,27 @@ async function visit(S, label) {
   check(cs.on && cs.isle && cs.st === 'drive' && cs.flo && cs.ip, tag + `landed: the island hole is loaded, Flo and Island Paul are there (${JSON.stringify(cs)})`);
   check(cs.glbF === 1 && cs.glbP === 1, tag + 'Flo and Island Paul use the character models (Daisy and Paul rigs, recoloured)');
   const said = await S.ev(() => ({ b: bubble.text, who: SIP.who })); check(/Aloha|Flo|lagoon/i.test(said.b) && /Flo|Paul/.test(said.who), tag + `Flo and Island Paul speak (${said.who}: ${said.b})`);
-  await until(S, () => SIP.leiOn, 60); await S.frames(2); await S.shot('04-lei');
+  // the welcome: you have stepped out of the cart, and Flo and Island Paul are on screen, face-on, with nothing between you and them
+  await until(S, () => SIP.phase === 'greet' && SIP.t > 3.5, 30); await S.frames(.5);
+  const fr = () => S.ev(() => { camera.updateMatrixWorld(true); const ray = new THREE.Raycaster(), out = {}; const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos);
+    out.dbg = JSON.stringify([cam.pos, cam.yaw, SIP.figs.flo.position, SIP.figs.ip.position, SIP.t].map(v => v.toArray ? v.toArray().map(x => +x.toFixed(1)) : +v.toFixed(2))); out.fromSeat = Math.hypot(cam.pos.x - seat.x, cam.pos.z - seat.z); out.fromCart = Math.hypot(cam.pos.x - cart.pos.x, cam.pos.z - cart.pos.z);
+    for (const [name, fig] of [['Flo', SIP.figs.flo], ['Island Paul', SIP.figs.ip]]) { let ok = true, why = '';
+      const camRight = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); // shoulders count too: the figure must be fully in frame with a margin, also on a portrait phone
+      for (const [dy, side] of [[1.5, 0], [1.0, 0], [1.4, -.3], [1.4, .3], [1.0, -.3], [1.0, .3]]) { const pt = fig.position.clone().setY(fig.position.y + dy).addScaledVector(camRight, side), pr = project(pt), d = cam.pos.distanceTo(pt);
+        if (pr.behind || pr.x < innerWidth * .04 || pr.x > innerWidth * .96 || pr.y < innerHeight * .04 || pr.y > innerHeight * .96) { ok = false; why = 'cut off at the edge of the screen (' + Math.round(pr.x) + ',' + Math.round(pr.y) + ' of ' + innerWidth + 'x' + innerHeight + ', dy ' + dy + ' side ' + side + ')'; break; }
+        ray.set(cam.pos, pt.clone().sub(cam.pos).normalize()); ray.far = d - .15; const solids = []; scene.traverse(o => { if ((o.isMesh) && !o.isSkinnedMesh && o.visible && o.parent) { let v = true; for (let n = o; n; n = n.parent) if (!n.visible) v = false; if (v) solids.push(o); } }); const hits = ray.intersectObjects(solids, false).filter(h => { for (let o = h.object; o; o = o.parent) if (o === fig || o === camera || o.isSprite || o === VOL.group || o.isPoints) return false; return h.object.visible && h.object !== ocean; });
+        if (hits.length) { ok = false; why = 'hidden behind ' + (hits[0].object.name || hits[0].object.type); break; } }
+      const faceYaw = Math.atan2(cam.pos.x - fig.position.x, cam.pos.z - fig.position.z), diff = Math.abs(((fig.rotation.y - faceYaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+      out[name] = ok && diff < .6 ? 'ok' : (ok ? 'not facing you (' + diff.toFixed(2) + ')' : why); }
+    return out; });
+  await S.frames(2.5); const f0 = await fr(); check(f0.Flo === 'ok' && f0['Island Paul'] === 'ok', tag + `during the greeting both are fully in frame, shoulders included (${JSON.stringify(f0)})`);
+  await until(S, () => SIP.leiOn, 60); await S.frames(1.6);
+  const f1 = await fr(); check(f1.fromSeat > 1 && f1.fromCart > 1.2, tag + `you stepped out of the cart for the welcome (${f1.fromSeat.toFixed(1)} m from the seat, ${f1.fromCart.toFixed(1)} m from the cart)`);
+  check(f1.Flo === 'ok' && f1['Island Paul'] === 'ok', tag + `Flo and Island Paul are on screen, face-on and not hidden at the lei (${JSON.stringify(f1)})`);
+  await S.shot('04-lei');
   check(await S.ev(() => SIP.leiOn && !$('isleLei').hidden), tag + 'Flo puts the lei on you: first-person lei and the HUD icon');
-  await until(S, () => SIP.phase === 'free', 60); await S.frames(.5);
+  await until(S, () => SIP.phase === 'free', 90); await S.frames(.5);
+  check(await S.ev(() => SIP.foot && !cart.group.children.some(c => c === cam) && Math.hypot(cam.pos.x, cam.pos.z + 1) < 2), tag + 'after the lei you walked to the tee (on foot, at the tee)');
   const fit = await S.ev(() => [...document.querySelectorAll('#isleBar button')].filter(b => !b.hidden).map(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.height >= 38; }));
   check(fit.length >= 2 && fit.every(Boolean), tag + `the island buttons fit the screen and are finger-sized (${fit.length})`);
   // the lock: no boost, no flight, Flo says no; Fly home says no too
@@ -110,10 +128,14 @@ async function visit(S, label) {
   await S.page.locator('#cardBtn').click(); await S.frames(1);
   check(await S.ev(() => G.state === 'drive' && SI.on && !siLocked() && !G.secret), tag + 'back on the island in Free Drive, no longer locked');
   await S.shot('09-cosmetics');
-  await IN.set([0, 1], true); await S.frames(4); const ub = await S.ev(() => ({ mph: Math.abs(cart.v) * 2.045 })); await IN.release();
-  check(ub.mph > 33, tag + `unlocked: BOOST works again (${Math.round(ub.mph)} mph)`);
-  await S.page.locator('#isleFly').click(); await S.frames(1.2);
-  check(await until(S, () => !SI.on && H.drive && FL.on, 20), tag + 'Fly home: back over the sea in Free Drive with the wings out');
+  await S.ev(() => { bubble.until = 0; bubble.text = ''; }); await IN.set([0, 1], true); await S.frames(3); const ub = await S.ev(() => ({ line: bubble.text, foot: SIP.foot })); await IN.release();
+  check(ub.foot && !(await S.ev(() => FLO_LINES.locked.includes(bubble.text))), tag + 'unlocked: back on foot beside the cart, and Flo no longer says no');
+  // a stalled game (frames crawling, so game time barely moves) must not trap you on foot: the walk to the cart and the fade finish on the wall clock
+  await S.ev(() => { window.__dt0 = clock.getDelta; clock.getDelta = function () { this.elapsedTime += .0005; return .0005; }; });
+  await S.page.locator('#isleFly').click(); await S.frames(.5); check(await S.ev(() => SIP.phase === 'tocart'), tag + 'Fly home starts the walk back to the cart');
+  await S.page.waitForTimeout(9000); await S.frames(.3); await S.page.waitForTimeout(4500); await S.frames(.3);
+  check(await S.ev(() => !SI.on && H.drive && FL.on), tag + 'a stalled game still gets you home (the walk and the fade finish on the wall clock)');
+  await S.ev(() => { clock.getDelta = window.__dt0; });
   await S.frames(2); await S.shot('10-flying-home');
   const g2 = await S.ev(() => siGoalView()); check(g2.name === 'Aloha', tag + 'Goals now shows Aloha (done)');
   return true;

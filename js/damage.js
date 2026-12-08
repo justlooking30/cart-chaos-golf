@@ -213,35 +213,30 @@ function dmgPose(girl, T, mode, now) {
 function dmgBuildUI() {
   if (DMG.ui) return;
   const css = document.createElement('style');
-  /* Damage indicator: out of the way. Resting = three slim bars tucked against the right edge (cart, you, Daisy), shown only while something is hurt.
-     It opens into the labelled card for ~3.5 s whenever damage changes, then folds back. Repair is a 44px wrench button under it whenever the cart is damaged. */
-  css.textContent = `html body #dmgHud { position: fixed; right: max(4px, env(safe-area-inset-right)); left: auto; top: 36%; bottom: auto; transform: none; z-index: 5; width: 58px; min-width: 0; box-sizing: border-box; padding: 5px 6px; border: 0; border-radius: 8px; background: rgba(10,30,20,.4); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; font: 700 12px var(--display); pointer-events: none; opacity: 1; transition: width .25s, background .25s; }
+  /* Damage indicator (#114): a compact chip strip pinned to the top-left under the HUD card, out of the play area (never over the ball, pin, road, cart or Daisy).
+     Resting = three icon + slim bar chips (cart, you, Daisy), shown only while something is hurt. For ~3.5 s after each change the chips add their text.
+     Repair is a 44px wrench at the end of the strip while the cart is damaged. Golf / chase / range: fixed under the top-left card (dmgPlace moves it clear of the
+     card, the chase bar and the meter). Free Drive: it lives inside the speed column (#hcTL), right under the speedo. */
+  css.textContent = `html body #dmgHud { position: fixed; left: max(8px, var(--sal, 0px)); top: max(8px, var(--sat, 0px)); right: auto; bottom: auto; transform: none; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; width: max-content; position: fixed; max-width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 3px 8px; border: 0; border-radius: 11px; background: rgba(18,44,30,.66); box-shadow: none; pointer-events: none; font: 600 calc(11.5px * var(--ts, 1))/1.2 var(--body); }
+html body.driving #hcTL #dmgHud { position: relative; top: auto; left: auto; max-width: min(calc(100% - 12px), 200px); }
 #dmgHud.dmgClean { display: none !important; }
-#dmgHud .r { display: block; margin: 0 0 3px; } #dmgHud .r:last-of-type { margin: 0; } #dmgHud .bar { margin: 0; height: 5px; }
-#dmgHud .r > span:first-child, #dmgHud #dmgCartTxt, #dmgHud #dmgYouTxt, #dmgHud #dmgDaisyTxt { display: none; }
-#dmgHud .t { display: block; text-align: right; color: var(--dim); white-space: nowrap; }
-html body #dmgHud.dmgOpen { width: min(210px, 56vw); padding: 6px 9px; background: rgba(18,44,30,.86); }
-#dmgHud.dmgOpen .r { display: grid; grid-template-columns: 52px 1fr 78px; align-items: center; gap: 6px; margin: 2px 0; }
-#dmgHud.dmgOpen .r > span:first-child, #dmgHud.dmgOpen #dmgCartTxt, #dmgHud.dmgOpen #dmgYouTxt, #dmgHud.dmgOpen #dmgDaisyTxt { display: inline; }
-#dmgHud.dmgOpen .bar { height: 8px; }
+#dmgHud .r { display: flex; align-items: center; gap: 4px; margin: 0; min-height: 0; } #dmgHud .ic { font-size: calc(13px * var(--ts, 1)); line-height: 1; }
+#dmgHud .bar { width: 32px; height: 5px; margin: 0; flex: none; } #dmgHud .t { display: none; color: var(--dim); white-space: nowrap; }
+#dmgHud.dmgOpen { background: rgba(18,44,30,.86); } #dmgHud.dmgOpen .t { display: inline; } #dmgHud.dmgOpen .bar { width: 40px; height: 6px; }
 #dmgHud button { pointer-events: auto; font: 700 12px var(--display); border: 1px solid var(--line); background: var(--pink); color: #fff; cursor: pointer; }
-/* phones in golf / range: the right side is crowded (drink, swing, club), so the bars sit on the left edge and Repair opens to their right */
-html body.touch:not(.driving) #dmgHud { right: auto; left: max(4px, env(safe-area-inset-left)); }
-#dmgHud #dmgRepair { position: absolute; right: calc(100% + 6px); top: 50%; margin-top: -22px !important; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 0; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+#dmgHud.dmgRep { padding-right: 54px; } #dmgHud.dmgTight .t { display: none !important; } #dmgHud.dmgTight.dmgRep { padding-right: 8px; } #dmgHud.dmgTight #dmgRepair { right: -50px; } #dmgHud #dmgRepair { position: absolute; right: 4px; top: 50%; margin-top: -22px; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 0; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
 #dmgHud #dmgRepair::before { content: '🔧'; font-size: 22px; line-height: 42px; } #dmgHud #dmgRepair kbd { display: none; }
-html body.touch:not(.driving) #dmgHud #dmgRepair { right: auto; left: calc(100% + 6px); }
 #dmgHud.dmgBroke #dmgRepair { animation: dmgPulse .6s infinite alternate; } @keyframes dmgPulse { to { transform: scale(1.12); } }
 #dmgHud button[hidden] { display: none; } #dmgCartFill { background: #ffb347; } #dmgHud.dmgBroke #dmgCartFill { background: #ff5a4d; } #dmgYouFill, #dmgDaisyFill { background: #c58bff; }
 #dmgDizzy { position: fixed; left: 0; right: 0; top: 0; height: 30vh; pointer-events: none; z-index: 5; } #dmgDizzy span { position: absolute; font-size: clamp(22px, 4vw, 38px); filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
 #dmgTint { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(255,240,150,0) 35%, rgba(255,225,90,.5) 100%); z-index: 4; }
-/* phone landscape range: the swing meter and the per-shot readout fill the top, so the card sits lower, clear of both */
-@media (orientation: landscape) and (max-height: 520px) { html body.touch.ranging #dmgHud { top: 56%; } }
 #dmgToggle.dmgOn { background: var(--gold); color: #2b1300; border-color: var(--gold); }`;
   document.head.appendChild(css);
   const hud = document.createElement('div'); hud.id = 'dmgHud'; hud.className = 'card hidden';
-  hud.innerHTML = `<div class="r"><span>🛺 Cart</span><div class="bar"><div id="dmgCartFill"></div></div><span class="t"><span id="dmgCartTxt">0%</span><button id="dmgRepair" type="button" hidden>Repair <kbd>R</kbd></button></span></div>
-<div class="r"><span>You</span><div class="bar"><div id="dmgYouFill"></div></div><span class="t" id="dmgYouTxt">OK</span></div>
-<div class="r"><span>Daisy</span><div class="bar"><div id="dmgDaisyFill"></div></div><span class="t" id="dmgDaisyTxt">OK</span></div>`;
+  hud.innerHTML = `<div class="r" title="Cart"><span class="ic" aria-label="Cart">🛺</span><div class="bar"><div id="dmgCartFill"></div></div><span class="t" id="dmgCartTxt">0%</span></div>
+<div class="r" title="You"><span class="ic" aria-label="You">🧍</span><div class="bar"><div id="dmgYouFill"></div></div><span class="t" id="dmgYouTxt">OK</span></div>
+<div class="r" title="Daisy"><span class="ic" aria-label="Daisy">💁</span><div class="bar"><div id="dmgDaisyFill"></div></div><span class="t" id="dmgDaisyTxt">OK</span></div>
+<button id="dmgRepair" type="button" hidden>Repair <kbd>R</kbd></button>`;
   $('hud').appendChild(hud);
   const dz = document.createElement('div'); dz.id = 'dmgDizzy'; dz.className = 'hidden'; for (let i = 0; i < 5; i++) { const s = document.createElement('span'); s.textContent = i % 2 ? '⭐' : '💫'; dz.appendChild(s); } document.body.appendChild(dz);
   const tint = document.createElement('div'); tint.id = 'dmgTint'; document.body.appendChild(tint);
@@ -255,6 +250,22 @@ html body.touch:not(.driving) #dmgHud #dmgRepair { right: auto; left: calc(100% 
   $('dmgToggle').onclick = () => { if (!ADULT.crashes) return; DMG.on = !DMG.on; try { localStorage.setItem('ccg-damage', DMG.on ? '1' : '0'); } catch (e) {} dmgReset(); sync(); if (DMG.on) audioInit(); };
   sync(); adultApply(); // adultApply greys the switch out while Crashes is off
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && DMG.on && G.state !== 'title' && !G.drinksMenu) dmgRepair(); });
+}
+function dmgPlace(hud) { // keep the strip in the top-left, clear of the HUD card / chase bar / meter; in Free Drive it sits inside the speed column
+  const drive = G.state === 'drive', col = $('hcTL'), dh = $('driveHud');
+  if (drive && col && dh) { if (hud.parentNode !== col) col.insertBefore(hud, dh.nextSibling); hud.style.top = ''; return; }
+  if (hud.parentNode !== $('hud')) $('hud').appendChild(hud);
+  if (hud.classList.contains('dmgClean') || hud.classList.contains('hidden')) return;
+  const left = hud.getBoundingClientRect().left; let top = 0, cap = 0, tlSeen = false;
+  for (const id of ['tl', 'chaseHud', 'rangeHud', 'meterWrap']) {
+    const e = $(id); if (!e || e.classList.contains('hidden')) continue; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const r = e.getBoundingClientRect(); if (!r.width || r.top > innerHeight * .45) continue;
+    if (id === 'tl') { tlSeen = true; cap = Math.max(150, r.width); top = Math.max(top, r.bottom + 4); continue; } // never wider than the card above it, so it can't run under the right-hand card
+    if (r.right > left && r.left < left + 300) { const room = r.left - left - 8; if (room >= 130) cap = cap ? Math.min(cap, room) : room; else top = Math.max(top, r.bottom + 6); } // squeeze in beside it if there is room, else sit just below it
+  }
+  const tight = !tlSeen && top > 0; // pushed below a full-width bar (chase): icons and bars only, narrow, so it stays out of the middle
+  hud.classList.toggle('dmgTight', tight); { const w = Math.min(tight ? Math.min(300, innerWidth * .38) : 1e9, cap || 1e9); hud.style.maxWidth = w < 1e9 ? Math.round(w) + 'px' : ''; }
+  hud.style.top = top ? Math.round(top) + 'px' : '';
 }
 function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD and the injured-camera wobble
   if (!DMG.ui) dmgBuildUI();
@@ -292,7 +303,8 @@ function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD
     if (tot > last + .5 || tot < last - 5 || DMG.broken !== DMG.lastBroken) { DMG.hudAt = performance.now(); DMG.lastTot = tot; DMG.lastBroken = DMG.broken; } else if (tot < last) DMG.lastTot = tot;
     const clean = tot < 1 && !DMG.broken && d <= 0; // nothing hurt: no indicator at all; otherwise slim bars, opened for ~3.5 s after each change
     U.hud.classList.toggle('dmgClean', clean); U.hud.classList.toggle('dmgOpen', !clean && performance.now() - (DMG.hudAt || 0) < 3500); U.hud.classList.toggle('dmgBroke', DMG.broken);
-    U.cartFill.style.width = d + '%'; U.cartTxt.textContent = DMG.broken ? 'BROKEN' : Math.round(d) + '%'; U.repair.hidden = d <= 0;
+    dmgPlace(U.hud);
+    U.cartFill.style.width = d + '%'; U.cartTxt.textContent = DMG.broken ? 'BROKEN' : Math.round(d) + '%'; U.repair.hidden = d <= 0; U.hud.classList.toggle('dmgRep', d > 0);
     const ic = w => (w.lvl >= 15 ? '🩹' : '') + (w.ice > 0 ? '🧊' : '') + (w.lvl >= 40 ? '🩼' : '') + (w.stars > 0 ? '💫' : '');
     U.youFill.style.width = W.player.lvl + '%'; U.youTxt.textContent = dmgLevel(W.player.lvl) + ' ' + ic(W.player);
     U.daisyFill.style.width = W.daisy.lvl + '%'; U.daisyTxt.textContent = dmgLevel(W.daisy.lvl) + ' ' + ic(W.daisy);

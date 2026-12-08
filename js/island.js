@@ -12,7 +12,7 @@ const ISLE = { cx: 0, cz: 110, ax: 150, az: 140 }; // the island's outline in th
 const LAG = { x: 0, z: 82, rx: 86, rz: 46 };         // the lagoon between the tee beach and the green
 const ISLE_HOLE = {
   name: 'Lava Lagoon', par: 3, pin: [3, 131], green: [0, 129, 13], fw: 9, fairway: [[0, 12], [0, 24]], teeLift: 1.6, tag: 'Carry the lagoon. White sand, palms and a volcano.',
-  bunkers: [[-21, 143, 6], [23, 146, 6.5], [2, 157, 5.5], [-35, 118, 5]], water: [], seed: 41, seaY: 0, isle: true, camLift: .1, aim: [3, 131],
+  bunkers: [[-21, 143, 6], [23, 146, 6.5], [2, 157, 5.5], [-35, 118, 5]], water: [], seed: 41, seaY: 0, isle: true, camLift: -.2, aim: [3, 131],
 };
 const SECRET_HOLES = [ISLE_HOLE];
 const ISLE_FD = { vx: 700, vz: 345, lx: 880, lz: 345, reef: 275, cx: 880, cz: 345, ringR: 180, ringH: 66 }; // Free Drive: the volcano is the high peak of a ring of cliffs round the lagoon island (a drowned caldera); the current turns boats back

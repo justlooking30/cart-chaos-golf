@@ -19,7 +19,7 @@ function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles(
 function aimCamFor(ballPos, yaw) {
   const f = fwdOf(yaw), p = ballPos.clone().addScaledVector(f, -3); p.y = Math.max(heightAt(p.x, p.z), ballPos.y - BALL_R) + 1.8;
   const ahead = ballPos.clone().addScaledVector(f, 11.5);
-  const lift = H && H.camLift && Math.hypot(ballPos.x, ballPos.z) < 20 ? H.camLift : 0; // a tee shot over a view: raise the camera's gaze to show it
+  const lift = H && H.camLift && (H.isle || Math.hypot(ballPos.x, ballPos.z) < 20) ? H.camLift : 0; // (the secret island keeps its lift on every shot: it keeps the ball clear of the controls) // a tee shot over a view: raise the camera's gaze to show it
   return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) + lift };
 }
 const dropK = () => Math.max(0, G.ball.y - H.pinV.y) * 1.1; // shooting down to the green carries farther: play it shorter by about the drop
@@ -141,10 +141,8 @@ function stepBall(dt) {
     if (surf === 'water') return ballStop('water');
     if (surf === 'ob') return ballStop('ob');
     // slopes pull the ball downhill; friction slows it
-    const hx = (heightAt(b.x + .25, b.z) - heightAt(b.x - .25, b.z)) * 2, hz = (heightAt(b.x, b.z + .25) - heightAt(b.x, b.z - .25)) * 2;
-    const slopeA = Math.hypot(hx, hz) * GRAV * .7 + (surf === 'green' ? tiltAccel().length() : 0), dec = SURF[surf].decel * (surf === 'rough' ? dset().roughDecel : 1);
-    s.vel.x -= hx * GRAV * .7 * dt; s.vel.z -= hz * GRAV * .7 * dt;
-    if (surf === 'green') { const ta = tiltAccel(); s.vel.x += ta.x * dt; s.vel.z += ta.z * dt; } // the green's own tilt: putts break
+    const P = rollPhys(b.x, b.z, surf), slopeA = P.slopeA, dec = P.dec;
+    s.vel.x += P.ax * dt; s.vel.z += P.az * dt;
     const sp = Math.hypot(s.vel.x, s.vel.z), ns = Math.max(0, sp - dec * dt);
     s.rollT = (s.rollT || 0) + dt;
     if ((ns <= .05 && slopeA < dec) || s.rollT > 30) { s.vel.set(0, 0, 0); b.y = heightAt(b.x, b.z) + BALL_R; return ballStop('rest'); }
@@ -152,6 +150,11 @@ function stepBall(dt) {
     const dc = d2(b, H.pinV);
     if (dc < .17) { if (ns < 3.6) return ballStop('holed'); s.vel.x += (Math.random() - .5) * 1.2; s.vel.z += (Math.random() - .5) * 1.2; s.vel.multiplyScalar(.7); }
   }
+}
+
+function rollPhys(x, z, surf) { // a rolling ball's acceleration (terrain slope + the green's tilt), slope strength and friction at (x, z). stepBall and the putt read (wind.js puttBreak) both use it, so a read can never disagree with the game.
+  const hx = (heightAt(x + .25, z) - heightAt(x - .25, z)) * 2, hz = (heightAt(x, z + .25) - heightAt(x, z - .25)) * 2, ta = surf === 'green' ? tiltAccel() : null;
+  return { ax: -hx * GRAV * .7 + (ta ? ta.x : 0), az: -hz * GRAV * .7 + (ta ? ta.z : 0), slopeA: Math.hypot(hx, hz) * GRAV * .7 + (ta ? ta.length() : 0), dec: SURF[surf].decel * (surf === 'rough' ? dset().roughDecel : 1) };
 }
 
 function dropFromWater() {

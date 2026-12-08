@@ -42,7 +42,7 @@ function roundLoad() { // a saved round that is still valid, else null
   try {
     const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
     const hs = o.course === 'coast' ? COAST_HOLES : o.course === 'parkland' ? HOLES : null;
-    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= hs.length || !Array.isArray(o.scores) || !DIFFS[o.diff]) return null;
+    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= hs.length || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
     return o;
   } catch (e) { return null; }
@@ -284,7 +284,7 @@ function updateHud(dt) {
   $('strokes').textContent = Math.min(G.strokes, H.par + 6); $('total').textContent = relName(totalRel()); // the scorecard counts at most par + 6 a hole: show the same number
   $('clubName').textContent = CLUBS[G.club].name + (G.club === PUTTER ? '' : ` · ${Math.round(clubCarry(G.club))}y`);
   $('toPin').textContent = Math.round(d2(G.ball, H.pinV));
-  const lie = surfAt(G.ball.x, G.ball.z); $('lie').textContent = 'Lie: ' + (SURF[lie] ? SURF[lie].label : lie); shotFeelUpdate(); windHudUpdate(lie === 'green' && G.state === 'aim' && !G.range ? 'Putt ' + breakWord() : '');
+  const lie = surfAt(G.ball.x, G.ball.z); $('lie').textContent = 'Lie: ' + (SURF[lie] ? SURF[lie].label : lie); shotFeelUpdate(); bagUpdate(); windHudUpdate(lie === 'green' && G.state === 'aim' && !G.range ? 'Putt ' + breakWord() : '');
   // meter
   const showMeter = G.state === 'aim';
   $('meterWrap').classList.toggle('hidden', !showMeter);

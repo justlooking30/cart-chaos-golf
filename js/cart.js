@@ -17,8 +17,9 @@ const CARTSEAT = { top: .86, legs: [-1.84, .86, -1.76, .96], inboard: 0 }; // in
 const seatY = u => CARTSEAT.top + .08 - .9 * u.pelvis.scale.x;
 const seatX = side => side * (.3 - CARTSEAT.inboard);
 const SEAT_TOP = CARTSEAT.top;
-const DAISY_FAM = { H: 1.52, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy_family.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true }; // Family mode outfit (capri pants and a polo): same MPFB rig, models/daisy_family.glb.js -> window.CCG_MODELS.daisy_family
-const DAISY = { H: 1.52, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true, std: null }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
+const DAISY_H = 1.66; // a normal adult woman (about 5 ft 5); she was 1.52 and read as small next to the cart (roof ~1.9) and a player whose eyes are at 1.75 (#115)
+const DAISY_FAM = { H: DAISY_H, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy_family.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true }; // Family mode outfit (capri pants and a polo): same MPFB rig, models/daisy_family.glb.js -> window.CCG_MODELS.daisy_family
+const DAISY = { H: DAISY_H, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true, std: null }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
 function makeGirl() {
   const g = new THREE.Group();
   const skin = M(0xd9a487, { roughness: .55 }), shirt = M(0xd8586e, { roughness: .95 }), skort = M(0xf2f2ee, { roughness: .9 });
@@ -192,6 +193,8 @@ function poseGirl(girl, mode, t, ctx = {}) {
     if (side > 0) { T.a0x = -1.12; T.a0z = .28; T.e0x = -.45; T.a1x = -1.3; T.a1z = .6; T.e1x = -.2; T.e1z = 0; }
     else { T.a1x = -1.12; T.a1z = -.28; T.e1x = -.45; T.a0x = -1.3; T.a0z = -.6; T.e0x = -.2; T.e0z = 0; }
     T.sy = lookY * .4; T.sx = .06;
+  } else if (mode === 'wipe') { // Caddy mode: holds the club out in front and rubs it down with the towel
+    const s = Math.sin(now * 11); T.a0x = -1.1; T.a0z = -.12; T.e0x = -.95; T.a1x = -1.15 + s * .16; T.a1z = .1 + s * .1; T.e1x = -.95 + s * .12; T.sx = .1; T.hx += .3; T.hy *= .5;
   } else if (mode === 'ride') { // passenger: hangs on to the roof post, leans with the turns, arms up in the air
     T.a0x = -2.0; T.a0z = -.42; T.e0x = -.35; T.a1x = -.55; T.a1z = .15; T.e1x = -.95;
     T.sz = -(ctx.lat || 0) * .1; T.sx = -(ctx.accel || 0) * .015;

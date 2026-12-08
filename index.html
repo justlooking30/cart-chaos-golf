@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Cart Chaos Golf</title>
 <script src="vendor/three/three.min.js"></script>
@@ -113,6 +114,8 @@
       <small class="setDesc">Needed to switch back to Full chaos or to change the adult toggles while Family is on.</small></div>
     <div class="setRow"><div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
       <small class="setDesc">Draws the line of your ball's flight.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Caddy mode</span> <button type="button" id="caddyBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">Daisy loads your bag on her cart, hands you each club and wipes it down after every shot. Tap to skip her.</small></div>
     <div class="setRow"><div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" class="tog" role="switch" aria-checked="true">On</button></div>
       <small class="setDesc">Music, effects and Daisy's voice.</small></div>
     <div class="adultBox"><b>Adult content</b>
@@ -165,7 +168,7 @@
     </ul>
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
-    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-mode, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice. Together they hold your voice, passenger, difficulty, graphics quality, text size and adult-content settings, your best times, your leaderboard name, challenge progress, your best Daily Challenge times, whether a round is in progress and which tips you have already seen.</p>
+    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-mode, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best. Together they hold your voice, passenger, difficulty, graphics quality, text size, caddy mode and adult-content settings, your best times, your best volcano putting score, your leaderboard name, challenge progress, your best Daily Challenge times, whether a round is in progress and which tips you have already seen.</p>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
     <p class="priv">To erase your data, clear this site's data in your browser or delete the app.</p>
@@ -236,6 +239,7 @@
 <script src="js/wind.js"></script>
 <script src="js/shotfeel.js"></script>
 <script src="js/flag.js"></script>
+<script src="js/bag.js"></script>
 <script src="js/eject.js"></script>
 <script src="js/flight.js"></script>
 <script src="js/paulrun.js"></script>
@@ -246,6 +250,8 @@
 <script src="js/hudclean.js"></script>
 <script src="js/island.js"></script>
 <script src="js/isleplay.js"></script>
+<script src="js/volcano.js"></script>
+<script src="js/caddy.js"></script>
 <script src="js/family.js"></script>
 <script src="js/entrance.js"></script>
 <script src="js/textsize.js"></script>
