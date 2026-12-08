@@ -90,15 +90,17 @@ async function visit(S, label) {
   // the welcome: you have stepped out of the cart, and Flo and Island Paul are on screen, face-on, with nothing between you and them
   await until(S, () => SIP.phase === 'greet' && SIP.t > 3.5, 30); await S.frames(.5);
   const fr = () => S.ev(() => { camera.updateMatrixWorld(true); const ray = new THREE.Raycaster(), out = {}; const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos);
-    out.fromSeat = Math.hypot(cam.pos.x - seat.x, cam.pos.z - seat.z); out.fromCart = Math.hypot(cam.pos.x - cart.pos.x, cam.pos.z - cart.pos.z);
+    out.dbg = JSON.stringify([cam.pos, cam.yaw, SIP.figs.flo.position, SIP.figs.ip.position, SIP.t].map(v => v.toArray ? v.toArray().map(x => +x.toFixed(1)) : +v.toFixed(2))); out.fromSeat = Math.hypot(cam.pos.x - seat.x, cam.pos.z - seat.z); out.fromCart = Math.hypot(cam.pos.x - cart.pos.x, cam.pos.z - cart.pos.z);
     for (const [name, fig] of [['Flo', SIP.figs.flo], ['Island Paul', SIP.figs.ip]]) { let ok = true, why = '';
-      for (const dy of [1.5, 1.0]) { const pt = fig.position.clone().setY(fig.position.y + dy), pr = project(pt), d = cam.pos.distanceTo(pt);
-        if (pr.behind || pr.x < innerWidth * .04 || pr.x > innerWidth * .96 || pr.y < innerHeight * .04 || pr.y > innerHeight * .96) { ok = false; why = 'off screen'; break; }
+      const camRight = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); // shoulders count too: the figure must be fully in frame with a margin, also on a portrait phone
+      for (const [dy, side] of [[1.5, 0], [1.0, 0], [1.4, -.3], [1.4, .3], [1.0, -.3], [1.0, .3]]) { const pt = fig.position.clone().setY(fig.position.y + dy).addScaledVector(camRight, side), pr = project(pt), d = cam.pos.distanceTo(pt);
+        if (pr.behind || pr.x < innerWidth * .04 || pr.x > innerWidth * .96 || pr.y < innerHeight * .04 || pr.y > innerHeight * .96) { ok = false; why = 'cut off at the edge of the screen (' + Math.round(pr.x) + ',' + Math.round(pr.y) + ' of ' + innerWidth + 'x' + innerHeight + ', dy ' + dy + ' side ' + side + ')'; break; }
         ray.set(cam.pos, pt.clone().sub(cam.pos).normalize()); ray.far = d - .15; const solids = []; scene.traverse(o => { if ((o.isMesh) && !o.isSkinnedMesh && o.visible && o.parent) { let v = true; for (let n = o; n; n = n.parent) if (!n.visible) v = false; if (v) solids.push(o); } }); const hits = ray.intersectObjects(solids, false).filter(h => { for (let o = h.object; o; o = o.parent) if (o === fig || o === camera || o.isSprite || o === VOL.group || o.isPoints) return false; return h.object.visible && h.object !== ocean; });
         if (hits.length) { ok = false; why = 'hidden behind ' + (hits[0].object.name || hits[0].object.type); break; } }
       const faceYaw = Math.atan2(cam.pos.x - fig.position.x, cam.pos.z - fig.position.z), diff = Math.abs(((fig.rotation.y - faceYaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
       out[name] = ok && diff < .6 ? 'ok' : (ok ? 'not facing you (' + diff.toFixed(2) + ')' : why); }
     return out; });
+  await S.frames(2.5); const f0 = await fr(); check(f0.Flo === 'ok' && f0['Island Paul'] === 'ok', tag + `during the greeting both are fully in frame, shoulders included (${JSON.stringify(f0)})`);
   await until(S, () => SIP.leiOn, 60); await S.frames(1.6);
   const f1 = await fr(); check(f1.fromSeat > 1 && f1.fromCart > 1.2, tag + `you stepped out of the cart for the welcome (${f1.fromSeat.toFixed(1)} m from the seat, ${f1.fromCart.toFixed(1)} m from the cart)`);
   check(f1.Flo === 'ok' && f1['Island Paul'] === 'ok', tag + `Flo and Island Paul are on screen, face-on and not hidden at the lei (${JSON.stringify(f1)})`);
