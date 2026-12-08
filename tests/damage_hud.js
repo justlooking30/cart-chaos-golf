@@ -3,7 +3,7 @@
 //   node tests/damage_hud.js [quick]      (quick = Normal text only, no chase)   VP=<0-4> runs a single viewport (so they can run in parallel)
 const { chromium } = require('playwright'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..'); let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
-const QUICK = process.argv[2] === 'quick';
+const QUICK = process.argv[2] === 'quick', DRIVE_ONLY = process.argv.includes('drive'); // 'drive' = just the Free Drive section (with a challenge toast and an eject)
 const VPS = [['phone 390x844', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }], ['SE 375x667', { viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true }],
   ['landscape 844x390', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }], ['iPad 820x1180', { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }], ['desktop 1280x720', { viewport: { width: 1280, height: 720 } }]];
 const inter = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
@@ -40,7 +40,7 @@ const settle = page => page.evaluate(() => { DMG.cart = 55; DMG.who.daisy.lvl = 
     await page.addInitScript(() => { try { localStorage.setItem('ccg-swing-tut', '1'); localStorage.setItem('ccg-damage', '1'); localStorage.setItem('ccg-adult-crash', '1'); } catch (e) {} });
     await page.goto('file://' + ROOT + '/index.html'); await page.waitForFunction(() => window.__golf);
     await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim');
-    for (const ts of QUICK ? ['normal'] : ['normal', 'large', 'xl']) {
+    if (!DRIVE_ONLY) for (const ts of QUICK ? ['normal'] : ['normal', 'large', 'xl']) {
       await page.evaluate(k => { setTextSize(k, false); G.state = 'aim'; G.meter.phase = 0; }, ts);
       await hurt(page); await page.waitForTimeout(700); check(`${tag} ${ts} golf aim, damage just changed`, await probe(page));
       await settle(page); await page.waitForTimeout(500); check(`${tag} ${ts} golf aim, resting`, await probe(page));
@@ -51,18 +51,21 @@ const settle = page => page.evaluate(() => { DMG.cart = 55; DMG.who.daisy.lvl = 
       await page.evaluate(() => { G.enc = null; startHole(); }); await page.waitForFunction(() => G.state === 'aim');
     }
     // range
-    await page.evaluate(() => { setTextSize('xl', false); startRange(); }); await page.waitForFunction(() => G.range && G.state === 'aim'); await hurt(page); await page.waitForTimeout(700); check(`${tag} xl range`, await probe(page));
-    await page.evaluate(() => exitRange()); await page.waitForTimeout(300);
+    if (!DRIVE_ONLY) { await page.evaluate(() => { setTextSize('xl', false); startRange(); }); await page.waitForFunction(() => G.range && G.state === 'aim'); await hurt(page); await page.waitForTimeout(700); check(`${tag} xl range`, await probe(page));
+    await page.evaluate(() => exitRange()); await page.waitForTimeout(300); }
     // Free Drive (with the speed column)
     for (const ts of QUICK ? ['normal'] : ['normal', 'xl']) {
       await page.evaluate(k => { setTextSize(k, false); startDrive(); }, ts); await page.waitForFunction(() => G.state === 'drive'); await hurt(page); await page.keyboard.down('KeyW'); await page.waitForTimeout(1500); await page.keyboard.up('KeyW'); await hurt(page); await page.waitForTimeout(500);
-      check(`${tag} ${ts} Free Drive, damage just changed`, await probe(page)); await settle(page); await page.waitForTimeout(500); check(`${tag} ${ts} Free Drive, resting`, await probe(page));
+      await page.evaluate(() => chToast('Unlocked: test!', 'icon name complete. blurb here')); await page.waitForTimeout(700);
+      check(`${tag} ${ts} Free Drive, damage just changed + challenge toast`, await probe(page));
+      await page.evaluate(() => { try { ejectStart(30, 'tree'); } catch (e) { window.__ejErr = String(e); } }); await hurt(page); await page.evaluate(() => chToast('Unlocked: again!', 'second toast')); await page.waitForTimeout(900);
+      check(`${tag} ${ts} Free Drive, during an eject + toast`, await probe(page)); await page.waitForTimeout(2500); await settle(page); await page.waitForTimeout(500); check(`${tag} ${ts} Free Drive, resting`, await probe(page));
       await page.evaluate(() => { document.getElementById('dMenu').click(); }); await page.waitForTimeout(500);
       if (await page.evaluate(() => G.state === 'drive')) await page.keyboard.press('Escape');
       await page.waitForFunction(() => G.state !== 'drive', null, { timeout: 20000 }).catch(() => {});
     }
     // chase (a real bad shot brings Daisy)
-    if (!QUICK) {
+    if (!QUICK && !DRIVE_ONLY) {
       await page.evaluate(() => { setTextSize('xl', false); G.course = 'parkland'; G.hole = 0; startGame(); }); await page.waitForFunction(() => G.state === 'aim');
       await page.evaluate(() => hit(.9, -.25)); await page.waitForFunction(() => G.state === 'chase', null, { timeout: 200000 }).catch(() => {});
       if (await page.evaluate(() => G.state === 'chase')) { await hurt(page); await page.waitForTimeout(800); check(`${tag} xl chase`, await probe(page)); } else ok(false, `${tag}: never reached the chase state`);

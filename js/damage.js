@@ -218,7 +218,7 @@ function dmgBuildUI() {
      Repair is a 44px wrench at the end of the strip while the cart is damaged. Golf / chase / range: fixed under the top-left card (dmgPlace moves it clear of the
      card, the chase bar and the meter). Free Drive: it lives inside the speed column (#hcTL), right under the speedo. */
   css.textContent = `html body #dmgHud { position: fixed; left: max(8px, var(--sal, 0px)); top: max(8px, var(--sat, 0px)); right: auto; bottom: auto; transform: none; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; width: max-content; position: fixed; max-width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 3px 8px; border: 0; border-radius: 11px; background: rgba(18,44,30,.66); box-shadow: none; pointer-events: none; font: 600 calc(11.5px * var(--ts, 1))/1.2 var(--body); }
-html body.driving #hcTL #dmgHud { position: relative; max-width: min(calc(100% - 12px), 200px); }
+html body.driving #hcTL #dmgHud { position: relative; top: auto; left: auto; max-width: min(calc(100% - 12px), 200px); }
 #dmgHud.dmgClean { display: none !important; }
 #dmgHud .r { display: flex; align-items: center; gap: 4px; margin: 0; min-height: 0; } #dmgHud .ic { font-size: calc(13px * var(--ts, 1)); line-height: 1; }
 #dmgHud .bar { width: 32px; height: 5px; margin: 0; flex: none; } #dmgHud .t { display: none; color: var(--dim); white-space: nowrap; }
