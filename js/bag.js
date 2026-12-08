@@ -63,9 +63,13 @@ function bagDrinkTop() { // the drink button hangs under the club card: slide it
 function bagPlace() { // sit under the HUD cards (portrait / desktop) or under the top meter (landscape phone); never over the meter, cards or touch buttons
   const R = id => { const e = $(id); return e && e.offsetParent !== null || (e && getComputedStyle(e).position === 'fixed') ? e.getBoundingClientRect() : null; };
   const m = R('meterWrap'), tr = $('tr').getBoundingClientRect(), tl = $('tl').getBoundingClientRect(), drinkTop = bagDrinkTop(), topMeter = m && m.top < innerHeight / 2;
+  const dmg = $('dmgHud'), dm = dmg && dmg.parentNode === $('hud') && getComputedStyle(dmg).display !== 'none' ? dmg.getBoundingClientRect() : null; // the damage strip (#114) lives top-left
   const pad = 8; let top, left, width, maxH;
   if (topMeter) { top = m.bottom + 6; left = m.left; width = m.width; maxH = innerHeight - top - pad; }
-  else { top = Math.max(tr.bottom, tl.bottom, drinkTop ? drinkTop.bottom : 0) + 6; width = Math.min(innerWidth - 2 * pad, 300 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1)); left = innerWidth - pad - width; maxH = (m ? m.top : innerHeight) - top - 8; }
+  else {
+    width = Math.min(innerWidth - 2 * pad, 300 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1)); left = innerWidth - pad - width;
+    top = Math.max(tr.bottom, tl.bottom, drinkTop ? drinkTop.bottom : 0) + 6; if (dm && dm.right > left - 4) top = Math.max(top, dm.bottom + 6); maxH = (m ? m.top : innerHeight) - top - 8;
+  }
   const s = bagEl.style; s.top = top + 'px'; s.left = Math.max(pad, left) + 'px'; s.width = width + 'px'; s.maxHeight = Math.max(80, maxH) + 'px';
 }
 function bagUpdate() { // every frame from updateHud
