@@ -86,12 +86,12 @@ function updateGoodEncounter(dt) {
     const prop = MIX.props.cup.visible ? MIX.props.cup : MIX.props.cigar, pp = new V3(); prop.getWorldPosition(pp);
     // step round to where she faces: beside the cart, looking at her hands and the station
     const f = MIX.stand ? new V3(.5, 0, -.87) : mixFacing().addScaledVector(mixSide(MIX.front), .55).normalize(), // standing at the back: from behind her and a little to the side
-       want = cart.girl.position.clone().addScaledVector(f, 2.9).add(new V3(0, 2.1, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos);
-    want.y = Math.max(want.y, heightAt(want.x, want.z) + 1.4); cam.pos.lerp(want, Math.min(1, dt * 1.4));
+       want = cart.girl.position.clone().addScaledVector(f, 2.6).add(new V3(0, 1.75, 0)).applyAxisAngle(_ikY, cart.h).add(cart.pos); // eye height, not looking down on her from above
+    want.y = Math.max(want.y, heightAt(want.x, want.z) + 1.6); cam.pos.lerp(want, Math.min(1, dt * 1.4));
     lookAtSmooth(pp.lerp(hp, .3), dt, 2.6);
   } else if (e.rideBack && e.phase === 'menu') { cam.pos.copy(rideSeatCam()); cam.yaw = cart.h + Math.PI; cam.pitch = -.08; cam.roll = 0; } // ordering from the passenger seat
   else if (e.rideBack && SERVE.on) { cam.pos.copy(rideSeatCam()); lookAtSmooth(cart.girl.position.clone().add(new V3(0, 1.3, 0)), dt, 3); } // riding along: she walks up to your window
-  else if (e.foot && SERVE.on) { G.fovOverride = 0; lookAtSmooth(cart.girl.position.clone().add(new V3(0, 1.35, 0)), dt, 2.5); }
+  else if (e.foot && SERVE.on) { G.fovOverride = 0; cam.pos.y = lerp(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.7, Math.min(1, dt * 3)); lookAtSmooth(cart.girl.position.clone().add(new V3(0, DAISY_H * .88, 0)), dt, 2.5); } // you stand to take it: eye level, looking at her face (it used to stay at the mix camera's height and look down on her)
   else if (e.phase === 'talk' || e.phase === 'serve' || e.phase === 'menu') lookAtDaisy(dt);
   else { G.fovOverride = 0; lookAtSmooth(cart.pos.clone().add(new V3(0, 1.5, 0)), dt, 2.5); }
 }
