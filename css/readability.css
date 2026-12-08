@@ -26,3 +26,35 @@ body.touch #tl .sub b, body.touch #tl .kv b, body.touch #tr .kv b { white-space:
 #msg { top: max(22%, 170px); max-width: min(92vw, 560px); }
 @media (orientation: landscape) and (max-height: 520px) { #msg { top: 44%; font-size: calc(22px * var(--ts, 1)); } #msg small { font-size: calc(12.5px * var(--ts, 1)); } }
 body:not(.driving):not(.touch) #drinkBtn { top: calc(max(10px, env(safe-area-inset-top)) + 96px * var(--ts, 1)); }
+
+/* =====================================================================================================================
+   Settings, About and accessibility (#140)
+   ===================================================================================================================== */
+:root { --hud-min: 13px; } /* the smallest HUD text at Normal size; the corner cards, bubbles and meter caption scale from it */
+@media (max-width: 520px), (max-height: 520px) {
+  body.touch .sub, body.touch .kv { font-size: calc(var(--hud-min) * var(--ts, 1)); line-height: calc(17px * var(--ts, 1)); }
+}
+body.touch #meterHelp, #ballMark { font-size: calc(var(--hud-min) * var(--ts, 1)); }
+#bubble .who, #pbubble .who { font-size: calc(var(--hud-min) * var(--ts, 1)); }
+#rangeHud .rSum span, #rangeHud ol { font-size: calc(var(--hud-min) * var(--ts, 1)); }
+/* on-screen button labels follow Text size too (the circles keep their size, so the scale stops at Large) */
+.tbtn { --ts: min(var(--ts-hud), 1.15); }
+
+/* Settings / Help / About: the list scrolls, the Done button is a fixed footer that is always on screen */
+#settingsSheet .panel, #helpSheet .panel, #aboutSheet .panel { display: flex; flex-direction: column; overflow: hidden; }
+.sheet .sheetBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-right: 4px; }
+.sheet .panel > .sheetClose { flex: none; margin-top: 10px; min-height: 44px; }
+
+/* About: links are 44 px touch targets (the negative margin keeps the text lines where they were) */
+#aboutSheet a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 3px; margin: -13px 0; vertical-align: middle; }
+#aboutSheet li a { margin: 0; }
+#aboutSheet .privTech { margin: 6px 0; }
+#aboutSheet .privTech summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--gold); font-weight: 700; font-size: calc(13px * var(--ts, 1)); }
+
+/* keyboard focus is visible on every control */
+button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focus-visible { outline: 3px solid var(--gold, #ffd24a); outline-offset: 2px; }
+
+/* prefers-reduced-motion: no looping or sliding animation, and fades are near-instant (camera shake is reduced in js/core.js) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+}
