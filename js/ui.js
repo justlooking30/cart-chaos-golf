@@ -19,7 +19,7 @@ function holeDone() {
     <table class="sc"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
     <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
     ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last, ms)}</p>` : ''}
-    <p class="sub">Bar tab: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
+    <p class="sub">${tabName()}: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
     ${last ? `<p>${verdict}</p>` : ''}
     <button class="go" id="cardBtn">${last ? 'Play again' : 'Next hole'}</button>`;
   $('card').classList.remove('hidden');
