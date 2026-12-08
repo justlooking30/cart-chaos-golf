@@ -115,7 +115,7 @@ function hcShort(t) { // the bubble shows a short version; the spoken line is un
   const open = openDrinks;
   openDrinks = function () { if (G.state === 'drive' && (TT.run || hcMph() > 15)) return; open(); };
   const show = showDrinkMenu;
-  showDrinkMenu = function () { show(); const drive = G.state === 'drive'; $('drinkCancel').textContent = drive ? '↩ Back to driving' : 'Never mind'; const sub = document.querySelector('#drinkMenu .sub'); if (sub) sub.textContent = drive ? 'The game is paused. It all goes on your tab.' : 'Pick anything (or press its number). It all goes on your tab.'; };
+  showDrinkMenu = function () { show(); const drive = G.state === 'drive'; $('drinkCancel').textContent = drive ? '↩ Back to driving' : 'Never mind'; const sub = document.querySelector('#drinkMenu .sub'); if (sub) sub.textContent = drive ? `The game is paused. It all goes on ${tabName(true)}.` : `Pick anything (or press its number). It all goes on ${tabName(true)}.`; };
   const hold = chHoldActive; chHoldActive = function () { return hold() || (G.state === 'drive' && G.drinksMenu); };
 }
 

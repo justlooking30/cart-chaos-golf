@@ -49,7 +49,8 @@ function frameStep() {
   } else if (G.state === 'drive') {
     updateDrive(dt);
   } else if (G.state === 'title') {
-    cam.pos.set(Math.sin(t * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(t * .05) * .3; cam.pitch = -.12;
+    const ct = typeof ENT !== 'undefined' && ENT.camT != null ? ENT.camT : t; // Daisy's entrance (js/entrance.js) holds the camera still while she is parked
+    cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12;
   }
 
   // keep the grass patch centred on whoever is moving
