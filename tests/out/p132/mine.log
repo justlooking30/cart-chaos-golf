@@ -1,0 +1,22 @@
+PASS outer slope still blocks (no entry from the side)
+PASS real flight into the crater warps in to the gardens
+PASS the warp was on screen (screenshot taken mid-warp)
+PASS no lava / crystal / ember leftovers in the scene ({"bad":[],"fnCrystal":"undefined","sky":true,"fog":"d2e1ec","name":"Sunny Welcome"})
+INFO: lava/crystal mentions in js/volcano.js: 0
+PASS wind <= 4 mph on all 18 holes (max 4)
+INFO holes with water: 3,8,10,12,16,17,18
+PASS at least one hole has water
+INFO water test {"t":{"x":-18,"z":15},"s0":0,"a":{"str":1,"bx":-11.277691187042654,"bz":9.219714079965872,"msg":"Yikes.Putt left 25.4 yds away","st":"walk"}}
+FAIL water: the penalty stroke is added
+PASS A: no JS errors 
+PASS a real 3-key putt registers a stroke
+PASS Fly home from hole 5 works
+PASS can re-enter after Fly home
+PASS Exit to title from hole 11 works
+PASS B: no JS errors
+PASS phone/family/low: enters
+PASS phone/family/low: all 18 holes holed
+PASS phone/family/low: card totals right (48 strokes, par 47)
+PASS phone/family/low: best score saved (48)
+PASS phone/family/low: no JS errors, no network requests
+1 FAILED
