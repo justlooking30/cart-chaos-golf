@@ -42,7 +42,7 @@ function roundLoad() { // a saved round that is still valid, else null
   try {
     const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
     const hs = o.course === 'coast' ? COAST_HOLES : o.course === 'parkland' ? HOLES : null;
-    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= hs.length || !Array.isArray(o.scores) || !DIFFS[o.diff]) return null;
+    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= hs.length || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
     return o;
   } catch (e) { return null; }
