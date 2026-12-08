@@ -1,0 +1,7 @@
+PASS outer slope: still solid (stopped 56 m out, cone is 52 m wide there) and the cart is told
+PASS inner rim, below the lip: still solid, no entry (19 m from the axis)
+PASS flying level over the crater (30 m above) does not enter
+PASS dropping into the crater from above enters the cavern
+PASS the Free Drive state is parked while inside
+PASS entry tests: no JS errors 
+PASS no network requests outside the game ()
