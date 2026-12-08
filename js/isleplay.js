@@ -52,6 +52,7 @@ try { SIP.leiOn = false; } catch (e) {}
     try { return baseSpeak(text, mood, force); } finally { daisyVoice = d; }
   };
   say = function (text, secs, angry) { // on the island Daisy's drive-by quips would have no recording: Flo congratulates instead
+    if (SI.on && !G.secret) return; // (and nothing from the ride's chatter tables at all while you are on the island itself)
     if (G.secret && !FLO_ALL.has(text)) text = pick(FLO_LINES.good);
     return baseSay(text, secs, angry);
   };
@@ -367,12 +368,14 @@ function siToCartTick(dt) { // on foot back to the cart, then in
   if (k >= 1 || performance.now() - SIP.wall > 8000) { SIP.foot = false; document.body.classList.remove('isleFoot'); SIP.phase = 'out'; SIP.t = 0; SIP.wall = performance.now(); $('fade').style.opacity = 1; floSay(FLO_LINES.fly, 3); }
 }
 function siLoadHome() {
+  DRV.talkT = 14 + Math.random() * 10; DRV.fast = 0;
   flightReset(); loadHole(2, { drive: true }); G.ballHidden = true; G.state = 'drive'; document.body.classList.add('driving'); document.body.classList.remove('isleScene'); document.body.classList.remove('isleFoot'); SIP.foot = false;
   cart.group.visible = true; cart.active = 'drive'; seatGirl(); cart.pos.set(ISLE_FD.lx - 70, H.seaY + 85, ISLE_FD.lz); cart.h = -Math.PI / 2; cart.v = 36; cart.vy = 0; DRV.boat = false; DRV.air = 0; DRV.eject = null;
   scatterGrass(cart.pos); cam.pos.set(cart.pos.x + 9, cart.pos.y + 3, cart.pos.z); flightStart(); SIP.phase = ''; SIP.leiShow = 0; SIP.bye = 0; SIP.script = false; SIP.away = false; touchMode('drive');
   const f = siMakeFigs(); f.flo.visible = f.ip.visible = false; $('fade').style.opacity = 0; showMsg('Aloha! 🌺', 'Fly west to the coast', 3);
 }
 function siReset() {
+  DRV.talkT = 14 + Math.random() * 10; DRV.fast = 0;
   try { paxFig().visible = true; } catch (e) {} // everything back to normal: used by Exit to title and by the flight home
   SIP.foot = false; document.body.classList.remove('isleFoot'); SIP.phase = ''; SIP.script = false; SIP.play = false; SIP.bye = 0; SIP.skip = false; SIP.leiShow = 0; SIP.leiK = 0; SIP.leiOn = false; if (SIP.lei) SIP.lei.visible = false; SIP.back = false;
   if (SIP.prev && G.secret) { G.course = SIP.prev.course; G.hole = SIP.prev.hole; G.scores = SIP.prev.scores; G.vsPaul = SIP.prev.vsPaul; }
