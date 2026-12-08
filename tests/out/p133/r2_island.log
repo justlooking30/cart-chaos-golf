@@ -1,0 +1,61 @@
+PASS desktop: Goals has the secret entry
+PASS desktop: before the first flight the Goals entry reads "???" (???)
+PASS desktop: took off with the wings (120 mph + BOOST)
+PASS desktop: flew over the volcano and down onto the lagoon island ([["over the crater",13,105]], ended {"x":822,"z":359,"y":21,"ph":"fadeout"})
+PASS desktop: after the first flight the entry reveals "Find the secret island" (Find the secret island)
+PASS desktop: landed: the island hole is loaded, Flo and Island Paul are there ({"on":true,"isle":true,"st":"drive","flo":true,"ip":true,"glbF":1,"glbP":1})
+PASS desktop: Flo and Island Paul use the character models (Daisy and Paul rigs, recoloured)
+PASS desktop: Flo and Island Paul speak (Flo · Island Host: I'm Flo. Yes, Daisy's sister. No, I do not drive nearly as fast as she does.)
+PASS desktop: Flo puts the lei on you: first-person lei and the HUD icon
+PASS desktop: the island buttons fit the screen and are finger-sized (2)
+PASS desktop: locked: BOOST does nothing and Flo says "Not so fast! Finish the hole first." (30 mph, flying false)
+PASS desktop: locked: still limited to 30 mph on the island (30)
+PASS desktop: locked: Fly home does not leave
+PASS desktop: Tee off starts Lava Lagoon (par 3, normal golf)
+PASS desktop: holed out in 3: the scorecard shows, Aloha is unlocked
+PASS desktop: scorecard has the hole and the unlock
+PASS desktop: back on the island in Free Drive, no longer locked
+PASS desktop: unlocked: BOOST works again (74 mph)
+PASS desktop: Fly home: back over the sea in Free Drive with the wings out
+PASS desktop: Goals now shows Aloha (done)
+PASS desktop: no JS errors 
+PASS phone: Goals has the secret entry
+PASS phone: before the first flight the Goals entry reads "???" (???)
+PASS phone: took off with the wings (120 mph + BOOST)
+PASS phone: flew over the volcano and down onto the lagoon island ([["over the crater",13,89]], ended {"x":898,"z":343,"y":55,"ph":"fadeout"})
+PASS phone: after the first flight the entry reveals "Find the secret island" (Find the secret island)
+PASS phone: landed: the island hole is loaded, Flo and Island Paul are there ({"on":true,"isle":true,"st":"drive","flo":true,"ip":true,"glbF":1,"glbP":1})
+PASS phone: Flo and Island Paul use the character models (Daisy and Paul rigs, recoloured)
+PASS phone: Flo and Island Paul speak (Flo · Island Host: I'm Flo. Yes, Daisy's sister. No, I do not drive nearly as fast as she does.)
+PASS phone: Flo puts the lei on you: first-person lei and the HUD icon
+PASS phone: the island buttons fit the screen and are finger-sized (2)
+PASS phone: locked: BOOST does nothing and Flo says "Not so fast! Finish the hole first." (30 mph, flying false)
+PASS phone: locked: still limited to 30 mph on the island (30)
+PASS phone: locked: Fly home does not leave
+PASS phone: Tee off starts Lava Lagoon (par 3, normal golf)
+PASS phone: holed out in 3: the scorecard shows, Aloha is unlocked
+PASS phone: scorecard has the hole and the unlock
+PASS phone: back on the island in Free Drive, no longer locked
+PASS phone: unlocked: BOOST works again (74 mph)
+PASS phone: Fly home: back over the sea in Free Drive with the wings out
+PASS phone: Goals now shows Aloha (done)
+PASS phone: no JS errors 
+PASS boat: after 45 s at full throttle it never got closer than 275 m to the island (the current holds it at 275 m)
+PASS boat: the player is told a current pushes them back
+PASS low flight: staying under 30 m does not get you onto the island (it ended at {"x":300,"z":345})
+PASS boat and low flight: no JS errors 
+PASS scene: Esc opens the island menu during the welcome scene
+PASS Exit to title from the scene: back on the title screen, nothing left over ({"st":"title","title":true,"isle":false,"on":false,"sec":false,"course":"coast","fade":"0","env":2.8,"ph":"","bar":false,"oc":"024d6b"})
+PASS after exiting from the scene, Free Drive starts normally again
+PASS after exiting from the scene, a normal round starts normally
+PASS exit from the scene: no JS errors 
+PASS Exit to title from the drive: back on the title screen, nothing left over ({"st":"title","title":true,"isle":false,"on":false,"sec":false,"course":"coast","fade":"0","env":2.8,"ph":"","bar":false,"oc":"024d6b"})
+PASS after exiting from the drive, Free Drive starts normally again
+PASS after exiting from the drive, a normal round starts normally
+PASS exit from the drive: no JS errors 
+PASS golf: Esc opens the island menu
+PASS Exit to title from the golf: back on the title screen, nothing left over ({"st":"title","title":true,"isle":false,"on":false,"sec":false,"course":"coast","fade":"0","env":2.8,"ph":"","bar":false,"oc":"024d6b"})
+PASS after exiting from the golf, Free Drive starts normally again
+PASS after exiting from the golf, a normal round starts normally
+PASS exit from the golf: no JS errors 
+ALL PASSED
