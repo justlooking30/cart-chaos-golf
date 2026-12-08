@@ -47,7 +47,7 @@ const clipCheck = page => page.evaluate(async () => { // every Family line has a
   const miss = []; const key = t => voiceKey(t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\.\.\./g, ', ').replace(/\b([A-Z]{2,})\b/g, w => w === 'I' ? w : w.toLowerCase()).replace(/\s+/g, ' ').trim());
   for (const v of ['heart', 'nicole']) { await new Promise(r => loadVoicePack(v, r)); }
   const all = []; const walk = x => { if (typeof x === 'string') all.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x) Object.values(x).forEach(walk); };
-  walk(FAMILY_LINES); walk(FAMILY_MIX); all.push(FAMILY_FOOTLONG.line, 'Sports drink! Cold and fruity.');
+  walk(FAMILY_LINES); walk(FAMILY_MIX); all.push(FAMILY_FOOTLONG.line, FAMILY_VIRGIN.line, 'Sports drink! Cold and fruity.');
   for (const v of ['heart', 'nicole']) for (const t of all) if (!(window.DAISY_CLIPS[v] || {})[key(t)]) miss.push(v + ': ' + t);
   window.__fallbacks.length = 0; daisyVoice = 'heart'; voiceOn = true; muted = false; for (const t of all) speak(t, 'happy', true);
   return { n: all.length, miss, fallbacks: window.__fallbacks.slice() };
@@ -95,6 +95,8 @@ async function run(profile) {
       await page.evaluate(() => { cart.v = 0; openDrinks(); }); await wait(page, () => G.drinksMenu);
       const menu = await menuInfo(page);
       ok(`${profile}: Family: the drink menu is alcohol-free (and so is every day's menu), no cigar offers`, menu.alc === 0 && menu.today.length === 5 && menu.today.includes('Footlong hot dog') && !menu.cig, menu);
+      const sub = await page.evaluate(async () => { const out = [], vt = DRINK_POOL.find(d => d.name === 'Virgin Transfusion' || d.name === 'Grape fizz'); for (let i = 0; i < 4; i++) { hideDrinkMenu(); if (i === 2) { setMode('chaos', true); setMode('family'); } showDrinkMenu(); out.push(document.querySelector('#drinkMenu .sub').textContent); } return { out, vt: vt.name + ' | ' + vt.desc + ' | ' + vt.line }; });
+      ok(`${profile}: Family: drink menu subtitle always says snack tab (4 builds, incl. after a mode switch), Virgin Transfusion has no vodka`, sub.out.every(t => /snack tab/.test(t) && !/your tab/.test(t)) && !/vodka|virgin|transfusion/i.test(sub.vt), sub);
       const pitchMax = []; await page.evaluate(() => { window.__camMax = -9; window.__camMinY = 99; setInterval(() => { window.__camMax = Math.max(window.__camMax, cam.pitch); window.__camMinY = Math.min(window.__camMinY, cam.pos.y - heightAt(cam.pos.x, cam.pos.z)); }, 20); });
       await page.evaluate(() => chooseDrink(DRINKS[0])); await wait(page, () => SERVE.ph === 'give' || (MIX.holding && SERVE.on), null, 400000).catch(() => {}); // software rendering is slow: the camera is sampled through the making and walk-over
       const cm = await page.evaluate(() => ({ max: __camMax, minAbove: __camMinY, offer: MIX.asking }));
@@ -146,6 +148,11 @@ async function run(profile) {
       const c = await page.evaluate(o => ({ fam: famOn(), stored: localStorage.getItem('ccg-mode'), alc: ADULT.alcohol, crash: ADULT.crashes, foot: /twelve inches/.test(FOOTLONG.line), lines: LINES.great.some(t => /Marry me/.test(t)) && LINES.splat.some(t => /😘/.test(t)), body: document.body.classList.contains('family'),
         pool: DRINK_POOL.filter(d => d.alc).length > 0, chaosLine: LINES.good.some(t => /😍/.test(t)) }));
       ok(`${profile}: switching back to Full chaos restores everything`, !c.fam && c.stored === 'chaos' && c.alc && c.crash && c.foot && c.lines && !c.body && c.pool && c.chaosLine, c);
+      { // chaos round trip: every swapped object keeps its OWN values (the footlong and Virgin Transfusion once shared 'desc' and 'line')
+        const rt = await page.evaluate(() => { const vt = DRINK_POOL.find(d => /Virgin Transfusion|Grape fizz/.test(d.name)), sp = DRINK_POOL.find(d => d.name === 'Sports drink');
+          const snap = () => JSON.stringify([FOOTLONG, vt, sp, LINES, MIX_LINES.greet]); setMode('chaos', true); const c1 = snap(); setMode('family'); const f1 = snap(); setMode('chaos', true); const c2 = snap(); setMode('family'); setMode('chaos', true);
+          return { same: c1 === c2 && c1 === snap(), differs: c1 !== f1, vt: [vt.name, vt.desc, vt.line], foot: [FOOTLONG.desc, FOOTLONG.line], sp: sp.desc }; });
+        ok(`${profile}: chaos round trip: every swapped object keeps its own values (Virgin Transfusion, Footlong, Sports drink, lines)`, rt.same && rt.differs && rt.vt[0] === 'Virgin Transfusion' && /vodka/.test(rt.vt[1]) && /vodka/.test(rt.vt[2]) && /twelve inches/.test(rt.foot[0]) && /twelve inches/.test(rt.foot[1]) && /chase/.test(rt.sp), rt); }
       await page.evaluate(() => { renderer.render = window.__r0; document.querySelector('[data-close=settingsSheet]').click(); });
       // regression: chase, ejection, alcohol
       await startGolf(page); await watchEnc(page); await badShot(page);

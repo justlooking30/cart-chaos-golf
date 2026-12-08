@@ -96,5 +96,6 @@ const FAMILY_LINES = {
   hid: ['Okay! See you at the next tee.'],
 };
 const FAMILY_FOOTLONG = { desc: 'A big hot dog, mustard already on it.', line: "One footlong hot dog, mustard's on it!" };
+const FAMILY_VIRGIN = { name: 'Grape fizz', desc: 'Grape juice, ginger ale and lime.', line: 'Grape fizz! Grape juice, ginger ale and lime.' }; // no mention of vodka in Family
 const FAMILY_SPORTS = 'Cold and fruity. Good for a hot day.';
 const FAMILY_MIX = { greet: ["Today's special is a cold one. Want to try it?"] };
