@@ -49,7 +49,8 @@ function frameStep() {
   } else if (G.state === 'drive') {
     updateDrive(dt);
   } else if (G.state === 'title') {
-    cam.pos.set(Math.sin(t * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(t * .05) * .3; cam.pitch = -.12;
+    const ct = typeof ENT !== 'undefined' && ENT.camT != null ? ENT.camT : t; // Daisy's entrance (js/entrance.js) holds the camera still while she is parked
+    cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12;
   }
 
   // keep the grass patch centred on whoever is moving
@@ -88,7 +89,7 @@ function frameStep() {
   }
   chTick(dt);
   siTick(dt);
-  paulFrame(dt);
+  paulFrame(dt); caddyTick(dt);
   if (famOn() && (G.state === 'cart' || (G.state === 'drive' && (MIX.active || MIX.holding || SERVE.on)))) { // Family mode: eye-level cameras while she serves or gives a ride; never looking up from the ground or from low behind her
     cam.pos.y = Math.max(cam.pos.y, heightAt(cam.pos.x, cam.pos.z) + 1.6); cam.pitch = Math.min(cam.pitch, .04);
   }
@@ -146,4 +147,4 @@ if (QUALITY === 'auto' && !LOWQ) {
 loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
 requestAnimationFrame(frame);
 // debug/test hook
-window.__golf = { G, cart, player, keys, hit, swingPress, cam, scene, renderer, W, WLV, worldUpdate, endlessLand };
+window.__golf = { G, cart, player, keys, caddy: CADDY, caddySet, hit, swingPress, cam, scene, renderer, W, WLV, worldUpdate, endlessLand };

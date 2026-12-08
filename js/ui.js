@@ -19,7 +19,7 @@ function holeDone() {
     <table class="sc"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
     <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
     ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last, ms)}</p>` : ''}
-    <p class="sub">Bar tab: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
+    <p class="sub">${tabName()}: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
     ${last ? `<p>${verdict}</p>` : ''}
     <button class="go" id="cardBtn">${last ? 'Play again' : 'Next hole'}</button>`;
   $('card').classList.remove('hidden');
@@ -42,7 +42,7 @@ function roundLoad() { // a saved round that is still valid, else null
   try {
     const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
     const hs = o.course === 'coast' ? COAST_HOLES : o.course === 'parkland' ? HOLES : null;
-    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= hs.length || !Array.isArray(o.scores) || !DIFFS[o.diff]) return null;
+    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= hs.length || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
     return o;
   } catch (e) { return null; }
