@@ -73,7 +73,9 @@ const VPS = { desktop: [false, { width: 1280, height: 720 }], phone: [true, { wi
       if (ts === 'xl' || ts === 'normal') await S.shot(`${vpn}_${mode}_${ts}`);
       // back out by Fly home, then Exit to title and the next normal hole
       await S.page.locator('#volcFly').click(); await until(S, () => !G.volc && G.state === 'drive', 25); await S.frames(1);
-      check(await S.ev(() => !document.getElementById('drinkBtn').classList.contains('hidden') && getComputedStyle(document.getElementById('drinkBtn')).display !== 'none' && !document.body.classList.contains('volcOn')), tag + 'after Fly home: drink button is back in Free Drive');
+      check(await S.ev(() => !document.body.classList.contains('volcOn')), tag + 'after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)');
+      await S.ev(() => { if (FL.on) flFold('land'); cart.pos.set(0, heightAt(0, 10), 10); cart.v = 0; cart.vy = 0; DRV.air = 0; }); await S.frames(2);
+      check(await S.ev(() => { const b = document.getElementById('drinkBtn'); return !b.classList.contains('hidden') && getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().width > 0; }), tag + 'back on the ground in Free Drive: the drink button is back');
       if (ts === 'normal') { check(await enterByFlight(S), tag + 're-entered'); await S.frames(.5); await S.page.locator('#volcTitle').click(); await until(S, () => G.state === 'title', 25);
         check(await S.ev(() => !document.body.classList.contains('volcOn')), tag + 'after Exit to title: volcOn cleared');
         await S.ev(() => document.getElementById('startBtn').click()); await until(S, () => G.state === 'aim', 60, .3); await S.frames(1.5);

@@ -1,0 +1,123 @@
+PASS outer slope: still solid (stopped 56 m out, cone is 52 m wide there) and the cart is told
+PASS inner rim, below the lip: still solid, no entry (19 m from the axis)
+PASS flying level over the crater (30 m above) does not enter
+PASS dropping into the crater from above enters the cavern
+PASS the Free Drive state is parked while inside
+PASS entry tests: no JS errors 
+PASS no network requests outside the game ()
+PASS desktop/classic: flying down into the crater enters the course
+PASS desktop/classic: hole 1 is Warm Rock, 18 holes, putter only ({"name":"Warm Rock","par":2,"volc":true,"club":"Putter","n":18,"pars":[2,2,2,2,3,2,3,2,3,2,3,2,3,3,2,3,3,3],"course":"secret","cur":18,"fl":false,"sky":false,"bar":true})
+PASS desktop/classic: all 18 holes are par 2 or 3 and have their own name
+PASS desktop/classic: calm underground (wind 0 mph, no drift) and the drink button is hidden (none)
+PASS desktop/classic: wings folded, the sky is closed over, the Exit buttons are showing
+PASS desktop/classic: hole 1 Warm Rock (par 2) holed out in 1
+PASS desktop/classic: hole 1: the scorecard shows
+PASS desktop/classic: hole 2 Ember Alley (par 2) holed out in 1
+PASS desktop/classic: hole 2: the scorecard shows
+PASS desktop/classic: hole 3 First Crossing (par 2) holed out in 2
+PASS desktop/classic: hole 3: the scorecard shows
+PASS desktop/classic: hole 4 Crystal Garden (par 2) holed out in 2
+PASS desktop/classic: hole 4: the scorecard shows
+PASS desktop/classic: hole 5 Left Hook (par 3) holed out in 3
+PASS desktop/classic: hole 5: the scorecard shows
+PASS desktop/classic: hole 6 Lava Ramp (par 2) holed out in 2
+PASS desktop/classic: hole 6: the scorecard shows
+PASS desktop/classic: hole 7 Stepping Stones (par 3) holed out in 3
+PASS desktop/classic: hole 7: the scorecard shows
+PASS desktop/classic: hole 8 Obsidian Bowl (par 2) holed out in 1
+PASS desktop/classic: hole 8: the scorecard shows
+PASS desktop/classic: hole 9 Switchbacks (par 3) holed out in 5
+PASS desktop/classic: hole 9: the scorecard shows
+PASS desktop/classic: hole 10 Sweeper (par 2) holed out in 1
+PASS desktop/classic: hole 10: the scorecard shows
+PASS desktop/classic: hole 11 Lava River (par 3) holed out in 3
+PASS desktop/classic: hole 11: the scorecard shows
+PASS desktop/classic: hole 12 Basalt Columns (par 2) holed out in 8
+PASS desktop/classic: hole 12: the scorecard shows
+PASS desktop/classic: hole 13 Spiral Ledge (par 3) holed out in 4
+PASS desktop/classic: hole 13: the scorecard shows
+PASS desktop/classic: hole 14 Twin Bridges (par 3) holed out in 1
+PASS desktop/classic: hole 14: the scorecard shows
+PASS desktop/classic: hole 15 Crystal Gate (par 2) holed out in 1
+PASS desktop/classic: hole 15: the scorecard shows
+PASS desktop/classic: hole 16 Geyser Hop (par 3) holed out in 1
+PASS desktop/classic: hole 16: the scorecard shows
+PASS desktop/classic: hole 17 Pendulum Pass (par 3) holed out in 3
+PASS desktop/classic: hole 17: the scorecard shows
+PASS desktop/classic: hole 18 Heart of the Volcano (par 3) holed out in 2
+PASS desktop/classic: the final card shows all 18 holes (20 rows)
+PASS desktop/classic: scorecard totals are right (44 strokes, par 45)
+PASS desktop/classic: the best score is saved under ccg-volcano-best (44)
+PASS desktop/classic: no JS errors 
+PASS phone/family: flying down into the crater enters the course
+PASS phone/family: hole 1 is Warm Rock, 18 holes, putter only ({"name":"Warm Rock","par":2,"volc":true,"club":"Putter","n":18,"pars":[2,2,2,2,3,2,3,2,3,2,3,2,3,3,2,3,3,3],"course":"secret","cur":18,"fl":false,"sky":false,"bar":true})
+PASS phone/family: all 18 holes are par 2 or 3 and have their own name
+PASS phone/family: calm underground (wind 0 mph, no drift) and the drink button is hidden (none)
+PASS phone/family: wings folded, the sky is closed over, the Exit buttons are showing
+PASS phone/family: hole 1 Warm Rock (par 2) holed out in 1
+PASS phone/family: hole 1: the scorecard shows
+PASS phone/family: hole 2 Ember Alley (par 2) holed out in 1
+PASS phone/family: hole 2: the scorecard shows
+PASS phone/family: hole 3 First Crossing (par 2) holed out in 2
+PASS phone/family: hole 3: the scorecard shows
+PASS phone/family: hole 4 Crystal Garden (par 2) holed out in 2
+PASS phone/family: hole 4: the scorecard shows
+PASS phone/family: hole 5 Left Hook (par 3) holed out in 3
+PASS phone/family: hole 5: the scorecard shows
+PASS phone/family: hole 6 Lava Ramp (par 2) holed out in 2
+PASS phone/family: hole 6: the scorecard shows
+PASS phone/family: hole 7 Stepping Stones (par 3) holed out in 3
+PASS phone/family: hole 7: the scorecard shows
+PASS phone/family: hole 8 Obsidian Bowl (par 2) holed out in 1
+PASS phone/family: hole 8: the scorecard shows
+PASS phone/family: hole 9 Switchbacks (par 3) holed out in 5
+PASS phone/family: hole 9: the scorecard shows
+PASS phone/family: hole 10 Sweeper (par 2) holed out in 1
+PASS phone/family: hole 10: the scorecard shows
+PASS phone/family: hole 11 Lava River (par 3) holed out in 3
+PASS phone/family: hole 11: the scorecard shows
+PASS phone/family: hole 12 Basalt Columns (par 2) holed out in 8
+PASS phone/family: hole 12: the scorecard shows
+PASS phone/family: hole 13 Spiral Ledge (par 3) holed out in 4
+PASS phone/family: hole 13: the scorecard shows
+PASS phone/family: hole 14 Twin Bridges (par 3) holed out in 1
+PASS phone/family: hole 14: the scorecard shows
+PASS phone/family: hole 15 Crystal Gate (par 2) holed out in 1
+PASS phone/family: hole 15: the scorecard shows
+PASS phone/family: hole 16 Geyser Hop (par 3) holed out in 1
+PASS phone/family: hole 16: the scorecard shows
+PASS phone/family: hole 17 Pendulum Pass (par 3) holed out in 3
+PASS phone/family: hole 17: the scorecard shows
+PASS phone/family: hole 18 Heart of the Volcano (par 3) holed out in 2
+PASS phone/family: the final card shows all 18 holes (20 rows)
+PASS phone/family: scorecard totals are right (44 strokes, par 45)
+PASS phone/family: the best score is saved under ccg-volcano-best (44)
+PASS phone: the scorecard fits the width
+PASS Play again starts a fresh round on hole 1
+PASS phone: the three exit buttons fit the screen and are finger-sized
+PASS phone/family: no JS errors 
+PASS exit: entered by flight
+PASS exit: on hole 1
+PASS exit: Fly home from hole 1: back over the sea in Free Drive, flying, sky restored ({"d":70,"y":110,"sky":true,"ok":3,"fog":0.0005,"bar":false})
+PASS exit: the island hole list is back
+PASS exit: the crater can be entered again after flying home
+PASS exit: entered by flight
+PASS exit: on hole 9
+PASS exit: Exit to title from hole 9 goes to the title screen
+PASS exits (1): no JS errors 
+PASS exit phone: entered by flight
+PASS exit phone: on hole 18
+PASS exit phone: Fly home from hole 18: back over the sea in Free Drive, flying, sky restored ({"d":70,"y":110,"sky":true,"ok":3,"fog":0.0005,"bar":false})
+PASS exit phone: the island hole list is back
+PASS exit phone: the crater can be entered again after flying home
+PASS exit phone: entered by flight
+PASS exit phone: on hole 5
+PASS exit phone: Exit to title from hole 5 goes to the title screen
+PASS exits (2): no JS errors 
+PASS lava: +1 penalty, the ball is back at the tee (2 strokes, "SIZZLE! 🔥Lava! +1 penalty stroke · back")
+PASS the Card button shows the scorecard mid-hole
+PASS closing it goes back to aiming
+PASS a crystal bumper stops the ball (rest z=-3.50)
+PASS the sweeping crystal on hole 10 moves (-1.98 -> 0.26)
+PASS hazards: no JS errors 
+all passed
