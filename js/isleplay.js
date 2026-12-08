@@ -351,6 +351,7 @@ function siBackToIsland() {
 }
 function siFlyHome() {
   if (!SI.on || siLocked() || SIP.phase === 'out' || SIP.phase === 'tocart') return;
+  SIP.wall = performance.now(); // (a wall-clock guard: if the frames crawl, the walk and the fade still finish)
   if (SIP.foot) { SIP.phase = 'tocart'; SIP.t = 0; SIP.walkFrom = (SIP.footPos || cam.pos).clone(); SIP.bye = 0; return; } // walk back to the cart first
   SIP.phase = 'out'; SIP.t = 0; $('fade').style.opacity = 1; floSay(FLO_LINES.fly, 3);
 }
@@ -358,7 +359,7 @@ function siToCartTick(dt) { // on foot back to the cart, then in
   const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos), D = 2.4, k = clamp(SIP.t / D, 0, 1), e = k * k * (3 - 2 * k), now = performance.now() / 1000, at = SIP.walkFrom.clone().lerp(seat, e); at.y += Math.abs(Math.sin(SIP.t * 5.2)) * .05 * (1 - k);
   cam.pos.copy(at); cam.yaw = lerpAngle(cam.yaw, yawTo(cart.pos.x - at.x, cart.pos.z - at.z), Math.min(1, dt * 4)); cam.pitch = lerp(cam.pitch, -.1, Math.min(1, dt * 3)); cam.roll = 0;
   const f = siMakeFigs(); for (const g of [f.flo, f.ip]) siFigPose(g, g === f.flo ? f.floCfg : f.ipCfg, 'stand', now, {}); siWave(f.flo, now);
-  if (k >= 1) { SIP.foot = false; document.body.classList.remove('isleFoot'); SIP.phase = 'out'; SIP.t = 0; $('fade').style.opacity = 1; floSay(FLO_LINES.fly, 3); }
+  if (k >= 1 || performance.now() - SIP.wall > 8000) { SIP.foot = false; document.body.classList.remove('isleFoot'); SIP.phase = 'out'; SIP.t = 0; SIP.wall = performance.now(); $('fade').style.opacity = 1; floSay(FLO_LINES.fly, 3); }
 }
 function siLoadHome() {
   flightReset(); loadHole(2, { drive: true }); G.ballHidden = true; G.state = 'drive'; document.body.classList.add('driving'); document.body.classList.remove('isleScene'); document.body.classList.remove('isleFoot'); SIP.foot = false;
@@ -434,7 +435,7 @@ function siTick(dt) {
   else if (SIP.phase === 'greet') siGreetTick(dt);
   else if (SIP.phase === 'walk') siWalkTick(dt);
   else if (SIP.phase === 'tocart') siToCartTick(dt);
-  else if (SIP.phase === 'out') { if (SIP.t > .5) siLoadHome(); }
+  else if (SIP.phase === 'out') { if (SIP.t > .5 || performance.now() - (SIP.wall || 0) > 4000) siLoadHome(); }
   if (SIP.bye && SI.on && G.state === 'drive') { // Flo and Island Paul say goodbye once you are back on the island's wheels
     SIP.byeT += dt; const f = siMakeFigs(), now = performance.now() / 1000; siFigPose(f.flo, f.floCfg, 'stand', now, {}); siWave(f.flo, now); siFigPose(f.ip, f.ipCfg, 'stand', now, {});
     if (SIP.bye === 1 && SIP.byeT > 1.2) { SIP.bye = 2; floSay(FLO_LINES.bye[0], 5); } else if (SIP.bye === 2 && SIP.byeT > 6.5) { SIP.bye = 3; ipSay(IPAUL_LINES.bye, 3.4); } else if (SIP.bye === 3 && SIP.byeT > 10.5) { SIP.bye = 4; floSay(FLO_LINES.bye[1], 3.6); }
