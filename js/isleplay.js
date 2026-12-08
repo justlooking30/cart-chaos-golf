@@ -39,7 +39,7 @@ const FLO_ALL = new Set(Object.values(FLO_LINES).flat());
 
 /* ---------------- State ---------------- */
 const SIP = { phase: '', t: 0, script: false, lock: true, play: false, leiOn: false, leiK: 0, leiShow: 0, figs: null, prev: null, lastLock: 0, said: 0, flo: null, ip: null, skip: false, prevLook: null };
-const siFrozen = () => SIP.phase === 'glide' || SIP.phase === 'roll' || SIP.phase === 'greet' || SIP.phase === 'fadeout';
+const siFrozen = () => SIP.phase === 'glide' || SIP.phase === 'roll' || SIP.phase === 'greet' || SIP.phase === 'walk' || SIP.phase === 'tocart' || SIP.phase === 'fadeout';
 const siLocked = () => SI.on && !SI.done && !SIP.holed; // on the island, the hole not yet done (once you have done it, ever, you are free to go)
 try { SIP.leiOn = false; } catch (e) {}
 
@@ -188,7 +188,9 @@ function siCosmetics() {
 #isleSkip { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 9; display: none; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.5); background: rgba(10,30,36,.7); color: #fff; font: 800 14px var(--display, system-ui); cursor: pointer; }
 #isleSkip.on { display: block; }
 body.isleScene #hud .card, body.isleScene #drinkBtn { opacity: 0; pointer-events: none; }
-body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar { display: none !important; }`;
+body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar, body.isleScene #hcHint, body.isleScene #hcLegend { display: none !important; }
+body.isleScene #touch, body.isleFoot #touch { visibility: hidden; }
+body.isleFoot #driveHud, body.isleFoot .hcBar, body.isleFoot #hcBar, body.isleFoot #hcHint, body.isleFoot #hcLegend { display: none !important; }`;
   document.head.appendChild(css);
   const bar = document.createElement('div'); bar.id = 'isleBar';
   bar.innerHTML = '<span class="chip" id="isleLei" hidden>🌺 Lei</span><button type="button" id="isleTee" class="go">⛳ Tee off</button><button type="button" id="isleFly">✈ Fly home</button><button type="button" id="isleMenu">☰ Menu</button>';
@@ -243,39 +245,45 @@ const SI_SCRIPT = (() => { // the welcome scene: [time, who, line, secs]; the le
 })();
 const SI_SCRIPT_BACK = (() => { let t = .6; const out = [], add = (who, text, gap = .5) => { const d = lineSecs(text); out.push({ t, who, text, d }); t += d + gap; }; add('flo', FLO_LINES.back); add('flo', FLO_LINES.tee); return { lines: out, end: t + .2 }; })();
 
+const siFootAt = (c, side = 1.7) => { const fw = cartFwd(), r = new V3(fw.z, 0, -fw.x); const p = c.clone().addScaledVector(r, side).addScaledVector(fw, -.1); p.y = heightAt(p.x, p.z) + 1.65; return p; }; // where you stand after stepping out on the driver's side
+function siFacing(fig, pos, dt, rate = 8) { fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(pos.x - fig.position.x, pos.z - fig.position.z), Math.min(1, dt * rate)); }
+function siStepTo(fig, goal, speed, dt) { const d = new V3(goal.x - fig.position.x, 0, goal.z - fig.position.z), L = d.length(); if (L < .06) return false; d.multiplyScalar(Math.min(1, speed * dt / L)); fig.position.x += d.x; fig.position.z += d.z; fig.position.y = heightAt(fig.position.x, fig.position.z); if (L > 1.3) fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(d.x, d.z), Math.min(1, dt * 8)); return L > .25; }
 function siGreetTick(dt) {
   const f = siMakeFigs(), S = SIP.back ? SI_SCRIPT_BACK : SI_SCRIPT, now = performance.now() / 1000, t = SIP.t; if (SIP.skip) { SIP.t = t > S.end ? t : S.end; SIP.skip = false; }
-  const c = cart.pos, fwd = cartFwd(), right = new V3(fwd.z, 0, -fwd.x); // the driver's side (the cart's local +x)
-  // positions: Flo steps up to the driver's side of the cart, Paul a little behind her
-  const floGoal = new V3().copy(c).addScaledVector(right, 2.1).addScaledVector(fwd, 1.1), ipGoal = new V3().copy(c).addScaledVector(right, 3.7).addScaledVector(fwd, -.4);
-  const stepTo = (fig, goal, rate0) => { const rate = rate0 * 2.2, d = new V3(goal.x - fig.position.x, 0, goal.z - fig.position.z), L = d.length(); if (L < .08) return false; d.multiplyScalar(Math.min(1, rate * dt / L)); fig.position.x += d.x; fig.position.z += d.z; fig.position.y = heightAt(fig.position.x, fig.position.z); fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(d.x, d.z), Math.min(1, dt * 7)); return L > .3; };
-  const walkF = stepTo(f.flo, floGoal, 1.5), walkP = stepTo(f.ip, ipGoal, 1.3);
-  const faceCart = fig => { fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(c.x - fig.position.x, c.z - fig.position.z), Math.min(1, dt * 6)); };
-  if (!walkF) faceCart(f.flo); if (!walkP) faceCart(f.ip);
-  // lines
+  const c = cart.pos, fwd = cartFwd(), right = new V3(fwd.z, 0, -fwd.x), P = siFootAt(c); // you have stepped out of the cart: Flo and Island Paul stand ahead of you, facing you
+  const leiNear = !SIP.back && t >= S.leiAt - 1.6 && t < S.leiAt + 1.8;
+  const hw = Math.tan(31 * Math.PI / 180) * camera.aspect, w = Math.min(.95, 3 * hw * .55); // half the gap between them: narrower on a portrait phone so both stay in frame
+  const floGoal = new V3().copy(P).addScaledVector(fwd, leiNear ? 1.8 : 2.7).addScaledVector(right, leiNear ? .3 - w * .35 : .3 - w), ipGoal = new V3().copy(P).addScaledVector(fwd, 3.2).addScaledVector(right, .3 + w);
+  const walkF = siStepTo(f.flo, floGoal, 3.2, dt), walkP = siStepTo(f.ip, ipGoal, 2.8, dt);
+  if (!walkF || f.flo.position.distanceTo(floGoal) < 1.3) siFacing(f.flo, P, dt, 12); if (!walkP || f.ip.position.distanceTo(ipGoal) < 1.3) siFacing(f.ip, P, dt, 12); // face you as soon as they are close
   for (const l of S.lines) if (!l.done && t >= l.t) { l.done = true; if (l.who === 'flo') floSay(l.text, l.d + .3); else ipSay(l.text, l.d + .3); }
   const talking = S.lines.find(l => l.done && t < l.t + l.d);
-  // the lei
   if (!SIP.back && t >= S.leiAt && !SIP.leiOn) { SIP.leiOn = true; SIP.leiShow = 1; siLeiChip(true); sfx.cheer(); tone(880, .3, 'sine', .08, 0, .05); }
-  // poses
   poseGirl(paxFig(), 'wave', now, {}); // the passenger waves to her sister
   siFigPose(f.flo, f.floCfg, walkF ? 'walk' : 'stand', t, {}); siFigPose(f.ip, f.ipCfg, walkP ? 'walk' : 'stand', t, {});
-  if (!walkF && SIP.t < S.leiAt - 1.2) siWave(f.flo, now); // a wave hello
-  if (!walkF && !SIP.back && t >= S.leiAt - 1.4 && t < S.leiAt + 1.6) { const A = f.flo.userData.arms; for (const a of A) { a.sh.rotation.set(-2.1, 0, a === A[1] ? .35 : -.35); a.elbow.rotation.set(-.6, 0, 0); } } // both hands up to lower the lei over your head
+  if (!walkF && t < S.leiAt - 1.6) siWave(f.flo, now);
+  if (!walkF && leiNear) { const A = f.flo.userData.arms; for (const a of A) { a.sh.rotation.set(-2.1, 0, a === A[1] ? .35 : -.35); a.elbow.rotation.set(-.6, 0, 0); } } // both hands up to lower the lei over your head
   if (!walkP && talking && talking.who === 'ip') siWave(f.ip, now + 1);
-  f.flo.userData.lookT = now; f.flo.userData.lookYaw = 0; // glances toward the cart come from the facing above
-  // camera: first person at the wheel for the lei, an easy eye-level three-shot for the rest
-  const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(c);
-  const tFlo = f.flo.position.clone(); tFlo.y += 1.35;
-  if (!SIP.back && t < S.leiAt + 2.2) siCamLook(seat, tFlo, dt, 6);
-  else { const w = new V3().copy(c).addScaledVector(fwd, 5.6).addScaledVector(right, 3.3); w.y = heightAt(w.x, w.z) + 1.55; const mid = f.flo.position.clone().lerp(f.ip.position, .4).lerp(c, .3); mid.y += 1.15; siCamLook(w, mid, dt, 3); }
-  SIP.leiShow = SIP.leiOn && t < S.leiAt + 2.4 ? 1 : 0.0001; // after the ceremony the lei hangs out of the shot (it shows again from the seat camera)
-  if (t >= S.end) siGreetEnd();
+  f.flo.userData.lookT = now; f.flo.userData.lookYaw = 0;
+  // camera: from the seat, stepping out to the spot beside the cart, then an eye-level look at the two of them (the cart is behind you, nothing between)
+  const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(c), k = clamp((t - .2) / 1.2, 0, 1), e = k * k * (3 - 2 * k), at = seat.clone().lerp(P, e); at.y += Math.sin(k * Math.PI) * .08;
+  const look = f.flo.position.clone().lerp(f.ip.position, .45); look.y += 1.3; siCamLook(at, look, dt, 6);
+  SIP.footPos = P.clone(); SIP.leiShow = SIP.leiOn && t < S.leiAt + 2.4 ? 1 : 0.0001;
+  if (t >= S.end) { SIP.phase = 'walk'; SIP.t = 0; SIP.walkFrom = P.clone(); }
+}
+function siWalkTick(dt) { // on foot to the tee
+  const f = siMakeFigs(), T = new V3(0, heightAt(0, -1) + 1.65, -1), D = 3.4, k = clamp(SIP.t / D, 0, 1), e = k * k * (3 - 2 * k), now = performance.now() / 1000;
+  if (SIP.skip) { SIP.skip = false; SIP.t = D; }
+  const at = SIP.walkFrom.clone().lerp(T, e); at.y += Math.abs(Math.sin(SIP.t * 5.2)) * .05 * (1 - k);
+  const aim = new V3(H.aim[0], 0, H.aim[1]); cam.pos.copy(at); cam.yaw = lerpAngle(cam.yaw, yawTo(aim.x - at.x, aim.z - at.z), Math.min(1, dt * 3)); cam.pitch = lerp(cam.pitch, -.12, Math.min(1, dt * 3)); cam.roll = 0;
+  for (const g of [f.flo, f.ip]) { siFacing(g, T, dt, 4); siFigPose(g, g === f.flo ? f.floCfg : f.ipCfg, 'stand', now, {}); } siWave(f.flo, now);
+  poseGirl(paxFig(), 'sit', now, {});
+  if (k >= 1) siGreetEnd();
 }
 function siGreetEnd() {
-  SIP.phase = 'free'; SIP.script = false; $('isleSkip').classList.remove('on'); document.body.classList.remove('isleScene'); SIP.back = false; SIP.leiShow = 0; DRV.camMode = DRV.camMode; bubble.until = 0; PAUL.pb.until = 0;
-  const f = siMakeFigs(); const tee = new V3(10, 0, -3); f.flo.position.set(tee.x, heightAt(tee.x, tee.z), tee.z); f.ip.position.set(15, heightAt(15, -7), -7);
-  showMsg('Lava Lagoon · Par 3', 'Tee off, or explore the island. Leaving is for after the hole.', 4);
+  SIP.phase = 'free'; SIP.script = false; SIP.foot = true; SIP.footPos = new V3(0, heightAt(0, -1) + 1.65, -1); SIP.footYaw = yawTo(H.aim[0], H.aim[1]); $('isleSkip').classList.remove('on'); document.body.classList.remove('isleScene'); document.body.classList.add('isleFoot'); SIP.back = false; SIP.leiShow = 0; bubble.until = 0; PAUL.pb.until = 0;
+  const f = siMakeFigs(); f.flo.position.set(8, heightAt(8, -2), -2); f.ip.position.set(12, heightAt(12, -5), -5); f.flo.rotation.y = f.ip.rotation.y = -1.6; poseGirl(paxFig(), 'sit', 0, {});
+  showMsg('Lava Lagoon · Par 3', 'Tee off, or fly home after the hole.', 4);
 }
 function siRollTick(dt) {
   const t = SIP.t, c = cart.pos, f = siMakeFigs();
@@ -299,7 +307,7 @@ function siRollTick(dt) {
 /* ---------------- Playing the hole ---------------- */
 function siStartHole() {
   if (!SI.on || SIP.play) return; SIP.play = true; G.secret = true; G.course = 'secret'; G.hole = 0; G.scores = []; G.vsPaul = false; G.quick = false; G.enc = null; G.holed = false; G.pickUp = false;
-  SIP.cartSpot = { x: cart.pos.x, z: cart.pos.z, h: cart.h }; cart.group.visible = false; cart.active = false; cart.v = 0; document.body.classList.remove('driving'); document.body.classList.remove('isleScene'); seatGirl(); siFloLook(true); $('isleSkip').classList.remove('on');
+  SIP.foot = false; document.body.classList.remove('isleFoot'); SIP.cartSpot = { x: cart.pos.x, z: cart.pos.z, h: cart.h }; cart.group.visible = false; cart.active = false; cart.v = 0; document.body.classList.remove('driving'); document.body.classList.remove('isleScene'); seatGirl(); siFloLook(true); $('isleSkip').classList.remove('on');
   dmgBetweenHoles(); holeEnv('secret', 0); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0; G.aimYaw = yawTo(H.aim[0], H.aim[1]);
   Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0; $('driveHud').classList.remove('open');
   const f = siMakeFigs(); f.flo.visible = f.ip.visible = false;
@@ -334,23 +342,32 @@ function siHoled() {
 }
 function siRestoreRound() { SIP.play = false; G.secret = false; if (SIP.prev) { G.course = SIP.prev.course; G.hole = SIP.prev.hole; G.scores = SIP.prev.scores; G.vsPaul = SIP.prev.vsPaul; } siFloLook(false); }
 function siBackToIsland() {
-  $('card').classList.add('hidden'); siRestoreRound(); G.state = 'drive'; G.holed = false; G.pickUp = false; G.ballHidden = true; G.enc = null; document.body.classList.add('driving');
+  $('card').classList.add('hidden'); siRestoreRound(); G.state = 'drive'; G.holed = false; G.pickUp = false; G.ballHidden = true; G.enc = null; document.body.classList.add('driving'); document.body.classList.add('isleFoot');
   cart.group.visible = true; cart.active = 'drive'; seatGirl(); cart.pos.set(8, heightAt(8, 176), 176); cart.h = 0; cart.v = 0; cart.vy = 0; DRV.air = 0; DRV.boat = false; touchMode('drive'); bubble.until = 0;
-  const f = siMakeFigs(); f.flo.visible = f.ip.visible = true; f.flo.position.set(14, heightAt(14, 170), 170); f.ip.position.set(19, heightAt(19, 166), 166); f.flo.rotation.y = f.ip.rotation.y = 2.4;
-  cam.pos.set(cart.pos.x + 5, cart.pos.y + 3, cart.pos.z - 8); SIP.bye = 1; SIP.byeT = 0;
-  showMsg('Aloha! 🌺', 'Fly home any time (the Fly home button)', 3.5);
+  const P = new V3(0, heightAt(0, 168) + 1.65, 168); SIP.foot = true; SIP.footPos = P; SIP.footYaw = yawTo(1, 6);
+  const f = siMakeFigs(); f.flo.visible = f.ip.visible = true; f.flo.position.set(1.8, heightAt(1.8, 171.5), 171.5); f.ip.position.set(-1.2, heightAt(-1.2, 172), 172); siFacing(f.flo, P, 1, 99); siFacing(f.ip, P, 1, 99);
+  cam.pos.copy(P); cam.yaw = SIP.footYaw; cam.pitch = -.05; cam.roll = 0; SIP.bye = 1; SIP.byeT = 0;
+  showMsg('Aloha! 🌺', 'Fly home when you are ready', 3.5);
 }
 function siFlyHome() {
-  if (!SI.on || siLocked() || SIP.phase === 'out') return; SIP.phase = 'out'; SIP.t = 0; $('fade').style.opacity = 1; floSay(FLO_LINES.fly, 3);
+  if (!SI.on || siLocked() || SIP.phase === 'out' || SIP.phase === 'tocart') return;
+  if (SIP.foot) { SIP.phase = 'tocart'; SIP.t = 0; SIP.walkFrom = (SIP.footPos || cam.pos).clone(); SIP.bye = 0; return; } // walk back to the cart first
+  SIP.phase = 'out'; SIP.t = 0; $('fade').style.opacity = 1; floSay(FLO_LINES.fly, 3);
+}
+function siToCartTick(dt) { // on foot back to the cart, then in
+  const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos), D = 2.4, k = clamp(SIP.t / D, 0, 1), e = k * k * (3 - 2 * k), now = performance.now() / 1000, at = SIP.walkFrom.clone().lerp(seat, e); at.y += Math.abs(Math.sin(SIP.t * 5.2)) * .05 * (1 - k);
+  cam.pos.copy(at); cam.yaw = lerpAngle(cam.yaw, yawTo(cart.pos.x - at.x, cart.pos.z - at.z), Math.min(1, dt * 4)); cam.pitch = lerp(cam.pitch, -.1, Math.min(1, dt * 3)); cam.roll = 0;
+  const f = siMakeFigs(); for (const g of [f.flo, f.ip]) siFigPose(g, g === f.flo ? f.floCfg : f.ipCfg, 'stand', now, {}); siWave(f.flo, now);
+  if (k >= 1) { SIP.foot = false; document.body.classList.remove('isleFoot'); SIP.phase = 'out'; SIP.t = 0; $('fade').style.opacity = 1; floSay(FLO_LINES.fly, 3); }
 }
 function siLoadHome() {
-  flightReset(); loadHole(2, { drive: true }); G.ballHidden = true; G.state = 'drive'; document.body.classList.add('driving'); document.body.classList.remove('isleScene');
+  flightReset(); loadHole(2, { drive: true }); G.ballHidden = true; G.state = 'drive'; document.body.classList.add('driving'); document.body.classList.remove('isleScene'); document.body.classList.remove('isleFoot'); SIP.foot = false;
   cart.group.visible = true; cart.active = 'drive'; seatGirl(); cart.pos.set(ISLE_FD.lx - 70, H.seaY + 85, ISLE_FD.lz); cart.h = -Math.PI / 2; cart.v = 36; cart.vy = 0; DRV.boat = false; DRV.air = 0; DRV.eject = null;
   scatterGrass(cart.pos); cam.pos.set(cart.pos.x + 9, cart.pos.y + 3, cart.pos.z); flightStart(); SIP.phase = ''; SIP.leiShow = 0; SIP.bye = 0; SIP.script = false; SIP.away = false; touchMode('drive');
   const f = siMakeFigs(); f.flo.visible = f.ip.visible = false; $('fade').style.opacity = 0; showMsg('Aloha! 🌺', 'Fly west to the coast', 3);
 }
 function siReset() { // everything back to normal: used by Exit to title and by the flight home
-  SIP.phase = ''; SIP.script = false; SIP.play = false; SIP.bye = 0; SIP.skip = false; SIP.leiShow = 0; SIP.leiK = 0; SIP.leiOn = false; if (SIP.lei) SIP.lei.visible = false; SIP.back = false;
+  SIP.foot = false; document.body.classList.remove('isleFoot'); SIP.phase = ''; SIP.script = false; SIP.play = false; SIP.bye = 0; SIP.skip = false; SIP.leiShow = 0; SIP.leiK = 0; SIP.leiOn = false; if (SIP.lei) SIP.lei.visible = false; SIP.back = false;
   if (SIP.prev && G.secret) { G.course = SIP.prev.course; G.hole = SIP.prev.hole; G.scores = SIP.prev.scores; G.vsPaul = SIP.prev.vsPaul; }
   G.secret = false; siFloLook(false); if (SIP.figs) SIP.figs.flo.visible = SIP.figs.ip.visible = false;
   document.body.classList.remove('isleScene'); $('isleSkip').classList.remove('on'); $('isleMenuPop').classList.remove('on'); $('fade').style.opacity = 0; siLeiChip(false);
@@ -363,6 +380,10 @@ function siExitTitle() { // Exit to title from anywhere on the island (golf, dri
 /* ---------------- Per frame ---------------- */
 function siTick(dt) {
   isleVolcanoUpdate(dt); siCosmetics(); siLeiUpdate(dt);
+  if (SI.on && SIP.foot && (SIP.phase === 'free' || SIP.phase === '') && G.state === 'drive') { // on foot: a still eye-level view; Shift or BOOST is answered by Flo while the hole is not done
+    cam.pos.copy(SIP.footPos).y += Math.sin(performance.now() / 1700) * .012; cam.yaw = lerpAngle(cam.yaw, SIP.footYaw, Math.min(1, dt * 3)); cam.pitch = lerp(cam.pitch, -.06, Math.min(1, dt * 3)); cam.roll = 0;
+    if (siLocked() && (keys.ShiftLeft || keys.ShiftRight)) siLockedSay(false);
+  }
   if (SI.torches.length && SI.flameMat && SI.on) { SI.flameMat.color.setRGB(1, .55 + Math.sin(performance.now() / 90) * .12, .1); }
   const bar = $('isleBar'), inDrive = G.state === 'drive', show = SI.on && G.state !== 'title' && !siFrozen() && SIP.phase !== 'out';
   bar.classList.toggle('on', !!show);
@@ -371,7 +392,7 @@ function siTick(dt) {
     bar.style.top = (low ? low + 6 : 8) + 'px';
   } else bar.style.top = '';
   if (show) {
-    $('isleTee').hidden = !(inDrive && !SIP.holed); $('isleFly').hidden = !inDrive; $('isleMenu').hidden = inDrive || G.state === 'card';
+    $('isleTee').hidden = !(inDrive && !SIP.holed); $('isleFly').hidden = !inDrive; $('isleMenu').hidden = (inDrive && !SIP.foot) || G.state === 'card';
     const lk = siLocked(); $('isleFly').classList.toggle('lock', lk); $('isleFly').textContent = lk ? '🔒 Fly home' : '✈ Fly home'; siLeiChip((SIP.leiOn || chDone('aloha')) && SI.on);
   } else if (!SI.on) siLeiChip(false);
   if (!SI.on) SIP.who = ''; else if (!SIP.who || G.secret) SIP.who = 'Flo · Island Host';
@@ -388,6 +409,8 @@ function siTick(dt) {
   if (SIP.phase === 'fadeout') { if (SIP.t > .55) siLoadIsle(); }
   else if (SIP.phase === 'glide' || SIP.phase === 'roll') { if (SIP.t === dt) $('fade').style.opacity = 0; siRollTick(dt); if (SIP.phase === 'glide' && SIP.t > .15) $('fade').style.opacity = 0; }
   else if (SIP.phase === 'greet') siGreetTick(dt);
+  else if (SIP.phase === 'walk') siWalkTick(dt);
+  else if (SIP.phase === 'tocart') siToCartTick(dt);
   else if (SIP.phase === 'out') { if (SIP.t > .5) siLoadHome(); }
   if (SIP.bye && SI.on && G.state === 'drive') { // Flo and Island Paul say goodbye once you are back on the island's wheels
     SIP.byeT += dt; const f = siMakeFigs(), now = performance.now() / 1000; siFigPose(f.flo, f.floCfg, 'stand', now, {}); siWave(f.flo, now); siFigPose(f.ip, f.ipCfg, 'stand', now, {});

@@ -59,7 +59,7 @@ function updateDrive(dt) {
   // zone, so finger wobble no longer bleeds throttle and drags the cart off line (that kept touch play well under the keyboard's top speed)
   const jy = -joy.y, jThr = Math.abs(jy) < .1 ? 0 : Math.sign(jy) * clamp((Math.abs(jy) - .1) / .3, 0, 1);
   const jDead = .15 + .2 * clamp(jy, 0, 1), jSteer = Math.abs(joy.x) < jDead ? 0 : Math.sign(joy.x) * (Math.abs(joy.x) - jDead) / (1 - jDead);
-  const parked = (MIX.stand && (MIX.active || MIX.holding || SERVE.on)) || siFrozen(); // parked while she is out of the cart (or the secret island's welcome scene is playing)
+  const parked = (MIX.stand && (MIX.active || MIX.holding || SERVE.on)) || siFrozen() || SIP.foot; // parked while she is out of the cart (or you are on foot on the secret island) (or the secret island's welcome scene is playing)
   const k = keys, thr = parked ? 0 : clamp((k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + jThr, -1, 1);
   const steer = clamp((k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + jSteer, -1, 1);
   const boost = (k.ShiftLeft || k.ShiftRight) && thr > .15 && !siBoostBlocked(); // needs a clear throttle, so joystick noise can't toggle it (island.js: no boost on the secret island until the hole is done)
