@@ -16,7 +16,7 @@ const ELEMENTS = [['#tl', 'hole card'], ['#tr', 'club card'], ['#isleLei', 'Lei 
 async function setup(page, st) { // put the game in an island state without the long scripted flight
   await page.evaluate(async st => {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
-    if (G.state !== 'drive') startDrive(); await sleep(500);
+    if (typeof siReset === 'function') siReset(); if (G.state !== 'drive') startDrive(); await sleep(500);
     siLoadIsle(); await sleep(300);
     FL.on = false; FL.k = 0; FL.e = 0; flWings.visible = false; SIP.script = false;
     const f = siMakeFigs();
@@ -28,7 +28,7 @@ async function setup(page, st) { // put the game in an island state without the 
     siStartHole(); await sleep(600);
     if (st === 'putt') { G.ball.set(H.pin[0] - 3, heightAt(H.pin[0] - 3, H.pin[1]) + BALL_R, H.pin[1] - 3); G.club = PUTTER; G.aimYaw = yawTo(3, 3); enterAim(); }
     if (st === 'swing') { swingPress(); G.meter.v = .5; showMsg('Lava Lagoon', 'Par 3 · 131 yds', 30); }
-    if (st === 'encounter') { G.state = 'cart'; bubble.until = performance.now() / 1000 + 30; bubble.text = FLO_LINES.good[0]; showMsg('Stuck it close!', '12 ft from the pin', 30); }
+    if (st === 'encounter') { G.state = 'cart'; $('meterWrap').classList.add('hidden'); bubble.until = performance.now() / 1000 + 30; bubble.text = FLO_LINES.good[0]; showMsg('Stuck it close!', '12 ft from the pin', 30); }
   }, st);
   await page.waitForTimeout(700);
 }
@@ -37,13 +37,13 @@ const COLLECT = (els) => {
   for (const [sel, label, tap] of els) for (const e of document.querySelectorAll(sel)) { if (!vis(e)) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; rects.push({ label: label + (document.querySelectorAll(sel).length > 1 ? '#' + [...document.querySelectorAll(sel)].indexOf(e) : ''), tap: !!tap, l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }); }
   const pts = [];
   try { if (G.ball && !G.ballHidden && ['aim', 'cart', 'flight'].includes(G.state)) { const p = project(G.ball); if (!p.behind) pts.push({ label: 'ball', x: p.x, y: p.y }); } if (H && H.pinV && ['aim'].includes(G.state)) { const p = project(H.pinV.clone().setY(H.pinV.y + 1)); if (!p.behind) pts.push({ label: 'pin', x: p.x, y: p.y }); } } catch (e) {}
-  return { rects, pts, vw: innerWidth, vh: innerHeight };
+  return { rects, pts, vw: innerWidth, vh: innerHeight, touch: document.body.classList.contains('touch') };
 };
 function audit(d, tol = 1) {
   const bad = [], R = d.rects;
-  for (const a of R) { if (a.l < -tol || a.t < -tol || a.r > d.vw + tol || a.b > d.vh + tol) bad.push(`${a.label} leaves the screen (${Math.round(a.l)},${Math.round(a.t)} to ${Math.round(a.r)},${Math.round(a.b)} in ${d.vw}x${d.vh})`); if (a.tap && Math.min(a.w, a.h) < 36) bad.push(`${a.label} is too small to tap (${Math.round(a.w)}x${Math.round(a.h)})`); }
+  for (const a of R) { if (a.l < -tol || a.t < -tol || a.r > d.vw + tol || a.b > d.vh + tol) bad.push(`${a.label} leaves the screen (${Math.round(a.l)},${Math.round(a.t)} to ${Math.round(a.r)},${Math.round(a.b)} in ${d.vw}x${d.vh})`); if (a.tap && Math.min(a.w, a.h) < (d.touch ? 36 : 28)) bad.push(`${a.label} is too small to tap (${Math.round(a.w)}x${Math.round(a.h)})`); }
   for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j], ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t); if (ox > tol && oy > tol) bad.push(`${a.label} overlaps ${b.label} (${Math.round(ox)}x${Math.round(oy)} px)`); }
-  for (const p of d.pts) for (const a of R) if (p.x > a.l && p.x < a.r && p.y > a.t && p.y < a.b) bad.push(`${a.label} covers the ${p.label}`);
+  for (const p of d.pts) for (const a of R) if (p.x > a.l && p.x < a.r && p.y > a.t && p.y < a.b) bad.push(`${a.label} covers the ${p.label} at ${Math.round(p.x)},${Math.round(p.y)} (box ${Math.round(a.l)},${Math.round(a.t)} to ${Math.round(a.r)},${Math.round(a.b)})`);
   return bad;
 }
 (async () => {

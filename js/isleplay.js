@@ -189,8 +189,7 @@ function siCosmetics() {
 #isleSkip.on { display: block; }
 body.isleScene #hud .card, body.isleScene #drinkBtn { opacity: 0; pointer-events: none; }
 body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar { display: none !important; }
-body.isleScene #touch { visibility: hidden; }
-#isleBar { transition: top .15s; }`;
+body.isleScene #touch { visibility: hidden; }`;
   document.head.appendChild(css);
   const bar = document.createElement('div'); bar.id = 'isleBar';
   bar.innerHTML = '<span class="chip" id="isleLei" hidden>🌺 Lei</span><button type="button" id="isleTee" class="go">⛳ Tee off</button><button type="button" id="isleFly">✈ Fly home</button><button type="button" id="isleMenu">☰ Menu</button>';
@@ -362,24 +361,43 @@ function siExitTitle() { // Exit to title from anywhere on the island (golf, dri
   try { tracerEnd(); } catch (e) {} cart.v = 0; exitDrive(); void was;
 }
 
-/* ---------------- Per frame ---------------- */
-function siTick(dt) {
-  isleVolcanoUpdate(dt); siCosmetics(); siLeiUpdate(dt);
-  if (SI.torches.length && SI.flameMat && SI.on) { SI.flameMat.color.setRGB(1, .55 + Math.sin(performance.now() / 90) * .12, .1); }
+function siHudLayout() { // runs after updateHud each frame, so the cards, the tip and the banner already have this frame's size
   const bar = $('isleBar'), inDrive = G.state === 'drive', show = SI.on && G.state !== 'title' && !siFrozen() && SIP.phase !== 'out';
   bar.classList.toggle('on', !!show);
-  if (show) { // sit just below whatever is on screen at the top (the hole and club cards, the Free Drive speed strip, Flo's bubble, Free Drive's Menu), never over it
-    const br = bar.getBoundingClientRect(), bw = br.width, bh = br.height, left = (innerWidth - bw) / 2; let top = 8;
-    const obs = []; for (const id of ['tl', 'tr', 'hcTL', 'hcBar', 'bubble']) { const el = $(id); if (!el || el.offsetParent === null) continue; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < .05) continue; const r = el.getBoundingClientRect(); if (r.height > 2 && r.width > 2 && r.right > left && r.left < left + bw) obs.push(r); }
-    obs.sort((x, y) => x.top - y.top); for (const r of obs) if (r.bottom + 4 > top && r.top < top + bh) top = r.bottom + 6;
-    bar.style.top = Math.round(top) + 'px'; SIP.barBottom = top + bh;
-  } else { bar.style.top = ''; SIP.barBottom = 0; }
-  { const dk = $('drinkBtn'); // on a phone, the drink button's usual spot is right where the ball sits during island golf: park it under the bar at the right edge instead
-    if (show && document.body.classList.contains('touch') && G.state !== 'drive') { dk.style.top = Math.round(SIP.barBottom + 8) + 'px'; dk.style.right = '10px'; dk.style.bottom = 'auto'; dk.style.left = 'auto'; } else if (dk.style.top) { dk.style.top = dk.style.right = dk.style.bottom = dk.style.left = ''; } }
   if (show) {
     $('isleTee').hidden = !(inDrive && !SIP.holed); $('isleFly').hidden = !inDrive; $('isleMenu').hidden = inDrive || G.state === 'card';
     const lk = siLocked(); $('isleFly').classList.toggle('lock', lk); $('isleFly').textContent = lk ? '🔒 Fly home' : '✈ Fly home'; siLeiChip((SIP.leiOn || chDone('aloha')) && SI.on);
   } else if (!SI.on) siLeiChip(false);
+  { // what must stay visible: the ball and the pin (screen points); and what is on screen that the bar must not cover
+    const pts = []; try { if (['aim', 'cart', 'flight'].includes(G.state) && !G.ballHidden) { const q = project(G.ball); if (!q.behind) pts.push([q.x, q.y]); } if (['aim', 'cart'].includes(G.state) && H && H.pinV) { const q = project(H.pinV.clone().setY(H.pinV.y + 1)); if (!q.behind) pts.push([q.x, q.y]); } } catch (e) {} SIP.pts = pts;
+    const hit = (r, m = 14) => pts.some(([x, y]) => x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m);
+    const liveRect = id => { const el = $(id); if (!el || !el.getClientRects().length) return null; for (let n = el; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05) return null; } const r = el.getBoundingClientRect(); return r.height > 2 && r.width > 2 ? r : null; };
+    // the swing meter (with its first-swing tip) steps up or down off the ball and pin; the tip hides if it still cannot; a banner that would cover anything hides
+    const union = () => { const a = liveRect('meterWrap'), t = liveRect('swingTut'); if (!a) return t; if (!t) return a; return { left: Math.min(a.left, t.left), top: Math.min(a.top, t.top), right: Math.max(a.right, t.right), bottom: Math.max(a.bottom, t.bottom) }; };
+    const w = $('meterWrap'), tip = $('swingTut'), m = $('msg'); if (w) w.style.translate = ''; if (tip) tip.style.visibility = ''; if (m) m.style.visibility = '';
+    const fixed = ['tl', 'tr', 'tAimL', 'tAimR', 'tClub', 'tSwing', 'drinkBtn'].map(liveRect).filter(Boolean), clash = (r, list) => list.some(o => r.right > o.left - 2 && r.left < o.right + 2 && r.bottom > o.top - 2 && r.top < o.bottom + 2);
+    if (SI.on && w) { // find the smallest vertical shift of the meter that keeps it clear of the ball, the pin and the other controls; without its tip if the tip is what does not fit
+      const solve = withTip => { const u = withTip ? union() : liveRect('meterWrap'); if (!u) return 0; const ok = dy => { const r = { left: u.left, right: u.right, top: u.top + dy, bottom: u.bottom + dy }; return r.top >= 4 && r.bottom <= innerHeight - 4 && !hit(r, 10) && !clash(r, fixed); };
+        if (ok(0)) return 0; for (let d = 6; d < innerHeight; d += 6) for (const dy of [-d, d]) if (ok(dy)) return dy; return null; };
+      let dy = solve(true); if (dy === null) { tip.style.visibility = 'hidden'; dy = solve(false); }
+      if (dy) w.style.translate = `0 ${dy}px`; }
+    if (SI.on && m) { const r = liveRect('msg'), u = union(); if (r && (hit(r, 8) || (u && r.right > u.left && r.left < u.right && r.bottom > u.top && r.top < u.bottom) || ['tl', 'tr', 'bubble'].some(id => { const o = liveRect(id); return o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom; }))) m.style.visibility = 'hidden'; }
+    if (show) { // the bar sits in the first clear spot: top centre, else below the cards, else to the left or right; never over the cards, bubble, meter, tip, banner, ball or pin
+      const br = bar.getBoundingClientRect(), bw = br.width, bh = br.height, obs = ['tl', 'tr', 'hcTL', 'hcBar', 'bubble', 'swingTut', 'meter', 'meterHelp', 'msg'].map(liveRect).filter(Boolean);
+      const ys = [8, ...obs.map(r => r.bottom + 6)].sort((x, y) => x - y), xs = [(innerWidth - bw) / 2, 10, innerWidth - 10 - bw]; let best = null;
+      for (const y of ys) { for (const x of xs) { if (y + bh > innerHeight - 8) continue; const box = { left: x, top: y, right: x + bw, bottom: y + bh }; if (obs.some(r => box.right > r.left - 2 && box.left < r.right + 2 && box.bottom > r.top - 2 && box.top < r.bottom + 2) || hit(box, 12)) continue; best = box; break; } if (best) break; }
+      best = best || { left: xs[0], top: ys[ys.length - 1], right: 0, bottom: ys[ys.length - 1] + bh };
+      bar.style.left = Math.round(best.left) + 'px'; bar.style.top = Math.round(best.top) + 'px'; bar.style.transform = 'none'; SIP.barBottom = best.top + bh; SIP.barBox = best;
+    } else { bar.style.left = bar.style.top = bar.style.transform = ''; SIP.barBottom = 0; }
+  }
+  { const dk = $('drinkBtn'); // on a phone, the drink button's usual spot is right where the ball sits during island golf: park it under the bar at the right edge instead
+    if (show && G.state !== 'drive') { const tr = $('tr').getBoundingClientRect(); dk.style.top = Math.round(Math.max(SIP.barBottom, tr.height ? tr.bottom : 0) + 8) + 'px'; dk.style.right = '10px'; dk.style.bottom = 'auto'; dk.style.left = 'auto'; } else if (dk.style.top) { dk.style.top = dk.style.right = dk.style.bottom = dk.style.left = ''; } }
+}
+{ const baseHud = updateHud; updateHud = function (dt) { baseHud(dt); try { siHudLayout(); } catch (e) { console.error('island hud', e); } }; }
+/* ---------------- Per frame ---------------- */
+function siTick(dt) {
+  isleVolcanoUpdate(dt); siCosmetics(); siLeiUpdate(dt);
+  if (SI.torches.length && SI.flameMat && SI.on) { SI.flameMat.color.setRGB(1, .55 + Math.sin(performance.now() / 90) * .12, .1); }
   if (!SI.on) SIP.who = ''; else if (!SIP.who || G.secret) SIP.who = 'Flo · Island Host';
   // Free Drive: the first flight reveals the goal; the dash to the island starts when you come down low over the lagoon
   if (siFdActive() && FL.on && !SIP.phase) {
