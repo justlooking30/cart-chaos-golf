@@ -146,7 +146,7 @@ function volcEnter() {
   G.volc = true; G.course = 'secret'; G.scores = []; G.vsPaul = false; G.quick = false; G.enc = null; G.holed = false; G.pickUp = false; G.sim = null; G.range = false;
   hemi.color.setHex(0xb0603a); hemi.groundColor.setHex(0xff5a1a); hemi.intensity = .55; sun.color.setHex(0xff9a5a); sun.intensity = .5; scene.fog.color.setHex(0x1a0905); scene.fog.density = LOWQ ? .016 : .011;
   skyDome.visible = false; W.group.visible = false; GL_FAR.mesh.visible = false; GL_NEAR.mesh.visible = false; ocean.visible = false; gullGroup.visible = false;
-  VOLC.on = true; VOLC.t = 0; volcStartHole(0);
+  VOLC.on = true; VOLC.t = 0; document.body.classList.add('volcOn'); volcStartHole(0);
   showMsg('Inside the volcano! 🌋', 'The secret putting course · 18 holes · exit any time', 4.5);
   VOLC.phase = 'fadein'; $('fade').style.opacity = 0; VOLC.pt = 0; volcBar();
 }
@@ -228,7 +228,7 @@ function volcLoadHole(i) {
     seed: 600 + i, camLift: 0, teeLift: 0, volc: true, drive: false, isle: false, coastal: false, seaY: -50, waterLevels: [], b: { minX: -80, maxX: 80, minZ: -40, maxZ: 90, W: 160, Hh: 130 }, ob: { minX: -80, maxX: 80, minZ: -40, maxZ: 90 }, tex: null };
   H.length = Math.round(Math.hypot(c.pin[0], c.pin[1])); trees = []; H.pinV = new V3(c.pin[0], volcHeight(c.pin[0], c.pin[1]), c.pin[1]);
   hillMeshes.forEach(m => m.visible = false); setSurf(false); gullGroup.visible = false;
-  volcBuildHole(c, holeGroup); buildPin(holeGroup, i); holeEnv('volc', i); H.tilt.g *= .4; // (gentle breaks: a bridge must stay possible)
+  volcBuildHole(c, holeGroup); buildPin(holeGroup, i); holeEnv('volc', i); H.wind = { mph: 0, yaw: 0, x: 0, z: 0 }; H.tilt.g *= .4; // (no wind underground) // (gentle breaks: a bridge must stay possible)
 }
 function volcStartHole(i) {
   G.hole = i; volcLoadHole(i); G.strokes = 0; G.ballHidden = false; G.holed = false; G.pickUp = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = PUTTER;
@@ -261,6 +261,7 @@ function volcHoleDone() {
   volcShowCard(last ? 'final' : 'hole');
 }
 function volcLeave() { // common to both exits: everything back as it was
+  document.body.classList.remove('volcOn');
   VOLC.on = false; VOLC.phase = ''; VOLC.peek = false; G.volc = false; G.sim = null; G.enc = null; G.holed = false; G.pickUp = false; VOLC.cur = null; VOLC.movers = [];
   SECRET_HOLES.splice(0, SECRET_HOLES.length, ...VOLC_SECRET_SAVE); const p = VOLC.prev; if (p) { G.course = p.course; G.hole = p.hole; G.scores = p.scores; G.vsPaul = p.vsPaul; G.quick = p.quick; }
   $('card').classList.add('hidden'); $('meterWrap').classList.add('hidden'); try { tracerEnd(); } catch (e) {} breakGroup.visible = false; volcRestoreEnv(); if (VOLC.bar) VOLC.bar.classList.remove('on');
@@ -281,6 +282,7 @@ function volcExitTitle() { // Exit to title from any hole
 function volcBar() {
   if (VOLC.bar) return VOLC.bar;
   const st = document.createElement('style'); st.textContent = `#volcBar { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 8; display: none; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 16px); pointer-events: none; }
+body.volcOn #drinkBtn { display: none !important; } /* no drinks cart in the cavern: it covered the Putter card */
 #volcBar.on { display: flex; } #volcBar button { pointer-events: auto; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.4); background: linear-gradient(180deg, rgba(255,120,50,.92), rgba(170,40,20,.92)); color: #fff; font: 800 14px var(--display, system-ui); cursor: pointer; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .volcBtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; } .volcBtns button.go { padding: 10px 18px; font-size: 17px; }`; document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'volcBar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Volcano course');

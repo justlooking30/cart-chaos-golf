@@ -62,6 +62,8 @@ async function fullRound(S, label) {
   const st = await S.ev(() => ({ name: H.name, par: H.par, volc: !!H.volc, club: CLUBS[G.club].name, n: VOLC_HOLES.length, pars: VOLC_HOLES.map(h => h.par), course: G.course, cur: curHoles().length, fl: FL.on, sky: skyDome.visible, bar: document.getElementById('volcBar').classList.contains('on') }));
   check(st.volc && st.name === 'Warm Rock' && st.n === 18 && st.cur === 18 && st.club === 'Putter', tag + `hole 1 is Warm Rock, 18 holes, putter only (${JSON.stringify(st)})`);
   check(st.pars.every(p => p === 2 || p === 3) && new Set(await S.ev(() => VOLC_HOLES.map(h => h.name))).size === 18, tag + 'all 18 holes are par 2 or 3 and have their own name');
+  { const w = await S.ev(() => { const d = document.getElementById('drinkBtn'), c = document.querySelector('#tr, #hudRight, .card#tr'); return { wind: H.wind.mph, ax: windAccel().length(), row: document.getElementById('windMph').textContent, drink: getComputedStyle(d).display }; });
+    check(w.wind === 0 && w.ax === 0 && w.row === '0' && w.drink === 'none', label + `: calm underground (wind ${w.row} mph, no drift) and the drink button is hidden (${w.drink})`); }
   check(!st.fl && !st.sky && st.bar, tag + 'wings folded, the sky is closed over, the Exit buttons are showing');
   const names = [], total = { strokes: 0, par: 0 };
   for (let i = 0; i < 18; i++) {
