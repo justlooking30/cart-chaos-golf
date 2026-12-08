@@ -16,7 +16,7 @@ const DIFFS = {
 const dset = () => DIFFS[G.diff] || DIFFS.easy;
 const clubCarry = i => CLUBS[i].carry * (i === PUTTER ? 1 : dset().dist); // full-swing carry in yards at this difficulty (Easy a bit longer, Pro a bit shorter)
 G.diff = 'easy'; G.tracer = true;
-try { const d = localStorage.getItem('ccg-diff'); if (DIFFS[d]) G.diff = d; } catch (e) {}
+try { const d = localStorage.getItem('ccg-diff'); if (Object.prototype.hasOwnProperty.call(DIFFS, d)) G.diff = d; } catch (e) {}
 try { if (localStorage.getItem('ccg-tracer') === 'off') G.tracer = false; } catch (e) {}
 function setDiff(d) {
   if (!DIFFS[d]) return; G.diff = d; try { localStorage.setItem('ccg-diff', d); } catch (e) {}

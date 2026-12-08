@@ -6,7 +6,9 @@
 /* ---------------- Saved progress ---------------- */
 const CHS = { done: {}, sel: { radio: 0, horn: 0, paint: 0, trail: 1 }, tt: {}, name: '', best: { air: 0, mph: 0 }, ghost: {} };
 const CH_KEY = 'ccg-chal';
-try { const o = JSON.parse(localStorage.getItem(CH_KEY) || 'null'); if (o) { Object.assign(CHS.done, o.done); Object.assign(CHS.sel, o.sel); Object.assign(CHS.tt, o.tt); Object.assign(CHS.best, o.best); Object.assign(CHS.ghost, o.ghost); CHS.name = (typeof NameFilter === 'undefined' || NameFilter.isClean(o.name || '')) ? (o.name || '') : ''; } } catch (e) {}
+// saved JSON is untrusted: copy only own, non-prototype keys of plain objects (a stored "__proto__" key must not swap an object's prototype)
+const chMerge = (dst, src) => { if (src && typeof src === 'object' && !Array.isArray(src)) for (const k of Object.keys(src)) if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') dst[k] = src[k]; };
+try { const o = JSON.parse(localStorage.getItem(CH_KEY) || 'null'); if (o && typeof o === 'object') { chMerge(CHS.done, o.done); chMerge(CHS.sel, o.sel); chMerge(CHS.tt, o.tt); chMerge(CHS.best, o.best); chMerge(CHS.ghost, o.ghost); CHS.name = (typeof NameFilter === 'undefined' || NameFilter.isClean(o.name || '')) ? (o.name || '') : ''; } } catch (e) {}
 function chSave() { try { localStorage.setItem(CH_KEY, JSON.stringify(CHS)); } catch (e) {} }
 
 const CHAL = [
@@ -285,8 +287,10 @@ async function chSharedInit() { // once, at load; never writes
     }, () => { SB.status = 'offline'; clearTimeout(SB.timer); chLbRefresh(); });
   } catch (e) { SB.db = null; SB.status = 'local'; }
 }
+// a shared doc is written by another player's client, so its timestamp may be anything: only a real, in-range number may reach Date#toISOString (which throws RangeError otherwise and would blank the board for everyone)
+function chSafeAt(at) { return typeof at === 'number' && isFinite(at) && at > 0 && at <= 8.64e15 ? at : 0; }
 function chSharedEntries(course) { // everyone's best for a course, fastest first (names are untrusted: only ever shown with textContent)
-  const out = []; for (const id in SB.docs) { const d = SB.docs[id], c = d && d[course]; if (c && typeof c.ms === 'number' && isFinite(c.ms) && c.ms > 0) out.push({ id, name: NameFilter.display(d.name, id), t: c.ms / 1000, at: c.at, me: id === SB.uid }); }
+  const out = []; for (const id in SB.docs) { const d = SB.docs[id], c = d && d[course]; if (c && typeof c.ms === 'number' && isFinite(c.ms) && c.ms > 0) out.push({ id, name: NameFilter.display(d.name, id), t: c.ms / 1000, at: chSafeAt(c.at), me: id === SB.uid }); }
   return out.sort((a, b) => a.t - b.t);
 }
 function chShNote(text) { SB.note = text; SB.noteT = performance.now(); document.querySelectorAll('[data-shnote]').forEach(e => { e.textContent = text; }); }
@@ -503,11 +507,11 @@ function chNamePrompt(track, total, done) {
   const el = chEl('chNamePrompt'); CH.hold = 'ui';
   el.innerHTML = `<div class="chBox"><h2 style="justify-content:center">${TRACKS[track].name} <span style="font-size:13px;opacity:.7">finished</span></h2><div class="big">${chFmt(total)}</div>
   <label for="chPromptName" style="display:block;font-size:14px;opacity:.9;margin-bottom:6px">Your name for the leaderboard</label>
-  <input id="chPromptName" type="text" maxlength="12" minlength="3" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="3-12 letters" value="${(CHS.name || '').replace(/"/g, '')}">
+  <input id="chPromptName" type="text" maxlength="12" minlength="3" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="3-12 letters">
   <div id="chPromptErr" style="color:#ff9a9a;font-size:13px;min-height:18px;margin-top:4px"></div>
   <div class="chBtns" style="justify-content:center;margin-top:6px"><button type="button" id="chPromptSkip">Skip</button><button class="pri" type="button" id="chPromptOk">Submit</button></div></div>`;
   el.classList.add('open');
-  const inp = chEl('chPromptName'); let over = false;
+  const inp = chEl('chPromptName'); inp.value = CHS.name || ''; let over = false;
   CH.promptCancel = () => { over = true; removeEventListener('keydown', keys, true); el.classList.remove('open'); CH.promptCancel = null; }; // leaving the drive while it is open
   const end = name => { if (over) return; CH.promptCancel(); if (CH.hold === 'ui') CH.hold = null; done(name); };
   const submit = () => {
@@ -525,11 +529,11 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace, named) {
   const el = chEl('chFinish'), tr = TRACKS[track], board = chBoard(track); CH.hold = 'ui';
   const prev = board[0]; el.innerHTML = `<div class="chBox"><h2>${tr.name} <span style="font-size:13px;opacity:.7">finished</span></h2><div class="big">${chFmt(entry.t)}</div>
   <div style="text-align:center;font-size:14px;opacity:.85">${newBest ? '🏅 New personal best!' : prev ? `Best ${chFmt(prev.t)} · ${entry.t - prev.t >= 0 ? '+' : ''}${(entry.t - prev.t).toFixed(1)}` : ''} ${rank < 10 ? `· #${rank + 1} on your board` : '· not in your top 10'}</div>
-  ${qualifies ? `<div class="chBtns" style="justify-content:center;margin-top:10px"><label for="chName">Your name</label><input id="chName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters" value="${(CHS.name || '').replace(/"/g, '')}"><button type="button" id="chRandBtn" title="Random name" aria-label="Random name">🎲</button><button class="pri" id="chSaveBtn" type="button">Save time</button></div><div id="chNameErr" style="text-align:center;color:#ff9a9a;font-size:13px;min-height:18px"></div>` : ''}
+  ${qualifies ? `<div class="chBtns" style="justify-content:center;margin-top:10px"><label for="chName">Your name</label><input id="chName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters"><button type="button" id="chRandBtn" title="Random name" aria-label="Random name">🎲</button><button class="pri" id="chSaveBtn" type="button">Save time</button></div><div id="chNameErr" style="text-align:center;color:#ff9a9a;font-size:13px;min-height:18px"></div>` : ''}
   <div data-shnote="1" style="text-align:center;font-size:12.5px;opacity:.85;min-height:16px"></div>
   <h3>Splits</h3><div style="font-size:13px;opacity:.85">${entry.splits.map((s, i) => `G${i + 1} ${chFmt(s)}`).join(' · ')}</div>
   <h3>Top 10</h3><div id="chLb"></div><div class="chBtns" style="justify-content:center;margin-top:12px"><button id="chRetry" type="button">Retry</button><button id="chOther" type="button">Other track</button><button id="chMenu" type="button">Main menu</button><button class="pri" id="chDone" type="button">Keep driving</button></div></div>`;
-  el.classList.add('open'); chLbRender(chEl('chLb'), track, qualifies && rank < 10 ? entry : null);
+  el.classList.add('open'); if (qualifies) chEl('chName').value = CHS.name || ''; chLbRender(chEl('chLb'), track, qualifies && rank < 10 ? entry : null);
   const finish = () => { chFinishClose(); }, save = () => {
     if (qualifies) { const nm = chEl('chName').value.trim().replace(/[<>&"]/g, ''), ck = NameFilter.check(nm); if (!ck.ok) { chEl('chNameErr').textContent = ck.reason === 'length' ? 'Please use 3 to 12 characters' : 'Pick another name (try the dice button)'; return false; } entry.name = nm; CHS.name = entry.name; if (rank < 10) { board.push(entry); board.sort((a, b) => a.t - b.t); board.length = Math.min(board.length, 10); } }
     else entry.name = CHS.name || 'Driver';
@@ -549,7 +553,7 @@ function chLbRender(el, track, pending, mark) {
   el.dataset.lbTrack = track; el.textContent = '';
   const course = TRACKS[track].course, shared = (SB.status === 'live' || SB.status === 'cached') && SB.db;
   let rows;
-  if (shared) rows = chSharedEntries(course).map(e => ({ name: e.name, t: e.t, date: e.at ? new Date(e.at).toISOString().slice(0, 10) : '', me: e.me }));
+  if (shared) rows = chSharedEntries(course).map(e => ({ name: e.name, t: e.t, date: chSafeAt(e.at) ? new Date(e.at).toISOString().slice(0, 10) : '', me: e.me }));
   else rows = chBoard(track).map(e => ({ name: e.name, t: e.t, date: e.date, me: true }));
   if (pending) { rows.push({ ...pending, pending: true, me: true }); rows.sort((x, y) => x.t - y.t); }
   const note = document.createElement('div'); note.style.cssText = 'font-size:12px;opacity:.65;margin:0 0 4px';
