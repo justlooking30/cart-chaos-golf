@@ -489,6 +489,7 @@ addEventListener('keydown', e => { if (CH.hold === 'fly' && !e.repeat) { e.preve
 addEventListener('pointerdown', e => { if (CH.hold === 'fly') chFlyEnd(); }, true);
 
 function ttFinish() {
+  if (TT.run && TT.run.daily && typeof dailyFinish === 'function') { dailyFinish(); return; } // today's Daily Challenge has its own board and card (js/daily.js)
   const t = TT.run, track = t.track, total = t.t, board = chBoard(track); tone(1046, .3, 'triangle', .2); chFanfare();
   const rank = board.filter(e => e.t < total).length, qualifies = rank < 10 || (!!SB.db && !CHS.name), prevBest = board[0] && board[0].t, newBest = !board.length || total < prevBest;
   ttStop(); if (G.state === 'drive') chComplete('lap');

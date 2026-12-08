@@ -26,6 +26,7 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `range.js` | Difficulty levels (`DIFFS`), the shot tracer and the driving range (`startRange()`) |
 | `island.js` | The secret island (Lava Lagoon): the island hole and its terrain hooks (`isleShape`, `isleColor`, `H.isle`), palms, tiki torches, the volcano with smoke, the ring of cliffs, the reef that turns boats back, the flight rules |
 | `isleplay.js` | The island visit: landing and welcome scene, Flo and Island Paul, the lei, the lock on leaving, Lava Lagoon with Flo as host, the Aloha goal and cosmetics, flying home, Exit to title |
+| `volcano.js` | The volcano course (#120): fly down into the crater and play 18 putting holes in a lava cavern. Wraps `heightAt`, `surfAt`, `stepBall`, `ballStop`, `holeDone`, `enterAim` and the flight / tick hooks while `G.volc` is on (nothing in other files changes); the 18 holes (`VOLC_HOLES`), the scorecard, the best score (`ccg-volcano-best`) and the exits (Fly home, Exit to title). Test hooks: `VOLC`, `volcBegin()`, `volcStartHole(i)` |
 | `family.js` | Family / Classic golf: swaps Daisy's lines and text when the mode changes (`famApply`) and shows the first-launch choice. The mode, the parent gate and the adult toggles live in `adult.js` (`famOn()`, `setMode()`) |
 | `main.js` | Main loop (`frame()`) and start-up; also exposes `window.__golf` for tests |
 
@@ -40,3 +41,5 @@ loaded yet). Keep start-up code (`loadHole(0)`, `requestAnimationFrame(frame)`) 
 
 When adding a file, add its `<script>` tag to `index.html` in the right place and start it with `'use strict';`.
 - `paulrun.js` (after `paul.js`): Daisy runs Paul over after his bad shots in Vs Paul. Hooks: `paulBallStop()`, `updatePaul()` and `paulFrame()` in `paul.js`.
+
+- `dailycore.js` / `daily.js`: the Daily Challenge. One seeded Time Trial track per UTC day (same for everyone), a per-day shared board `daily-<YYYY-MM-DD>` (claude.ai) or a local best (`ccg-daily`), a title button and a short results card. A run is a Time Trial run with `TT.run.daily` set; `ttFinish` hands it to `dailyFinish`.
