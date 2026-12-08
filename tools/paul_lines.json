@@ -486,5 +486,53 @@
  {
   "t": "Safe travels, old chap. Mind the pigeons.",
   "angry": false
+ },
+ {
+  "t": "Hole to you. Well played.",
+  "angry": false
+ },
+ {
+  "t": "That hole's yours.",
+  "angry": false
+ },
+ {
+  "t": "That hole's mine.",
+  "angry": false
+ },
+ {
+  "t": "I will take that one.",
+  "angry": false
+ },
+ {
+  "t": "We'll halve that one.",
+  "angry": false
+ },
+ {
+  "t": "Halved. Honours even.",
+  "angry": false
+ },
+ {
+  "t": "You got me. Drinks are on me.",
+  "angry": false
+ },
+ {
+  "t": "Drinks are on you, then. Something cold, please.",
+  "angry": false
+ },
+ {
+  "t": "Halved. We split the tab.",
+  "angry": false
+ },
+ {
+  "t": "Well played. The lemonades are on me.",
+  "angry": false
+ },
+ {
+  "t": "Well played, me. You owe me a lemonade.",
+  "angry": false
+ },
+ {
+  "t": "Halved. We both get a lemonade.",
+  "angry": false
  }
 ]

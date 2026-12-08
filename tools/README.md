@@ -47,3 +47,5 @@ All from the MakeHuman community asset packs (http://www.makehumancommunity.org/
 - `build_flo_voice.py`: records Flo's lines (`flo_lines.json`, Kokoro voice af_bella) into `voices/voice-flo.js`. Island Paul's lines live in `paul_lines.json`; add new ones and run `build_paul_voice.py ... --merge` to record only the missing lines.
 - `tests/secret_island.js`: flies to the secret island for real (desktop and phone), plays Lava Lagoon, checks the lock, the boat current and Exit to title. `SHOTS=1` writes screenshots to `docs/shots/secret-island/`.
 - `tests/voice_coverage.test.js`: fails if any spoken line (static literals in speech calls, plus every line table incl. the Family set) has no recorded clip.
+
+- `tests/match_play.test.js`: match play against Paul (#108): status maths, early finish ("You win 2 and 1"), halves, the scorecard / HUD text and the stake (drinks on the loser in Classic, lemonades in Family). `build_voices.py ... --merge` records only the lines a voice pack is missing.
