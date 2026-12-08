@@ -52,7 +52,7 @@ function entPickSpot() {
   const bad = q => { const hy = heightAt(q.x, q.z); return trees.some(t => Math.hypot(q.x - t.x, q.z - t.z) < t.tr + 3) || surfAt(q.x, q.z) === 'water' || hy < y0 - 2 || hy > y0 + 5; };
   let best = null; // the candidate whose ground is dry and level and whose DRAWN cart is least covered by the menu or cut off by the screen edge (the sea is on one side of this hole)
   for (const k of cands) {
-    const q = entGroundAt(k.x, k.y); if (!q) continue; const r = entRect(q, entFacing(q, k.x), 1), cv = r ? entCover(r) : { under: 1e9, off: 1e9 }, c = cv.under + cv.off * 2 + (bad(q) ? 1e9 : 0);
+    const q = entGroundAt(k.x, k.y); if (!q) continue; const r = entRect(q, entFacing(q, k.x), 1), cv = r ? entCover(r) : { under: 1e9, off: 1e9 }, c = cv.under + cv.off * 2 + (bad(q) ? 1e9 : 0) - (r ? (r.x1 - r.x0) * (r.y1 - r.y0) * .001 : 0); // all else equal, the bigger (closer) cart wins
     if (!best || c < best.c) best = { k, q, c };
   }
   const c = best ? best.k : cands[2]; let spot = best ? best.q : (entGroundAt(vw / 2, vh - 6) || new V3(-8, y0, 14));
