@@ -25,6 +25,11 @@ const entLine = () => (famOn() ? ENT_LINE.family : ENT_LINE.chaos);
 const entIdle = () => G.state === 'title' && LOAD.finished && FAMILY.chosen && $('modePick').classList.contains('hidden') && !sheetOpen() && !document.hidden;
 
 // where on the screen the cart parks: the roomiest free area around the title panel (left / right gap, or the strip under it)
+const entY0 = () => heightAt(0, 12); // the tee-box height: a flat plane near the action keeps the maths stable on this hilly, coastal hole
+function entGroundAt(sx, sy) { // screen point -> where its ray meets that plane
+  const vw = innerWidth, vh = innerHeight, o = camera.position.clone(), d = new V3(sx / vw * 2 - 1, 1 - sy / vh * 2, .5).unproject(camera).sub(o).normalize();
+  if (d.y > -.02) return null; const t = (entY0() - o.y) / d.y; return o.clone().addScaledVector(d, t);
+}
 function entPickSpot() {
   const vw = innerWidth, vh = innerHeight, p = (document.querySelector('#title .tmain') || document.body).getBoundingClientRect();
   // candidate screen points for the cart's WHEELS (its feet): a side gap, or the strip under the panel with the wheels at the very bottom edge
@@ -70,16 +75,19 @@ function entWarm() { // compile the cart's shaders and upload its textures befor
     cart.group.traverse(o => { for (const m of (o.material ? [].concat(o.material) : [])) for (const k in m) { const v = m[k]; if (v && v.isTexture) renderer.initTexture(v); } });
   } catch (e) { console.warn('entrance warm-up skipped:', e && e.message); }
 }
-function entFit() { // squeeze the cart if even the best spot would crop it at the screen edge or tuck it behind the menu panel (small phones, where the strip under the panel is short)
-  const vw = innerWidth, vh = innerHeight, pn = (document.querySelector('#title .tmain') || document.body).getBoundingClientRect(); let sc = 1;
-  for (let i = 0; i < 5; i++) {
+function entFit() { // park her so the cart is fully on screen: lift it off the bottom edge, then squeeze it if the free strip under the panel is still too short
+  const vw = innerWidth, vh = innerHeight, pn = (document.querySelector('#title .tmain') || document.body).getBoundingClientRect(); let sc = 1, fy = ENT.sy;
+  camera.updateMatrixWorld(true);
+  for (let i = 0; i < 10; i++) {
+    const q = entGroundAt(ENT.sx, fy); if (q) { q.y = heightAt(q.x, q.z); ENT.spot.copy(q); }
     cart.group.scale.setScalar(sc); cart.pos.copy(ENT.spot); cart.h = ENT.h1; placeCart(); cart.group.updateMatrixWorld(true);
     const bx = new THREE.Box3(); cart.group.traverseVisible(o => { if (o.isMesh) bx.expandByObject(o); }); // only what is actually drawn (the cart carries hidden props and spare parts)
     if (bx.isEmpty()) break; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) { const q = project(new V3(x, y, z)); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
-    const under = x1 > pn.left && x0 < pn.right, top = under ? pn.bottom + 4 : 4, room = (vh - 4) - top, w = x1 - x0, h = y1 - y0;
-    if (y0 >= top - 1 && y1 <= vh - 3 && x0 >= 3 && x1 <= vw - 3) break;
-    sc *= clamp(Math.min(room / h, (vw - 8) / w) * .97, .55, .95);
+    for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) { const p = project(new V3(x, y, z)); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const under = x1 > pn.left && x0 < pn.right, top = under ? pn.bottom + 4 : 4, w = x1 - x0, h = y1 - y0;
+    if (y1 > vh - 4) { fy -= (y1 - (vh - 4)) + 1; continue; } // the near wheels hang below the edge: move her away from the camera a little
+    if (y0 < top - 1 || x0 < 3 || x1 > vw - 3) { sc *= clamp(Math.min(((vh - 4) - top) / h, (vw - 8) / w) * .97, .6, .95); fy = Math.max(fy, ENT.sy - 40); continue; }
+    break;
   }
   ENT.scale = sc; cart.group.scale.setScalar(sc);
 }
