@@ -3,3 +3,18 @@ PASS phone 20 fps: 12 s holding forward + BOOST after takeoff, still flying (low
 PASS phone 20 fps: 14 more s of hard turns and boost on/off, still flying (lowest 92.7 m)
 PASS phone 20 fps: hands off, it glided down and landed on the ground (27 s), no eject [[["fold","land",53.6666666666649]]]
 PASS phone: no JS errors 
+PASS desktop 10 fps: wings out at 120 mph by holding forward + BOOST (124 mph, 49.2 s game time)
+PASS desktop 10 fps: 25 s holding W + Shift (steering for the last 10), still flying (lowest 67.1 m)
+PASS desktop: no JS errors 
+PASS phone dive: wings out at 120 mph by holding forward + BOOST (125 mph, 28.0 s game time)
+PASS phone dive: holding a full nose-dive into the ground ejects, as a landing or a tree hit (a clear player mistake) [[["fold","crash",12.066666666666846],["eject","tree",12.066666666666846,11.128064557062963]]]
+PASS crashes off: wings out at 120 mph by holding forward + BOOST (125 mph, 27.7 s game time)
+PASS crashes off: the same nose-dive lands instead of ejecting [[["fold","land",12.933333333333556]]]
+PASS crashes off: no JS errors 
+PASS phone, heading 180°: from a standstill to wings in 7.0 s and 211 m (top 125 mph)
+PASS phone, heading 200°: from a standstill to wings in 6.8 s and 200 m (top 123 mph)
+PASS phone, heading 285°: from a standstill to wings in 7.3 s and 214 m (top 123 mph)
+PASS phone, heading 300°: from a standstill to wings in 7.5 s and 223 m (top 125 mph)
+PASS ground: no boost tops out at 30 mph (saw 30.3)
+PASS ground: boost goes past the cap (saw 104.7)
+ALL PASSED

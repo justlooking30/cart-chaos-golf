@@ -1,0 +1,51 @@
+phone-390x844
+  ok   title fits 390x844 (panel 198..647)
+  ok   no page scroll (390x844)
+  ok   the four title icon buttons sit in one row without overlapping
+  ok   About opens
+  ok   sheet panel is inside the viewport
+  ok   no horizontal overflow in the sheet
+  ok   sheet mentions MakeHuman
+  ok   sheet mentions Elvaerwyn
+  ok   sheet mentions MTKnife
+  ok   sheet mentions punkduck
+  ok   sheet mentions Kokoro-82M
+  ok   sheet mentions Apache-2.0
+  ok   sheet mentions three.js
+  ok   sheet mentions MIT
+  ok   sheet mentions OFL
+  ok   sheet mentions LDNOOBW
+  ok   sheet mentions CC-BY-4.0
+  ok   sheet mentions Privacy
+  ok   Privacy text in the sheet matches PRIVACY.md
+  ok   every ccg-* localStorage key in js/ is listed in the Privacy text
+  ok   Done button reachable by scrolling
+  ok   Done closes it
+  ok   tapping outside closes it
+  ok   no JS errors
+desktop
+  ok   title fits 1280x800 (panel 166..634)
+  ok   no page scroll (1280x800)
+  ok   the four title icon buttons sit in one row without overlapping
+  ok   About opens
+  ok   sheet panel is inside the viewport
+  ok   no horizontal overflow in the sheet
+  ok   sheet mentions MakeHuman
+  ok   sheet mentions Elvaerwyn
+  ok   sheet mentions MTKnife
+  ok   sheet mentions punkduck
+  ok   sheet mentions Kokoro-82M
+  ok   sheet mentions Apache-2.0
+  ok   sheet mentions three.js
+  ok   sheet mentions MIT
+  ok   sheet mentions OFL
+  ok   sheet mentions LDNOOBW
+  ok   sheet mentions CC-BY-4.0
+  ok   sheet mentions Privacy
+  ok   Privacy text in the sheet matches PRIVACY.md
+  ok   every ccg-* localStorage key in js/ is listed in the Privacy text
+  ok   Done button reachable by scrolling
+  ok   Done closes it
+  ok   tapping outside closes it
+  ok   no JS errors
+all passed

@@ -1,0 +1,5 @@
+PASS high: no JS errors 
+PASS low: no JS errors 
+FRAME ms (software GL, relative only) {"high":{"hole1":2,"hole10":1,"hole18":2},"low":{"hole1":2,"hole10":1,"hole18":1}}
+PASS Low graphics is not slower than High on holes 1, 10 and 18
+all passed

@@ -1,0 +1,12 @@
+PASS high: no JS errors 
+PASS low: no JS errors 
+FRAME ms (software GL, relative only) {"high":{"hole1":28,"hole10":3,"hole18":3},"low":{"hole1":30,"hole10":3,"hole18":2}}
+FAIL Low graphics is not slower than High on holes 1, 10 and 18
+PASS a real 3-key putt registers a stroke (0 -> 2, state aim)
+PASS keyboard putt: no JS errors
+PASS phone/family/low: flight enters the course
+PASS phone/family/low: hole 1 holed
+PASS phone/family/low: hole 2 holed
+PASS phone/family/low: Fly home works after two holes
+PASS phone/family/low: no JS errors, no network requests
+1 FAILED
