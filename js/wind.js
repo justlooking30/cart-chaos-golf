@@ -24,10 +24,21 @@ function windDrift(i, carry, yaw) {
   const a = windAccel(), t = flightTime(CLUBS[i], carry), f = fwdOf(yaw), rt = rightOf(yaw);
   return { along: .5 * t * t * (a.x * f.x + a.z * f.z), cross: .5 * t * t * (a.x * rt.x + a.z * rt.z) };
 }
-// expected break of a putt of length d aimed along yaw: lateral (right +) and along (long +) yards
+// the break of a putt of length d from the ball, aimed along yaw: a dry run of the real roll physics (rollPhys, the same slope + tilt + friction stepBall uses) at the speed that would just
+// reach the pin on a flat green. Returns the lateral miss (cross, right +) and how far long (+) or short (-) it finishes, in yards. Cached per (ball, pin, aim, difficulty).
+let _pbKey = '', _pbVal = null;
 function puttBreak(d, yaw) {
-  const a = tiltAccel(), dec = SURF.green.decel, f = fwdOf(yaw), rt = rightOf(yaw), k = d / dec; // push * time^2 / 2 = a * d / dec
-  return { along: k * (a.x * f.x + a.z * f.z), cross: k * (a.x * rt.x + a.z * rt.z) };
+  const x0 = G.ball.x, z0 = G.ball.z, key = [x0.toFixed(2), z0.toFixed(2), d.toFixed(2), yaw.toFixed(3), G.diff, H.name, H.tilt ? H.tilt.x + ',' + H.tilt.z + ',' + H.tilt.g : 0, heightAt(x0 + 1, z0 + 1).toFixed(3)].join();
+  if (key === _pbKey) return _pbVal;
+  const f = fwdOf(yaw), rt = rightOf(yaw), s0 = surfAt(x0, z0), dec0 = (SURF[s0] && SURF[s0].decel) || 6, sp0 = Math.sqrt(2 * dec0 * d), dt = 1 / 60;
+  let x = x0, z = z0, vx = f.x * sp0, vz = f.z * sp0;
+  for (let t = 0; t < 30; t += dt) {
+    const surf = surfAt(x, z); if (surf === 'water' || surf === 'ob') break;
+    const P = rollPhys(x, z, surf); vx += P.ax * dt; vz += P.az * dt;
+    const sp = Math.hypot(vx, vz), ns = Math.max(0, sp - P.dec * dt); if (ns <= .05 && P.slopeA < P.dec) break;
+    if (sp > 0) { vx *= ns / sp; vz *= ns / sp; } x += vx * dt; z += vz * dt;
+  }
+  const dx = x - x0, dz = z - z0; _pbKey = key; return (_pbVal = { along: dx * f.x + dz * f.z - d, cross: dx * rt.x + dz * rt.z });
 }
 
 /* ---------------- HUD ---------------- */
@@ -55,16 +66,17 @@ for (let i = 0; i < BREAK_N; i++) {
   m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.renderOrder = 5; breakGroup.add(m); breakArrows.push(m);
 }
 function breakHintUpdate() {
-  const on = G.state === 'aim' && H && !G.range && G.club === PUTTER && G.meter.phase === 0 && !!H.tilt && surfAt(G.ball.x, G.ball.z) === 'green';
+  const on = G.state === 'aim' && H && !G.range && G.club === PUTTER && G.meter.phase === 0 && surfAt(G.ball.x, G.ball.z) === 'green';
   breakGroup.visible = !!on; if (!on) return;
-  const t = H.tilt, strength = clamp(t.g * tiltScale() / .02, .25, 1.2), phi = Math.atan2(-t.x, -t.z), px = H.pin[0] - G.ball.x, pz = H.pin[1] - G.ball.z, L = Math.hypot(px, pz);
+  const px = H.pin[0] - G.ball.x, pz = H.pin[1] - G.ball.z, L = Math.hypot(px, pz);
   breakArrows.forEach((m, i) => {
-    const u = (i + .8) / (BREAK_N + .4), x = G.ball.x + px * u, z = G.ball.z + pz * u; // evenly along ball -> pin, nudged sideways by the lie so they read as a field
-    m.position.set(x, heightAt(x, z) + .07, z); m.rotation.y = phi; m.scale.setScalar(.35 + .55 * strength); m.material.opacity = L < 1.5 ? 0 : .28 + .3 * strength;
+    const u = (i + .8) / (BREAK_N + .4), x = G.ball.x + px * u, z = G.ball.z + pz * u, P = rollPhys(x, z, 'green'), mag = Math.hypot(P.ax, P.az) || 1e-6; // each arrow points the way the ball is pulled right there (slope + tilt)
+    const strength = clamp(mag / (GRAV * .7 * .02), .25, 1.2);
+    m.position.set(x, heightAt(x, z) + .07, z); m.rotation.y = Math.atan2(-P.ax / mag, -P.az / mag); m.scale.setScalar(.35 + .55 * strength); m.material.opacity = L < 1.5 ? 0 : .28 + .3 * strength;
   });
 }
 function breakWord() { // short text for the Lie line: "breaks left 1.4 ft" over the putt (or '' when it's dead flat)
-  if (!H || !H.tilt) return '';
+  if (!H) return '';
   const d = d2(G.ball, H.pinV), b = puttBreak(d, yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z)), ft = Math.abs(b.cross) * 3;
   return ft < .4 ? 'flat' : `breaks ${b.cross > 0 ? 'right' : 'left'} ~${ft.toFixed(1)} ft`;
 }

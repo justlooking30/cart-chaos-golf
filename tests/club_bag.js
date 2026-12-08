@@ -27,8 +27,9 @@ const inter = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 
         const sa = window.surfAt; for (const s of ['rough', 'bunker', 'fairway']) { window.surfAt = () => s; out['lie_' + s] = Math.round(bagInfo().clubs[5].carry) / Math.round(clubCarry(5)); } window.surfAt = sa;
         // putting
         const pin = H.pin; const gx = pin[0], gz = pin[1] - 10; G.ball.set(gx, heightAt(gx, gz) + BALL_R, gz); wind(0, 0, 0);
+        const ha = window.heightAt; window.heightAt = () => 0; // flat ground, so these cases test the tilt maths on its own (real terrain slope is covered by tests/putt_read.js)
         const put = (tilt, diff) => { setDiff(diff || 'normal'); H.tilt = tilt; const I = bagInfo(); return I.putt; };
-        out.pL = put({ x: 1, z: 0, g: .03 }); out.pR = put({ x: -1, z: 0, g: .03 }); out.pFlat = put({ x: 0, z: 1, g: 0 }); out.pDown = put({ x: 0, z: 1, g: .03 }); out.pUp = put({ x: 0, z: -1, g: .03 }); out.pLE = put({ x: 1, z: 0, g: .03 }, 'easy');
+        out.pL = put({ x: 1, z: 0, g: .03 }); out.pR = put({ x: -1, z: 0, g: .03 }); out.pFlat = put({ x: 0, z: 1, g: 0 }); out.pDown = put({ x: 0, z: 1, g: .03 }); out.pUp = put({ x: 0, z: -1, g: .03 }); out.pLE = put({ x: 1, z: 0, g: .03 }, 'easy'); window.heightAt = ha;
         return { out, calm: { pl: calm.playsLike, need: calm.need, d: calm.d }, head: head.playsLike, tail: tail.playsLike, cross: { pl: cross.playsLike, w: cross.wind }, headE: headE.playsLike };
       });
       const o = m.out; const near = (a, b, t) => Math.abs(a - b) <= t;
