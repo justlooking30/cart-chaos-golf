@@ -5,7 +5,7 @@
 // respected by speak() / tone(). Family mode uses her Family line and outfit (famApply() has already swapped both). Only recorded clips are used.
 // Loaded after family.js, before main.js; runs its own light rAF loop, and does nothing outside state 'title'.
 
-const ENT = { scale: 1, warm: false, camT: null, played: false, state: 'wait', t: 0, wait: 0, start: null, spot: null, h0: 0, h1: 0, len: 1, said: false, honked: false, last: 0, shown: false, capUntil: 0 };
+const ENT = { leave: false, parkT: 0, hl: 0, scale: 1, warm: false, camT: null, played: false, state: 'wait', t: 0, wait: 0, start: null, spot: null, h0: 0, h1: 0, len: 1, said: false, honked: false, last: 0, shown: false, capUntil: 0 };
 const ENT_LINE = { chaos: 'Cart girl at your service! What are we having?', family: 'Cart coming through!' }; // both are recorded Kokoro lines (tools/daisy_lines.json)
 const ENT_MS = 3300; // drive-in time
 {
@@ -100,16 +100,18 @@ function entBegin() {
   ENT.h0 = Math.atan2(ENT.spot.x - ENT.start.x, ENT.spot.z - ENT.start.z);
   ENT.len = Math.hypot(ENT.spot.x - ENT.start.x, ENT.spot.z - ENT.start.z);
   ENT.played = true; ENT.t = 0; ENT.said = false; ENT.honked = false;
-  seatGirl(); cart.group.visible = true; cart.active = false; cart.girl.visible = true; ENT.shown = true; entFit();
+  seatGirl(); cart.group.visible = true; cart.active = false; cart.girl.visible = true; ENT.shown = true; entFit(); ENT.leave = ENT.scale < .7; ENT.parkT = 0; // a cart squeezed to a speck (tiny phones: the strip under the menu is too short) drives off after the line instead of parking as a dot
   if (reduceMotion()) { ENT.state = 'park'; entPark(); entSay(); return; } // reduced motion: a static pose, no drive-in
   ENT.state = 'drive'; cart.pos.copy(ENT.start); cart.h = ENT.h0; placeCart();
 }
+function entFinishLeave() { cart.group.visible = false; cart.v = 0; entUnscale(); ENT.shown = false; ENT.state = 'done'; entEl().classList.add('hidden'); }
 function entEnd(hide) { // leaving the title (or skipping): stop the voice and the caption
   ENT.state = 'done'; entEl().classList.add('hidden'); try { stopClip(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   if (hide && ENT.shown) { cart.group.visible = false; cart.v = 0; ENT.shown = false; }
   if (hide || G.state !== 'title') entUnscale();
 }
-function entSkip(hide) { // any tap or key: jump to the parked pose (or hide the cart if a game mode is starting)
+function entSkip(hide) {
+  if (ENT.state === 'leave') { entFinishLeave(); return; } // any tap or key: jump to the parked pose (or hide the cart if a game mode is starting)
   if (ENT.state === 'drive') { ENT.state = 'park'; entPark(); entEl().classList.add('hidden'); try { stopClip(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} ENT.said = true; }
   if (hide) entEnd(true);
 }
@@ -134,6 +136,12 @@ function entLoop(now) {
   } else if (ENT.state === 'park') {
     if (t - (ENT.poseT || 0) > .08) { ENT.poseT = t; poseGirl(cart.girl, 'sit', t); const u = cart.girl.userData; if (u) { u.lookYaw = .3 * Math.sin(t * .8); u.lookPitch = 0; u.lookT = t; } } // a gentle idle at ~12 Hz keeps the parked cart cheap (Low quality)
     if (ENT.capUntil && t > ENT.capUntil) { ENT.capUntil = 0; entEl().classList.add('hidden'); }
+    if (ENT.leave) { if (!ENT.parkT) ENT.parkT = t; if (t - ENT.parkT > 3.8) { if (reduceMotion()) entFinishLeave(); else { ENT.state = 'leave'; ENT.t = 0; ENT.hl = cart.h; } } }
+  } else if (ENT.state === 'leave') { // too small to sit parked: she drives back off the way she came
+    ENT.t += dt; const k = clamp(ENT.t / 1.8, 0, 1), h0 = cart.h, want = Math.atan2(ENT.start.x - ENT.spot.x, ENT.start.z - ENT.spot.z);
+    cart.h = wrap(ENT.hl + wrap(want - ENT.hl) * clamp(k * 3, 0, 1)); cart.pos.lerpVectors(ENT.spot, ENT.start, k * k); cart.pos.y = heightAt(cart.pos.x, cart.pos.z);
+    cart.v = k * 8; placeCart(); cart.wheels.forEach(w => { w.rotation.x += cart.v * dt / .3; }); trackTurn(h0, dt); poseGirl(cart.girl, 'sit', t);
+    if (k >= 1) entFinishLeave();
   }
   // the caption stays beside the cart and clear of the menu panel: above, below, to the right or to the left, whichever fits
   const el = entEl(); if (!el.classList.contains('hidden') && ENT.spot) {
