@@ -252,8 +252,8 @@ function siGreetTick(dt) {
   const f = siMakeFigs(), S = SIP.back ? SI_SCRIPT_BACK : SI_SCRIPT, now = performance.now() / 1000, t = SIP.t; if (SIP.skip) { SIP.t = t > S.end ? t : S.end; SIP.skip = false; }
   const c = cart.pos, fwd = cartFwd(), right = new V3(fwd.z, 0, -fwd.x), P = siFootAt(c); // you have stepped out of the cart: Flo and Island Paul stand ahead of you, facing you
   const leiNear = !SIP.back && t >= S.leiAt - 1.6 && t < S.leiAt + 1.8;
-  const hw = Math.tan(31 * Math.PI / 180) * camera.aspect, w = Math.min(.95, 3 * hw * .55); // half the gap between them: narrower on a portrait phone so both stay in frame
-  const floGoal = new V3().copy(P).addScaledVector(fwd, leiNear ? 1.8 : 2.7).addScaledVector(right, leiNear ? .3 - w * .35 : .3 - w), ipGoal = new V3().copy(P).addScaledVector(fwd, 3.2).addScaledVector(right, .3 + w);
+  const hw = Math.tan(31 * Math.PI / 180) * camera.aspect, w = Math.min(.95, 3 * hw * .3); // half the gap between them: narrower on a portrait phone so both stay in frame
+  const lf = leiNear ? .3 - w * .35 : .3 - w, floGoal = new V3().copy(P).addScaledVector(fwd, leiNear ? 2.3 : 2.7).addScaledVector(right, lf), ipGoal = new V3().copy(P).addScaledVector(fwd, 3.6).addScaledVector(right, leiNear ? lf + Math.max(.64, w * 1.6) : .3 + w); // (Island Paul stands clear of Flo's shoulder at the lei)
   const walkF = siStepTo(f.flo, floGoal, 3.2, dt), walkP = siStepTo(f.ip, ipGoal, 2.8, dt);
   if (!walkF || f.flo.position.distanceTo(floGoal) < 1.3) siFacing(f.flo, P, dt, 12); if (!walkP || f.ip.position.distanceTo(ipGoal) < 1.3) siFacing(f.ip, P, dt, 12); // face you as soon as they are close
   for (const l of S.lines) if (!l.done && t >= l.t) { l.done = true; if (l.who === 'flo') floSay(l.text, l.d + .3); else ipSay(l.text, l.d + .3); }
@@ -267,7 +267,7 @@ function siGreetTick(dt) {
   f.flo.userData.lookT = now; f.flo.userData.lookYaw = 0;
   // camera: from the seat, stepping out to the spot beside the cart, then an eye-level look at the two of them (the cart is behind you, nothing between)
   const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(c), k = clamp((t - .2) / 1.2, 0, 1), e = k * k * (3 - 2 * k), at = seat.clone().lerp(P, e); at.y += Math.sin(k * Math.PI) * .08;
-  const look = f.flo.position.clone().lerp(f.ip.position, .45); look.y += 1.3; siCamLook(at, look, dt, 6);
+  const look = f.flo.position.clone().lerp(f.ip.position, leiNear ? .12 : .5); look.y += 1.3; siCamLook(at, look, dt, 14); // (for the lei the camera favours Flo, so she is centred even on a portrait phone)
   SIP.footPos = P.clone(); SIP.leiShow = SIP.leiOn && t < S.leiAt + 2.4 ? 1 : 0.0001;
   if (t >= S.end) { SIP.phase = 'walk'; SIP.t = 0; SIP.walkFrom = P.clone(); }
 }
