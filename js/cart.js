@@ -17,8 +17,9 @@ const CARTSEAT = { top: .86, legs: [-1.84, .86, -1.76, .96], inboard: 0 }; // in
 const seatY = u => CARTSEAT.top + .08 - .9 * u.pelvis.scale.x;
 const seatX = side => side * (.3 - CARTSEAT.inboard);
 const SEAT_TOP = CARTSEAT.top;
-const DAISY_FAM = { H: 1.52, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy_family.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true }; // Family mode outfit (capri pants and a polo): same MPFB rig, models/daisy_family.glb.js -> window.CCG_MODELS.daisy_family
-const DAISY = { H: 1.52, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true, std: null }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
+const DAISY_H = 1.66; // a normal adult woman (about 5 ft 5); she was 1.52 and read as small next to the cart (roof ~1.9) and a player whose eyes are at 1.75 (#115)
+const DAISY_FAM = { H: DAISY_H, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy_family.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true }; // Family mode outfit (capri pants and a polo): same MPFB rig, models/daisy_family.glb.js -> window.CCG_MODELS.daisy_family
+const DAISY = { H: DAISY_H, S: 1, seat: 0, glbDrop: .09, GLB_URL: 'models/daisy.glb', GLB_YAW: 0, glb: null, modelRequested: false, isDaisy: true, std: null }; // about 5 ft; S is the stand-in's scale, seat lifts her pelvis in the cart
 function makeGirl() {
   const g = new THREE.Group();
   const skin = M(0xd9a487, { roughness: .55 }), shirt = M(0xd8586e, { roughness: .95 }), skort = M(0xf2f2ee, { roughness: .9 });
