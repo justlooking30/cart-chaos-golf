@@ -1,0 +1,39 @@
+PASS phone: first launch shows the two-option choice
+PASS phone: choosing Family is stored and applied
+PASS phone: the choice is remembered (no second prompt)
+PASS phone: first-launch screen: no JS errors
+PASS phone: every Family line has a Kokoro clip (heart + nicole), none falls back to the browser voice
+PASS phone: Family line set has no flirting (no Marry me, 💍, 😘)
+PASS phone: Family: no "Bar tab" wording (HUD, menu, card say Snack tab)
+PASS phone: Family: hole, match and round-complete cards say Snack tab, never Bar tab
+PASS phone: Family: a forced bad shot gets a friendly reaction, no chase
+PASS phone: Family: her reaction line is from the Family set
+PASS phone: Family: never entered the chase or the run-over states
+PASS phone: Family: the drink menu is alcohol-free (and so is every day's menu), no cigar offers
+PASS phone: Family: drink menu subtitle always says snack tab (4 builds, incl. after a mode switch), Virgin Transfusion has no vodka
+PASS phone: Family: drink-making camera never looks up and stays at eye level
+PASS phone: Family: the Footlong line is neutral
+PASS phone: Family: no ejection at ~100 mph into a tree
+PASS phone: Family: 0 browser-voice fallbacks during play
+PASS phone: Family: no JS errors
+PASS phone: Family: Paul's bad shot (water) has no run-over
+PASS phone: Paul vs (family): no JS errors
+PASS phone: Full chaos regression: Paul's bad shot still triggers the run-over
+PASS phone: Paul vs (chaos): no JS errors
+PASS phone: gate shows "Grown-up check: hold for 3 seconds" in Family mode, toggles have descriptions
+PASS phone: Off is dark and On is gold
+PASS phone: locked: Full chaos and the adult toggles do nothing without the check
+PASS phone: a short tap does not unlock
+PASS phone: releasing before 3 seconds does not unlock
+PASS phone: holding for 3 seconds unlocks
+PASS phone: unlocked: an adult toggle can change in Family (Family set only)
+PASS phone: switching back to Full chaos restores everything
+PASS phone: chaos round trip: every swapped object keeps its own values (Virgin Transfusion, Footlong, Sports drink, lines)
+PASS phone: Full chaos: a bad shot still brings the Daisy chase
+PASS phone: Full chaos: ejection at ~100 mph into a tree still happens
+PASS phone: Full chaos: alcohol is back on the menu
+PASS phone: gate + Full chaos: no JS errors
+PASS phone: Daisy outfit hook: uses daisyFamily when present, else the current Daisy
+PASS phone: outfit: no JS errors
+
+37/37 passed

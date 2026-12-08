@@ -6,3 +6,34 @@ PASS desktop: every Family line has a Kokoro clip (heart + nicole), none falls b
 PASS desktop: Family line set has no flirting (no Marry me, 💍, 😘)
 PASS desktop: Family: no "Bar tab" wording (HUD, menu, card say Snack tab)
 PASS desktop: Family: hole, match and round-complete cards say Snack tab, never Bar tab
+PASS desktop: Family: a forced bad shot gets a friendly reaction, no chase
+PASS desktop: Family: her reaction line is from the Family set
+PASS desktop: Family: never entered the chase or the run-over states
+PASS desktop: Family: the drink menu is alcohol-free (and so is every day's menu), no cigar offers
+PASS desktop: Family: drink menu subtitle always says snack tab (4 builds, incl. after a mode switch), Virgin Transfusion has no vodka
+PASS desktop: Family: drink-making camera never looks up and stays at eye level
+PASS desktop: Family: the Footlong line is neutral
+PASS desktop: Family: no ejection at ~100 mph into a tree
+PASS desktop: Family: 0 browser-voice fallbacks during play
+PASS desktop: Family: no JS errors
+PASS desktop: Family: Paul's bad shot (water) has no run-over
+PASS desktop: Paul vs (family): no JS errors
+PASS desktop: Full chaos regression: Paul's bad shot still triggers the run-over
+PASS desktop: Paul vs (chaos): no JS errors
+PASS desktop: gate shows "Grown-up check: hold for 3 seconds" in Family mode, toggles have descriptions
+PASS desktop: Off is dark and On is gold
+PASS desktop: locked: Full chaos and the adult toggles do nothing without the check
+PASS desktop: a short tap does not unlock
+PASS desktop: releasing before 3 seconds does not unlock
+PASS desktop: holding for 3 seconds unlocks
+PASS desktop: unlocked: an adult toggle can change in Family (Family set only)
+PASS desktop: switching back to Full chaos restores everything
+PASS desktop: chaos round trip: every swapped object keeps its own values (Virgin Transfusion, Footlong, Sports drink, lines)
+PASS desktop: Full chaos: a bad shot still brings the Daisy chase
+PASS desktop: Full chaos: ejection at ~100 mph into a tree still happens
+PASS desktop: Full chaos: alcohol is back on the menu
+PASS desktop: gate + Full chaos: no JS errors
+PASS desktop: Daisy outfit hook: uses daisyFamily when present, else the current Daisy
+PASS desktop: outfit: no JS errors
+
+37/37 passed
