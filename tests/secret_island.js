@@ -82,12 +82,14 @@ async function visit(S, label) {
   const g1 = await S.ev(() => siGoalView()); check(g1.name === 'Find the secret island', tag + `after the first flight the entry reveals "Find the secret island" (${g1.name})`);
   await IN.release(); if (!res.arrived) return false;
   await until(S, () => SIP.phase === 'glide', 5); await S.frames(1.4); await S.shot('02-landing');
-  await until(S, () => SIP.phase === 'greet', 20); await S.frames(5); await S.shot('03-flo-and-paul');
+  await until(S, () => SIP.phase === 'greet', 20);
+  await S.frames(4); await S.shot('03-flo-and-paul');
   const cs = await S.ev(() => ({ on: SI.on, isle: !!H.isle, st: G.state, flo: SIP.figs && SIP.figs.flo.visible, ip: SIP.figs && SIP.figs.ip.visible, glbF: SIP.figs && SIP.figs.floCfg.glb ? 1 : 0, glbP: SIP.figs && SIP.figs.ipCfg.glb ? 1 : 0 }));
   check(cs.on && cs.isle && cs.st === 'drive' && cs.flo && cs.ip, tag + `landed: the island hole is loaded, Flo and Island Paul are there (${JSON.stringify(cs)})`);
   check(cs.glbF === 1 && cs.glbP === 1, tag + 'Flo and Island Paul use the character models (Daisy and Paul rigs, recoloured)');
   const said = await S.ev(() => ({ b: bubble.text, who: SIP.who })); check(/Aloha|Flo|lagoon/i.test(said.b) && /Flo|Paul/.test(said.who), tag + `Flo and Island Paul speak (${said.who}: ${said.b})`);
   // the welcome: you have stepped out of the cart, and Flo and Island Paul are on screen, face-on, with nothing between you and them
+  await until(S, () => SIP.phase === 'greet' && SIP.t > 3.5, 30); await S.frames(.5);
   await until(S, () => SIP.phase === 'greet' && SIP.t > 3.5, 30); await S.frames(.5);
   const fr = () => S.ev(() => { camera.updateMatrixWorld(true); const ray = new THREE.Raycaster(), out = {}; const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos);
     out.dbg = JSON.stringify([cam.pos, cam.yaw, SIP.figs.flo.position, SIP.figs.ip.position, SIP.t].map(v => v.toArray ? v.toArray().map(x => +x.toFixed(1)) : +v.toFixed(2))); out.fromSeat = Math.hypot(cam.pos.x - seat.x, cam.pos.z - seat.z); out.fromCart = Math.hypot(cam.pos.x - cart.pos.x, cam.pos.z - cart.pos.z);
@@ -99,11 +101,17 @@ async function visit(S, label) {
         if (hits.length) { ok = false; why = 'hidden behind ' + (hits[0].object.name || hits[0].object.type); break; } }
       const faceYaw = Math.atan2(cam.pos.x - fig.position.x, cam.pos.z - fig.position.z), diff = Math.abs(((fig.rotation.y - faceYaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
       out[name] = ok && diff < .6 ? 'ok' : (ok ? 'not facing you (' + diff.toFixed(2) + ')' : why); }
+    { const camRt = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), rect = fig => { const xs = [], ys = []; for (const side of [-.34, .34]) for (const dy of [0, 1.85]) { const q = project(fig.position.clone().setY(fig.position.y + dy).addScaledVector(camRt, side)); xs.push(q.x); ys.push(q.y); } return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }; }; // a person: 68 cm wide (arms and a hat brim included), 1.85 m tall
+      const a = rect(SIP.figs.flo), c = rect(SIP.figs.ip), ox = Math.min(a.r, c.r) - Math.max(a.l, c.l), oy = Math.min(a.b, c.b) - Math.max(a.t, c.t); out.overlapPx = ox > 0 && oy > 0 ? Math.round(ox) : 0; out.flo = a; out.ip = c; }
     return out; });
-  await S.frames(2.5); const f0 = await fr(); check(f0.Flo === 'ok' && f0['Island Paul'] === 'ok', tag + `during the greeting both are fully in frame, shoulders included (${JSON.stringify(f0)})`);
+  // from the first spoken line both are already on screen, fully in frame and not standing in front of each other
+  const fl = await until(S, () => SI_SCRIPT.lines[0].done || SI_SCRIPT_BACK.lines[0].done, 20); await S.frames(.15);
+  const f00 = await fr(); check(fl && f00.Flo === 'ok' && f00['Island Paul'] === 'ok' && f00.overlapPx === 0 && /Aloha|Welcome/.test(await S.ev(() => bubble.text)), tag + `from Flo's first line both are in frame, side by side with no overlap (${JSON.stringify({ Flo: f00.Flo, Paul: f00['Island Paul'], overlapPx: f00.overlapPx })})`);
+  check(await S.ev(() => !IPAUL_LINES.land || SIP.who !== 'Island Paul' || SIP.t > 0), tag + 'Island Paul does not speak before he is on screen');
+  await S.frames(2.5); const f0 = await fr(); check(f0.Flo === 'ok' && f0['Island Paul'] === 'ok' && f0.overlapPx === 0, tag + `during the greeting both are fully in frame, shoulders included (${JSON.stringify(f0)})`);
   await until(S, () => SIP.leiOn, 60); await S.frames(1.6);
   const f1 = await fr(); check(f1.fromSeat > 1 && f1.fromCart > 1.2, tag + `you stepped out of the cart for the welcome (${f1.fromSeat.toFixed(1)} m from the seat, ${f1.fromCart.toFixed(1)} m from the cart)`);
-  check(f1.Flo === 'ok' && f1['Island Paul'] === 'ok', tag + `Flo and Island Paul are on screen, face-on and not hidden at the lei (${JSON.stringify(f1)})`);
+  check(f1.Flo === 'ok' && f1['Island Paul'] === 'ok' && f1.overlapPx === 0, tag + `Flo and Island Paul are on screen, not overlapping,, face-on and not hidden at the lei (${JSON.stringify(f1)})`);
   await S.shot('04-lei');
   check(await S.ev(() => SIP.leiOn && !$('isleLei').hidden), tag + 'Flo puts the lei on you: first-person lei and the HUD icon');
   await until(S, () => SIP.phase === 'free', 90); await S.frames(.5);

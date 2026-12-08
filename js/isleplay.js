@@ -239,11 +239,11 @@ function siLoadIsle() {
 }
 function siCamLook(from, to, dt, rate = 8) { const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z; cam.pos.copy(from); cam.yaw = lerpAngle(cam.yaw, yawTo(dx, dz), Math.min(1, dt * rate)); cam.pitch = lerp(cam.pitch, Math.atan2(dy, Math.hypot(dx, dz)), Math.min(1, dt * rate)); cam.roll = 0; }
 const SI_SCRIPT = (() => { // the welcome scene: [time, who, line, secs]; the lei goes on at LEI_AT
-  const L = FLO_LINES, P = IPAUL_LINES; let t = .6; const out = [], add = (who, text, gap = .5) => { const d = lineSecs(text); out.push({ t, who, text, d }); t += d + gap; };
-  add('flo', L.hi, .25); add('flo', L.meet, .25); add('ip', P.hi, .25); add('flo', L.hold, .2); const leiAt = t; t += 2.4; add('flo', L.lei, .25); add('flo', L.rule, .25);
+  const L = FLO_LINES, P = IPAUL_LINES; let t = 1.6; const out = [], add = (who, text, gap = .5) => { const d = lineSecs(text); out.push({ t, who, text, d }); t += d + gap; }; // (the first line waits for the camera to settle on them)
+  add('flo', L.hi, .25); add('flo', L.meet, .25); add('ip', P.hi, .25); add('ip', P.land, .25); add('flo', L.hold, .2); const leiAt = t; t += 2.4; add('flo', L.lei, .25); add('flo', L.rule, .25);
   return { lines: out, leiAt, end: t + .4 };
 })();
-const SI_SCRIPT_BACK = (() => { let t = .6; const out = [], add = (who, text, gap = .5) => { const d = lineSecs(text); out.push({ t, who, text, d }); t += d + gap; }; add('flo', FLO_LINES.back); add('flo', FLO_LINES.tee); return { lines: out, end: t + .2 }; })();
+const SI_SCRIPT_BACK = (() => { let t = 1.6; const out = [], add = (who, text, gap = .5) => { const d = lineSecs(text); out.push({ t, who, text, d }); t += d + gap; }; add('flo', FLO_LINES.back); add('flo', FLO_LINES.tee); return { lines: out, end: t + .2 }; })();
 
 const siFootAt = (c, side = 1.7) => { const fw = cartFwd(), r = new V3(fw.z, 0, -fw.x); const p = c.clone().addScaledVector(r, side).addScaledVector(fw, -.1); p.y = heightAt(p.x, p.z) + 1.65; return p; }; // where you stand after stepping out on the driver's side
 function siFacing(fig, pos, dt, rate = 8) { fig.rotation.y = lerpAngle(fig.rotation.y, Math.atan2(pos.x - fig.position.x, pos.z - fig.position.z), Math.min(1, dt * rate)); }
@@ -252,8 +252,13 @@ function siGreetTick(dt) {
   const f = siMakeFigs(), S = SIP.back ? SI_SCRIPT_BACK : SI_SCRIPT, now = performance.now() / 1000, t = SIP.t; if (SIP.skip) { SIP.t = t > S.end ? t : S.end; SIP.skip = false; }
   const c = cart.pos, fwd = cartFwd(), right = new V3(fwd.z, 0, -fwd.x), P = siFootAt(c); // you have stepped out of the cart: Flo and Island Paul stand ahead of you, facing you
   const leiNear = !SIP.back && t >= S.leiAt - 1.6 && t < S.leiAt + 1.8;
-  const hw = Math.tan(31 * Math.PI / 180) * camera.aspect, w = Math.min(.95, 3 * hw * .3); // half the gap between them: narrower on a portrait phone so both stay in frame
-  const lf = leiNear ? .3 - w * .35 : .3 - w, floGoal = new V3().copy(P).addScaledVector(fwd, leiNear ? 2.3 : 2.7).addScaledVector(right, lf), ipGoal = new V3().copy(P).addScaledVector(fwd, 3.6).addScaledVector(right, leiNear ? lf + Math.max(.64, w * 1.6) : .3 + w); // (Island Paul stands clear of Flo's shoulder at the lei)
+  // side by side at the same distance, with a gap that keeps both fully in frame and clear of each other: a portrait phone gets them a little farther back, a wide screen a little closer
+  const portrait = camera.aspect < 1, D = portrait ? 3.5 : 2.8, w = portrait ? .42 : .8, floGoal = new V3().copy(P).addScaledVector(fwd, D).addScaledVector(right, .3 - w), ipGoal = new V3().copy(P).addScaledVector(fwd, D).addScaledVector(right, .3 + w);
+  if (!SIP.placed) { // they are already there when the scene opens, and the camera is already on them
+    SIP.placed = true; for (const [g, goal] of [[f.flo, floGoal], [f.ip, ipGoal]]) { g.position.copy(goal); g.position.y = heightAt(goal.x, goal.z); siFacing(g, P, 1, 99); }
+    const l0 = floGoal.clone().lerp(ipGoal, .5); l0.y += 1.3; const dx = l0.x - P.x, dy = l0.y - P.y, dz = l0.z - P.z; cam.pos.copy(P); cam.yaw = yawTo(dx, dz); cam.pitch = Math.atan2(dy, Math.hypot(dx, dz)); cam.roll = 0;
+  }
+  const pax = paxFig(); pax.visible = t >= 1.6; // (the passenger's waving arm is hidden while the camera is still next to the seat)
   const walkF = siStepTo(f.flo, floGoal, 3.2, dt), walkP = siStepTo(f.ip, ipGoal, 2.8, dt);
   if (!walkF || f.flo.position.distanceTo(floGoal) < 1.3) siFacing(f.flo, P, dt, 12); if (!walkP || f.ip.position.distanceTo(ipGoal) < 1.3) siFacing(f.ip, P, dt, 12); // face you as soon as they are close
   for (const l of S.lines) if (!l.done && t >= l.t) { l.done = true; if (l.who === 'flo') floSay(l.text, l.d + .3); else ipSay(l.text, l.d + .3); }
@@ -267,9 +272,9 @@ function siGreetTick(dt) {
   f.flo.userData.lookT = now; f.flo.userData.lookYaw = 0;
   // camera: from the seat, stepping out to the spot beside the cart, then an eye-level look at the two of them (the cart is behind you, nothing between)
   const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(c), k = clamp((t - .2) / 1.2, 0, 1), e = k * k * (3 - 2 * k), at = seat.clone().lerp(P, e); at.y += Math.sin(k * Math.PI) * .08;
-  const look = f.flo.position.clone().lerp(f.ip.position, leiNear ? .12 : .5); look.y += 1.3; siCamLook(at, look, dt, 14); // (for the lei the camera favours Flo, so she is centred even on a portrait phone)
+  const look = f.flo.position.clone().lerp(f.ip.position, .5); look.y += 1.3; siCamLook(P, look, dt, 14);
   SIP.footPos = P.clone(); SIP.leiShow = SIP.leiOn && t < S.leiAt + 2.4 ? 1 : 0.0001;
-  if (t >= S.end) { SIP.phase = 'walk'; SIP.t = 0; SIP.walkFrom = P.clone(); }
+  if (t >= S.end) { SIP.phase = 'walk'; SIP.t = 0; SIP.walkFrom = P.clone(); pax.visible = true; }
 }
 function siWalkTick(dt) { // on foot to the tee
   const f = siMakeFigs(), T = new V3(0, heightAt(0, -1) + 1.65, -1), D = 3.4, k = clamp(SIP.t / D, 0, 1), e = k * k * (3 - 2 * k), now = performance.now() / 1000;
@@ -297,10 +302,10 @@ function siRollTick(dt) {
   } else {
     cart.v = Math.max(0, cart.v - dt * 11); const f2 = cartFwd(); cart.pos.addScaledVector(f2, cart.v * dt); cart.pos.y = heightAt(cart.pos.x, cart.pos.z);
     DRV.pitch = lerp(DRV.pitch, 0, Math.min(1, dt * 5)); DRV.roll = lerp(DRV.roll, 0, Math.min(1, dt * 5)); cart.group.position.copy(cart.pos); cart.group.rotation.set(DRV.pitch, cart.h, DRV.roll); cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
-    poseGirl(paxFig(), 'ride', performance.now() / 1000, { air: false, lat: 0, accel: 0, bump: 0 }); if (t > .3 && !SIP.landSaid) { SIP.landSaid = true; ipSay(IPAUL_LINES.land, 3.6); }
+    poseGirl(paxFig(), 'ride', performance.now() / 1000, { air: false, lat: 0, accel: 0, bump: 0 });
     cam.pos.lerp(new V3(c.x + 6.5, c.y + 2.4, c.z - 7.5), Math.min(1, dt * 2)); siCamLook(cam.pos.clone(), c.clone().add(new V3(0, 1, 3)), dt, 5);
     for (const g of [f.flo, f.ip]) { siFigPose(g, g === f.flo ? f.floCfg : f.ipCfg, 'stand', t, {}); }
-    if (cart.v <= .05 && t > .5) { SIP.script = false; SIP.phase = 'greet'; SIP.t = 0; $('isleSkip').classList.add('on'); SIP.back = !!SI.done; SI_SCRIPT.lines.forEach(l => l.done = false); SI_SCRIPT_BACK.lines.forEach(l => l.done = false); SIP.visited = true; SIP.landSaid = false; }
+    if (cart.v <= .05 && t > .5) { SIP.script = false; SIP.phase = 'greet'; SIP.t = 0; SIP.placed = false; $('isleSkip').classList.add('on'); SIP.back = !!SI.done; SI_SCRIPT.lines.forEach(l => l.done = false); SI_SCRIPT_BACK.lines.forEach(l => l.done = false); SIP.visited = true; SIP.landSaid = false; }
   }
 }
 
@@ -367,7 +372,8 @@ function siLoadHome() {
   scatterGrass(cart.pos); cam.pos.set(cart.pos.x + 9, cart.pos.y + 3, cart.pos.z); flightStart(); SIP.phase = ''; SIP.leiShow = 0; SIP.bye = 0; SIP.script = false; SIP.away = false; touchMode('drive');
   const f = siMakeFigs(); f.flo.visible = f.ip.visible = false; $('fade').style.opacity = 0; showMsg('Aloha! 🌺', 'Fly west to the coast', 3);
 }
-function siReset() { // everything back to normal: used by Exit to title and by the flight home
+function siReset() {
+  try { paxFig().visible = true; } catch (e) {} // everything back to normal: used by Exit to title and by the flight home
   SIP.foot = false; document.body.classList.remove('isleFoot'); SIP.phase = ''; SIP.script = false; SIP.play = false; SIP.bye = 0; SIP.skip = false; SIP.leiShow = 0; SIP.leiK = 0; SIP.leiOn = false; if (SIP.lei) SIP.lei.visible = false; SIP.back = false;
   if (SIP.prev && G.secret) { G.course = SIP.prev.course; G.hole = SIP.prev.hole; G.scores = SIP.prev.scores; G.vsPaul = SIP.prev.vsPaul; }
   G.secret = false; siFloLook(false); if (SIP.figs) SIP.figs.flo.visible = SIP.figs.ip.visible = false;
