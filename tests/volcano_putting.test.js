@@ -52,25 +52,25 @@ const SHOT_HOLES = new Set([0, 2, 6, 9, 13, 17]);
 
 async function enterByFlight(S) {
   await fly(S, { dx: 3, dz: 2, y: await S.ev(() => VOL.H) + 18, h: 0, s: 28, p: -.25, vy: -14 });
-  return until(S, () => G.volc && H.volc && G.state === 'aim', 20);
+  return until(S, () => G.volc && H.volcg && G.state === 'aim', 20);
 }
 
 async function fullRound(S, label) {
   const tag = label + ': ';
   check(await enterByFlight(S), tag + 'flying down into the crater enters the course');
   await S.frames(.5);
-  const st = await S.ev(() => ({ name: H.name, par: H.par, volc: !!H.volc, club: CLUBS[G.club].name, n: VOLC_HOLES.length, pars: VOLC_HOLES.map(h => h.par), course: G.course, cur: curHoles().length, fl: FL.on, sky: skyDome.visible, bar: document.getElementById('volcBar').classList.contains('on') }));
-  check(st.volc && st.name === 'Warm Rock' && st.n === 18 && st.cur === 18 && st.club === 'Putter', tag + `hole 1 is Warm Rock, 18 holes, putter only (${JSON.stringify(st)})`);
+  const st = await S.ev(() => ({ name: H.name, par: H.par, volc: !!H.volcg, club: CLUBS[G.club].name, n: VOLC_HOLES.length, pars: VOLC_HOLES.map(h => h.par), course: G.course, cur: curHoles().length, fl: FL.on, sky: skyDome.visible, bar: document.getElementById('volcBar').classList.contains('on') }));
+  check(st.volc && st.name === 'Sunny Welcome' && st.n === 18 && st.cur === 18 && st.club === 'Putter', tag + `hole 1 is Sunny Welcome, 18 holes, putter only (${JSON.stringify(st)})`);
   check(st.pars.every(p => p === 2 || p === 3) && new Set(await S.ev(() => VOLC_HOLES.map(h => h.name))).size === 18, tag + 'all 18 holes are par 2 or 3 and have their own name');
   { const w = await S.ev(() => { const d = document.getElementById('drinkBtn'), c = document.querySelector('#tr, #hudRight, .card#tr'); return { wind: H.wind.mph, ax: windAccel().length(), row: document.getElementById('windMph').textContent, drink: getComputedStyle(d).display }; });
-    check(w.wind === 0 && w.ax === 0 && w.row === '0' && w.drink === 'none', label + `: calm underground (wind ${w.row} mph, no drift) and the drink button is hidden (${w.drink})`); }
-  check(!st.fl && !st.sky && st.bar, tag + 'wings folded, the sky is closed over, the Exit buttons are showing');
+    check(w.wind <= 4 && w.drink === 'none', label + `: calm weather (a ${w.row} mph breeze at most) and the drink button is hidden (${w.drink})`); }
+  check(!st.fl && st.sky && st.bar, tag + 'wings folded, the open sky is there, the Exit buttons are showing');
   const names = [], total = { strokes: 0, par: 0 };
   for (let i = 0; i < 18; i++) {
     await S.frames(1.2); if (SHOT_HOLES.has(i)) await S.shot(`hole${String(i + 1).padStart(2, '0')}`);
-    const hn = await S.ev(() => ({ i: G.hole, name: H.name, par: H.par, surf: surfAt(0, 0), pinSurf: surfAt(H.pin[0], H.pin[1]), lava: surfAt(30, 30), pinY: H.pinV.y })); names.push(hn.name);
+    const hn = await S.ev(() => ({ i: G.hole, name: H.name, par: H.par, surf: surfAt(0, 0), pinSurf: surfAt(H.pin[0], H.pin[1]), pinY: H.pinV.y, grass: !!H.idMap, lights: sun.intensity > 2, weather: H.wind.mph })); names.push(hn.name);
     const r = await playHole(S, i);
-    check(r.ok && hn.i === i && hn.surf === 'green' && hn.pinSurf === 'green' && hn.lava === 'water', tag + `hole ${i + 1} ${hn.name} (par ${hn.par}) holed out in ${r.strokes}`);
+    check(r.ok && hn.i === i && hn.surf === 'green' && hn.pinSurf === 'green' && hn.grass && hn.lights && hn.weather <= 4, tag + `hole ${i + 1} ${hn.name} (par ${hn.par}) holed out in ${r.strokes}`);
     if (!r.ok) { await S.ev(() => { G.scores[G.hole] = 9; G.state = 'card'; }); }
     total.strokes += await S.ev(() => G.scores[G.hole]); total.par += hn.par;
     if (i === 17) break;
@@ -80,7 +80,7 @@ async function fullRound(S, label) {
   const card = await S.ev(() => ({ txt: document.getElementById('cardBody').textContent, rows: document.querySelectorAll('#cardBody table.sc tr').length, scores: G.scores.slice(), best: localStorage.getItem('ccg-volcano-best'), hide: document.getElementById('card').classList.contains('hidden') }));
   await S.shot('scorecard');
   const sum = card.scores.reduce((a, b) => a + b, 0), pars = await S.ev(() => volcPars());
-  check(!card.hide && card.rows === 20 && /Volcano round complete/.test(card.txt), tag + `the final card shows all 18 holes (${card.rows} rows)`);
+  check(!card.hide && card.rows === 20 && /Gardens round complete/.test(card.txt), tag + `the final card shows all 18 holes (${card.rows} rows)`);
   check(card.scores.length === 18 && sum === total.strokes && card.txt.includes(`${sum} (`) && card.txt.includes(`par ${pars}`) && pars === total.par, tag + `scorecard totals are right (${sum} strokes, par ${pars})`);
   check(card.best === String(sum) && /New best/.test(card.txt), tag + `the best score is saved under ccg-volcano-best (${card.best})`);
   return { sum };
@@ -90,16 +90,16 @@ async function exitTests(S, label, hole, how) {
   const tag = `${label}: `;
   check(await enterByFlight(S), tag + 'entered by flight');
   await S.ev(h => volcStartHole(h), hole); await S.frames(1);
-  check(await S.ev(h => G.volc && G.hole === h && H.volc, hole), tag + `on hole ${hole + 1}`);
+  check(await S.ev(h => G.volc && G.hole === h && H.volcg, hole), tag + `on hole ${hole + 1}`);
   if (how === 'fly') {
-    await S.page.locator('#volcFly').click(); const ok = await until(S, () => !G.volc && !H.volc && H.drive && G.state === 'drive' && FL.on, 20);
+    await S.page.locator('#volcFly').click(); const ok = await until(S, () => !G.volc && !H.volcg && H.drive && G.state === 'drive' && FL.on, 20);
     const r = await S.ev(() => ({ d: Math.hypot(cart.pos.x - VOL.pos.x, cart.pos.z - VOL.pos.z), y: cart.pos.y - VOL.pos.y, sky: skyDome.visible, ok: curHoles().length, fog: scene.fog.density, bar: document.getElementById('volcBar').classList.contains('on') }));
     check(ok && r.d > 40 && r.y > 60 && r.sky && !r.bar, tag + `Fly home from hole ${hole + 1}: back over the sea in Free Drive, flying, sky restored (${JSON.stringify(r)})`);
-    await S.frames(2); check(await S.ev(() => !G.volc && curHoles()[0].name !== 'Warm Rock'), tag + 'the island hole list is back');
+    await S.frames(2); check(await S.ev(() => !G.volc && curHoles()[0].name !== 'Sunny Welcome'), tag + 'the island hole list is back');
     // and the crater works a second time
     check(await enterByFlight(S), tag + 'the crater can be entered again after flying home');
   } else {
-    await S.page.locator('#volcTitle').click(); const ok = await until(S, () => G.state === 'title' && !G.volc && !H.volc, 20);
+    await S.page.locator('#volcTitle').click(); const ok = await until(S, () => G.state === 'title' && !G.volc && !H.volcg, 20);
     check(ok && await S.ev(() => document.getElementById('volcBar').classList.contains('on') === false && !document.getElementById('title').classList.contains('hidden')), tag + `Exit to title from hole ${hole + 1} goes to the title screen`);
   }
 }
@@ -130,20 +130,26 @@ async function exitTests(S, label, hole, how) {
     // 3. Leaving at any time: from the first, a middle and the last hole, by both exits (and the card button mid-hole)
     { const S = await session(browser, port, { phone: false, mode: 'chaos' }); await exitTests(S, 'exit', 0, 'fly'); await exitTests(S, 'exit', 8, 'title'); check(S.errors.length === 0, `exits (1): no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
     { const S = await session(browser, port, { phone: true, mode: 'family' }); await exitTests(S, 'exit phone', 17, 'fly'); await exitTests(S, 'exit phone', 4, 'title'); check(S.errors.length === 0, `exits (2): no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
-    // 4. Lava is a penalty with a drop; the card button peeks mid-round; crystals bounce; the sweeper moves
+    // 4. Water is a penalty with a drop; the little bridge carries the ball; the windmill bounces it; the card button peeks mid-round; tier and birds are there
     { const S = await session(browser, port, { phone: false, mode: 'chaos' }); await enterByFlight(S); await S.frames(1);
-      await S.ev(() => { G.aimYaw = yawTo(8, 0); hit(.5, 0); G.ff = true; }); await until(S, () => G.state !== 'flight', 20, .3); await S.frames(.5);
-      const lv = await S.ev(() => ({ str: G.strokes, bx: G.ball.x, bz: G.ball.z, sf: surfAt(G.ball.x, G.ball.z), m: $('msg').textContent }));
-      check(lv.str === 2 && lv.sf === 'green' && Math.hypot(lv.bx, lv.bz) < .01 && /lava/i.test(lv.m), `lava: +1 penalty, the ball is back at the tee (${lv.str} strokes, "${lv.m.slice(0, 40)}")`);
+      await S.ev(() => volcStartHole(7)); await S.frames(1); // Pond Peek: pond at (-13, 22)
+      await S.ev(() => { G.ball.set(-4, heightAt(-4, 22) + BALL_R, 22); G.aimYaw = yawTo(-9, 0); hit(.5, 0); G.ff = true; }); await until(S, () => G.state !== 'flight', 20, .3); await S.frames(.5);
+      const wt = await S.ev(() => ({ str: G.strokes, sf: surfAt(G.ball.x, G.ball.z), m: $('msg').textContent, x: G.ball.x }));
+      check(wt.str === 2 && wt.sf !== 'water' && /splash|water/i.test(wt.m), `water: +1 penalty and a drop (${wt.str} strokes, "${wt.m.slice(0, 40)}")`);
       await until(S, () => G.state === 'aim', 20, .3); await S.page.locator('#volcCard').click(); await S.frames(.3);
       check(await S.ev(() => !$('card').classList.contains('hidden') && G.state === 'card' && $('cardBody').textContent.includes('Scorecard')), 'the Card button shows the scorecard mid-hole');
       await S.page.locator('#volcCardClose').click(); await S.frames(.3); check(await S.ev(() => G.state === 'aim' && $('card').classList.contains('hidden')), 'closing it goes back to aiming');
-      await S.ev(() => volcStartHole(3)); await S.frames(1); // Crystal Garden: a putt straight into the first crystal bounces back
-      const bo = await S.ev(() => { G.ball.set(-1.6, heightAt(-1.6, 3) + BALL_R, 3); G.aimYaw = yawTo(0, 1); hit(.3, 0); G.ff = false; return 1; });
-      await until(S, () => G.state !== 'flight', 20, .2); const b2 = await S.ev(() => ({ z: G.ball.z })); check(b2.z < 4.45, `a crystal bumper stops the ball (rest z=${b2.z.toFixed(2)})`);
-      await S.ev(() => volcStartHole(9)); await S.frames(.2); const p1 = await S.ev(() => VOLC.movers[0].g.position.x); await S.frames(1.2); const p2 = await S.ev(() => VOLC.movers[0].g.position.x);
-      check(Math.abs(p1 - p2) > .3, `the sweeping crystal on hole 10 moves (${p1.toFixed(2)} -> ${p2.toFixed(2)})`);
-      check(S.errors.length === 0, `hazards: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
+      await S.ev(() => volcStartHole(2)); await S.frames(1); // Little Bridge: water either side of the deck, grass on it
+      const br = await S.ev(() => ({ deck: surfAt(0, 15), left: surfAt(-6, 15), right: surfAt(6, 15), up: heightAt(0, 15) > H.waterLevels[0], planks: holeGroup.children.some(o => o.isInstancedMesh && o.count > 10) }));
+      check(br.deck === 'green' && br.left === 'water' && br.right === 'water' && br.up, `bridge: the deck is playable grass over the stream (${JSON.stringify(br)})`);
+      await S.ev(() => volcStartHole(5)); await S.frames(1); // Windmill Green: a putt at the base bounces back
+      const wm = await S.ev(() => { G.ball.set(1.2, heightAt(1.2, 14) + BALL_R, 14); G.aimYaw = yawTo(0, 6); hit(.35, 0); G.ff = false; return VOLC.mills.length; });
+      await until(S, () => G.state !== 'flight', 20, .2); const b2 = await S.ev(() => ({ z: G.ball.z })); check(wm === 1 && b2.z < 18.9, `a windmill bounces the ball (rest z=${b2.z.toFixed(2)})`);
+      await S.frames(1); const sa = await S.ev(() => VOLC.mills[0] ? VOLC.mills[0].rotation.z : 0); await S.frames(1); const sb = await S.ev(() => VOLC.mills[0].rotation.z); check(Math.abs(sb - sa) > .1, 'the windmill sails turn');
+      await S.ev(() => volcStartHole(6)); await S.frames(1); const ti = await S.ev(() => ({ lo: heightAt(0, 42) - heightAt(0, 52) }));
+      check(ti.lo < -.5, `two-tier green: the top tier is higher (${(-ti.lo).toFixed(2)} yd)`);
+      check(await S.ev(() => gullGroup.visible && H.flowers !== false && holeGroup.children.some(o => o.isInstancedMesh && o.count > 20)), 'birds and flowers are there');
+      check(S.errors.length === 0, `features: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
   } finally { await browser.close(); srv.close(); }
   console.log(failures ? failures + ' FAILED' : 'all passed'); process.exit(failures ? 1 : 0);
 })();

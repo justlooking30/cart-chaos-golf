@@ -396,3 +396,24 @@ body.touch #carryRead { bottom: calc(var(--iy, 0px) + 112px); font-size: calc(13
 /* #81: Paul's turn hides your club / to-pin box; the drink button dims while the cart moves (phones order only when stopped) */
 body.paulTurn #tr { display: none !important; }
 #drinkBtn.moving { opacity: .45; }
+
+/* club bag (#107) */
+#bagBtn { pointer-events: auto; margin-top: 4px; font: 700 calc(12px * var(--ts, 1)) var(--display); padding: 3px 10px; min-height: 28px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
+#bagBtn.on { background: var(--gold, #ffd54a); color: #2b1300; border-color: var(--gold, #ffd54a); } #bagBtn kbd { background: rgba(255,255,255,.2); }
+body.touch #bagBtn { min-height: 44px; padding: 0 14px; } body.touch #bagBtn kbd { display: none; }
+#bagPanel { position: absolute; box-sizing: border-box; overflow-y: auto; pointer-events: auto; padding: 8px 10px; border-radius: 14px; background: rgba(18,44,30,.88); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.35); font: 600 calc(13px * var(--ts, 1))/1.35 var(--body); text-align: left; }
+#bagPanel .bagHead { display: flex; justify-content: space-between; align-items: center; font: 700 calc(14px * var(--ts, 1)) var(--display); color: var(--gold, #ffd54a); }
+#bagPanel .bagClose { pointer-events: auto; border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 50%; width: 28px; height: 28px; font-size: 13px; cursor: pointer; }
+body.touch #bagPanel .bagClose { width: 44px; height: 44px; margin: -8px -6px -8px 0; }
+#bagPanel .bagBig { font: 700 calc(16px * var(--ts, 1))/1.25 var(--display); margin: 2px 0; } #bagPanel .bagBig b { color: var(--gold, #ffd54a); font-size: 1.2em; }
+#bagPanel .bagSub { color: var(--dim, #cfe8d6); font-size: calc(12px * var(--ts, 1)); font-weight: 600; } #bagPanel .bagSub b { color: #fff; }
+#bagPanel .bagArrow { display: inline-block; width: 1em; text-align: center; font-weight: 800; }
+#bagPanel .bagList { list-style: none; margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 6px; }
+#bagPanel .bagList button { width: 100%; min-height: 32px; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 9px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff; font: 700 calc(13px * var(--ts, 1)) var(--display); cursor: pointer; }
+body.touch #bagPanel .bagList button { min-height: 44px; }
+#bagPanel .bagList button.short { opacity: .62; } #bagPanel .bagList button.rec { border-color: var(--gold, #ffd54a); box-shadow: inset 0 0 0 1px var(--gold, #ffd54a); }
+#bagPanel .bagList button.sel { background: rgba(255,210,74,.34); }
+#bagPanel .bagList button.rec span::after { content: ' ★'; color: var(--gold, #ffd54a); }
+body.paulTurn #bagBtn, body.paulTurn #bagPanel { display: none !important; }
+body.driving #bagBtn, body.driving #bagPanel { display: none !important; }
+@media (max-width: 520px), (max-height: 520px) { #bagPanel .bagList { grid-template-columns: repeat(3, 1fr); } #bagPanel .bagList button { padding: 2px 7px; } }
