@@ -5,7 +5,7 @@
 // respected by speak() / tone(). Family mode uses her Family line and outfit (famApply() has already swapped both). Only recorded clips are used.
 // Loaded after family.js, before main.js; runs its own light rAF loop, and does nothing outside state 'title'.
 
-const ENT = { camT: null, played: false, state: 'wait', t: 0, wait: 0, start: null, spot: null, h0: 0, h1: 0, len: 1, said: false, honked: false, last: 0, shown: false, capUntil: 0 };
+const ENT = { warm: false, camT: null, played: false, state: 'wait', t: 0, wait: 0, start: null, spot: null, h0: 0, h1: 0, len: 1, said: false, honked: false, last: 0, shown: false, capUntil: 0 };
 const ENT_LINE = { chaos: 'Cart girl at your service! What are we having?', family: 'Cart coming through!' }; // both are recorded Kokoro lines (tools/daisy_lines.json)
 const ENT_MS = 3300; // drive-in time
 {
@@ -27,8 +27,8 @@ const entIdle = () => G.state === 'title' && LOAD.finished && FAMILY.chosen && $
 // where on the screen the cart parks: the roomiest free area around the title panel (left / right gap, or the strip under it)
 function entPickSpot() {
   const vw = innerWidth, vh = innerHeight, p = (document.querySelector('#title .tmain') || document.body).getBoundingClientRect();
-  const cands = [ { x: p.left * .42, y: vh * .8, room: p.left }, { x: vw - (vw - p.right) * .42, y: vh * .8, room: vw - p.right }, { x: vw / 2, y: (p.bottom + vh) / 2, room: (vh - p.bottom) * 1.2 } ];
-  cands.sort((a, b) => b.room - a.room);
+  // candidate screen points for the cart's WHEELS (its feet): a side gap, or the strip under the panel with the wheels at the very bottom edge
+  const cands = [ { x: p.left * .42, y: vh * .8 }, { x: vw - (vw - p.right) * .42, y: vh * .8 }, { x: vw / 2, y: vh - 6 } ];
   camera.updateMatrixWorld(true);
   const y0 = heightAt(0, 12); // the tee-box height: a flat plane near the action keeps the maths stable on this hilly, coastal hole
   const ground = (sx, sy) => { // screen point -> where its ray meets that plane
@@ -36,8 +36,16 @@ function entPickSpot() {
     if (d.y > -.02) return null; const t = (y0 - o.y) / d.y; return o.clone().addScaledVector(d, t);
   };
   const bad = q => { const hy = heightAt(q.x, q.z); return trees.some(t => Math.hypot(q.x - t.x, q.z - t.z) < t.tr + 3) || surfAt(q.x, q.z) === 'water' || hy < y0 - 2 || hy > y0 + 5; };
-  let c = cands.find(k => { const q = ground(k.x, k.y); return q && !bad(q); }) || cands[0]; // the roomiest area whose ground is dry and level (the sea is on one side of this hole)
-  let spot = ground(c.x, c.y) || ground(vw / 2, vh * .9) || new V3(-8, y0, 14);
+  // how much of the parked cart (feet to roof, about 1.25 x as wide as tall on screen) would sit under the panel or off the screen
+  const cost = q => {
+    const f = project(new V3(q.x, heightAt(q.x, q.z), q.z)), t = project(new V3(q.x, heightAt(q.x, q.z) + 2.6, q.z)), ch = Math.abs(f.y - t.y) + 4, cw = ch * 1.25, r = { x0: f.x - cw / 2, x1: f.x + cw / 2, y0: Math.min(f.y, t.y), y1: Math.max(f.y, t.y) };
+    const ov = (Math.max(0, Math.min(r.x1, p.right + 3) - Math.max(r.x0, p.left - 3))) * (Math.max(0, Math.min(r.y1, p.bottom + 3) - Math.max(r.y0, p.top - 3)));
+    const off = cw * ch - (Math.max(0, Math.min(r.x1, vw) - Math.max(r.x0, 0))) * (Math.max(0, Math.min(r.y1, vh) - Math.max(r.y0, 0)));
+    return ov + off * 2;
+  };
+  let best = null; // the candidate whose ground is dry and level and whose cart is least covered or cropped (the sea is on one side of this hole)
+  for (const k of cands) { const q = ground(k.x, k.y); if (!q) continue; const w = bad(q) ? 1e9 : 0, c = cost(q) + w; if (!best || c < best.c) best = { k, q, c }; }
+  const c = best ? best.k : cands[2]; let spot = best ? best.q : (ground(vw / 2, vh - 6) || new V3(-8, y0, 14));
   for (let k = 0; k < 12 && bad(spot); k++) { spot.x *= .78; spot.z += 1.5; } // still no good: slide toward the tee until it is level, dry ground
   spot.y = heightAt(spot.x, spot.z);
   // she starts off screen on the same side, level with the spot
@@ -54,6 +62,13 @@ function entSay() {
   speak(line, 'happy'); // respects Mute and the voice switch; a recorded clip (or silence if audio is still locked)
   const el = entEl(); el.innerHTML = ''; const w = document.createElement('span'); w.className = 'who'; w.textContent = 'Daisy'; el.append(w, line.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim());
   el.classList.remove('hidden'); ENT.capUntil = performance.now() / 1000 + 3.5;
+}
+function entWarm() { // compile the cart's shaders and upload its textures before she first draws: otherwise the first drive-in frames stall for ~100-240 ms
+  if (ENT.warm) return; ENT.warm = true;
+  try {
+    renderer.compile(scene, camera); // walks every object, visible or not
+    cart.group.traverse(o => { for (const m of (o.material ? [].concat(o.material) : [])) for (const k in m) { const v = m[k]; if (v && v.isTexture) renderer.initTexture(v); } });
+  } catch (e) { console.warn('entrance warm-up skipped:', e && e.message); }
 }
 function entBegin() {
   ENT.camT = clock.elapsedTime; // hold the slow title orbit still, so the parked cart stays where it was put
@@ -82,6 +97,7 @@ function entLoop(now) {
   if (G.state !== 'title') { ENT.camT = null; if (ENT.shown && !cart.active) { cart.group.visible = false; cart.v = 0; } if (ENT.state !== 'wait') entEnd(false); else ENT.state = 'done'; ENT.shown = false; return; }
   if (ENT.state === 'wait') {
     if (ENT.played || !entIdle()) { ENT.wait = 0; return; }
+    if (!ENT.warm) entWarm(); // while the title is idle, so the stall lands before anything moves
     ENT.wait += dt; if (ENT.wait > .6) entBegin(); return;
   }
   if (ENT.state === 'drive') {
