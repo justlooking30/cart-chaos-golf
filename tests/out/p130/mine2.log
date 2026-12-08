@@ -1,0 +1,185 @@
+PASS desktop/chaos/normal: text size applied (data-text-size=normal, --ts=1)
+PASS desktop/chaos/normal: Free Drive: the drink button shows
+PASS desktop/chaos/normal: entered the volcano
+PASS desktop/chaos/normal: underground: wind 0 mph, drink button hidden (display none)
+PASS desktop/chaos/normal: the resting ball does not drift
+PASS desktop/chaos/normal: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS desktop/chaos/normal: back on the ground in Free Drive: the drink button is back
+PASS desktop/chaos/normal: re-entered
+PASS desktop/chaos/normal: after Exit to title: volcOn cleared
+PASS desktop/chaos/normal: next normal hole: drink button is back ({"hidden":false,"disp":"block","w":137.75,"wind":9})
+PASS desktop/chaos/normal: no JS errors 
+PASS desktop/chaos/large: text size applied (data-text-size=large, --ts=1.15)
+PASS desktop/chaos/large: Free Drive: the drink button shows
+PASS desktop/chaos/large: entered the volcano
+PASS desktop/chaos/large: underground: wind 0 mph, drink button hidden (display none)
+PASS desktop/chaos/large: the resting ball does not drift
+PASS desktop/chaos/large: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS desktop/chaos/large: back on the ground in Free Drive: the drink button is back
+PASS desktop/chaos/large: no JS errors 
+PASS desktop/chaos/xl: text size applied (data-text-size=xl, --ts=1.3)
+PASS desktop/chaos/xl: Free Drive: the drink button shows
+PASS desktop/chaos/xl: entered the volcano
+PASS desktop/chaos/xl: underground: wind 0 mph, drink button hidden (display none)
+PASS desktop/chaos/xl: the resting ball does not drift
+PASS desktop/chaos/xl: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS desktop/chaos/xl: back on the ground in Free Drive: the drink button is back
+PASS desktop/chaos/xl: no JS errors 
+PASS desktop/family/normal: text size applied (data-text-size=normal, --ts=1)
+PASS desktop/family/normal: Free Drive: the drink button shows
+PASS desktop/family/normal: entered the volcano
+PASS desktop/family/normal: underground: wind 0 mph, drink button hidden (display none)
+PASS desktop/family/normal: the resting ball does not drift
+PASS desktop/family/normal: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS desktop/family/normal: back on the ground in Free Drive: the drink button is back
+PASS desktop/family/normal: re-entered
+PASS desktop/family/normal: after Exit to title: volcOn cleared
+PASS desktop/family/normal: next normal hole: drink button is back ({"hidden":false,"disp":"block","w":137.75,"wind":9})
+PASS desktop/family/normal: no JS errors 
+PASS desktop/family/xl: text size applied (data-text-size=xl, --ts=1.3)
+PASS desktop/family/xl: Free Drive: the drink button shows
+PASS desktop/family/xl: entered the volcano
+PASS desktop/family/xl: underground: wind 0 mph, drink button hidden (display none)
+PASS desktop/family/xl: the resting ball does not drift
+PASS desktop/family/xl: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS desktop/family/xl: back on the ground in Free Drive: the drink button is back
+PASS desktop/family/xl: no JS errors 
+PASS phone/chaos/normal: text size applied (data-text-size=normal, --ts=1)
+PASS phone/chaos/normal: Free Drive: the drink button shows
+PASS phone/chaos/normal: entered the volcano
+PASS phone/chaos/normal: underground: wind 0 mph, drink button hidden (display none)
+PASS phone/chaos/normal: the resting ball does not drift
+PASS phone/chaos/normal: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS phone/chaos/normal: back on the ground in Free Drive: the drink button is back
+PASS phone/chaos/normal: re-entered
+PASS phone/chaos/normal: after Exit to title: volcOn cleared
+PASS phone/chaos/normal: next normal hole: drink button is back ({"hidden":false,"disp":"block","w":44,"wind":9})
+PASS phone/chaos/normal: no JS errors 
+PASS phone/chaos/large: text size applied (data-text-size=large, --ts=1.15)
+PASS phone/chaos/large: Free Drive: the drink button shows
+PASS phone/chaos/large: entered the volcano
+PASS phone/chaos/large: underground: wind 0 mph, drink button hidden (display none)
+PASS phone/chaos/large: the resting ball does not drift
+PASS phone/chaos/large: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS phone/chaos/large: back on the ground in Free Drive: the drink button is back
+PASS phone/chaos/large: no JS errors 
+PASS phone/chaos/xl: text size applied (data-text-size=xl, --ts=1.3)
+PASS phone/chaos/xl: Free Drive: the drink button shows
+PASS phone/chaos/xl: entered the volcano
+PASS phone/chaos/xl: underground: wind 0 mph, drink button hidden (display none)
+PASS phone/chaos/xl: the resting ball does not drift
+PASS phone/chaos/xl: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS phone/chaos/xl: back on the ground in Free Drive: the drink button is back
+PASS phone/chaos/xl: no JS errors 
+PASS phone/family/normal: text size applied (data-text-size=normal, --ts=1)
+PASS phone/family/normal: Free Drive: the drink button shows
+PASS phone/family/normal: entered the volcano
+PASS phone/family/normal: underground: wind 0 mph, drink button hidden (display none)
+PASS phone/family/normal: the resting ball does not drift
+PASS phone/family/normal: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS phone/family/normal: back on the ground in Free Drive: the drink button is back
+PASS phone/family/normal: re-entered
+PASS phone/family/normal: after Exit to title: volcOn cleared
+PASS phone/family/normal: next normal hole: drink button is back ({"hidden":false,"disp":"block","w":44,"wind":9})
+PASS phone/family/normal: no JS errors 
+PASS phone/family/xl: text size applied (data-text-size=xl, --ts=1.3)
+PASS phone/family/xl: Free Drive: the drink button shows
+PASS phone/family/xl: entered the volcano
+PASS phone/family/xl: underground: wind 0 mph, drink button hidden (display none)
+PASS phone/family/xl: the resting ball does not drift
+PASS phone/family/xl: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS phone/family/xl: back on the ground in Free Drive: the drink button is back
+PASS phone/family/xl: no JS errors 
+PASS se/chaos/normal: text size applied (data-text-size=normal, --ts=1)
+PASS se/chaos/normal: Free Drive: the drink button shows
+PASS se/chaos/normal: entered the volcano
+PASS se/chaos/normal: underground: wind 0 mph, drink button hidden (display none)
+PASS se/chaos/normal: the resting ball does not drift
+PASS se/chaos/normal: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS se/chaos/normal: back on the ground in Free Drive: the drink button is back
+PASS se/chaos/normal: re-entered
+PASS se/chaos/normal: after Exit to title: volcOn cleared
+PASS se/chaos/normal: next normal hole: drink button is back ({"hidden":false,"disp":"block","w":44,"wind":9})
+PASS se/chaos/normal: no JS errors 
+PASS se/chaos/large: text size applied (data-text-size=large, --ts=1.15)
+PASS se/chaos/large: Free Drive: the drink button shows
+PASS se/chaos/large: entered the volcano
+PASS se/chaos/large: underground: wind 0 mph, drink button hidden (display none)
+PASS se/chaos/large: the resting ball does not drift
+PASS se/chaos/large: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS se/chaos/large: back on the ground in Free Drive: the drink button is back
+PASS se/chaos/large: no JS errors 
+PASS se/chaos/xl: text size applied (data-text-size=xl, --ts=1.3)
+PASS se/chaos/xl: Free Drive: the drink button shows
+PASS se/chaos/xl: entered the volcano
+PASS se/chaos/xl: underground: wind 0 mph, drink button hidden (display none)
+PASS se/chaos/xl: the resting ball does not drift
+PASS se/chaos/xl: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS se/chaos/xl: back on the ground in Free Drive: the drink button is back
+PASS se/chaos/xl: no JS errors 
+PASS se/family/normal: text size applied (data-text-size=normal, --ts=1)
+PASS se/family/normal: Free Drive: the drink button shows
+PASS se/family/normal: entered the volcano
+PASS se/family/normal: underground: wind 0 mph, drink button hidden (display none)
+PASS se/family/normal: the resting ball does not drift
+PASS se/family/normal: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS se/family/normal: back on the ground in Free Drive: the drink button is back
+PASS se/family/normal: re-entered
+PASS se/family/normal: after Exit to title: volcOn cleared
+PASS se/family/normal: next normal hole: drink button is back ({"hidden":false,"disp":"block","w":44,"wind":9})
+PASS se/family/normal: no JS errors 
+PASS se/family/xl: text size applied (data-text-size=xl, --ts=1.3)
+PASS se/family/xl: Free Drive: the drink button shows
+PASS se/family/xl: entered the volcano
+PASS se/family/xl: underground: wind 0 mph, drink button hidden (display none)
+PASS se/family/xl: the resting ball does not drift
+PASS se/family/xl: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS se/family/xl: back on the ground in Free Drive: the drink button is back
+PASS se/family/xl: no JS errors 
+PASS landscape/chaos/normal: text size applied (data-text-size=normal, --ts=1)
+PASS landscape/chaos/normal: Free Drive: the drink button shows
+PASS landscape/chaos/normal: entered the volcano
+PASS landscape/chaos/normal: underground: wind 0 mph, drink button hidden (display none)
+PASS landscape/chaos/normal: the resting ball does not drift
+PASS landscape/chaos/normal: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS landscape/chaos/normal: back on the ground in Free Drive: the drink button is back
+PASS landscape/chaos/normal: re-entered
+PASS landscape/chaos/normal: after Exit to title: volcOn cleared
+PASS landscape/chaos/normal: next normal hole: drink button is back ({"hidden":false,"disp":"block","w":44,"wind":9})
+PASS landscape/chaos/normal: no JS errors 
+PASS landscape/chaos/large: text size applied (data-text-size=large, --ts=1.15)
+PASS landscape/chaos/large: Free Drive: the drink button shows
+PASS landscape/chaos/large: entered the volcano
+PASS landscape/chaos/large: underground: wind 0 mph, drink button hidden (display none)
+PASS landscape/chaos/large: the resting ball does not drift
+PASS landscape/chaos/large: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS landscape/chaos/large: back on the ground in Free Drive: the drink button is back
+PASS landscape/chaos/large: no JS errors 
+PASS landscape/chaos/xl: text size applied (data-text-size=xl, --ts=1.3)
+PASS landscape/chaos/xl: Free Drive: the drink button shows
+PASS landscape/chaos/xl: entered the volcano
+PASS landscape/chaos/xl: underground: wind 0 mph, drink button hidden (display none)
+PASS landscape/chaos/xl: the resting ball does not drift
+PASS landscape/chaos/xl: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS landscape/chaos/xl: back on the ground in Free Drive: the drink button is back
+PASS landscape/chaos/xl: no JS errors 
+PASS landscape/family/normal: text size applied (data-text-size=normal, --ts=1)
+PASS landscape/family/normal: Free Drive: the drink button shows
+PASS landscape/family/normal: entered the volcano
+PASS landscape/family/normal: underground: wind 0 mph, drink button hidden (display none)
+PASS landscape/family/normal: the resting ball does not drift
+PASS landscape/family/normal: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS landscape/family/normal: back on the ground in Free Drive: the drink button is back
+PASS landscape/family/normal: re-entered
+PASS landscape/family/normal: after Exit to title: volcOn cleared
+PASS landscape/family/normal: next normal hole: drink button is back ({"hidden":false,"disp":"block","w":44,"wind":9})
+PASS landscape/family/normal: no JS errors 
+PASS landscape/family/xl: text size applied (data-text-size=xl, --ts=1.3)
+PASS landscape/family/xl: Free Drive: the drink button shows
+PASS landscape/family/xl: entered the volcano
+PASS landscape/family/xl: underground: wind 0 mph, drink button hidden (display none)
+PASS landscape/family/xl: the resting ball does not drift
+PASS landscape/family/xl: after Fly home: volcOn cleared (still flying, where the drink button is hidden in normal Free Drive flight too)
+PASS landscape/family/xl: back on the ground in Free Drive: the drink button is back
+PASS landscape/family/xl: no JS errors 
+all passed
