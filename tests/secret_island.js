@@ -130,8 +130,12 @@ async function visit(S, label) {
   await S.shot('09-cosmetics');
   await S.ev(() => { bubble.until = 0; bubble.text = ''; }); await IN.set([0, 1], true); await S.frames(3); const ub = await S.ev(() => ({ line: bubble.text, foot: SIP.foot })); await IN.release();
   check(ub.foot && !(await S.ev(() => FLO_LINES.locked.includes(bubble.text))), tag + 'unlocked: back on foot beside the cart, and Flo no longer says no');
-  await S.page.locator('#isleFly').click(); await S.frames(1.2);
-  check(await until(S, () => !SI.on && H.drive && FL.on, 20), tag + 'Fly home: back over the sea in Free Drive with the wings out');
+  // a stalled game (frames crawling, so game time barely moves) must not trap you on foot: the walk to the cart and the fade finish on the wall clock
+  await S.ev(() => { window.__dt0 = clock.getDelta; clock.getDelta = function () { this.elapsedTime += .0005; return .0005; }; });
+  await S.page.locator('#isleFly').click(); await S.frames(.5); check(await S.ev(() => SIP.phase === 'tocart'), tag + 'Fly home starts the walk back to the cart');
+  await S.page.waitForTimeout(9000); await S.frames(.3); await S.page.waitForTimeout(4500); await S.frames(.3);
+  check(await S.ev(() => !SI.on && H.drive && FL.on), tag + 'a stalled game still gets you home (the walk and the fade finish on the wall clock)');
+  await S.ev(() => { clock.getDelta = window.__dt0; });
   await S.frames(2); await S.shot('10-flying-home');
   const g2 = await S.ev(() => siGoalView()); check(g2.name === 'Aloha', tag + 'Goals now shows Aloha (done)');
   return true;
