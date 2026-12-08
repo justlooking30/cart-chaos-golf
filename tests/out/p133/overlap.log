@@ -1,0 +1,15 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.goto: Target page, context or browser has been closed
+Call log:
+[2m  - navigating to "http://localhost:9135/", waiting until "load"[22m
+
+    at /tmp/claude-0/s/228559957373/scratchpad/p133/tests/island_overlap.js:59:20 {
+  log: [
+    '  - navigating to "http://localhost:9135/", waiting until "load"'
+  ]
+}
+
+Node.js v22.23.5
