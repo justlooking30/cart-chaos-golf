@@ -53,7 +53,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log((c ? 'PASS ' 
     await page.waitForTimeout(1500);
     const q = await page.evaluate(() => ({ shown: /Test/.test(document.getElementById('chToast').textContent) && document.getElementById('chToast').classList.contains('show'), queued: HC.queue.some(x => /Test/.test(x[0])) ? 1 : 0 }));
     ok(!q.shown && q.queued === 1, `toast waits while fishing (shown=${q.shown}, queued=${q.queued})`);
-    await page.evaluate(() => { DRV.fish.phase = 'idle'; document.body.classList.remove('fcOn'); }); await page.waitForTimeout(7000);
+    await page.evaluate(() => { DRV.fish.phase = 'idle'; fishTutEnd(); }); await page.waitForTimeout(7000);
     const q2 = await page.evaluate(() => ({ queued: HC.queue.some(x => /Test/.test(x[0])) ? 1 : 0, shownSet: [...HC.shown].filter(t => /Test/.test(t)).length }));
     ok(q2.queued === 0 && q2.shownSet === 1, `toast shows once fishing ends (queued=${q2.queued}, shown=${q2.shownSet})`);
     await ctx.close();
