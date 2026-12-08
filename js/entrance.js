@@ -5,7 +5,7 @@
 // respected by speak() / tone(). Family mode uses her Family line and outfit (famApply() has already swapped both). Only recorded clips are used.
 // Loaded after family.js, before main.js; runs its own light rAF loop, and does nothing outside state 'title'.
 
-const ENT = { warm: false, camT: null, played: false, state: 'wait', t: 0, wait: 0, start: null, spot: null, h0: 0, h1: 0, len: 1, said: false, honked: false, last: 0, shown: false, capUntil: 0 };
+const ENT = { scale: 1, warm: false, camT: null, played: false, state: 'wait', t: 0, wait: 0, start: null, spot: null, h0: 0, h1: 0, len: 1, said: false, honked: false, last: 0, shown: false, capUntil: 0 };
 const ENT_LINE = { chaos: 'Cart girl at your service! What are we having?', family: 'Cart coming through!' }; // both are recorded Kokoro lines (tools/daisy_lines.json)
 const ENT_MS = 3300; // drive-in time
 {
@@ -70,6 +70,20 @@ function entWarm() { // compile the cart's shaders and upload its textures befor
     cart.group.traverse(o => { for (const m of (o.material ? [].concat(o.material) : [])) for (const k in m) { const v = m[k]; if (v && v.isTexture) renderer.initTexture(v); } });
   } catch (e) { console.warn('entrance warm-up skipped:', e && e.message); }
 }
+function entFit() { // squeeze the cart if even the best spot would crop it at the screen edge or tuck it behind the menu panel (small phones, where the strip under the panel is short)
+  const vw = innerWidth, vh = innerHeight, pn = (document.querySelector('#title .tmain') || document.body).getBoundingClientRect(); let sc = 1;
+  for (let i = 0; i < 5; i++) {
+    cart.group.scale.setScalar(sc); cart.pos.copy(ENT.spot); cart.h = ENT.h1; placeCart(); cart.group.updateMatrixWorld(true);
+    const bx = new THREE.Box3(); cart.group.traverseVisible(o => { if (o.isMesh) bx.expandByObject(o); }); // only what is actually drawn (the cart carries hidden props and spare parts)
+    if (bx.isEmpty()) break; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) { const q = project(new V3(x, y, z)); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    const under = x1 > pn.left && x0 < pn.right, top = under ? pn.bottom + 4 : 4, room = (vh - 4) - top, w = x1 - x0, h = y1 - y0;
+    if (y0 >= top - 1 && y1 <= vh - 3 && x0 >= 3 && x1 <= vw - 3) break;
+    sc *= clamp(Math.min(room / h, (vw - 8) / w) * .97, .55, .95);
+  }
+  ENT.scale = sc; cart.group.scale.setScalar(sc);
+}
+function entUnscale() { ENT.scale = 1; cart.group.scale.setScalar(1); } // the cart is shared with every game mode: always give it back at full size
 function entBegin() {
   ENT.camT = clock.elapsedTime; // hold the slow title orbit still, so the parked cart stays where it was put
   const pick = entPickSpot(); ENT.spot = pick.spot; ENT.start = pick.start; ENT.sx = pick.sx; ENT.sy = pick.sy;
@@ -78,13 +92,14 @@ function entBegin() {
   ENT.h0 = Math.atan2(ENT.spot.x - ENT.start.x, ENT.spot.z - ENT.start.z);
   ENT.len = Math.hypot(ENT.spot.x - ENT.start.x, ENT.spot.z - ENT.start.z);
   ENT.played = true; ENT.t = 0; ENT.said = false; ENT.honked = false;
-  seatGirl(); cart.group.visible = true; cart.active = false; cart.girl.visible = true; ENT.shown = true;
+  seatGirl(); cart.group.visible = true; cart.active = false; cart.girl.visible = true; ENT.shown = true; entFit();
   if (reduceMotion()) { ENT.state = 'park'; entPark(); entSay(); return; } // reduced motion: a static pose, no drive-in
   ENT.state = 'drive'; cart.pos.copy(ENT.start); cart.h = ENT.h0; placeCart();
 }
 function entEnd(hide) { // leaving the title (or skipping): stop the voice and the caption
   ENT.state = 'done'; entEl().classList.add('hidden'); try { stopClip(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   if (hide && ENT.shown) { cart.group.visible = false; cart.v = 0; ENT.shown = false; }
+  if (hide || G.state !== 'title') entUnscale();
 }
 function entSkip(hide) { // any tap or key: jump to the parked pose (or hide the cart if a game mode is starting)
   if (ENT.state === 'drive') { ENT.state = 'park'; entPark(); entEl().classList.add('hidden'); try { stopClip(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} ENT.said = true; }
@@ -94,7 +109,7 @@ function entLoop(now) {
   requestAnimationFrame(entLoop);
   const dt = Math.min(.1, (now - (ENT.last || now)) / 1000); ENT.last = now; const t = now / 1000;
   if (ENT.state === 'done') return;
-  if (G.state !== 'title') { ENT.camT = null; if (ENT.shown && !cart.active) { cart.group.visible = false; cart.v = 0; } if (ENT.state !== 'wait') entEnd(false); else ENT.state = 'done'; ENT.shown = false; return; }
+  if (G.state !== 'title') { ENT.camT = null; entUnscale(); if (ENT.shown && !cart.active) { cart.group.visible = false; cart.v = 0; } if (ENT.state !== 'wait') entEnd(false); else ENT.state = 'done'; ENT.shown = false; return; }
   if (ENT.state === 'wait') {
     if (ENT.played || !entIdle()) { ENT.wait = 0; return; }
     if (!ENT.warm) entWarm(); // while the title is idle, so the stall lands before anything moves
@@ -128,6 +143,7 @@ function entLoop(now) {
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => {
   if (ENT.state === 'wait' || ENT.state === 'done') return;
   const b = e.target && e.target.closest ? e.target.closest('#quickBtn, #startBtn, #resumeBtn, #rangeBtn') : null;
+  if (e.target && e.target.closest && e.target.closest('#title .tmain .go')) entUnscale(); // starting any mode (Free drive and Time Trial included) gets the cart at full size
   entSkip(!!b || (ev === 'keydown' && (e.code === 'Space' || e.code === 'Enter')));
 }, true));
 requestAnimationFrame(entLoop);
