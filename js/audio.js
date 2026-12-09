@@ -91,7 +91,7 @@ function setDaisyVoice(id, test) {
   daisyVoice = id; try { localStorage.setItem('ccg-daisy-voice', id); } catch (e) {}
   document.querySelectorAll('.vbtn').forEach(b => { b.classList.toggle('on', b.dataset.v === id); b.setAttribute('aria-checked', b.dataset.v === id); });
   const row = document.getElementById('browserVoiceRow'); if (row) row.hidden = id !== 'browser';
-  loadVoicePack(id, test ? () => { voiceOn = true; speak(pick(LINES.good)); } : null);
+  if (test || LOAD.ready) loadVoicePack(id, test ? () => { voiceOn = true; speak(pick(LINES.good)); } : null); // at start-up the pack waits for the models (LOAD.models)
 }
 // Rank the browser's voices: neural "Natural" voices (Edge), Google and Apple premium/enhanced voices first
 function voiceScore(v) {
@@ -123,7 +123,7 @@ function speak(text, mood = 'happy', force = false) {
   if (!clean) return;
   const pack = daisyVoice !== 'browser' && window.DAISY_CLIPS && window.DAISY_CLIPS[daisyVoice], clip = pack && pack[voiceKey(clean)];
   const vp = voicePacks[daisyVoice];
-  if (!clip && !force && daisyVoice !== 'browser' && !pack && vp && vp.el) { // her voice pack is still downloading: hold the line for up to 2 s instead of dropping to the browser voice
+  if (!clip && !force && daisyVoice !== 'browser' && !pack && (!vp || vp.el) && !(window.DAISY_CLIPS && window.DAISY_CLIPS[daisyVoice])) { // her voice pack is still downloading: hold the line for up to 2 s instead of dropping to the browser voice
     const h = daisyHold = { text, mood }; loadVoicePack(daisyVoice, () => { if (daisyHold === h) { daisyHold = null; speak(text, mood, true); } });
     setTimeout(() => { if (daisyHold === h) { daisyHold = null; speak(text, mood, true); } }, 2000); return;
   }

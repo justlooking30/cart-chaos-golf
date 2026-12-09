@@ -369,7 +369,7 @@ function resetGuyJoints() { // clear what the golf poses set that poseGirl() doe
    procedural stand-in stays (quietly). The stand-in's joints keep driving the pose: each frame their world rotations are retargeted
    onto the matching bones, so every existing pose (golf, drive, serve, run, help-up...) works on the GLB without extra code. */
 function glbLoad(fig, cfg, label) { // fetch lazily; failures keep the stand-in
-  if (cfg.modelRequested) return; cfg.modelRequested = true;
+  if (cfg.modelRequested) return; if (!LOAD.go(() => glbLoad(fig, cfg, label))) return; cfg.modelRequested = true;
   try {
     if (!THREE.GLTFLoader) { LOAD.step(cfg === DAISY ? 'daisy' : 'paul'); return; }
     // the model ships as <name>.glb.js (base64 in window.CCG_MODELS), which loads from file:// and from hosts that don't serve .glb
@@ -474,7 +474,7 @@ function daisyOutfit() {
   if (want) DAISY.glb = want;
   DAISY.outfit = want && want === DAISY_FAM.glb ? 'family' : 'standard';
 }
-setTimeout(ensureDaisyModel, 0); // Daisy is in every mode, so start her model right away
+if (famOn()) LOAD.after.push(ensureDaisyModel); else ensureDaisyModel(); // Daisy is in every mode: queued until the title is up (LOAD.start); in Family mode her everyday outfit loads after the models
 
 /* ---------- Paul's voice: recorded Kokoro clips (voices/voice-paul.js), else a male browser voice ---------- */
 const PAUL_LINES = {
@@ -551,7 +551,7 @@ function paulOwnsLine(text) {
   return paulOwn.has(text);
 }
 function loadPaulVoice() {
-  if (PAUL.voiceLoaded || window.PAUL_CLIPS) return; PAUL.voiceLoaded = true;
+  if (PAUL.voiceLoaded || window.PAUL_CLIPS) return; if (!LOAD.go(loadPaulVoice)) return; PAUL.voiceLoaded = true;
   const s = document.createElement('script'); s.src = 'voices/voice-paul.js';
   s.onload = () => { const q = PAUL.pendingLine; PAUL.pendingLine = null; if (q) speakPaul(q); };
   s.onerror = () => { PAUL.voiceFailed = true; const q = PAUL.pendingLine; PAUL.pendingLine = null; if (q) speakPaul(q); }; // missing file: browser voice
