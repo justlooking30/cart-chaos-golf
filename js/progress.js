@@ -36,14 +36,15 @@ const progGoalsNow = () => PROG_GOALS.filter(g => !g.modes || g.modes === (famOn
 
 /* ---------------- The saved record ---------------- */
 const progNum = (v, d = 0) => (typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e9 ? v : d);
+const progTs = v => (typeof v === 'number' && isFinite(v) && (v === 0 || (v >= 1e12 && v <= 4e12)) ? v : 0); // a Date.now() timestamp (milliseconds), or 0 when missing or implausible
 const progInt = v => typeof v === 'number' && Number.isInteger(v);
 const progObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const PROG_SECTIONS = { // each takes whatever was saved and returns a clean section (a bad or missing one comes back as the default, the others are untouched)
-  bests(o) { const r = {}; if (!progObj(o)) return r; let n = 0; for (const k of Object.keys(o)) { const v = o[k]; if (n >= PROG_MAXKEYS) break; if (/^[a-z]{3,12}\|(front3|full9)\|[a-z]{3,8}$/.test(k) && progObj(v) && progInt(v.s) && v.s > 0 && v.s < 999 && progInt(v.r) && Math.abs(v.r) < 999) { r[k] = { s: v.s, r: v.r, at: progNum(v.at) }; n++; } } return r; },
-  holes(o) { const r = {}; if (!progObj(o)) return r; let n = 0; for (const k of Object.keys(o)) { const v = o[k]; if (n >= PROG_MAXKEYS) break; if (/^[a-z]{3,12}\|[^|]{1,40}\|[a-z]{3,8}$/.test(k) && progObj(v) && progInt(v.s) && v.s > 0 && v.s < 999) { r[k] = { s: v.s, at: progNum(v.at) }; n++; } } return r; },
+  bests(o) { const r = {}; if (!progObj(o)) return r; let n = 0; for (const k of Object.keys(o)) { const v = o[k]; if (n >= PROG_MAXKEYS) break; if (/^[a-z]{3,12}\|(front3|full9)\|[a-z]{3,8}$/.test(k) && progObj(v) && progInt(v.s) && v.s > 0 && v.s < 999 && progInt(v.r) && Math.abs(v.r) < 999) { r[k] = { s: v.s, r: v.r, at: progTs(v.at) }; n++; } } return r; },
+  holes(o) { const r = {}; if (!progObj(o)) return r; let n = 0; for (const k of Object.keys(o)) { const v = o[k]; if (n >= PROG_MAXKEYS) break; if (/^[a-z]{3,12}\|[^|]{1,40}\|[a-z]{3,8}$/.test(k) && progObj(v) && progInt(v.s) && v.s > 0 && v.s < 999) { r[k] = { s: v.s, at: progTs(v.at) }; n++; } } return r; },
   stats(o) { const r = Object.assign({}, PROG_STATS0); if (!progObj(o)) return r; for (const k of Object.keys(PROG_STATS0)) { if (k === 'relSum') r[k] = typeof o[k] === 'number' && isFinite(o[k]) && Math.abs(o[k]) < 1e6 ? o[k] : 0; else r[k] = progNum(o[k], 0); } return r; },
-  goals(o) { const r = {}; if (!progObj(o)) return r; for (const g of PROG_GOALS) if (progNum(o[g.id], 0) > 0) r[g.id] = o[g.id]; return r; },
-  recent(o) { if (!Array.isArray(o)) return []; return o.filter(v => progObj(v) && progInt(v.r) && Math.abs(v.r) < 200 && progInt(v.n) && v.n >= 1 && v.n <= 36).slice(-10).map(v => ({ r: v.r, n: v.n, at: progNum(v.at) })); },
+  goals(o) { const r = {}; if (!progObj(o)) return r; for (const g of PROG_GOALS) if (progTs(o[g.id]) > 0) r[g.id] = o[g.id]; return r; },
+  recent(o) { if (!Array.isArray(o)) return []; return o.filter(v => progObj(v) && progInt(v.r) && Math.abs(v.r) < 200 && progInt(v.n) && v.n >= 1 && v.n <= 36).slice(-10).map(v => ({ r: v.r, n: v.n, at: progTs(v.at) })); },
   days(o) { if (!Array.isArray(o)) return []; return o.filter(v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)).slice(-400); },
   sel(o) { const r = { ball: 'white', tracer: 'fire', flag: 'std' }; if (!progObj(o)) return r; for (const [k, L] of [['ball', PROG_BALLS], ['tracer', PROG_TRACERS], ['flag', PROG_FLAGS]]) if (typeof o[k] === 'string' && L.some(x => x.id === o[k])) r[k] = o[k]; return r; },
 };
