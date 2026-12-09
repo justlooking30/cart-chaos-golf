@@ -252,7 +252,7 @@ function updateChase(dt) {
     if (canSteal && keys.KeyE) startSteal();
     else if (dist < 1.6 && Math.abs(cart.v) > 3.2) runOver();
     else if (e.hide >= 2.6) { // escaped by hiding
-      say(pick(LINES.hid), 2.5); showMsg('You escaped! 🌳', 'She lost you behind the tree. No penalty.', 3); sfx.cheer(); endChase();
+      say(pick(LINES.hid), 2.5); showMsg('You escaped! 🌳', 'She lost you behind the tree. No penalty.', 3); sfx.cheer(); if (typeof progEvent === 'function') progEvent('escape'); endChase();
     }
   } else if (e.phase === 'steal') {
     e.t2 -= dt; const g = cart.girl;

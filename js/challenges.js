@@ -179,8 +179,9 @@ function chFindPaint() {
 }
 function chApplyPaint() {
   const mats = chFindPaint(); if (!mats.length) return; if (!chPaintOrig) chPaintOrig = new Map(mats.map(m => [m, m.color.clone()]));
-  for (const m of mats) { if (!chPaintOrig.has(m)) chPaintOrig.set(m, m.color.clone()); const i = chHas('paint') ? CHS.sel.paint : 0; if (i === 0) m.color.copy(chPaintOrig.get(m)); else m.color.setHex(PAINTS[i].hex).convertSRGBToLinear(); }
+  for (const m of mats) { if (!chPaintOrig.has(m)) chPaintOrig.set(m, m.color.clone()); const i = chPaintOk(CHS.sel.paint) ? CHS.sel.paint : 0; if (i === 0) m.color.copy(chPaintOrig.get(m)); else m.color.setHex(PAINTS[i].hex).convertSRGBToLinear(); }
 }
+const chPaintOk = i => !!PAINTS[i] && (PAINTS[i].golf ? typeof progHas === 'function' && progHas(PAINTS[i].golf) : chHas('paint')); // golf goals unlock a few extra paints (progress.js)
 const TRAILS = ['Off', 'Sparkles', 'Smoke'];
 const TR2 = { pts: null, n: 90, i: 0, tex: null };
 function chTrailInit() {
@@ -587,7 +588,7 @@ function chPanelRender() {
     <h3>Your features</h3>
     <div class="chBtns"><label>Radio</label>${chHas('radio') ? sel(['Off', ...STATIONS.map(s => s.name)], CHS.sel.radio, 'radio') : '<span style="opacity:.6">Locked: Make a splash</span>'}</div>
     <div class="chBtns"><label>Horn (H)</label>${chHas('horn') ? sel(HORNS.map(h => h.name), CHS.sel.horn, 'horn') + '<button type="button" data-honk="1">Test</button>' : '<span style="opacity:.6">Locked: Big air</span>'}</div>
-    <div class="chBtns"><label>Paint</label>${chHas('paint') ? PAINTS.map((p, i) => `<button type="button" class="chSw ${i === CHS.sel.paint ? 'on' : ''}" data-paint="${i}" title="${p.name}" style="background:#${p.hex.toString(16).padStart(6, '0')}"></button>`).join('') : '<span style="opacity:.6">Locked: Stunt combo</span>'}</div>
+    <div class="chBtns"><label>Paint</label>${PAINTS.some((p, i) => i && chPaintOk(i)) || chHas('paint') ? PAINTS.map((p, i) => !i || chPaintOk(i) ? `<button type="button" class="chSw ${i === CHS.sel.paint ? 'on' : ''}" data-paint="${i}" title="${p.name}" style="background:#${p.hex.toString(16).padStart(6, '0')}"></button>` : '').join('') : '<span style="opacity:.6">Locked: Stunt combo</span>'}</div>
     <div class="chBtns"><label>Boost trail</label>${chHas('trail') ? sel(TRAILS, CHS.sel.trail, 'trail') : '<span style="opacity:.6">Locked: Gate runner</span>'}</div>
     <div class="chBtns"><label>Nitro (N)</label><span style="opacity:.8;font-size:13px">${chHas('nitro') ? 'Unlocked. A short extra boost that recharges.' : 'Locked: Ton up'}</span></div>
     <div class="chBtns"><label>Pro rod</label><span style="opacity:.8;font-size:13px">${chHas('rod') ? 'Unlocked. Easier reeling in the boat.' : 'Locked: Gone fishing'}</span></div>
