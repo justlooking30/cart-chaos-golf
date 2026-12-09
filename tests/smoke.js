@@ -55,6 +55,7 @@ const CHECKS = {
   },
   async leapHunt({ page, log }) { // #83: after a real splash on The Leap, Daisy sat across the inlet and the hunt never ended
     await page.evaluate(() => { const r = __golf.renderer, o = r.render.bind(r); r.render = () => {}; window.__rr = o; }); // logic only: game time follows wall time, so skip the slow software rendering
+    await wait(page, () => LOAD.ready); // since the fast start (#141) a mode tapped before the models are in is held and replayed later, which restarted at hole 1 over this test's jump to hole 2
     await page.evaluate(() => { G.course = 'coast'; document.getElementById('startBtn').click(); G.hole = 1; startHole(); }); await wait(page, () => G.state === 'aim' && H.name === 'The Leap');
     await page.evaluate(() => { G.club = 5; G.aimYaw = yawTo(24 - G.ball.x, 90 - G.ball.z); hit(.35, 0); }); // a short shot into the inlet
     await wait(page, () => G.enc && G.enc.phase === 'hunt', null, 240000);
