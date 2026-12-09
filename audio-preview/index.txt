@@ -1,0 +1,53 @@
+Audio preview for PR #152 (sound pass, "Fixes #144"), rendered offline from the PR code (head 6fef43d) with an OfflineAudioContext, 44.1 kHz stereo, MP3 128 kbps.
+Music is rendered at Music High and effects/ambience at Effects High (the in-game default is Music Low, which is half as loud). The music is quiet by design:
+mean level is about -28 to -37 dBFS, so turn your volume up. Nothing here is speech.
+
+Files:
+music-menu.mp3 - Sunny Clubhouse (menu); Title screen and menus; C major, 84 bpm; one full loop (22.9 s) plus the tail; rendered at Music High
+music-golf.mp3 - Fairway Breeze (golf); Playing a hole (Parkland, Cliffside, quick round, range); G major, 72 bpm; one full loop (26.7 s) plus the tail; rendered at Music High
+music-chase.mp3 - Daisy Pursuit (chase); While Daisy chases you (plays until the chase ends, then a short resolving jingle); A minor, 140 bpm; one full loop (13.7 s) plus the tail, then the resolving jingle at the end of the chase and the calm round track coming back in; rendered at Music High
+music-drive.mp3 - Open Road (drive); Free Drive (a radio station, if you have one on, replaces it); C major, 108 bpm; one full loop (17.8 s) plus the tail; rendered at Music High
+music-island.mp3 - Lagoon Strum (island); The secret island (Lava Lagoon); C major, 100 bpm; one full loop (19.2 s) plus the tail; rendered at Music High
+music-gardens.mp3 - Hilltop Picnic (gardens); Sunny Hilltop Putting Gardens; D major, 96 bpm; one full loop (20.0 s) plus the tail; rendered at Music High
+sfx-reel.mp3 - every sound effect in a fixed order, each followed by 0.8 s of silence, no speech; rendered at Effects High. Start times:
+    1. 0:00.0  sfx.thwack
+    2. 0:01.0  sfx.putt
+    3. 0:01.9  sfx.splash
+    4. 0:03.3  sfx.thud
+    5. 0:04.4  sfx.land
+    6. 0:05.3  sfx.horn
+    7. 0:06.6  sfx.splat
+    8. 0:07.8  sfx.cheer
+    9. 0:09.5  sfx.cup
+   10. 0:10.7  sfx.bonk
+   11. 0:11.8  sfx.meter
+   12. 0:12.7  sfx.tap
+   13. 0:13.6  sfx.skid
+   14. 0:14.7  sfx.gull
+   15. 0:16.5  sfx.reel
+   16. 0:17.4  sfx.clink
+   17. 0:18.3  sfx.rattle
+   18. 0:19.3  sfx.pour
+   19. 0:21.1  sfx.lighter
+   20. 0:22.2  thwack (wood driver)
+   21. 0:23.2  thwack (iron)
+   22. 0:24.1  thwack (wedge)
+   23. 0:25.1  landing on turf
+   24. 0:26.0  landing on rough
+   25. 0:27.0  landing on green
+   26. 0:27.9  landing on sand
+   27. 0:28.9  landing on water
+   28. 0:30.0  horn: Classic beep
+   29. 0:31.2  horn: Ahooga
+   30. 0:32.8  horn: Air horn
+   31. 0:34.6  horn: Goose
+   32. 0:35.8  horn: Fanfare
+   33. 0:38.0  bird calls
+   34. 0:39.4  gull call
+ambience-reel.mp3 - the ambience beds one after another (7 s each, 1 s gap), at their in-game levels, Effects High. Start times:
+   1. 0:00.0  wind (breeze)
+   2. 0:08.0  surf
+   3. 0:16.0  volcano rumble
+   4. 0:24.0  flight wind
+   5. 0:32.0  skid
+   6. 0:40.0  boat motor
