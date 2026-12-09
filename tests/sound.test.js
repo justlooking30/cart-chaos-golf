@@ -1,7 +1,7 @@
 /* Sound pass (#144): every sfx plays with a mocked AudioContext, every music track compiles and loops, music starts only after a gesture,
    stops on mute / Off, pauses when the tab is hidden, switches by scene (chase ends with a jingle), ducks under voice lines, ambience follows the place,
    and the Music / Effects volumes persist. Run: node tests/sound.test.js   (Playwright; three.js is vendored)  */
-const { launch, ROOT } = require('./lib');
+const { launch, ROOT, reloadKeepStorage } = require('./lib');
 const fails = [];
 const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails.push(msg); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -60,7 +60,7 @@ const MOCK = () => {
   await page.mouse.click(300, 200); await page.waitForFunction(() => SND.cur && SND.cur.id === 'menu', null, { timeout: 15000 }).catch(() => {});
   check(await page.evaluate(() => AC && AC.state === 'running' && SND.cur && SND.cur.id === 'menu'), 'title theme starts after the first tap');
   const notes = () => page.evaluate(() => SND.stats.notes);
-  let n0 = await notes(); await sleep(1800); check(await notes() > n0, 'the sequencer keeps scheduling notes');
+  let n0 = await notes(); await page.waitForFunction(n => SND.stats.notes > n, n0, { timeout: 15000 }).catch(() => {}); check(await notes() > n0, 'the sequencer keeps scheduling notes'); // (waits for a note, not a fixed 1.8 s: a starved CI runner schedules late)
   // M mutes everything
   await page.evaluate(() => toggleMute()); await sleep(900); // (the M key is checked below, in a round: the title ignores keys while a button has focus)
   check(await page.evaluate(() => muted && !SND.cur && master.gain.value < .01), 'muting stops the music and zeroes the master gain');
@@ -109,8 +109,8 @@ const MOCK = () => {
   check(gains.m > .24 && gains.f > .4 && gains.f < .6, 'the buses follow the levels ' + JSON.stringify(gains));
   await page.evaluate(() => document.querySelector('.volBtn[data-vol=music][data-lvl="0"]').click()); await sleep(900);
   check(await page.evaluate(() => !SND.cur), 'Music Off stops the music');
-  await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => window.__golf && typeof audioVol !== 'undefined');
-  check(await page.evaluate(() => audioVol.music === 0 && audioVol.fx === 1 && document.querySelector('.volBtn[data-vol=music][data-lvl="0"]').classList.contains('on')), 'levels survive a reload and the buttons show them');
+  await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf && typeof audioVol !== 'undefined' && document.querySelector('.volBtn[data-vol=music][data-lvl="0"]') && document.querySelector('.volBtn[data-vol=music].on'), null, { timeout: 15000 }).catch(() => {}); // wait for the buttons to show the level, not only for audioVol
+  { const d = await page.evaluate(() => ({ m: audioVol.music, f: audioVol.fx, on: document.querySelector('.volBtn[data-vol=music][data-lvl="0"]').classList.contains('on'), ls: [localStorage.getItem('ccg-vol-music'), localStorage.getItem('ccg-vol-fx')] })); check(d.m === 0 && d.f === 1 && d.on, 'levels survive a reload and the buttons show them ' + JSON.stringify(d)); }
   check(!log.errors.length, 'no page errors' + (log.errors.length ? ': ' + log.errors[0] : ''));
   check(!log.frame.length, 'no frame errors' + (log.frame.length ? ': ' + log.frame[0] : ''));
   /* ---- 6. the audition page ---- */
