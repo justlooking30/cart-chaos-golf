@@ -18,20 +18,20 @@ const DT = 1 / 20;
   for (let n = from; n <= to; n++) {
     const spots = await page.evaluate(n => { G.course = 'coast'; G.quick = false; G.diff = 'easy'; G.hole = n - 1; G.scores = []; startHole(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
       const cz = Math.min(H.pin[1] - 60, 150), cx = coastX(cz) - 14, fz = H.fairway[Math.min(1, H.fairway.length - 1)];
-      return [['tee', 0, 0, 0], ['cliff edge', cx, cz, 0], ['near the green', H.green[0] - 18, H.green[1] - 40, 0]].map(([k, x, z]) => ({ k, x, z })); }, n);
+      return [['tee', 0, 0], ['tee (again)', 0, 0], ['tee (third)', 0, 0], ['cliff edge', cx, cz], ['near the green', H.green[0] - 18, H.green[1] - 40]].map(([k, x, z]) => ({ k, x, z })); }, n); // (the cart's side is random, so the tee, where the sea is close, is played three times)
     await frames(30);
     for (const sp of spots) {
-      await page.evaluate(sp => { G.state = 'aim'; G.enc = null; cart.active = false; G.strokes = 0; G.holed = false; G.ball.set(sp.x, heightAt(sp.x, sp.z) + BALL_R, sp.z); G.club = 0; G.aimYaw = yawTo(H.pin[0] - sp.x, H.pin[1] - sp.z); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); window.__bad = { wet: 0, minY: 1e9, phases: {} };
+      await page.evaluate(sp => { G.state = 'aim'; G.enc = null; cart.active = false; cart.group.visible = false; G.strokes = 0; G.holed = false; G.ball.set(sp.x, heightAt(sp.x, sp.z) + BALL_R, sp.z); G.club = 0; G.aimYaw = yawTo(H.pin[0] - sp.x, H.pin[1] - sp.z); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); window.__bad = { wet: 0, minY: 1e9, phases: {}, hist: [] };
         hit(.9, 0); G.sim.shank = true; }, sp);
       let guard = 0, st;
       while (guard++ < 400) {
         await frames(10);
-        st = await page.evaluate(() => { const s = surfAt(cart.pos.x, cart.pos.z); if (cart.group.visible && (s === 'water' || s === 'ob')) __bad.wet++; if (cart.group.visible) __bad.minY = Math.min(__bad.minY, heightAt(cart.pos.x, cart.pos.z) - H.seaY); if (G.enc) __bad.phases[G.enc.phase] = 1; if (G.state === 'chase') { player.stamina = 0; }
+        st = await page.evaluate(() => { const s = surfAt(cart.pos.x, cart.pos.z); if (cart.group.visible && (s === 'water' || s === 'ob')) { if (!__bad.wet++) __bad.at = __bad.hist.join(' | ') + ' >> ' + [cart.pos.x.toFixed(0), cart.pos.z.toFixed(0), G.enc && G.enc.phase, G.ball.x.toFixed(0), G.ball.z.toFixed(0), cam.pos.x.toFixed(0), cam.pos.z.toFixed(0)].join(' '); } if (cart.group.visible) __bad.minY = Math.min(__bad.minY, heightAt(cart.pos.x, cart.pos.z) - H.seaY); if (G.enc) __bad.phases[G.enc.phase] = 1; __bad.hist.push(`${G.state}/${G.enc ? G.enc.phase : cart.active} c${cart.pos.x.toFixed(0)},${cart.pos.z.toFixed(0)} p${player.pos.x.toFixed(0)},${player.pos.z.toFixed(0)}`); if (__bad.hist.length > 6) __bad.hist.shift(); if (G.state === 'chase') { player.stamina = 0; }
           return { s: G.state, ph: G.enc && G.enc.phase }; });
         if (st.s === 'cart' || st.s === 'chase') await page.keyboard.press('Space').catch(() => {});
         if (st.s === 'aim' && guard > 3) break;
       }
-      const r = await page.evaluate(() => ({ s: G.state, wet: __bad.wet, minY: __bad.minY, phases: Object.keys(__bad.phases).join(','), ball: surfAt(G.ball.x, G.ball.z), strokes: G.strokes, enc: !!G.enc }));
+      const r = await page.evaluate(() => ({ s: G.state, wet: __bad.wet, minY: __bad.minY, phases: Object.keys(__bad.phases).join(',') + (__bad.at ? ' first wet at ' + __bad.at : ''), ball: surfAt(G.ball.x, G.ball.z), strokes: G.strokes, enc: !!G.enc }));
       ok(r.s === 'aim' && r.wet === 0 && r.minY > 1 && r.ball !== 'water' && r.ball !== 'ob', `hole ${n} ${sp.k}: encounter finished back at the ball on dry land, cart never in water (state ${r.s}, wet frames ${r.wet}, lowest cart height over the sea ${r.minY.toFixed(1)}, ball on ${r.ball}, phases ${r.phases})`);
     }
   }
