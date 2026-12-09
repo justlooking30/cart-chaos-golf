@@ -82,6 +82,18 @@ async function run(mode, vp) {
 }
 const vpw = () => 99999; // (the viewport check above only needs the panel inside the left edge; the width is checked by the overflow test)
 
+async function drive() { // the Free Drive Goals panel gets a Golf section with the same cards, and golf cart paints join the paint shop
+  console.log('Free Drive goals panel');
+  process.env.VW = 390; process.env.VH = 844; const { browser, page, log } = await launch(); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(800);
+  await page.evaluate(() => { PROG.goals = { birdie: 1, daily5: 1 }; progSave(); document.getElementById('driveBtn').click(); });
+  await page.waitForFunction(() => G.state === 'drive', null, { timeout: 120000 }); await page.waitForTimeout(500);
+  await page.evaluate(() => { CH.hold = null; chPanelOpen(); }); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => ({ head: (document.querySelector('#chPanel .progHead') || {}).textContent, cards: document.querySelectorAll('#chPanel .hcGoals .hcGoal').length, ok: document.querySelectorAll('#chPanel .hcGoal.ok').length, paints: document.querySelectorAll('#chPanel [data-paint]').length }));
+  check(/Golf goals 2\/10/.test(r.head || '') && r.cards >= 18, `Golf section in the Goals panel (${r.head}, ${r.cards} cards)`);
+  check(r.paints === 2, `Teal unlocked by a golf goal joins Cream in the paint shop even though Stunt combo is locked (${r.paints} paints)`);
+  await page.evaluate(() => { CHS.sel.paint = PAINTS.findIndex(p => p.golf === 'daily5'); chApplyPaint(); }); check(await page.evaluate(() => chPaintOk(CHS.sel.paint)), 'the golf paint can be applied');
+  const bad = clean(log); check(!bad.length, 'no errors' + (bad.length ? ': ' + bad[0].slice(0, 160) : '')); await browser.close();
+}
 async function corrupt() {
   console.log('saved data tolerance');
   for (const [name, saved] of [['not JSON', '{{{nope'], ['wrong version', JSON.stringify({ v: 99, stats: { birdies: 5 } })], ['a number', '42'], ['null', 'null'],
@@ -100,12 +112,12 @@ async function corrupt() {
   }
 }
 // each viewport / mode runs in its own process (software rendering is slow): no arguments = all of them at once; or: node tests/progression.test.js chaos 390x844 | family 375x667 | corrupt
-const JOBS = [['chaos', '390x844'], ['family', '375x667'], ['chaos', '844x390'], ['family', '1280x720'], ['corrupt']];
+const JOBS = [['chaos', '390x844'], ['family', '375x667'], ['chaos', '844x390'], ['family', '1280x720'], ['corrupt'], ['drive']];
 if (!process.argv[2]) {
   const { spawn } = require('child_process'); let bad = 0;
   Promise.all(JOBS.map(j => new Promise(res => { const c = spawn(process.execPath, [__filename, ...j], { stdio: ['ignore', 'pipe', 'inherit'] }); let out = ''; c.stdout.on('data', d => out += d); c.on('close', code => { process.stdout.write(out); if (code) bad++; res(); }); })))
     .then(() => { console.log(bad ? `\n${bad} job(s) FAILED` : '\nall ok'); process.exit(bad ? 1 : 0); });
 } else (async () => {
-  if (process.argv[2] === 'corrupt') await corrupt(); else { const [w, h] = process.argv[3].split('x').map(Number); await run(process.argv[2], { width: w, height: h }); }
+  if (process.argv[2] === 'corrupt') await corrupt(); else if (process.argv[2] === 'drive') await drive(); else { const [w, h] = process.argv[3].split('x').map(Number); await run(process.argv[2], { width: w, height: h }); }
   console.log(fails ? `\n${fails} FAILED` : '\nall ok'); process.exit(fails ? 1 : 0);
 })();
