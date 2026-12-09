@@ -1,0 +1,71 @@
+'use strict';
+// Cliffside Links, holes 4 to 9 (#143), and the scenery only they use. Loaded after course.js; data.js keeps holes 1-3 (Gull's Rest, The Leap, Long Shore).
+// Every hole is an ordinary COAST_HOLES entry (see data.js for the fields). Extra fields used here:
+//   dunes   = [x, z, radius, height] humps added to the ground (duneAt below); they also paint the sandy tone (dunePaint)
+//   markers = [x, z, height] tall striped aim poles (cliffBuild): for a blind shot, or a bend whose flag is out of sight
+//   knoll   = the tee headland (course.js), route = Daisy's land path round water (encounters.js), minWind = least wind in mph (wind.js)
+// The ocean is always east (+x) of the coast line, which is the player's LEFT when facing down the hole (yaw: forward is -z, so a view toward +z has +x on the left). A cove is a coast that swings west (-x) across the line of play.
+const CLIFF_HOLES = [
+  /* 4. Fairway on the cliff edge: the short line hugs the drop, the whole inland side is safe. */
+  { name: 'Tern Point', par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, aim: [6, 170], seed: 51, minWind: 7,
+    tag: 'The cliff edge is the short way. Right is safe.',
+    fairway: [[0, 30], [8, 140], [4, 230], [-4, 315]], coast: [[44, -80], [44, 60], [32, 130], [25, 200], [24, 255], [38, 330], [50, 420]],
+    stacks: [[66, 120, 5, 2.6], [62, 262, 4, 2]], route: [[-20, 60], [-14, 200], [-18, 300]],
+    bunkers: [[-24, 190, 7], [-19, 300, 6], [8, 322, 5], [9, 346, 4]], water: [] },
+  /* 5. Downhill par 3: tee on a high headland, green nearly at beach level with the surf on the right. */
+  { name: 'Shell Beach', par: 3, pin: [-3, 130], green: [-4, 128, 14], fw: 16, aim: [-3, 128], seed: 53, minWind: 6, knoll: [0, -6, 60, 13], seaY: -3, camLift: -.1,
+    tag: 'Downhill to the beach. The sea breeze matters.',
+    fairway: [[0, 8], [-2, 60], [-3, 105]], coast: [[46, -80], [46, 40], [34, 90], [26, 150], [40, 230]],
+    stacks: [[58, 70, 4.5, 2.4], [52, 150, 3.4, 1.8]], route: [[-16, 50], [-14, 100]],
+    bunkers: [[15, 120, 6], [19, 141, 5], [-21, 140, 5], [4, 153, 5]], water: [] },
+  /* 6. Blind tee shot over a ridge of dunes: aim at the striped marker on the crest, the fairway is beyond. */
+  { name: 'Heron Dunes', par: 4, pin: [16, 348], green: [15, 346, 13], fw: 19, aim: [3, 90], seed: 57, minWind: 6,
+    tag: 'Blind drive. Aim at the marker on the dune.',
+    fairway: [[0, 30], [6, 150], [14, 250], [16, 320]], coast: [[70, -80], [70, 120], [58, 260], [62, 440]],
+    dunes: [[2, 88, 16, 6.5], [-20, 88, 15, 5], [25, 88, 15, 5.2], [-42, 92, 14, 4], [48, 90, 14, 4], [-42, 190, 14, 4], [46, 205, 14, 4.5], [-38, 285, 12, 3.5], [44, 300, 12, 4], [-30, 380, 12, 3.5]],
+    markers: [[2, 90, 9]], route: [[-30, 60], [-34, 200], [-10, 300]],
+    bunkers: [[24, 232, 6], [-12, 262, 6], [-9, 340, 5], [32, 352, 5]], water: [] },
+  /* 7. Carry the cove: the green stands on the far headland, the safe way is round the head of the cove, inland. */
+  { name: 'Mussel Cove', par: 3, pin: [17, 168], green: [16, 166, 12], fw: 13, aim: [16, 166], seed: 59, minWind: 7, carry: 1, knoll: [0, -8, 50, 7],
+    tag: 'Carry the cove. Right is the long way round.',
+    fairway: [[0, 8], [1, 21]], coast: [[40, -70], [40, 10], [28, 38], [6, 60], [-22, 82], [-34, 108], [-12, 134], [24, 144], [50, 156], [52, 260]],
+    stacks: [[-8, 96, 4, 2.2], [14, 100, 6, 3], [-24, 120, 3, 1.6]], route: [[-46, 40], [-52, 90], [-44, 130], [-20, 150]],
+    bunkers: [[6, 153, 4.5], [31, 160, 4], [-9, 173, 5]], water: [] },
+  /* 8. Green on a headland: the bay bites in on the right, so bend the approach round the corner or carry it. */
+  { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, aim: [8, 190], seed: 61, minWind: 8,
+    tag: 'The green sits out on the headland. Sea three sides.',
+    fairway: [[0, 30], [2, 150], [12, 240], [40, 308]], coast: [[46, -80], [46, 150], [42, 200], [44, 280], [96, 291], [100, 345], [48, 356], [46, 440]],
+    stacks: [[80, 240, 5, 2.6], [116, 304, 4, 2.2], [66, 380, 4.5, 2.4]], markers: [[34, 304, 16]], route: [[-6, 120], [10, 230], [36, 306]],
+    bunkers: [[-22, 235, 7], [26, 322, 5], [88, 334, 5], [56, 340, 4]], water: [] },
+  /* 9. The finisher: a par 5 that bends round a bay to a green on the far headland. Cut across the water if you dare. */
+  { name: 'Cormorant Bay', par: 5, pin: [53, 518], green: [52, 516, 14], fw: 19, aim: [-24, 210], seed: 63, minWind: 8,
+    tag: 'Round the bay, or take it on over the sea.',
+    fairway: [[0, 30], [-8, 150], [-38, 250], [-52, 330], [-30, 410], [14, 470], [44, 505]],
+    coast: [[46, -80], [48, 130], [30, 200], [-6, 260], [-22, 330], [-6, 400], [30, 455], [62, 490], [80, 520], [72, 556], [40, 590], [30, 700]],
+    stacks: [[10, 330, 6, 3], [34, 380, 4, 2], [-8, 295, 3, 1.6], [100, 560, 5, 2.6]], markers: [[-40, 252, 16]], route: [[-8, 150], [-38, 250], [-52, 330], [-30, 410], [14, 470]],
+    bunkers: [[-62, 240, 8], [-24, 345, 7], [-3, 462, 7], [30, 500, 6], [64, 530, 5], [38, 535, 5]], water: [] },
+];
+COAST_HOLES.push(...CLIFF_HOLES);
+
+/* ---------------- Dunes and aim markers ---------------- */
+function duneAt(x, z) { // ridges of dunes: smooth humps, the same shape as the tee knoll
+  let h = 0; for (const [dx, dz, r, hh] of H.dunes) { const d = Math.hypot(x - dx, z - dz); if (d < r) h += hh * (1 - sstep(0, 1, d / r)); }
+  return h;
+}
+function dunePaint(ctx, s, P, soft) { // sand-coloured crests, so a dune reads as a dune
+  const r = rng(H.seed + 9);
+  for (const [x, z, rad] of H.dunes) {
+    soft(ctx, x, z, rad * 1.05, '203,184,128', .55); soft(ctx, x, z, rad * .6, '226,210,160', .5);
+    for (let i = 0; i < rad * 14; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * rad * .9, [px, pz] = P(x + Math.cos(a) * d, z + Math.sin(a) * d); ctx.fillStyle = r() < .6 ? 'rgba(120,128,60,.5)' : 'rgba(236,224,176,.45)'; ctx.fillRect(px, pz, 1.5 + r() * 2, 2 + r() * 3); } // marram tufts and bare sand
+  }
+}
+const markerTex = canvasTex(64, (x, S) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#d8362a' : '#f6f2e8'; x.fillRect(0, i * S / 8, S, S / 8); } });
+markerTex.encoding = THREE.sRGBEncoding;
+function cliffBuild() { // called by loadHole() once the ground exists: striped aim poles with an orange pennant
+  for (const [x, z, h] of H.markers || []) {
+    const y = heightAt(x, z), g = new THREE.Group(); g.position.set(x, y, z); holeGroup.add(g);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06 + h * .01, .1 + h * .015, h, 8), new THREE.MeshStandardMaterial({ map: markerTex, roughness: .6 })); pole.position.y = h / 2; pole.castShadow = true; g.add(pole);
+    const pen = new THREE.Mesh(new THREE.PlaneGeometry(h * .2, h * .13), new THREE.MeshStandardMaterial({ color: 0xff7a00, side: THREE.DoubleSide, roughness: .7 })); pen.position.set(h * .1, h - h * .08, 0); g.add(pen);
+    const top = new THREE.Mesh(new THREE.SphereGeometry(.12 + h * .012, 10, 8), M(0xfff1a8)); top.position.y = h + .1; g.add(top);
+  }
+}

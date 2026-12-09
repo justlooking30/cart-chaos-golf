@@ -54,11 +54,11 @@ function canopyBlocks(a, bx, bz) { // does a tree crown sit across the straight 
   const dx = bx - a.x, dz = bz - a.z, L2 = dx * dx + dz * dz || 1;
   return trees.some(t => { const u = ((t.x - a.x) * dx + (t.z - a.z) * dz) / L2; return u > .03 && u < .97 && Math.hypot(a.x + dx * u - t.x, a.z + dz * u - t.z) < t.cr * .8; });
 }
-function smartAim() { // aim at the pin, or down the fairway if trees are in the way (doglegs)
-  const toPin = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z);
-  if (!canopyBlocks(G.ball, H.pin[0], H.pin[1])) return toPin;
+function smartAim() { // aim at the pin, or down the fairway if trees are in the way (doglegs), or the sea (a cliffside bay, unless the hole is a planned carry)
+  const toPin = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z), wet = (x, z) => H.coastal && !H.carry && waterBetween(G.ball, { x, z });
+  if (!canopyBlocks(G.ball, H.pin[0], H.pin[1]) && !wet(H.pin[0], H.pin[1])) return toPin;
   const dBall = d2(G.ball, H.pinV); let best = null, bestD = 1e9;
-  for (const [x, z] of H.fairway) { const dp = Math.hypot(x - H.pin[0], z - H.pin[1]); if (dp < dBall - 10 && dp < bestD && !canopyBlocks(G.ball, x, z)) { best = [x, z]; bestD = dp; } }
+  for (const [x, z] of H.fairway) { const dp = Math.hypot(x - H.pin[0], z - H.pin[1]); if (dp < dBall - 10 && dp < bestD && !canopyBlocks(G.ball, x, z) && !wet(x, z)) { best = [x, z]; bestD = dp; } }
   return best ? yawTo(best[0] - G.ball.x, best[1] - G.ball.z) : toPin;
 }
 function enterAim() {

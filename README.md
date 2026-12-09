@@ -12,7 +12,7 @@ built-in speech instead. Her lines are pre-recorded MP3 clips in `voices/voice-h
 generated with the open-source Kokoro-82M text-to-speech model (Apache-2.0), and only the chosen voice is loaded.
 There are two courses, picked on the title screen: Parkland (tree-lined holes with a pond and a dogleg) and Cliffside
 Links, an original clifftop course where the ocean is a hazard. It has a par 3 across a rocky cove from an elevated tee,
-with windswept cypresses, sea stacks and surf. Press O (or the pink button) to order a drink from Daisy at any time:
+with windswept cypresses, sea stacks and surf. Cliffside is nine holes (par 35): the cliff-edge fairway of Tern Point, the downhill Shell Beach, the blind dune drive of Heron Dunes, the Mussel Cove carry, the headland green of Gannet Head and the par 5 round Cormorant Bay (`js/cliffside.js`; the cliff holes bring a steady sea wind). Press O (or the pink button) to order a drink from Daisy at any time:
 she drives over and hands it to you, and it goes on your bar tab. A sports drink doubles your sprint in the next chase
 and cold brew slows the swing meter for your next shot.
 The back of Daisy's cart is now a proper drinks station: an open ice bin full of ice with bottles and cans in it, an ice

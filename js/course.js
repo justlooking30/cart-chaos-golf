@@ -139,7 +139,7 @@ function knollAt(x, z) { // a rounded headland raised under the tee (hole option
 }
 function landHeight(x, z) {
   if (x <= H.b.minX || x >= H.b.maxX || z <= H.b.minZ || z >= H.b.maxZ) return endlessLand(x, z); // the endless country beyond the course (world chunks)
-  let h = rawHeight(x, z) + knollAt(x, z);
+  let h = rawHeight(x, z) + knollAt(x, z) + (H.dunes ? duneAt(x, z) : 0);
   const [gx, gz, gr] = H.green, gw = 1 - sstep(gr + 1, gr + 13, Math.hypot(x - gx, z - gz));
   if (gw > 0) { const gh = H.greenH + (x - gx) * H.gTilt[0] + (z - gz) * H.gTilt[1] + Math.sin((x - gx) / 5.5 + H.seed) * Math.cos((z - gz) / 6.5) * .16; h += (gh - h) * gw; }
   const tw = 1 - sstep(0, 7, H.isle ? Math.hypot(x, z - 3) - 8 : Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
@@ -261,6 +261,7 @@ function paintCourse(ctx, s, mode) {
   if (tex) circle(gx, gz, gr + 1.2, '#3f7a38');         // collar: a darker ring just outside the putting surface
   circle(gx, gz, gr, tex ? '#4a9449' : idc(160));       // the green itself: finer and a little bluer
   if (H.targets) paintRangeTargets(circle, tex, idc);
+  if (tex && H.dunes) dunePaint(ctx, s, P, soft); // Heron Dunes (cliffside.js)
   if (tex) { for (let i = 0; i < 140; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * gr; soft(ctx, gx + Math.cos(a) * d, gz + Math.sin(a) * d, 1 + r() * 2.6, r() < .5 ? '60,110,60' : '120,170,100', .08); } }
   // bunkers: grass face, damp darker rim, bright raked sand
   for (const [x, z, rad] of H.bunkerBlobs) circle(x, z, rad + (tex ? .7 : 0), tex ? '#5e6a3a' : idc(210));
@@ -567,7 +568,7 @@ function loadHole(i, opts = {}) {
   buildTrees();
   }
   buildBridges();
-  buildRocks(); gullsPlace();
+  buildRocks(); gullsPlace(); cliffBuild();
 
   // pin, cup, tee markers, OB stakes
   buildPin(holeGroup, i);
