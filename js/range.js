@@ -69,7 +69,8 @@ function tracerUpdate(dt) {
     pa.set([P[o] - trSide.x * w, P[o + 1] - trSide.y * w, P[o + 2] - trSide.z * w, P[o] + trSide.x * w, P[o + 1] + trSide.y * w, P[o + 2] + trSide.z * w], i * 6);
     const t = i / (n - 1), k = (.25 + .5 * t * t) * TR.alpha; // dim, orange tail fading in toward a warm yellow head (kept soft so it never washes out the sky)
     const r = k, g = k * (.4 + .45 * t), bl = k * (.08 + .3 * t * t * t);
-    ca.set([r, g, bl, r, g, bl], i * 6);
+    const pc = typeof progTracerRGB === 'function' && progTracerRGB(t, k); // a tracer colour unlocked by a golf goal (progress.js)
+    ca.set(pc ? [pc[0], pc[1], pc[2], pc[0], pc[1], pc[2]] : [r, g, bl, r, g, bl], i * 6);
   }
   trGeo.attributes.position.needsUpdate = true; trGeo.attributes.color.needsUpdate = true;
   trGeo.setDrawRange(0, (n - 1) * 6); trMesh.visible = true;

@@ -9,7 +9,8 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     // 1. the selector: default Front 3, Full 9 is remembered across a reload
     ok(await page.evaluate(() => G.len === 'front3' && document.querySelector('.lenBtn.on').dataset.len === 'front3' && curHoles().length === 3), name + ': default round is Front 3 (three holes)');
     await page.evaluate(() => { document.getElementById('tOptions').open = true; document.querySelector('.lenBtn[data-len=full9]').click(); });
-    ok(await page.evaluate(() => G.len === 'full9' && localStorage.getItem('ccg-len') === 'full9' && document.getElementById('startBtn').textContent === 'Full 9 holes'), name + ': choosing Full 9 saves it and relabels the start button');
+    ok(await page.evaluate(() => G.len === 'full9' && localStorage.getItem('ccg-len') === 'full9' && document.getElementById('startBtn').textContent === (COAST_HOLES.length >= 9 ? 'Full 9 holes' : COAST_HOLES.length + ' holes')), name + ': choosing Full 9 saves it and the start button says how many holes the course really has');
+    ok(await page.evaluate(() => { document.querySelector('.courseBtn[data-course=parkland]').click(); const t = document.getElementById('startBtn').textContent; return t === 'Full 9 holes'; }), name + ': on Parkland the button says Full 9 holes');
     // (headless Chromium sometimes drops localStorage on a reload, so the saved value is carried over by an init script: this checks the game READS it at load)
     const kept = await page.evaluate(() => localStorage.getItem('ccg-len')); await page.addInitScript(v => { try { localStorage.setItem('ccg-len', v); } catch (e) {} }, kept);
     await page.reload(); await page.waitForFunction(() => window.__golf);

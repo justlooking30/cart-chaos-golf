@@ -16,11 +16,11 @@ function holeDone() {
   let verdict = '';
   if (last) verdict = rel <= -1 ? 'Daisy wants your autograph. 💖' : rel <= 2 ? 'Solid round. Daisy saved you a cold one. 🍹' : rel <= 8 ? 'Daisy has your cart number memorised. 🛺' : 'Daisy has been banned from the course for vehicular golf rage. 😬';
   $('cardBody').innerHTML = `<h2>${last ? (lastHole ? 'Round complete!' : 'Match over!') : `Hole ${G.hole + 1} done`}</h2>
-    <table class="sc${curHoles().length > 4 ? ' dense' : ''}"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
+    <div class="cardScroll"><table class="sc${curHoles().length > 4 ? ' dense' : ''}"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
     <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
     ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last, ms)}</p>` : ''}
     <p class="sub">${tabName()}: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
-    ${last ? `<p>${verdict}</p>` : ''}
+    ${last ? `<p>${verdict}</p>` : ''}</div>
     <button class="go" id="cardBtn">${last ? 'Play again' : 'Next hole'}</button>`;
   $('card').classList.remove('hidden');
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); if (last) { G.hole = 0; G.scores = []; } else G.hole++; startHole(); };
@@ -70,7 +70,8 @@ $('resumeBtn').onclick = resumeRound; syncResume();
 /* ---------------- Round length on the title screen: Quick (the Warm-Up hole), Front 3 or Full 9; remembered (ccg-len) ---------------- */
 function syncLen() {
   document.querySelectorAll('.lenBtn').forEach(b => { const on = b.dataset.len === G.len; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  const s = $('startBtn'); if (s) s.firstChild.textContent = G.len === 'quick' ? 'Quick round' : G.len === 'full9' ? 'Full 9 holes' : 'Front 3 holes';
+  const n = G.len === 'quick' ? 1 : Math.min(roundCount(), (G.course === 'coast' ? COAST_HOLES : HOLES).length); // a course with fewer holes than the choice plays what it has: the label says so
+  const s = $('startBtn'); if (s) s.firstChild.textContent = G.len === 'quick' ? 'Quick round' : n === 9 ? 'Full 9 holes' : n === 3 && G.len === 'front3' ? 'Front 3 holes' : `${n} holes`;
 }
 function setLen(len) { if (!ROUND_LENS[len]) len = 'front3'; G.len = len; try { localStorage.setItem('ccg-len', len); } catch (e) {} syncLen(); }
 document.querySelectorAll('.lenBtn').forEach(b => b.onclick = () => setLen(b.dataset.len));
@@ -188,7 +189,7 @@ document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openShee
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('#title .sheet').forEach(s => s.addEventListener('pointerdown', e => { if (e.target === s) closeSheets(); }));
 $('muteBtn').onclick = toggleMute; syncMute();
-document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => { G.course = b.dataset.course; document.querySelectorAll('.courseBtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b); }); });
+document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => { G.course = b.dataset.course; syncLen(); document.querySelectorAll('.courseBtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b); }); });
 $('driveBtn').onclick = startDrive; $('rangeBtn').onclick = () => startRange(); // startRange is in range.js, which loads later
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
 $('cigYes').onclick = () => answerCigar(true); $('cigNo').onclick = () => answerCigar(false);
