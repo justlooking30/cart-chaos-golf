@@ -67,3 +67,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focu
 #tl .sub, #tl .kv, #tr .sub, #tr .kv { font-size: calc(var(--hud-min) * var(--ts, 1)); }
 #bagBtn { font-size: calc(var(--hud-min) * var(--ts, 1)); }
 #tl kbd, #tr kbd, #drinkBtn kbd { font-size: calc(var(--hud-min) * var(--ts, 1)); }
+/* portrait phones: the swing meter docks under the score cards, which are taller at Large / Extra large, so it moves down with them (and the banner under it) */
+@media (orientation: portrait) and (max-width: 520px) {
+  html[data-text-size="large"] body.touch:not(.ranging):not(.driving) #meterWrap { top: calc(max(8px, var(--sat, 0px)) + 156px); }
+  html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) #meterWrap { top: calc(max(8px, var(--sat, 0px)) + 170px); }
+  html[data-text-size="large"] body.touch:not(.ranging):not(.driving) #msg { top: max(22%, 274px); }
+  html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) #msg { top: max(22%, 288px); }
+}
