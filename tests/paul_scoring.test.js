@@ -1,0 +1,31 @@
+/* Paul's simulated scoring (#142 follow-up): he is meant to play around par to bogey on every hole of both courses (README). This simulates his whole hole with the real planner
+   (paulPlan), ball physics, hazards and penalties, 20 times per hole, on Easy and Normal, and checks his average on every hole. Run: node tests/paul_scoring.test.js [runs]
+   (it prints a table; PAUL_TABLE=1 shows every hole even when all pass) */
+const { launch } = require('./lib');
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+(async () => {
+  const { browser, page, log } = await launch(); const runs = +process.argv[2] || 20;
+  const res = await page.evaluate(runs => {
+    const out = [], realEnc = startEncounter; startEncounter = () => {}; // no Daisy in the simulation
+    for (const diff of ['easy', 'normal']) for (const course of ['parkland', 'coast']) {
+      const list = course === 'coast' ? COAST_HOLES : HOLES;
+      for (let h = 0; h < list.length; h++) {
+        G.course = course; G.len = 'full9'; G.quick = false; G.diff = diff; G.range = false; G.vsPaul = true; G.pturn = false; loadHole(h); holeEnv(course, h);
+        let sum = 0, caps = 0, worst = 0;
+        for (let r = 0; r < runs; r++) {
+          G.strokes = 0; G.holed = false; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); let guard = 0;
+          while (!G.holed && G.strokes < H.par + 6 && guard++ < 40) {
+            const p = paulPlan(); G.club = p.club; G.aimYaw = p.aim; G.state = 'aim'; hit(p.power, p.acc);
+            let k = 0; while (G.state === 'flight' && !(G.sim && G.sim.result) && k++ < 60000) stepBall(1 / 60); G.state = 'idle';
+          }
+          const sc = Math.min(G.strokes, H.par + 6); sum += sc; worst = Math.max(worst, sc); if (sc >= H.par + 6) caps++;
+        }
+        out.push({ diff, course, hole: h + 1, name: H.name, par: H.par, avg: sum / runs, caps, worst });
+      }
+    }
+    startEncounter = realEnc; return out;
+  }, runs);
+  for (const r of res) { if (process.env.PAUL_TABLE || r.avg > r.par + 2) console.log(`${r.diff} ${r.course} ${r.hole} ${r.name} par ${r.par}: avg ${r.avg.toFixed(2)}, capped ${r.caps}/${runs}, worst ${r.worst}`); ok(r.avg <= r.par + 2, `${r.diff} ${r.course} hole ${r.hole} ${r.name}: Paul averages ${r.avg.toFixed(1)} (par ${r.par}, limit ${r.par + 2})`); }
+  for (const diff of ['easy', 'normal']) for (const course of ['parkland', 'coast']) { const rows = res.filter(r => r.diff === diff && r.course === course), rel = rows.reduce((a, r) => a + r.avg - r.par, 0) / rows.length; ok(rel >= -.5 && rel <= 1.6, `${diff} ${course}: on average ${rel.toFixed(2)} over par per hole (par to bogey)`); }
+  ok(!log.errors.length, 'no JS errors ' + log.errors.join('|')); await browser.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
+})();

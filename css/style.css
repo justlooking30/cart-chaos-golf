@@ -424,3 +424,7 @@ table.sc.dense { font-size: calc(14px * var(--ts, 1)); }
 table.sc.dense th, table.sc.dense td { padding: 4px 3px; }
 table.sc.dense td:first-child { width: 42%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #cardBtn { position: sticky; bottom: 0; }
+/* the hole card: the table and text scroll, the Next hole / Play again button stays below them (never over the last row or the verdict) */
+#card .panel:has(.cardScroll) { display: flex; flex-direction: column; overflow: hidden; }
+#card .cardScroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#card .panel:has(.cardScroll) #cardBtn { position: static; flex: none; margin-top: 8px; box-shadow: 0 4px 0 #b8860b; }
