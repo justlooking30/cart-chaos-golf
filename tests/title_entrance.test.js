@@ -9,6 +9,7 @@ const arrive = (p, to = 120000) => p.waitForFunction(() => ENT.state === 'drive'
 async function fresh(opts = {}) {
   const s = await launch({ device: opts.device });
   await s.page.addInitScript(([mode, muted]) => { try { localStorage.setItem('ccg-mode', mode); localStorage.setItem('ccg-quick-done', '1'); if (muted) localStorage.setItem('ccg-muted', '1'); } catch (e) {} }, [opts.mode || 'chaos', !!opts.muted]);
+  if (opts.vw) await s.page.setViewportSize({ width: opts.vw, height: opts.vh });
   if (opts.reduced) await s.page.emulateMedia({ reducedMotion: 'reduce' });
   await s.page.reload(); await s.page.waitForFunction(() => window.__golf); return s;
 }
@@ -64,5 +65,19 @@ async function fresh(opts = {}) {
   await page.waitForFunction(() => ENT.said, null, { timeout: 120000, polling: 100 }); await page.waitForTimeout(500);
   ok((await page.evaluate(() => __clips)) === 0, 'muted: no voice clip is played');
   ok(!s.log.errors.length, 'no JS errors (muted)'); await s.browser.close();
+  // 6. the parked cart is fully on screen and clear of the menu panel (projected box of what is drawn), at phone portrait, SE, phone landscape and desktop
+  for (const [vw, vh, dev] of [[390, 844, 'iphone'], [375, 667, 'iphone'], [844, 390, 'iphone'], [1280, 720, undefined]]) {
+    s = await fresh({ vw, vh, device: dev }); page = s.page;
+    await page.waitForFunction(() => ENT.state === 'park', null, { timeout: 120000, polling: 50 });
+    const r = await page.evaluate(() => {
+      const bx = new THREE.Box3(); cart.group.traverseVisible(o => { if (o.isMesh) bx.expandByObject(o); }); camera.updateMatrixWorld(true);
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) { const p = project(new THREE.Vector3(x, y, z)); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+      const pn = document.querySelector('#title .tmain').getBoundingClientRect(), ox = Math.max(0, Math.min(x1, pn.right) - Math.max(x0, pn.left)), oy = Math.max(0, Math.min(y1, pn.bottom) - Math.max(y0, pn.top));
+      return { box: [x0, y0, x1, y1].map(Math.round), vw: innerWidth, vh: innerHeight, inView: x0 >= 0 && x1 <= innerWidth && y0 >= 0 && y1 <= innerHeight, overlap: Math.round(ox * oy), vis: cart.group.visible, scale: cart.group.scale.x };
+    });
+    ok(r.vis && r.inView, `${vw}x${vh}: the parked cart is fully on screen ${JSON.stringify(r.box)} in ${r.vw}x${r.vh}`);
+    ok(r.overlap <= 4, `${vw}x${vh}: the parked cart is clear of the menu panel (overlap ${r.overlap} px^2)`);
+    ok(!s.log.errors.length, `no JS errors (${vw}x${vh})`); await s.browser.close();
+  }
   process.exit(fails ? 1 : 0);
 })();
