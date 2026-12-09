@@ -58,7 +58,7 @@ const GD_HOLES = [
     obs: [{ k: 'tunnel', x: -2.9, z0: 13, z1: 19, w: 1.9, ow: 2.05 }, { k: 'tunnel', x: 2.9, z0: 13, z1: 19, w: 1.9, ow: 2.05 }], sis: [[-2.45, 4.4], [-2.65, 5.3], [-2.45, 6.1]] },
   { name: 'Sunshine Smile', par: 2, tag: 'Roll through the sun\'s big smile.', pin: [0, 25], green: [0, 25, 2.4], fw: 3, fairway: [[0, 8], [-.75, 16]], seed: 712,
     poly: gdRect(-GD_W, -2.5, GD_W, 28), walls: [[[-GD_W, 13], [-1.6, 13], [-1.6, 13.9], [-GD_W, 13.9], [-GD_W, 13]], [[.1, 13], [GD_W, 13], [GD_W, 13.9], [.1, 13.9], [.1, 13]]], obs: [{ k: 'sun', x: -.75, z: 13.5 }] },
-  { name: 'Roller Bank', par: 4, tag: 'Lean into the banked curve.', pin: [15, 13], green: [15, 13, 2.4], fw: 3, fairway: [[0, 6], [2.5, 11], [8, 13]], seed: 713, bank: { cx: 7, cz: 6, Rc: 7, hw: GD_W, a0: 90, a1: 180, amt: .16 },
+  { name: 'Roller Bank', par: 4, tag: 'Lean into the banked curve.', pin: [15, 13], green: [15, 13, 2.4], fw: 3, fairway: [[0, 6], [2.5, 11], [8, 13]], seed: 713, bank: { cx: 7, cz: 6, Rc: 7, hw: GD_W, a0: 90, a1: 180, amt: .2 },
     poly: gdRibbon([[0, -2.5], ...GD_BEND, [17, 13]], GD_W), obs: [], sis: GD_OUT },
   { name: 'Bumper Buddies', par: 3, tag: 'Two bumpers slide across the lane.', pin: [0, 31], green: [0, 31, 2.4], fw: 3, fairway: [[0, 8], [0, 18]], seed: 714,
     poly: gdRect(-GD_W, -2.5, GD_W, 34), obs: [{ k: 'slide', x0: -1.15, x1: 1.15, z: 12, r: .55, per: 3.6, ph: 0 }, { k: 'slide', x0: 1.15, x1: -1.15, z: 20, r: .55, per: 3.2, ph: 0 }, { k: 'post', x: -.85, z: 26.5, r: .5, s: 'barrel' }, { k: 'post', x: .85, z: 26.5, r: .5, s: 'barrel' }] },
