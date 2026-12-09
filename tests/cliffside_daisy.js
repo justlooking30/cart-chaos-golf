@@ -31,6 +31,7 @@ const DT = 1 / 20;
       return [['tee', 0, 0], ['tee (again)', 0, 0], ['tee (third)', 0, 0], ['cliff edge', cx, cz], ['near the green', H.green[0] - 18, H.green[1] - 40]].map(([k, x, z]) => ({ k, x, z })); }, n); // (the cart's side is random, so the tee, where the sea is close, is played three times)
     await frames(30);
     for (const sp of spots) {
+      if (await page.evaluate(sp => ['water', 'ob'].includes(surfAt(sp.x, sp.z)), sp)) continue; // (a spot that is in the sea, like The Leap's near-the-green one, is not a place to be standing)
       await page.evaluate(sp => { G.state = 'aim'; G.enc = null; cart.active = false; cart.group.visible = false; G.strokes = 0; G.holed = false; G.ball.set(sp.x, heightAt(sp.x, sp.z) + BALL_R, sp.z); G.club = 0; G.aimYaw = yawTo(H.pin[0] - sp.x, H.pin[1] - sp.z); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); window.__bad = { wet: 0, minY: 1e9, phases: {}, hist: [] };
         hit(.9, 0); G.sim.shank = true; }, sp);
       sp.cover = await page.evaluate(() => Math.min(...trees.filter(t => t.tr >= .3).map(t => Math.hypot(t.x - G.shotFrom.x, t.z - G.shotFrom.z))));
@@ -43,11 +44,11 @@ const DT = 1 / 20;
         if (st.s === 'aim' && guard > 3) break;
       }
       const r = await page.evaluate(() => ({ s: G.state, wet: __bad.wet, minY: __bad.minY, phases: Object.keys(__bad.phases).join(',') + (__bad.at ? ' first wet at ' + __bad.at : ''), ball: surfAt(G.ball.x, G.ball.z), strokes: G.strokes, enc: !!G.enc }));
-      if (n === 7 || n === 8) ok(sp.cover <= 28, `hole ${n} ${sp.k}: (Mussel Cove and Gannet Head) a hiding trunk is ${sp.cover.toFixed(0)} yd from where the shot was hit (28 or less)`);
+      ok(sp.cover <= 28, `hole ${n} ${sp.k}: a hiding trunk is ${sp.cover.toFixed(0)} yd from where the shot was hit (28 or less)`);
       esc[n][1]++; if (!r.phases.includes('splat')) esc[n][0]++;
       ok(r.s === 'aim' && r.wet === 0 && r.minY > 1 && r.ball !== 'water' && r.ball !== 'ob', `hole ${n} ${sp.k}: encounter finished back at the ball on dry land, cart never in water (state ${r.s}, wet frames ${r.wet}, lowest cart height over the sea ${r.minY.toFixed(1)}, ball on ${r.ball}, phases ${r.phases})`);
     }
   }
-  if (process.env.HIDE) { console.log('escapes (hiding bot): ' + Object.entries(esc).map(([n, e]) => `hole ${n}: ${e[0]}/${e[1]}`).join(', ')); for (const n of [7, 8]) if (esc[n]) ok(esc[n][0] >= 2, `hole ${n}: the hiding bot escapes at least 2 of ${esc[n][1]} chases (${esc[n][0]})`); }
+  if (process.env.HIDE) { console.log('escapes (hiding bot): ' + Object.entries(esc).map(([n, e]) => `hole ${n}: ${e[0]}/${e[1]}`).join(', ')); for (const n of [4, 7, 8, 9]) if (esc[n]) ok(esc[n][0] >= 2, `hole ${n}: the hiding bot escapes at least 2 of ${esc[n][1]} chases (${esc[n][0]})`); }
   ok(!errs.length, 'no JS errors ' + errs.slice(0, 2)); await browser.close(); process.exit(fails ? 1 : 0);
 })();

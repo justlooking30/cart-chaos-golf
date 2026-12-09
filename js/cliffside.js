@@ -10,7 +10,7 @@
 // The ocean is always east (+x) of the coast line, which is the player's LEFT when facing down the hole (yaw: forward is -z, so a view toward +z has +x on the left). A cove is a coast that swings west (-x) across the line of play.
 const CLIFF_HOLES = [
   /* 4. Fairway on the cliff edge: the short line hugs the drop, the whole inland side is safe. */
-  { name: 'Tern Point', par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, aim: [6, 170], seed: 51, minWind: 7,
+  { name: 'Tern Point', par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, cover: [[-16, 70], [-11, 150], [-20, 250], [-26, 318]], aim: [6, 170], seed: 51, minWind: 7,
     tag: 'The cliff edge is the short way. Right is safe.',
     fairway: [[0, 30], [8, 140], [4, 230], [-4, 315]], coast: [[44, -80], [44, 60], [32, 130], [25, 200], [24, 255], [38, 330], [50, 420]],
     stacks: [[66, 120, 5, 2.6], [62, 262, 4, 2]], route: [[-20, 60], [-14, 200], [-18, 300]],
@@ -35,13 +35,13 @@ const CLIFF_HOLES = [
     stacks: [[-8, 96, 4, 2.2], [-6, 106, 5, 2.6], [-24, 120, 3, 1.6]], route: [[-46, 40], [-52, 90], [-44, 130], [-20, 150]], drops: [[-20, 152]],
     bunkers: [[6, 153, 4.5], [31, 160, 4], [-9, 173, 5]], water: [] },
   /* 8. Green on a headland: the bay bites in on the right, so bend the approach round the corner or carry it. */
-  { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, cover: [[-30, 70], [34, 90], [-36, 170], [32, 168], [-28, 262], [10, 296], [62, 302], [60, 352], [86, 312]], aim: [8, 190], seed: 61, minWind: 8,
+  { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, cover: [[-30, 70], [34, 90], [-36, 170], [-28, 262], [-8, 300], [62, 302], [60, 352], [86, 312]], aim: [8, 190], seed: 61, minWind: 8,
     tag: 'The green sits out on the headland. Sea three sides.',
     fairway: [[0, 30], [2, 150], [12, 240], [40, 308]], coast: [[46, -80], [46, 150], [42, 200], [44, 280], [96, 291], [100, 345], [48, 356], [46, 440]],
     stacks: [[80, 240, 5, 2.6], [116, 304, 4, 2.2], [66, 380, 4.5, 2.4]], markers: [[34, 304, 16]], route: [[-6, 120], [10, 230], [36, 306]],
     bunkers: [[-22, 235, 7], [26, 322, 5], [88, 334, 5], [56, 340, 4]], water: [] },
   /* 9. The finisher: a par 5 that bends round a bay to a green on the far headland. Cut across the water if you dare. */
-  { name: 'Cormorant Bay', par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, aim: [-52, 190], seed: 65, minWind: 8,
+  { name: 'Cormorant Bay', par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, cover: [[-50, 92], [-104, 238], [-122, 312], [-26, 395], [14, 426], [-58, 452]], aim: [-52, 190], seed: 65, minWind: 8,
     tag: 'Round the bay, or take it on over the sea.',
     fairway: [[0, 30], [-30, 150], [-75, 270], [-62, 390], [-4, 445], [40, 470]],
     coast: [[46, -80], [48, 130], [34, 200], [-6, 250], [-30, 290], [-34, 340], [-14, 400], [30, 440], [62, 462], [80, 488], [72, 524], [40, 558], [30, 700]],
