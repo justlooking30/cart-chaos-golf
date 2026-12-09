@@ -26,6 +26,7 @@ function frame() {
 function frameStep() {
   const dt = Math.min(clock.getDelta(), .1);
   const t = clock.elapsedTime;
+  if (G.paused) { renderer.render(scene, camera); return; } // the golf Menu (js/golfmenu.js) is open: nothing moves, nothing times out
   stateWatchdog(dt);
   if (!LOAD.finished && G.state !== 'title') LOAD.finish(); // someone started a mode while the models were still loading: don't keep the screen up
   flagUpdate(t);
