@@ -17,6 +17,7 @@ function famApply() {
   const pt = $('premiseText'); if (pt) pt.textContent = pt.dataset[famOn() ? 'family' : 'chaos'];
   const hf = $('helpFam'); if (hf) hf.hidden = !famOn();
   if (famOn() && typeof ensureFamilyModel === 'function') ensureFamilyModel();
+  else if (!famOn() && typeof ensureDaisyModel === 'function') ensureDaisyModel(); // Family loads her everyday outfit last: make sure it is on its way when Classic is picked
   if (typeof daisyOutfit === 'function') daisyOutfit();
 }
 // The drink menu's "goes on your tab" wording is fixed up after every showDrinkMenu (whichever code path built the text), so it can never lag behind the mode
