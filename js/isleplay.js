@@ -35,7 +35,7 @@ const IPAUL_LINES = {
   holed: 'Bravo! I shall write a postcard to the Queen.',
   bye: 'Safe travels, old chap. Mind the pigeons.',
 };
-const FLO_ALL = new Set(Object.values(FLO_LINES).flat());
+const FLO_ALL = new Set(Object.values(FLO_LINES).flat()), RIDE_ALL = new Set(Object.values(RIDE_LINES).flat());
 
 /* ---------------- State ---------------- */
 const SIP = { phase: '', t: 0, script: false, lock: true, play: false, leiOn: false, leiK: 0, leiShow: 0, figs: null, prev: null, lastLock: 0, said: 0, flo: null, ip: null, skip: false, prevLook: null };
@@ -52,7 +52,7 @@ try { SIP.leiOn = false; } catch (e) {}
     try { return baseSpeak(text, mood, force); } finally { daisyVoice = d; }
   };
   say = function (text, secs, angry) { // on the island Daisy's drive-by quips would have no recording: Flo congratulates instead
-    if (SI.on && !G.secret) return; // (and nothing from the ride's chatter tables at all while you are on the island itself)
+    if (SI.on && !G.secret && RIDE_ALL.has(text)) return; // (no ride chatter on the island itself; Daisy's drink lines and everything else still go through)
     if (G.secret && !FLO_ALL.has(text)) text = pick(FLO_LINES.good);
     return baseSay(text, secs, angry);
   };

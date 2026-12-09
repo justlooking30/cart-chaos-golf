@@ -118,6 +118,13 @@ async function visit(S, label) {
   check(await S.ev(() => SIP.leiOn && !$('isleLei').hidden), tag + 'Flo puts the lei on you: first-person lei and the HUD icon');
   await until(S, () => SIP.phase === 'walk', 90); await S.ev(() => { DRV.talkT = .05; bubble.until = 0; });
   await until(S, () => SIP.phase === 'free', 90); await S.ev(() => { DRV.talkT = .05; bubble.until = 0; }); await S.frames(1);
+  { // ordering a drink on the island still works: Daisy's greeting and the serve line are heard (only ride chatter is silenced)
+    await S.ev(() => { bubble.until = 0; bubble.text = ''; MIX.active = false; MIX.holding = false; G.drinksMenu = false; openDrinks(); });
+    const greet = await S.ev(() => ({ text: bubble.text, menu: G.drinksMenu })); check(greet.menu && /Thirsty|What can I get|cooler|get you/i.test(greet.text) || (greet.menu && greet.text.length > 3), tag + `ordering on the island: Daisy greets you and the menu opens ("${greet.text}")`);
+    await S.ev(() => { const d = (typeof DRINK_POOL !== 'undefined' ? DRINK_POOL : menuToday())[0]; bubble.until = 0; bubble.text = ''; chooseDrink(d); window.__drinkLine = d.line; }); await S.frames(2.5);
+    const serve = await S.ev(() => ({ text: bubble.text, line: window.__drinkLine, menu: G.drinksMenu })); check(!serve.menu && serve.text.length > 3, tag + `ordering on the island: Daisy's serve line shows ("${serve.text}")`);
+    await S.ev(() => { try { resetMix(); } catch (e) {} bubble.until = 0; });
+  }
   { const ride = await S.ev(() => { const all = new Set(Object.values(RIDE_LINES).flat()); return [...__bub].filter(t => all.has(t)); }); check(ride.length === 0, tag + `no Free Drive ride quips on the island, from the landing to the tee (${ride.join(' | ') || 'none'}; bubble showed ${await S.ev(() => __bub.size)} lines)`); }
   check(await S.ev(() => SIP.foot && !cart.group.children.some(c => c === cam) && Math.hypot(cam.pos.x, cam.pos.z + 1) < 2), tag + 'after the lei you walked to the tee (on foot, at the tee)');
   const fit = await S.ev(() => [...document.querySelectorAll('#isleBar button')].filter(b => !b.hidden).map(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.height >= 38; }));
