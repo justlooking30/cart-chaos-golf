@@ -104,20 +104,32 @@ function gdCollide(b, s, t) {
   };
 }
 
+{ // the gardens' camera: a little further back and higher than the course's (the obstacles must never fill the screen), and lifted on a phone on its side (the swing meter covers the top)
+  const baseCam = aimCamFor;
+  aimCamFor = function (ballPos, yaw) {
+    const r = baseCam(ballPos, yaw); if (!(G.volc && H && H.volcg)) return r; const f = fwdOf(yaw);
+    r.pos.addScaledVector(f, -1.4); r.pos.y += .55; r.pitch -= .035;
+    for (const o of H.obs || []) if ((o.k === 'sun' || o.k === 'mill' || o.k === 'draw') && ballPos.z > o.z - 6 && ballPos.z < o.z + 2) { r.pos.addScaledVector(f, -1.6); r.pos.y += 2.2; r.pitch -= .17; } // (a ball resting by the big scenery: look down on it from further back) if (innerWidth > innerHeight && innerHeight <= 520) r.pitch += .62;
+    if (innerWidth > innerHeight && innerHeight <= 520) r.pitch += .09; // (a phone on its side: the swing meter covers the top, so the view sits lower)
+    return r;
+  };
+}
+
 /* ---------------- Routes: the way round the obstacles (the aim ring points along it; the test player follows it) ---------------- */
-function gdFree(x, z, m = .1) {
+function gdFree(x, z, m = .14) {
   const g = gdGeo(); if (!g || !gdPolyIn(g.poly, x, z)) return false; const R = BALL_R + GD_T + m;
   for (const sg of g.segs) if (gdSegD(x, z, sg.ax, sg.az, sg.bx, sg.bz).d < R) return false;
   for (const p of g.posts) if (Math.hypot(x - p.x, z - p.z) < p.r + BALL_R + m) return false;
   if (gdLavaAt(x, z, .22)) return false;
+  for (const mv of g.movers) if (mv.o.k === 'spin' && Math.hypot(x - mv.o.x, z - mv.o.z) < mv.o.len + .13 + BALL_R + m) return false; // (the pinwheel's sweep: the route goes round it)
   return true;
 }
-function gdLos(ax, az, bx, bz, m = .06) { const L = Math.hypot(bx - ax, bz - az); for (let d = .2; d < L; d += .2) if (!gdFree(ax + (bx - ax) * d / L, az + (bz - az) * d / L, m)) return false; return true; }
+function gdLos(ax, az, bx, bz, m = .16) { const L = Math.hypot(bx - ax, bz - az); for (let d = .2; d < L; d += .2) if (!gdFree(ax + (bx - ax) * d / L, az + (bz - az) * d / L, m)) return false; return true; }
 function gdRoute(fx, fz, tx, tz) { // A* over a .4 grid, then pulled straight: waypoints from the ball to (tx,tz)
   const g = gdGeo(); if (!g) return [[tx, tz]]; if (gdLos(fx, fz, tx, tz)) return [[tx, tz]];
   const C = .4, ox = g.bb.mnx, oz = g.bb.mnz, NX = Math.ceil((g.bb.mxx - ox) / C) + 1, NZ = Math.ceil((g.bb.mxz - oz) / C) + 1, idx = (i, j) => j * NX + i;
   const cx = i => ox + i * C, cz = j => oz + j * C, si = Math.round((fx - ox) / C), sj = Math.round((fz - oz) / C), ti = Math.round((tx - ox) / C), tj = Math.round((tz - oz) / C);
-  const free = new Int8Array(NX * NZ).fill(-1), ok = (i, j) => { if (i < 0 || j < 0 || i >= NX || j >= NZ) return false; const k = idx(i, j); if (free[k] < 0) free[k] = (i === si && j === sj) || (i === ti && j === tj) || gdFree(cx(i), cz(j), .08) ? 1 : 0; return !!free[k]; };
+  const free = new Int8Array(NX * NZ).fill(-1), ok = (i, j) => { if (i < 0 || j < 0 || i >= NX || j >= NZ) return false; const k = idx(i, j); if (free[k] < 0) free[k] = (i === si && j === sj) || (i === ti && j === tj) || gdFree(cx(i), cz(j), .16) ? 1 : 0; return !!free[k]; };
   const gs = new Float32Array(NX * NZ).fill(1e9), from = new Int32Array(NX * NZ).fill(-1), open = [[0, si, sj]]; gs[idx(si, sj)] = 0; let found = false;
   while (open.length) {
     let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k; const [, i, j] = open.splice(bi, 1)[0]; if (i === ti && j === tj) { found = true; break; }
@@ -246,6 +258,10 @@ function gdDressHole() {
   const g = gdGeo(); if (!g) return; const grp = holeGroup; GD.anim = []; gdCarpet(grp, g); gdRails(grp, g, H.rail);
   const tee = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), new THREE.MeshBasicMaterial({ color: lin(0xf6f0d4) })); tee.rotation.x = -Math.PI / 2; tee.position.set(0, heightAt(0, 0) + .06, -.1); grp.add(tee);
   const cup = new THREE.Mesh(new THREE.CircleGeometry(.2, 20), new THREE.MeshBasicMaterial({ color: lin(0x151515) })), ring = new THREE.Mesh(new THREE.RingGeometry(.2, .27, 20), new THREE.MeshBasicMaterial({ color: lin(0xfaf3df) })); for (const m of [cup, ring]) { m.rotation.x = -Math.PI / 2; m.position.set(H.pin[0], heightAt(H.pin[0], H.pin[1]) + .062, H.pin[1]); grp.add(m); }
+  if ((H.obs || []).some(o => o.k === 'mill' || o.k === 'draw' || o.k === 'sun' || o.k === 'cone')) { // the flag would hide behind the big scenery: a tall pole with a bright pennant stands above it
+    const y = heightAt(H.pin[0], H.pin[1]), pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 9, 6), gdMat(0xf6f0d4)), pen = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.5, 3), new THREE.MeshBasicMaterial({ color: lin(0xe8344e) }));
+    pole.position.set(H.pin[0], y + 4.5, H.pin[1]); pen.rotation.set(0, 0, -Math.PI / 2); pen.position.set(H.pin[0] + .75, y + 8.2, H.pin[1]); grp.add(pole, pen);
+  }
   for (const p of g.posts) gdPost(grp, p); for (const l of g.lava) gdLavaMesh(grp, l);
   for (const o of H.obs || []) { if (o.k === 'tunnel') gdTunnel(grp, o); else if (o.k === 'mill') gdMill(grp, g, o); else if (o.k === 'draw') gdDraw(grp, g, o); else if (o.k === 'sun') gdSun(grp, o); else if (o.k === 'gnome') gdGnome(grp, o); }
   for (const m of g.movers) { // the moving bumpers, bars and the pinwheel: meshes that follow the same functions as the physics
@@ -302,7 +318,7 @@ function gdLoadSisters() {
 }
 function gdSpots() { // where the three stand: beside the first stretch of the hole (in the camera's frame at the tee), outside the rails, never on the line from the camera to the ball or the cup
   const g = gdGeo(), r0 = gdRoute(0, 0, H.pin[0], H.pin[1])[0], yaw = yawTo(r0[0], r0[1]), f = fwdOf(yaw), rt = rightOf(yaw), cam = { x: -f.x * 3, z: -f.z * 3 };
-  const at = (rx, fz) => [rx * rt.x + fz * f.x, rx * rt.z + fz * f.z], out = (H.sis || [[-2.8, 5.2], [2.8, 5.7], [-2.9, 6.8]]).map(p => at(p[0], p[1]));
+  const at = (rx, fz) => [rx * rt.x + fz * f.x, rx * rt.z + fz * f.z], out = (H.sis || [[-2.5, 5.8], [2.5, 6.6], [-2.55, 7.6]]).map(p => at(p[0], p[1]));
   const lineD = (p, tx, tz) => gdSegD(p[0], p[1], cam.x, cam.z, tx, tz).d;
   out.forEach((p, i) => {
     const sd = Math.sign(p[0] * rt.x + p[1] * rt.z) || 1;
@@ -314,18 +330,19 @@ function gdSpots() { // where the three stand: beside the first stretch of the h
 }
 function gdPlaceSisters() {
   const sis = gdLoadSisters(), sp = gdSpots(); GD.spot = sp;
-  sis.forEach((o, i) => { o.x = sp[i][0]; o.z = sp[i][1]; o.mood = 'idle'; o.moodT = 0; o.fig.visible = true; o.fig.position.set(o.x, heightAt(o.x, o.z), o.z); o.fig.rotation.y = Math.atan2(-o.x * .35, 14); });
+  sis.forEach((o, i) => { o.x = sp[i][0]; o.z = sp[i][1]; o.mood = 'idle'; o.moodT = 0; o.on = true; o.fig.visible = true; o.fig.position.set(o.x, heightAt(o.x, o.z), o.z); o.fig.rotation.y = Math.atan2(-o.x * .35, 14); });
 }
 function gdPoseSisters(dt) {
   if (!GD.sis) return; const now = performance.now() / 1000;
   for (const o of GD.sis) {
-    const f = o.fig; if (!f.visible) continue; o.moodT -= dt; if (o.moodT <= 0 && o.mood !== 'idle') o.mood = 'idle';
+    const f = o.fig; if (!o.on) continue; o.moodT -= dt; if (o.moodT <= 0 && o.mood !== 'idle') o.mood = 'idle';
     const toBall = new V3(G.ball.x, 0, G.ball.z); const tgt = o.mood === 'idle' ? new V3(o.x * .2, 0, o.z + 8) : toBall; f.rotation.y = lerpAngle(f.rotation.y, Math.atan2(tgt.x - o.x, tgt.z - o.z), Math.min(1, dt * 5));
     poseGirl(f, 'stand', now, {}); const A = f.userData.arms, w = Math.sin(now * 9 + o.ph);
     let hop = 0;
     if (o.mood === 'cheer' || o.mood === 'ace') { const k = o.mood === 'ace' ? 1.4 : 1; for (const a of A) { const sd = a === A[1] ? 1 : -1; a.sh.rotation.set(-.25, 0, sd * (2.6 + w * .18)); a.elbow.rotation.set(-.35 + w * .25, 0, 0); } hop = Math.abs(Math.sin(now * 8 + o.ph)) * .16 * k; }
     else if (o.mood === 'groan') { for (const a of A) { const sd = a === A[1] ? 1 : -1; a.sh.rotation.set(-1.15, 0, sd * .5); a.elbow.rotation.set(-1.9, 0, 0); } f.userData.head.rotation.x = .3; }
     else { for (const a of A) { const sd = a === A[1] ? 1 : -1; a.sh.rotation.x = -.05 + Math.sin(now * 1.3 + o.ph) * .02; a.sh.rotation.z = sd * (.1 + Math.sin(now * 1.1 + o.ph) * .02); } }
+    f.visible = Math.hypot(o.x - cam.pos.x, o.z - cam.pos.z) > 4.5; // (a sister the camera comes close to steps out of the picture)
     f.position.y = heightAt(o.x, o.z) + hop; if (o.cfg.glb || o.ready) glbSync(f, o.cfg);
   }
 }
@@ -333,25 +350,30 @@ function gdPoseSisters(dt) {
 /* ---------------- Lines: the speech bubble, the voices, the queue ---------------- */
 function gdBubble() {
   if (GD.bubbleEl) return GD.bubbleEl; const st = document.createElement('style');
-  st.textContent = `#gdBubble { position: fixed; left: 50%; transform: translateX(-50%); z-index: 7; max-width: min(300px, calc(100vw - 24px)); padding: 7px 12px; background: #fff; color: #222; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; display: none; font: 700 calc(15px * var(--ts, 1))/1.25 var(--body, system-ui); text-align: left; }
+  st.textContent = `#gdBubble { position: fixed; left: 50%; transform: translateX(-50%); z-index: 7; max-width: min(300px, calc(100vw - 24px)); box-sizing: border-box; padding: 7px 12px; background: #fff; color: #222; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; display: none; font: 700 calc(15px * var(--ts, 1))/1.25 var(--body, system-ui); text-align: left; }
 #gdBubble.on { display: block; } #gdBubble .who { display: block; font: 800 calc(11px * var(--ts, 1)) var(--display, system-ui); letter-spacing: .6px; text-transform: uppercase; margin-bottom: 1px; }
 body.touch #gdBubble { max-width: min(280px, calc(100vw - 20px)); font-size: calc(14px * var(--ts, 1)); }`; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'gdBubble'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); el.innerHTML = '<span class="who"></span><span class="txt"></span>'; document.body.appendChild(el); return (GD.bubbleEl = el);
 }
 const GD_COL = { flo: '#c4452a', pippa: '#c28800', willow: '#6b3fb0' };
-function gdSpeak(d, text) { // the sister's own voice pack (loaded when the gardens opened); a missing clip falls back to the device voice
-  const dv = daisyVoice; daisyVoice = d.pack; try { loadVoicePack(d.pack); speak(text, 'happy'); } finally { daisyVoice = dv; }
+function gdSpeak(d, text) { // the sister's own voice pack (loaded when the gardens opened); if it is still downloading the line waits for it, so it is never spoken in another voice
+  const say = () => { const dv = daisyVoice; daisyVoice = d.pack; try { speak(text, 'happy', true); } finally { daisyVoice = dv; } }; // (force: no re-speaking later in Daisy's voice; a clip missing from the pack falls back to the device voice)
+  if (window.DAISY_CLIPS && window.DAISY_CLIPS[d.pack]) return say();
+  const t = text; loadVoicePack(d.pack, () => { if (GD.cur && GD.cur.text === t) say(); });
 }
 function gdShow(d, text, secs, kind) {
   GD.cur = { d, text, until: GD.t2 + secs, kind }; GD.shown = { who: d.name, text, kind };
   const el = gdBubble(); el.querySelector('.who').textContent = `${d.name} · ${d.role}`; el.querySelector('.who').style.color = GD_COL[d.id]; el.querySelector('.txt').textContent = text; el.classList.add('on'); gdPlaceBubble();
   gdSpeak(d, text);
 }
-function gdPlaceBubble() { // under the Exit buttons, and below any HUD card that sits in the bubble's way (never over the ball, the cup or the swing meter)
-  const el = GD.bubbleEl; if (!el) return; const bw = Math.min(300, innerWidth - 24), l = innerWidth / 2 - bw / 2, r = innerWidth / 2 + bw / 2; let low = 0;
-  const bar = VOLC.bar; if (bar && bar.classList.contains('on')) low = Math.max(low, bar.getBoundingClientRect().bottom);
-  for (const id of ['tl', 'tr']) { const e = $(id); if (e && e.offsetParent !== null) { const q = e.getBoundingClientRect(); if (q.height && q.right > l && q.left < r) low = Math.max(low, q.bottom); } }
-  el.style.top = Math.min(innerHeight * .45, (low || 48) + 6) + 'px';
+function gdPlaceBubble() { // in the first clear spot: under the Exit buttons, or beside / under the HUD cards when the swing meter is in the way; never over the buttons, the meter or the cards
+  const el = GD.bubbleEl; if (!el) return; const obs = [];
+  for (const id of ['tl', 'tr', 'hcTL', 'hcBar', 'swingTut', 'meterWrap']) { const e = $(id); if (e && e.offsetParent !== null) { const q = e.getBoundingClientRect(); if (q.height && q.width && q.top < innerHeight * .45) obs.push(q); } } // (only what hangs from the top: the swing meter of a portrait phone sits at the bottom)
+  const bar = VOLC.bar; if (bar && bar.classList.contains('on')) { const q = bar.getBoundingClientRect(); if (q.top < innerHeight * .45) obs.push(q); }
+  const h = el.offsetHeight || 60, narrow = innerWidth < 600 || innerHeight < 500, wide = Math.min(300, innerWidth - 24), side = Math.min(236, innerWidth * .3);
+  const cands = [{ l: innerWidth / 2 - wide / 2, w: wide }, { l: 8, w: side }, { l: innerWidth - 8 - side, w: side }]; let best = null;
+  for (const c of cands) { let top = 6; for (const q of obs) if (q.right > c.l && q.left < c.l + c.w) top = Math.max(top, q.bottom + 6); if (c.w < wide && !narrow) continue; if (!best || top < best.top - 2) best = Object.assign({ top }, c); }
+  el.style.left = best.l + best.w / 2 + 'px'; el.style.maxWidth = best.w + 'px'; el.style.top = Math.min(best.top, innerHeight * .5 - h * .2) + 'px';
 }
 function gdQueue(d, text, secs, kind, front) { const it = { d, text, secs, kind }; if (front) { GD.q.length = 0; GD.cur = null; } GD.q.push(it); }
 const lineSecsGd = t => Math.max(2.4, t.length * .06 + .5);
@@ -388,7 +410,7 @@ function gdTickLines(dt) {
   const baseEnter = volcEnter;
   volcEnter = function () { GD.introDone = false; GD.q = []; GD.cur = null; GD.t = 0; GD.t2 = 0; for (const d of GD_SIS) loadVoicePack(d.pack); gdLoadSisters(); baseEnter(); }; // (the sisters' voice packs and models load only now, when the gardens open)
   const baseLeave = volcLeave;
-  volcLeave = function () { baseLeave(); if (GD.sis) for (const o of GD.sis) o.fig.visible = false; if (GD.bubbleEl) GD.bubbleEl.classList.remove('on'); GD.q = []; GD.cur = null; G.fovOverride = 0; };
+  volcLeave = function () { baseLeave(); if (GD.sis) for (const o of GD.sis) { o.on = false; o.fig.visible = false; } if (GD.bubbleEl) GD.bubbleEl.classList.remove('on'); GD.q = []; GD.cur = null; G.fovOverride = 0; };
   const baseSay = say; say = function (t, s, a) { if (G.volc) return; return baseSay(t, s, a); }; // (Daisy's drive-by quips would have no recording here: the sisters do the cheering)
   const baseStop = ballStop;
   ballStop = function (res) {
@@ -401,7 +423,7 @@ function gdTickLines(dt) {
   const baseDone = volcHoleDone; volcHoleDone = function () { baseDone(); if (G.hole === VOLC_HOLES.length - 1) gdReact('end'); };
   const baseTick = siTick; siTick = function (dt) { baseTick(dt); gdTick(dt); };
 }
-const gdFov = () => (VOLC.on && innerWidth < innerHeight * .8) ? 82 : 0; // a phone held upright: a wider view keeps the three sisters beside the tee on screen
+const gdFov = () => (VOLC.on && innerWidth < innerHeight * .8) ? 86 : 0; // a phone held upright: a wider view keeps the three sisters beside the tee on screen
 function gdTick(dt) {
   if (!VOLC.on) return;
   if (G.state !== 'flight') GD.t += dt; const fv = gdFov(); if (G.fovOverride !== fv && VOLC.phase !== 'out') G.fovOverride = fv;

@@ -200,8 +200,8 @@ async function exitTests(S, label, hole, how) {
       // ramp: the cup sits on a raised platform; the ball climbs; tunnel: the ball rolls through a hill; bank: the curve is banked; two tunnels
       const rp = await S.ev(() => { volcStartHole(6); const lo = heightAt(0, 5), hi = heightAt(0, 33); G.ball.set(0, heightAt(0, 3) + BALL_R, 3); G.aimYaw = yawTo(0, 1); G.strokes = 0; hit(.6, 0); let n = 0; while (G.state === 'flight' && n++ < 1200) stepBall(1 / 60); return { lo, hi, z: G.ball.z, pinY: H.pinV.y }; });
       check(rp.hi - rp.lo > .7 && rp.pinY > .8 && rp.z > 14, `ramp: the cup is on a raised platform (${(rp.hi - rp.lo).toFixed(2)} yd up) and the ball climbs the ramp (rest z=${rp.z.toFixed(1)})`);
-      const tn = await S.ev(() => { volcStartHole(4); G.ball.set(0, heightAt(0, 2) + BALL_R, 2); G.aimYaw = yawTo(0, 1); G.strokes = 0; hit(.5, 0); let n = 0; while (G.state === 'flight' && n++ < 800) stepBall(1 / 60); const hill = holeGroup.children.some(o => o.isMesh && o.geometry && o.geometry.type === 'ExtrudeGeometry'); return { z: G.ball.z, hill }; });
-      check(tn.z > 16.5 && tn.hill, `tunnel: the ball rolls through the hill and out the other side (rest z=${tn.z.toFixed(1)}), the hill is built`);
+      const tn = await S.ev(() => { volcStartHole(4); G.ball.set(0, heightAt(0, 2) + BALL_R, 2); G.aimYaw = yawTo(0, 1); G.strokes = 0; hit(.42, 0); let n = 0; while (G.state === 'flight' && n++ < 800) stepBall(1 / 60); const hill = holeGroup.children.some(o => o.isMesh && o.geometry && o.geometry.type === 'ExtrudeGeometry'); return { z: G.ball.z, hill }; });
+      check(tn.z > 16.5 && tn.z < 19 && tn.hill, `tunnel: the ball rolls through the hill and out the other side (rest z=${tn.z.toFixed(1)}), the hill is built`);
       const bn = await S.ev(() => { volcStartHole(12); return { mid: heightAt(7 - 7 * Math.cos(.8), 6 + 7 * Math.sin(.8)), outer: heightAt(7 - 8.7 * Math.cos(.8), 6 + 8.7 * Math.sin(.8)), inner: heightAt(7 - 5.3 * Math.cos(.8), 6 + 5.3 * Math.sin(.8)) }; });
       check(bn.outer - bn.inner > .3, `banked curve: the outside of the bend is higher than the inside (${(bn.outer - bn.inner).toFixed(2)} yd)`);
       const sp = await S.ev(() => { volcStartHole(15); const a = GD.mover(0)[0].map(s => [s.bx, s.bz].join()).join(), b = GD.mover(.4)[0].map(s => [s.bx, s.bz].join()).join(); volcStartHole(13); const c = GD.mover(0)[0].x, d = GD.mover(.9)[0].x; volcStartHole(7); const e = GD.mover(0)[0][0].bx, f = GD.mover(.5)[0][0].bx; return { pin: a !== b, slide: Math.abs(c - d) > .3, pend: Math.abs(e - f) > .3 }; });
@@ -226,7 +226,7 @@ async function exitTests(S, label, hole, how) {
           for (const o of sis) { // screen box of the sister (feet to head, 0.5 yd wide), against the ball and the cup
             const hw = Math.abs(o.by - o.ay) * .18 + .05, x0 = Math.min(o.ax, o.bx) - hw, x1 = Math.max(o.ax, o.bx) + hw, y0 = Math.min(o.ay, o.by), y1 = Math.max(o.ay, o.by), hit2 = p => p.front && p.x > x0 - .03 && p.x < x1 + .03 && p.y > y0 - .03 && p.y < y1 + .03;
             const L = Math.hypot(G.ball.x - cam.x, G.ball.z - cam.z), u = Math.max(0, Math.min(1, ((o.x - cam.x) * (G.ball.x - cam.x) + (o.z - cam.z) * (G.ball.z - cam.z)) / (L * L))), dline = Math.hypot(cam.x + (G.ball.x - cam.x) * u - o.x, cam.z + (G.ball.z - cam.z) * u - o.z);
-            clearOf.push({ name: o.name, onScreen: o.vis && Math.abs(o.ax) < .97 && Math.abs(o.bx) < .97 && o.ay > -1 && o.by < 1, blocksBall: hit2(ball), blocksCup: cupSeen && hit2(cup), dline, inside: gdInside(o.x, o.z, .6), sx: o.ax.toFixed(2) });
+            clearOf.push({ name: o.name, onScreen: o.vis && Math.abs(o.ax) < .88 && Math.abs(o.bx) < .88 && o.ay > -1 && o.by < .98, blocksBall: hit2(ball), blocksCup: cupSeen && hit2(cup), dline, inside: gdInside(o.x, o.z, .6), sx: o.ax.toFixed(2) });
           }
           return { i: i2, name: H.name, sis: clearOf, joke: GD.joke, who: GD_SIS[i2 % 3].name, msg: $('msg').textContent, bubble: GD.bubbleEl ? GD.bubbleEl.querySelector('.who').textContent + '|' + GD.bubbleEl.querySelector('.txt').textContent : '' };
         }, i);
@@ -235,6 +235,12 @@ async function exitTests(S, label, hole, how) {
         const jokeOk = r.joke && r.joke.text && r.joke.who === r.who && r.msg.includes(r.name.split(' ')[0]) || false; if (!jokeOk) bad.push(`hole ${i + 1}: joke/name ${JSON.stringify(r.joke)} ${r.msg}`);
         let shownJoke = false; for (let t = 0; t < 30 && !shownJoke; t++) { shownJoke = await S.ev(() => GD.shown && GD.shown.kind === 'joke' && GD.shown.text === GD.joke.text && GD.bubbleEl.querySelector('.who').textContent.startsWith(GD.joke.who)); if (!shownJoke) await S.frames(.5); }
         if (!shownJoke) bad.push(`hole ${i + 1}: the joke never showed in the bubble with ${r.who}'s name`);
+        if (i % 3 === 0) { await S.frames(.2); const ui = await S.ev(() => { const R = e => { const q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, b: q.bottom }; }, vis = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height ? R(e) : null; };
+            const boxes = ['volcBar', 'tl', 'tr', 'meterWrap'].map(vis).filter(Boolean), bb = GD.bubbleEl.classList.contains('on') ? R(GD.bubbleEl) : null, ov = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+            const sis = GD.sis.map(o => { const p = new V3(), q = new V3(); o.fig.getWorldPosition(p); q.copy(p); q.y += 1.75; p.project(camera); q.project(camera); const W = innerWidth, Hh = innerHeight; return { l: (Math.min(p.x, q.x) + 1) / 2 * W - 8, r: (Math.max(p.x, q.x) + 1) / 2 * W + 8, t: (1 - Math.max(p.y, q.y)) / 2 * Hh, b: (1 - Math.min(p.y, q.y)) / 2 * Hh }; });
+            const bar = document.getElementById('volcBar').getBoundingClientRect();
+            return { bubbleHit: bb ? boxes.some(x => ov(bb, x)) : false, sisHit: sis.map(a => boxes.some(x => ov(a, x)) || (bb && ov(a, bb))), barH: bar.height, bubbleIn: !bb || (bb.l >= 0 && bb.r <= innerWidth && bb.b <= innerHeight) }; });
+          if (ui.bubbleHit || ui.sisHit.some(Boolean) || !ui.bubbleIn || (vp === 'phone' && ui.barH > 50)) bad.push(`hole ${i + 1}: HUD overlap ${JSON.stringify(ui)}`); }
       }
       check(bad.length === 0, `${vp}/${mode}: on all 18 holes the three sisters are on screen at the tee, beside the rails and clear of the ball and cup, and the joke is told with the teller's name (${bad.slice(0, 4).join('; ')})`);
       check(S.errors.filter(e => !/404/.test(e)).length === 0, `${vp}/${mode} sisters: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close();
@@ -265,6 +271,28 @@ async function exitTests(S, label, hole, how) {
       const clean = await S.ev(() => { const bad = /\b(damn|hell|crap|stupid|idiot|dumb|shut up|hate|kill|dead|die|ugly|fat|sex|drunk|beer|wine|gun)\b/i; const all = [...GD_JOKES, ...GD_SIS.flatMap(d => [d.say.intro, ...d.say.good, ...d.say.miss, ...d.say.holed, ...d.say.ace, d.say.end])]; return { n: all.length, bad: all.filter(t => bad.test(t)), uniq: new Set(GD_JOKES).size, short: GD_JOKES.every(j => j.length < 110 && j.endsWith('.') || j.endsWith('!')) }; });
       check(clean.bad.length === 0 && clean.uniq === 18 && clean.short, `all ${clean.n} lines are clean (no rude words), the 18 jokes are different and short`);
       check(S.errors.filter(e => !/404/.test(e)).length === 0, `reactions: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
+    // 8. Review fixes: voices never fall back while a pack is still downloading; the route clears the corners; the camera stays off the scenery; flags above the big scenery; fair pars
+    { const S = await session(browser, port, { phone: false, mode: 'chaos' });
+      await S.page.route('**/voices/voice-{flogarden,pippa,willow}.js', async r => { await new Promise(res => setTimeout(res, 2500)); r.continue(); }); // slow packs
+      await S.ev(() => { window.__tts = 0; window.__clips = 0; voiceOn = true; muted = false; if (window.speechSynthesis) { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { __tts++; return sp(u); }; } const pc = playClip; playClip = s => { __clips++; return pc(s); }; });
+      await enterByFlight(S); await S.frames(3); // the introductions are due while the packs are still on their way
+      check(await S.ev(() => !window.DAISY_CLIPS || !window.DAISY_CLIPS.flogarden), 'slow voice test: the packs have not arrived yet when the first line is due');
+      await S.page.waitForFunction(() => window.DAISY_CLIPS && window.DAISY_CLIPS.flogarden, null, { timeout: 20000 }); await S.page.waitForTimeout(600);
+      const v = await S.ev(() => ({ tts: __tts, clips: __clips }));
+      check(v.tts === 0 && v.clips >= 1, `slow voice test: Flo's first line waited for her pack and played as a clip, the device voice was never used (${v.clips} clips, ${v.tts} device utterances)`);
+      // hole 18: from around the inner elbow the suggested aim does not clip the corner
+      const el = await S.ev(() => { volcStartHole(17); const bad = []; let n = 0; for (const [x, z] of [[10.3, 13.4], [10.6, 13.5], [11, 13.3], [10.4, 13.2], [12, 13.4], [10.2, 14.2]]) { for (const pw of [1]) { G.ball.set(x, heightAt(x, z) + BALL_R, z); const a = volcAimPoint(), d = Math.hypot(a.x - x, a.z - z); G.aimYaw = yawTo(a.x - x, a.z - z); G.strokes = 0; G.holed = false; hit(Math.min(1, (d + (a.pin ? .3 : 0)) / clubCarry(PUTTER)), 0); let k = 0, back = false; while (G.state === 'flight' && k++ < 900) { stepBall(1 / 60); if (G.ball.x < 9.2 || G.ball.z < 13.0 && Math.hypot(G.ball.x - x, G.ball.z - z) > 1.2 && G.ball.x < 9.8) back = true; } n++; if (back) bad.push([x, z]); } } return { bad, n }; });
+      check(el.bad.length === 0, `hole 18: from the inner elbow the aimed putt never rebounds into the first leg (${el.n} spots, bad: ${JSON.stringify(el.bad)})`);
+      // hole 12: a ball resting in the sun's mouth does not put the camera against the face
+      const sc = await S.ev(() => { volcStartHole(11); G.ball.set(-.75, heightAt(-.75, 13.4) + BALL_R, 13.4); const c = aimCamFor(G.ball, yawTo(0, 1)); return { dz: 13 - c.pos.z, y: c.pos.y }; });
+      check(sc.dz > 5.4 && sc.y > 3.5, `hole 12: the camera stays ${sc.dz.toFixed(1)} yd back and ${sc.y.toFixed(1)} yd up from the sun face when the ball rests in its mouth`);
+      // the flag is visible above the windmill, the castle, the sun and the volcano
+      const bc = await S.ev(() => [5, 9, 11, 16].map(i => { volcStartHole(i); return holeGroup.children.some(o => o.isMesh && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.height === 9); }));
+      check(bc.every(Boolean), 'a tall pin pole with a pennant stands above the windmill, castle, sun and volcano holes');
+      // fair pars for a player who does not time anything: the average of a plain bot (no waiting for the moving parts) on the harder holes
+      const st = await S.ev(() => { const out = {}; const rnd = rng(99); for (const i of [1, 2, 4, 13, 14, 15, 17]) { volcStartHole(i); let tot = 0, worst = 0; const N = 14; for (let k = 0; k < N; k++) { G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.holed = false; G.ballHidden = false; G.strokes = 0; GD.t = rnd() * 20; let guard = 0; while (!G.holed && G.strokes < 14 && guard++ < 30) { const a = volcAimPoint(), d = Math.hypot(a.x - G.ball.x, a.z - G.ball.z); G.state = 'aim'; G.aimYaw = yawTo(a.x - G.ball.x, a.z - G.ball.z); hit(Math.min(1, Math.max(.04, (d + (a.extra || 0) + (a.pin ? .32 : 0)) / clubCarry(PUTTER))), 0); let q = 0; while (G.state === 'flight' && q++ < 1500) stepBall(1 / 60); } tot += G.strokes; worst = Math.max(worst, G.strokes); } out[i + 1] = { name: H.name, par: H.par, avg: +(tot / N).toFixed(1), worst }; } return out; });
+      for (const [h, r] of Object.entries(st)) check(r.avg <= r.par + 1.8 && r.worst <= r.par + 6, `hole ${h} ${r.name}: a bot that never waits for the moving parts averages ${r.avg} on par ${r.par} (worst ${r.worst})`);
+      check(S.errors.filter(e => !/404/.test(e)).length === 0, `review fixes: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
   } finally { await browser.close(); srv.close(); }
   console.log(failures ? failures + ' FAILED' : 'all passed'); process.exit(failures ? 1 : 0);
 })();

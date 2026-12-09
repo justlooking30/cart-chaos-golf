@@ -189,9 +189,11 @@ function volcExitTitle() { // Exit to title from any hole
 /* ---------------- The buttons ---------------- */
 function volcBar() {
   if (VOLC.bar) return VOLC.bar;
-  const st = document.createElement('style'); st.textContent = `#volcBar { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 8; display: none; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 16px); pointer-events: none; }
+  const st = document.createElement('style'); st.textContent = `#volcBar { position: fixed; width: max-content; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 8; display: none; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 16px); pointer-events: none; }
 body.volcOn #drinkBtn { display: none !important; } /* no drinks cart in the gardens: it covered the Putter card */
 #volcBar.on { display: flex; } #volcBar button { pointer-events: auto; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,.5); background: linear-gradient(180deg, rgba(110,200,120,.94), rgba(40,130,90,.94)); color: #fff; font: 800 14px var(--display, system-ui); cursor: pointer; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+@media (max-width: 480px) { #volcBar { gap: 5px; } #volcBar button { padding: 0 9px; font-size: 13px; } } /* (one row on a phone held upright) */
+@media (orientation: landscape) and (max-height: 520px) { #volcBar { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); } } /* (a phone on its side: the buttons sit along the bottom, clear of the swing meter at the top) */
 .volcBtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; } .volcBtns button.go { padding: 10px 18px; font-size: 17px; }`; document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'volcBar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Hilltop Gardens');
   bar.innerHTML = '<button type="button" id="volcCard">📋 Card</button><button type="button" id="volcFly">✈ Fly home</button><button type="button" id="volcTitle">⏏ Exit to title</button>';
@@ -209,6 +211,6 @@ function volcTick(dt) {
   if (VOLC.phase === 'out') { if (VOLC.t > .9) volcFinishFly(); return; }
   if (VOLC.phase === 'fadein') { VOLC.pt += dt; if (VOLC.pt > .8) VOLC.phase = ''; }
   const bar = volcBar(), show = VOLC.on && G.state !== 'title' && VOLC.phase !== 'out' && $('card').classList.contains('hidden'); bar.classList.toggle('on', !!show);
-  if (show && document.body.classList.contains('touch')) { let low = 0; for (const id of ['tl', 'tr']) { const el = $(id), r = el.getBoundingClientRect(); if (el.offsetParent !== null && r.height) low = Math.max(low, r.bottom); } bar.style.top = (low ? low + 6 : 8) + 'px'; } else bar.style.top = '';
+  if (show && document.body.classList.contains('touch') && !(innerWidth > innerHeight && innerHeight <= 520)) { let low = 0; for (const id of ['tl', 'tr']) { const el = $(id), r = el.getBoundingClientRect(); if (el.offsetParent !== null && r.height) low = Math.max(low, r.bottom); } bar.style.top = (low ? low + 6 : 8) + 'px'; } else bar.style.top = '';
 }
 window.VOLC = VOLC;
