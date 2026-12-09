@@ -30,7 +30,7 @@ async function setup(page, ctx, mode) {
     } else if (ctx === 'island') {
       if (typeof siReset === 'function') siReset(); startDrive(); await sleep(500); siLoadIsle(); await sleep(300); FL.on = false; FL.k = 0; FL.e = 0; flWings.visible = false; SIP.script = false; siMakeFigs(); siGreetEnd(); SIP.leiOn = true; SIP.holed = false; siStartHole(); await sleep(600);
     } else if (ctx === 'gardens') {
-      if (typeof volcStartHole !== 'function') throw new Error('no gardens'); startDrive(); await sleep(300); volcStartHole(0); await sleep(600);
+      if (typeof volcStartHole !== 'function') throw new Error('no gardens'); startDrive(); await sleep(300); volcEnter(); await sleep(1500);
     } else if (ctx === 'guided') {
       document.getElementById('guidedGo').click(); while (G.state !== 'aim') await sleep(100); await sleep(600);
     }
@@ -79,6 +79,7 @@ async function probe(page, ctx, tag) {
   await page.waitForTimeout(600);
   if (SHOTS) { try { require('fs').mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, tag.replace(/\//g, '-') + '.png') }); } catch (e) {} }
   // let the queue drain: the encounter / chase / flight ends first (a toast waits for it), and nothing speaks
+  if (ctx === 'boat') await page.evaluate(() => { try { DRV.fish.phase = 'idle'; fishCoachHide(); } catch (e) {} });
   if (ctx === 'encounter' || ctx === 'chase') await page.evaluate(() => { try { endEncounter(); } catch (e) {} });
   await page.evaluate(() => { try { bubble.until = 0; if (typeof PAUL !== 'undefined') PAUL.pb.until = 0; } catch (e) {} });
   let drained = false; for (let i = 0; i < 160 && !drained; i++) { await page.waitForTimeout(250); drained = await page.evaluate(() => { try { bubble.until = 0; } catch (e) {} return MQ.pending() === 0; }); }
