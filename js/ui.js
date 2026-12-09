@@ -251,8 +251,8 @@ function touchMode(mode) {
 if (isTouch) {
   document.body.classList.add('touch');
   // no page zoom, scroll or pull-to-refresh during play; the title / drinks / scorecard panels still scroll
-  addEventListener('gesturestart', e => e.preventDefault());
-  addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest || !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
+  addEventListener('gesturestart', e => { if (!sheetOpen()) e.preventDefault(); }); // pinch zoom is allowed on the title sheets only (js/a11y.js unlocks the viewport meta while one is open)
+  addEventListener('touchmove', e => { if (sheetOpen() && e.target.closest && e.target.closest('.panel')) return; if (e.touches.length > 1 || !e.target.closest || !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault());
   // a clicked HUD button keeps keyboard focus, so a later Space or Enter would press it again: drop the focus after each click
   addEventListener('click', e => { const bt = e.target && e.target.closest && e.target.closest('#hud button'); if (bt) bt.blur(); });
