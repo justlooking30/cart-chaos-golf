@@ -62,7 +62,11 @@ function smartAim() { // aim at the pin, or down the fairway if trees are in the
   for (const [x, z] of H.fairway) { const dp = Math.hypot(x - H.pin[0], z - H.pin[1]); if (dp < dBall - 10 && dp < bestD && !canopyBlocks(G.ball, x, z) && !wet(x, z)) { best = [x, z]; bestD = dp; } }
   return best ? yawTo(best[0] - G.ball.x, best[1] - G.ball.z) : toPin;
 }
+function freeFromTrunk(b) { // a ball that rolled to rest against a trunk (inside its radius) would hit it again on every swing: a free drop just clear of the tree
+  for (const t of trees) { const dx = b.x - t.x, dz = b.z - t.z, dd = Math.hypot(dx, dz); if (dd < t.tr + 1.2) { const u = dd > .01 ? 1 / dd : 1, nx = t.x + (dd > .01 ? dx : 1) * u * (t.tr + 2.2), nz = t.z + (dd > .01 ? dz : 0) * u * (t.tr + 2.2); if (surfAt(nx, nz) !== 'water' && surfAt(nx, nz) !== 'ob') { b.x = nx; b.z = nz; b.y = heightAt(nx, nz) + BALL_R; } } }
+}
 function enterAim() {
+  if (!G.range) freeFromTrunk(G.ball);
   scatterGrass(G.ball);
   G.state = 'aim'; G.meter.phase = 0; G.meter.v = 0;
   if (!G.range) G.club = autoClub();

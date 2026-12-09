@@ -31,12 +31,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         G.course = course; G.len = 'full9'; G.quick = false; G.diff = 'easy'; G.range = false; G.pturn = false; G.vsPaul = false; loadHole(h); holeEnv(course, h);
         const tee = surfAt(0, 0), pin = surfAt(H.pin[0], H.pin[1]); let nearWater = false;
         for (let a = 0; a < 16; a++) if (surfAt(H.green[0] + Math.cos(a * .39) * (H.green[2] - 1), H.green[1] + Math.sin(a * .39) * (H.green[2] - 1)) === 'water') nearWater = true;
-        G.strokes = 0; G.holed = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.ballHidden = false; let guard = 0, path = [];
+        G.strokes = 0; G.holed = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.ballHidden = false; let guard = 0, path = [], stuck = 0;
         while (!G.holed && guard++ < 30) {
           G.club = autoClub(); G.aimYaw = G.club === PUTTER ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes === 0 && H.aim ? yawTo(H.aim[0], H.aim[1]) : smartAim(); // (the tee shot starts on the hole's aim point, as startHole does)
+          if (G.club !== PUTTER && stuck > 0) G.aimYaw += (stuck % 2 ? 1 : -1) * Math.ceil(stuck / 2) * .12; // a player whose last swing went nowhere (a tree in the line) tries another line
           const d = Math.max(G.club === PUTTER ? 0 : 20, d2(G.ball, H.pinV) - (G.club === PUTTER ? 0 : dropK()));
           G.state = 'aim'; hit(Math.min(1, Math.max(.05, d / clubCarry(G.club))), 0);
           let k = 0; while (G.state === 'flight' && !(G.sim && G.sim.result) && k++ < 60000) stepBall(1 / 60);
+          stuck = !G.holed && G.club !== PUTTER && d2(G.ball, G.shotFrom) < 3 ? stuck + 1 : 0;
           path.push(CLUBS[G.club].name + ':' + (G.sim && G.sim.result));
           G.state = 'idle';
         }

@@ -577,6 +577,7 @@ function loadHole(i, opts = {}) {
 
   // pin, cup, tee markers, OB stakes
   buildPin(holeGroup, i);
+  if (H.marker) buildBlindMarker(holeGroup, H.marker); // a tall striped marker for a blind green (hole option marker: [x, z])
   for (const sx of [-4, 4]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 24, 16), M(0xc81e1e, { roughness: .3 })); m.position.set(sx, heightAt(sx, 1) + .09, 1); m.castShadow = true; holeGroup.add(m); }
   const stakeGeo = new THREE.CylinderGeometry(.06, .06, 1.1, 5), stakeMat = M(0xffffff);
   const { minX: ox0, maxX: ox1, minZ: oz0, maxZ: oz1 } = H.ob;
@@ -584,6 +585,13 @@ function loadHole(i, opts = {}) {
   if (!H.drive) { for (let x = ox0; x <= ox1; x += 12) { stake(x, oz0); stake(x, oz1); } for (let z = oz0; z <= oz1; z += 12) { stake(ox0, z); stake(ox1, z); } }
   oceanBake(); worldReset(); worldUpdate(new V3(0, 0, H.drive ? 10 : 60), 400);
   if (H.range) buildRange();
+}
+const blindMarkerTex = canvasTex(64, (x, S) => { for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? '#ffffff' : '#e8281e'; x.fillRect(0, k * S / 8, S, S / 8); } });
+function buildBlindMarker(group, [mx, mz]) { // 30 yd red-and-white striped pole with a big orange pennant: clears a crest, readable from the tee
+  const h = 30, g = new THREE.Group(); g.position.set(mx, heightAt(mx, mz), mz); group.add(g);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.4, .55, h, 10), new THREE.MeshStandardMaterial({ map: blindMarkerTex, roughness: .6 })); pole.position.y = h / 2; pole.castShadow = true; g.add(pole);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.MeshBasicMaterial({ color: 0xff7a00, side: THREE.DoubleSide })); cloth.position.set(4.9, h - 2.8, 0); g.add(cloth);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.8, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); ball.position.y = h + .6; g.add(ball);
 }
 let flag = null;
 const ocean = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), oceanMat);
