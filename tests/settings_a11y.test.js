@@ -61,6 +61,11 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
         const hud = await p.evaluate(() => { const out = []; for (const e of document.querySelectorAll('#tl *, #tr *')) { if (!e.childElementCount && e.textContent.trim() && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden') out.push(parseFloat(getComputedStyle(e).fontSize)); }
           return { min: Math.min(...out), n: out.length, ts: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) }; });
         check(hud.n >= 4 && hud.min >= 13 * hud.ts - .01, `${tag}: HUD text in #tl/#tr is >= 13px x text size (min ${hud.min}px, scale ${hud.ts}, n=${hud.n})`);
+        { const ov = await p.evaluate(() => { const R = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; }, bad = [];
+            const names = ['#tl', '#tr', '#drinkBtn', '#bagBtn', '#golfMenuBtn', '#meterWrap'], rs = names.map(R);
+            for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i], b = rs[j]; if (!a || !b) continue; if ((names[i] === '#tr' && names[j] === '#bagBtn') || (names[i] === '#tl' && names[j] === '#golfMenuBtn')) continue; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(names[i] + '/' + names[j]); }
+            return bad; });
+          check(!ov.length, `${tag}: aim HUD (cards, drink, Bag, Menu, meter) has no overlaps${ov.length ? ': ' + ov.join(', ') : ''}`); }
         if (touch) {
           const tb = await p.evaluate(() => [...document.querySelectorAll('.tbtn')].filter(e => e.getClientRects().length).map(e => { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return { id: e.id, fs: parseFloat(cs.fontSize), fits: e.scrollWidth <= e.clientWidth + 1 && r.right <= innerWidth && r.bottom <= innerHeight }; }));
           check(tb.length >= 3 && tb.every(x => x.fits), `${tag}: button labels fit their buttons at XL (${tb.map(x => x.id + ':' + x.fs).join(' ')})`);
