@@ -163,6 +163,7 @@ function dropFromWater() {
   const p = G.ball.clone();
   for (let d = 0; d < L; d += 1) { p.copy(G.ball).addScaledVector(dir, d); const s = surfAt(p.x, p.z); if (s !== 'water' && s !== 'ob') { p.addScaledVector(dir, 2); break; } }
   if (surfAt(p.x, p.z) === 'water') p.copy(G.shotFrom);
+  if (H.drops) { let best = H.drops[0]; for (const q of H.drops) if (Math.hypot(q[0] - G.ball.x, q[1] - G.ball.z) < Math.hypot(best[0] - G.ball.x, best[1] - G.ball.z)) best = q; p.set(best[0], 0, best[1]); } // a hole with a fair drop spot (Cliffside's Mussel Cove: the near bank has no way round)
   G.ball.set(p.x, heightAt(p.x, p.z) + BALL_R, p.z);
 }
 

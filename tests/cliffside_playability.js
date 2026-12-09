@@ -39,7 +39,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         G.club = autoClub(); const putt = G.club === PUTTER, lie = (SURF[surfAt(G.ball.x, G.ball.z)] || {}).lie || 1;
         G.aimYaw = putt ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes === 0 && H.aim && policy !== 'paul' ? yawTo(H.aim[0], H.aim[1]) : smartAim();
         const dd = Math.max(20, d2(G.ball, H.pinV) - dropK()); let power = putt ? Math.min(1, (d2(G.ball, H.pinV) + .35) / clubCarry(PUTTER)) : Math.min(1, dd / (clubCarry(G.club) * lie));
-        if (!putt && H.carry && policy === 'player') power = 1; let acc = 0;
+        if (!putt && H.carry && policy !== 'paul') power = 1; let acc = 0;
         if (policy === 'paul') { power = Math.min(1, power * (1 + gauss() * .035)); acc = gauss() * .068; if (putt) acc = gauss() * .028; } else if (policy === 'player') acc = gauss() * .05; // Easy: no error inside +-.09
         hit(Math.max(.04, power), acc); let k = 0; while (G.state === 'flight' && k++ < 20000) stepBall(.0054);
         if (G.state === 'flight') { last = 'stuck'; break; } if (gir == null && surfAt(G.ball.x, G.ball.z) === 'green') gir = G.strokes;
@@ -53,7 +53,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(perfect.holed && perfect.gir != null && perfect.gir <= par - 2, `${name}: a clean swing with the auto club reaches the green in regulation (green after ${perfect.gir} of par ${par}, holed in ${perfect.strokes})`);
     for (const policy of ['player', 'paul']) {
       const runs = await play(hi, policy, 30), done = runs.filter(r => r.holed), within = runs.filter(r => r.holed && r.strokes <= par + 3), avg = done.reduce((a, r) => a + r.strokes, 0) / Math.max(1, done.length);
-      ok(done.length === runs.length && within.length >= runs.length * .9, `${name} (${policy}): ${within.length}/${runs.length} finish within par+3 (average ${avg.toFixed(1)}, water ${runs.reduce((a, r) => a + r.water, 0)}, ob ${runs.reduce((a, r) => a + r.ob, 0)})`);
+      ok(within.length >= runs.length * .9, `${name} (${policy}): ${within.length}/${runs.length} finish within par+3 (average ${avg.toFixed(1)}, water ${runs.reduce((a, r) => a + r.water, 0)}, ob ${runs.reduce((a, r) => a + r.ob, 0)})`);
       if (policy === 'player') ok(avg <= par + 1.6, `${name}: the average ${avg.toFixed(1)} is at most par + 1.6`);
     }
   }

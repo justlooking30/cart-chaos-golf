@@ -3,6 +3,7 @@
 // Every hole is an ordinary COAST_HOLES entry (see data.js for the fields). Extra fields used here:
 //   dunes   = [x, z, radius, height] humps added to the ground (duneAt below); they also paint the sandy tone (dunePaint)
 //   markers = [x, z, height] tall striped aim poles (cliffBuild): for a blind shot, or a bend whose flag is out of sight
+//   drops   = [x, z] fair drop spots after a ball in the sea (dropFromWater in golf.js uses the nearest one; for a carry whose near bank has no way round)
 //   knoll   = the tee headland (course.js), route = Daisy's land path round water (encounters.js), minWind = least wind in mph (wind.js)
 // The ocean is always east (+x) of the coast line, which is the player's LEFT when facing down the hole (yaw: forward is -z, so a view toward +z has +x on the left). A cove is a coast that swings west (-x) across the line of play.
 const CLIFF_HOLES = [
@@ -13,7 +14,7 @@ const CLIFF_HOLES = [
     stacks: [[66, 120, 5, 2.6], [62, 262, 4, 2]], route: [[-20, 60], [-14, 200], [-18, 300]],
     bunkers: [[-24, 190, 7], [-19, 300, 6], [8, 322, 5], [9, 346, 4]], water: [] },
   /* 5. Downhill par 3: tee on a high headland, green nearly at beach level with the surf on the right. */
-  { name: 'Shell Beach', par: 3, pin: [-3, 130], green: [-4, 128, 14], fw: 16, aim: [-3, 128], seed: 53, minWind: 6, knoll: [0, -6, 60, 13], seaY: -3, camLift: -.1,
+  { name: 'Shell Beach', par: 3, pin: [-3, 130], green: [-4, 128, 15], fw: 16, aim: [-3, 128], seed: 53, minWind: 6, knoll: [0, -6, 75, 10], seaY: -3, camLift: -.1,
     tag: 'Downhill to the beach. The sea breeze matters.',
     fairway: [[0, 8], [-2, 60], [-3, 105]], coast: [[46, -80], [46, 40], [34, 90], [26, 150], [40, 230]],
     stacks: [[58, 70, 4.5, 2.4], [52, 150, 3.4, 1.8]], route: [[-16, 50], [-14, 100]],
@@ -29,7 +30,7 @@ const CLIFF_HOLES = [
   { name: 'Mussel Cove', par: 3, pin: [17, 168], green: [16, 166, 12], fw: 13, aim: [16, 166], seed: 59, minWind: 7, carry: 1, knoll: [0, -8, 50, 7],
     tag: 'Carry the cove. Right is the long way round.',
     fairway: [[0, 8], [1, 21]], coast: [[40, -70], [40, 10], [28, 38], [6, 60], [-22, 82], [-34, 108], [-12, 134], [24, 144], [50, 156], [52, 260]],
-    stacks: [[-8, 96, 4, 2.2], [14, 100, 6, 3], [-24, 120, 3, 1.6]], route: [[-46, 40], [-52, 90], [-44, 130], [-20, 150]],
+    stacks: [[-8, 96, 4, 2.2], [14, 100, 6, 3], [-24, 120, 3, 1.6]], route: [[-46, 40], [-52, 90], [-44, 130], [-20, 150]], drops: [[-20, 152]],
     bunkers: [[6, 153, 4.5], [31, 160, 4], [-9, 173, 5]], water: [] },
   /* 8. Green on a headland: the bay bites in on the right, so bend the approach round the corner or carry it. */
   { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, aim: [8, 190], seed: 61, minWind: 8,
@@ -38,12 +39,12 @@ const CLIFF_HOLES = [
     stacks: [[80, 240, 5, 2.6], [116, 304, 4, 2.2], [66, 380, 4.5, 2.4]], markers: [[34, 304, 16]], route: [[-6, 120], [10, 230], [36, 306]],
     bunkers: [[-22, 235, 7], [26, 322, 5], [88, 334, 5], [56, 340, 4]], water: [] },
   /* 9. The finisher: a par 5 that bends round a bay to a green on the far headland. Cut across the water if you dare. */
-  { name: 'Cormorant Bay', par: 5, pin: [53, 518], green: [52, 516, 14], fw: 19, aim: [-24, 210], seed: 63, minWind: 8,
+  { name: 'Cormorant Bay', par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, aim: [-30, 190], seed: 63, minWind: 8,
     tag: 'Round the bay, or take it on over the sea.',
-    fairway: [[0, 30], [-8, 150], [-38, 250], [-52, 330], [-30, 410], [14, 470], [44, 505]],
-    coast: [[46, -80], [48, 130], [30, 200], [-6, 260], [-22, 330], [-6, 400], [30, 455], [62, 490], [80, 520], [72, 556], [40, 590], [30, 700]],
-    stacks: [[10, 330, 6, 3], [34, 380, 4, 2], [-8, 295, 3, 1.6], [100, 560, 5, 2.6]], markers: [[-40, 252, 16]], route: [[-8, 150], [-38, 250], [-52, 330], [-30, 410], [14, 470]],
-    bunkers: [[-62, 240, 8], [-24, 345, 7], [-3, 462, 7], [30, 500, 6], [64, 530, 5], [38, 535, 5]], water: [] },
+    fairway: [[0, 30], [-14, 140], [-70, 230], [-94, 300], [-60, 385], [-6, 440], [40, 470]],
+    coast: [[46, -80], [48, 120], [28, 175], [-40, 230], [-64, 300], [-30, 375], [30, 425], [62, 458], [80, 488], [72, 524], [40, 558], [30, 700]],
+    stacks: [[0, 300, 6, 3], [30, 340, 4, 2], [-20, 255, 3, 1.6], [100, 520, 5, 2.6]], markers: [[-70, 232, 16]], route: [[-14, 140], [-70, 230], [-94, 300], [-60, 385], [-6, 440]],
+    bunkers: [[-92, 215, 8], [-60, 330, 7], [-3, 424, 7], [28, 470, 6], [60, 498, 5], [34, 500, 5]], water: [] },
 ];
 COAST_HOLES.push(...CLIFF_HOLES);
 
