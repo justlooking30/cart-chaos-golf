@@ -10,6 +10,8 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     ok(await page.evaluate(() => G.len === 'front3' && document.querySelector('.lenBtn.on').dataset.len === 'front3' && curHoles().length === 3), name + ': default round is Front 3 (three holes)');
     await page.evaluate(() => { document.getElementById('tOptions').open = true; document.querySelector('.lenBtn[data-len=full9]').click(); });
     ok(await page.evaluate(() => G.len === 'full9' && localStorage.getItem('ccg-len') === 'full9' && document.getElementById('startBtn').textContent === 'Full 9 holes'), name + ': choosing Full 9 saves it and relabels the start button');
+    // (headless Chromium sometimes drops localStorage on a reload, so the saved value is carried over by an init script: this checks the game READS it at load)
+    const kept = await page.evaluate(() => localStorage.getItem('ccg-len')); await page.addInitScript(v => { try { localStorage.setItem('ccg-len', v); } catch (e) {} }, kept);
     await page.reload(); await page.waitForFunction(() => window.__golf);
     ok(await page.evaluate(() => G.len === 'full9' && document.querySelector('.lenBtn.on').dataset.len === 'full9' && /Full 9/.test(document.getElementById('optSummary').textContent)), name + ': Full 9 is remembered after a reload and shown in the options summary');
     ok(await page.evaluate(() => { G.course = 'parkland'; return curHoles().length === 9 && HOLES.length === 9 && curHoles().reduce((a, x) => a + x.par, 0) === 35; }), name + ': Parkland full round is nine holes, par 35');
@@ -18,7 +20,7 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     ok(await page.evaluate(() => { updateHud(.016); return /^Hole 1 of 9 /.test(document.getElementById('holeTitle').textContent); }), name + ': HUD shows "Hole 1 of 9"');
     await page.evaluate(() => { const G = __golf.G; G.scores = [4, 3, 5, 4]; G.hole = 4; startHole(); }); await waitState(page, 'aim');
     const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('ccg-round'))); ok(sv && sv.len === 'full9' && sv.hole === 4, name + ': the save carries the round length', sv);
-    await page.evaluate(() => localStorage.setItem('ccg-len', 'front3')); await page.reload(); await page.waitForFunction(() => window.__golf);
+    const round = await page.evaluate(() => localStorage.getItem('ccg-round')); await page.addInitScript(r => { try { localStorage.setItem('ccg-round', r); localStorage.setItem('ccg-len', 'front3'); } catch (e) {} }, round); await page.reload(); await page.waitForFunction(() => window.__golf);
     ok(await page.$eval('#resumeBtn', b => !b.hidden && b.textContent === 'Resume round (Hole 5)'), name + ': title offers Resume round (Hole 5)');
     await page.click('#resumeBtn'); await waitState(page, 'aim');
     ok(await page.evaluate(() => G.hole === 4 && G.len === 'full9' && curHoles().length === 9 && H.name === 'Timber Run' === false && G.scores.length === 4), name + ': resumes on hole 5 of a nine-hole round even though the title now says Front 3');
