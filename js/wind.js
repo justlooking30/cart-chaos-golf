@@ -11,7 +11,7 @@ const windOf = () => (H && H.wind) || CALM;
 function holeEnv(courseKey, hole) { // call after loadHole(): seeds wind and green tilt for this hole (same every visit)
   let s = 7919; for (const c of String(courseKey) + ':' + hole) s = (s * 31 + c.charCodeAt(0)) | 0;
   const r = rng(Math.abs(s) + (H.seed || 0) * 131);
-  const mph = Math.round(12 * Math.pow(r(), 1.15)), yaw = r() * Math.PI * 2, f = fwdOf(yaw);
+  const mph = Math.max(H.minWind || 0, Math.round(12 * Math.pow(r(), 1.15))), yaw = r() * Math.PI * 2, f = fwdOf(yaw);
   H.wind = { mph, yaw, x: f.x, z: f.z };
   const ta = r() * Math.PI * 2; H.tilt = { x: Math.cos(ta), z: Math.sin(ta), g: .012 + r() * .03 }; // 1.2% - 4.2% slope
 }
