@@ -28,6 +28,7 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `isleplay.js` | The island visit: landing and welcome scene, Flo and Island Paul, the lei, the lock on leaving, Lava Lagoon with Flo as host, the Aloha goal and cosmetics, flying home, Exit to title |
 | `volcano.js` | Sunny Hilltop Putting Gardens (#120, #131): fly down into the volcano's crater and a warp takes you to 18 putting holes on real grass (`VOLC_HOLES`, in the shape of `HOLES`, with slopes, bunkers, ponds, a stream and footbridge, windmills, two-tier greens). Wraps `heightAt`, `surfAt`, `stepBall`, `holeDone`, `enterAim` and the flight / tick hooks while `G.volc` is on (nothing in other files changes); the scorecard, the best score (`ccg-volcano-best`) and the exits (Fly home, Exit to title). Test hooks: `VOLC`, `volcBegin()`, `volcStartHole(i)` |
 | `family.js` | Family / Classic golf: swaps Daisy's lines and text when the mode changes (`famApply`) and shows the first-launch choice. The mode, the parent gate and the adult toggles live in `adult.js` (`famOn()`, `setMode()`) |
+| `guided.js` | Guided first hole (#146): first-launch "Play your first hole" offer, the prompt strip, gentler first chase, "You're ready" card, Settings > Replay tutorial. Flag `ccg-guided` (`pending` / `done`); set it to `done` to skip the offer in tests. Wraps `holeDone`, `startEncounter`, `startHelpUp` and `backToTitle` |
 | `main.js` | Main loop (`frame()`) and start-up; also exposes `window.__golf` for tests |
 
 ## Load order rules
