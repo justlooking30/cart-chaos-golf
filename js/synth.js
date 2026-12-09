@@ -368,7 +368,7 @@ function audioTick() {
   if (lv.gulls > .05 && Math.random() < .005 * lv.gulls) gullCall(.045);
   if (!AMB.n) ambBuild(); const A = AMB.n;
   setAmb(A.wind.g, .16 * lv.wind); setAmb(A.surf.g, .2 * lv.surf); setAmb(A.rumble.g, .16 * lv.rumble); setAmb(A.rumbleOsc, .12 * lv.rumble, .6);
-  setAmb(A.fly.g, .3 * lv.fly, .15); if (lv.fly) A.fly.b.frequency.setTargetAtTime(500 + Math.abs(cart.v) * 22, AC.currentTime, .2);
+  setAmb(A.fly.g, .3 * lv.fly, .15); if (lv.fly) A.fly.b.frequency.setTargetAtTime(500 + (typeof cart !== 'undefined' ? Math.abs(cart.v) : 25) * 22, AC.currentTime, .2);
   setAmb(A.skid.g, .18 * lv.skid, .08); setAmb(A.boat.g, .22 * lv.boat, .2);
   engineTick(G_);
 }
