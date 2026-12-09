@@ -39,7 +39,7 @@ const progNum = (v, d = 0) => (typeof v === 'number' && isFinite(v) && v >= 0 &&
 const progInt = v => typeof v === 'number' && Number.isInteger(v);
 const progObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const PROG_SECTIONS = { // each takes whatever was saved and returns a clean section (a bad or missing one comes back as the default, the others are untouched)
-  bests(o) { const r = {}; if (!progObj(o)) return r; let n = 0; for (const k of Object.keys(o)) { const v = o[k]; if (n >= PROG_MAXKEYS) break; if (/^[a-z]{3,12}\|\d{1,2}\|[a-z]{3,8}$/.test(k) && progObj(v) && progInt(v.s) && v.s > 0 && v.s < 999 && progInt(v.r) && Math.abs(v.r) < 999) { r[k] = { s: v.s, r: v.r, at: progNum(v.at) }; n++; } } return r; },
+  bests(o) { const r = {}; if (!progObj(o)) return r; let n = 0; for (const k of Object.keys(o)) { const v = o[k]; if (n >= PROG_MAXKEYS) break; if (/^[a-z]{3,12}\|(front3|full9)\|[a-z]{3,8}$/.test(k) && progObj(v) && progInt(v.s) && v.s > 0 && v.s < 999 && progInt(v.r) && Math.abs(v.r) < 999) { r[k] = { s: v.s, r: v.r, at: progNum(v.at) }; n++; } } return r; },
   holes(o) { const r = {}; if (!progObj(o)) return r; let n = 0; for (const k of Object.keys(o)) { const v = o[k]; if (n >= PROG_MAXKEYS) break; if (/^[a-z]{3,12}\|[^|]{1,40}\|[a-z]{3,8}$/.test(k) && progObj(v) && progInt(v.s) && v.s > 0 && v.s < 999) { r[k] = { s: v.s, at: progNum(v.at) }; n++; } } return r; },
   stats(o) { const r = Object.assign({}, PROG_STATS0); if (!progObj(o)) return r; for (const k of Object.keys(PROG_STATS0)) { if (k === 'relSum') r[k] = typeof o[k] === 'number' && isFinite(o[k]) && Math.abs(o[k]) < 1e6 ? o[k] : 0; else r[k] = progNum(o[k], 0); } return r; },
   goals(o) { const r = {}; if (!progObj(o)) return r; for (const g of PROG_GOALS) if (progNum(o[g.id], 0) > 0) r[g.id] = o[g.id]; return r; },
@@ -89,13 +89,14 @@ const progHcText = h => (h.value > 0 ? '' : h.value < 0 ? '+' : '') + Math.abs(h
 
 /* ---------------- Bests ---------------- */
 const progCourseKey = () => G.course === 'parkland' ? 'parkland' : 'coast';
-const progBestKey = (course, n, diff) => `${course}|${n}|${diff}`;
+const progLenName = len => len === 'full9' ? 'Full 9' : 'Front 3'; // bests are keyed by the title's round length (G.len), never by how many scores a round happened to have
+const progBestKey = (course, len, diff) => `${course}|${len}|${diff}`;
 const progCourseName = c => c === 'parkland' ? 'Parkland' : 'Cliffside';
 function progBestFor(course, diff) { // every round length with a record on this course and difficulty, shortest first
-  return Object.keys(PROG.bests).map(k => k.split('|')).filter(p => p[0] === course && p[2] === diff).map(p => ({ n: +p[1], b: PROG.bests[p.join('|')] })).sort((a, b) => a.n - b.n);
+  return Object.keys(PROG.bests).map(k => k.split('|')).filter(p => p[0] === course && p[2] === diff).map(p => ({ len: p[1], b: PROG.bests[p.join('|')] })).sort((a, b) => a.len < b.len ? 1 : -1);
 }
 function progRoundDone(n, rel, strokes) { // a full round on the course: the best, the stats, the handicap record. Returns what the scorecard should say.
-  const key = progBestKey(progCourseKey(), n, G.diff), prev = PROG.bests[key], isNew = !prev || strokes < prev.s;
+  const key = progBestKey(progCourseKey(), G.len === 'full9' ? 'full9' : 'front3', G.diff), prev = PROG.bests[key], isNew = !prev || strokes < prev.s;
   if (isNew) PROG.bests[key] = { s: strokes, r: rel, at: Date.now() };
   progStat('finished'); PROG.stats.relSum += rel; progStat('relRounds'); PROG.recent.push({ r: rel, n, at: Date.now() }); PROG.recent = PROG.recent.slice(-10);
   return { key, isNew, prev };
@@ -151,7 +152,7 @@ function progRoundEnd() { // the last hole of a full round has just been scored
 function progCardNote(hole, round) { // a short block on the scorecard, above the button
   const btn = document.getElementById('cardBtn'), body = document.getElementById('cardBody'); if (!btn || !body) return;
   const lines = [];
-  if (round && round.isNew) lines.push(`<b class="progNew">🏅 New best!</b> ${round.n} holes, ${G.diff === 'easy' ? 'Easy' : G.diff === 'pro' ? 'Pro' : 'Normal'}: ${round.strokes} (${progRel(round.rel)})${round.prev ? `, was ${round.prev.s}` : ''}`);
+  if (round && round.isNew) lines.push(`<b class="progNew">🏅 New best!</b> ${progLenName(G.len)}, ${G.diff === 'easy' ? 'Easy' : G.diff === 'pro' ? 'Pro' : 'Normal'}: ${round.strokes} (${progRel(round.rel)})${round.prev ? `, was ${round.prev.s}` : ''}`);
   else if (round) { const b = PROG.bests[round.key]; if (b) lines.push(`Your best here: ${b.s} (${progRel(b.r)})`); }
   if (hole && hole.holeBest) lines.push(`<b class="progNew">⭐ Hole best!</b> ${hole.holeBest.s} strokes, was ${hole.holeBest.prev}`);
   if (round) { const h = progHandicap(); if (h) lines.push(`Handicap <b>${progHcText(h)}</b> · ${progLevel(h)}`); }
@@ -204,7 +205,7 @@ function progTitleRefresh() {
     }
     const p = document.getElementById('progBests'); if (p) {
       const c = (document.querySelector('.courseBtn.on') || {}).dataset; const course = c ? c.course : 'coast', rows = progBestFor(course, G.diff), dn = G.diff === 'easy' ? 'Easy' : G.diff === 'pro' ? 'Pro' : 'Normal';
-      p.textContent = rows.length ? `Your best, ${progCourseName(course)} · ${dn}: ` + rows.map(r => `${r.n} holes ${r.b.s} (${progRel(r.b.r)})`).join(' · ') : `No rounds on ${progCourseName(course)} (${dn}) yet`;
+      p.textContent = rows.length ? `Your best, ${progCourseName(course)} · ${dn}: ` + rows.map(r => `${progLenName(r.len)} ${r.b.s} (${progRel(r.b.r)})`).join(' · ') : `No rounds on ${progCourseName(course)} (${dn}) yet`;
     }
   } catch (e) {}
 }
@@ -232,7 +233,7 @@ function progStatsPane() {
 function progBestsPane() {
   const pane = progEl('div', 'progPane'), keys = Object.keys(PROG.bests).sort(), hk = Object.keys(PROG.holes).sort(), dn = d => ({ easy: 'Easy', normal: 'Normal', pro: 'Pro' })[d] || d;
   pane.append(progEl('h3', null, 'Best rounds'));
-  pane.append(keys.length ? progRows(keys.map(k => { const [c, n, d] = k.split('|'), b = PROG.bests[k]; return [`${progCourseName(c)} · ${n} holes · ${dn(d)}`, `${b.s} (${progRel(b.r)})`]; })) : progEl('p', 'progNone', 'Finish a full round to set your first best.'));
+  pane.append(keys.length ? progRows(keys.map(k => { const [c, n, d] = k.split('|'), b = PROG.bests[k]; return [`${progCourseName(c)} · ${progLenName(n)} · ${dn(d)}`, `${b.s} (${progRel(b.r)})`]; })) : progEl('p', 'progNone', 'Finish a full round to set your first best.'));
   pane.append(progEl('h3', null, 'Best holes'));
   pane.append(hk.length ? progRows(hk.map(k => { const [c, nm, d] = k.split('|'); return [`${nm} · ${progCourseName(c)} · ${dn(d)}`, `${PROG.holes[k].s}`]; })) : progEl('p', 'progNone', 'Your best score on each hole shows up here.'));
   return pane;
