@@ -22,7 +22,7 @@ body.gOffer #title .tPrimary, body.gOffer #title .tSecondary, body.gOffer #title
 #guideTip .gChase li.rdy { background: rgba(80,200,110,.3); border-radius: 6px; } #guideTip .gChase li.rdy em { color: #9dffb0; }
 #guideTip .gSkip { align-self: flex-end; pointer-events: auto; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(18,44,30,.86); color: var(--dim, #cfe3d4); font: 700 calc(12px * var(--ts, 1)) var(--display); cursor: pointer; }
 body.touch #guideTip .gSkip { min-height: 40px; }
-@media (orientation: landscape) and (max-height: 520px) { #guideTip.land { left: 8px; transform: none; width: min(214px, 31vw); } #guideTip.land .gH { display: none; } #guideTip.land .gBody { padding: 5px 9px; } body.touch #guideTip.land .gSkip { min-height: 34px; } #guideTip.land .gChase { margin-top: 0; gap: 2px; }
+@media (orientation: landscape) and (max-height: 520px) { #guideTip.land { left: 8px; transform: none; width: min(214px, 31vw); } #guideTip.land { font-size: calc(12px * var(--ts, 1)); gap: 2px; } #guideTip.land .gH { display: none; } #guideTip.land .gBody { padding: 5px 9px; } body.touch #guideTip.land .gSkip { min-height: 34px; } #guideTip.land .gChase { margin-top: 0; gap: 2px; }
   #guideTip.land .gChase { font-size: calc(11px * var(--ts, 1)); } }
 
 /* the "You're ready" card */

@@ -85,8 +85,10 @@ function guidedPracticeCard() { // never hit a bad shot: offer to see Daisy's ot
     } else if (famOn() && LINES.bad.includes(line)) { GU.metBad = true; G.enc.guided = 'pep'; }
     else { GU.metGood = true; G.enc.guided = 'good'; }
   };
+  const baseSwing = swingPress;
+  swingPress = function () { if (GU.on && G.state === 'aim' && G.meter.phase === 0) GU.swung = true; return baseSwing(); };
   const baseHole = startHole;
-  startHole = function () { if (GU.on) { GU.did = {}; GU.aim0 = null; GU.t1 = GU.t2 = 0; GU.prevPhase = 0; } return baseHole.apply(this, arguments); }; // Restart hole: the coaching starts over
+  startHole = function () { if (GU.on) { GU.did = {}; GU.aim0 = null; GU.t1 = GU.t2 = 0; GU.swung = false; } return baseHole.apply(this, arguments); }; // Restart hole: the coaching starts over
   const baseHelp = startHelpUp;
   startHelpUp = function () { const s = G.strokes; baseHelp(); if (GU.on) G.strokes = s; }; // a run-over in the guided hole costs no stroke
   const baseBack = backToTitle;
@@ -126,8 +128,7 @@ function guidedText() { // what to say right now, '' for nothing
   if (s === 'aim') {
     if (G.pturn) return '';
     const now = performance.now(), m = G.meter, putt = G.club === PUTTER;
-    if (GU.prevPhase > 0 && m.phase === 0 && G.strokes === 0) { GU.did = {}; GU.aim0 = null; GU.t1 = 0; } // a cancelled swing: aim and club coaching comes back
-    GU.prevPhase = m.phase;
+    if (GU.swung && m.phase === 0 && G.strokes === 0) { GU.swung = false; GU.did = {}; GU.aim0 = null; GU.t1 = 0; } // a cancelled swing: aim and club coaching comes back
     if (G.strokes === 0) {
       if (GU.aim0 === null || GU.aim0 === undefined) { GU.aim0 = G.aimYaw; GU.club0 = G.club; GU.t0 = now; }
       if (m.phase > 0) { GU.did.aim = GU.did.club = true; return ''; }
@@ -136,7 +137,7 @@ function guidedText() { // what to say right now, '' for nothing
       if (!GU.did.aim && now - GU.t0 > 14000) GU.did.aim = true, GU.t1 = now;
       if (!GU.did.aim) return `<b>1. Aim</b> ${isTouch ? 'Drag on the screen, or hold ◀ ▶,' : `Drag, or press ${K('←')}${K('→')},`} to point at the flag.`;
       if (!GU.did.club && GU.t1 && now - GU.t1 > 9000) GU.did.club = true;
-      if (!GU.did.club) return `<b>2. Club</b> Your club is already picked for the distance: <b>${CLUBS[G.club].name}</b>. ${isTouch ? 'Tap CLUB' : `Press ${K('↑')}${K('↓')}`} to change it, or just swing.`;
+      if (!GU.did.club) return `<b>2. Club</b> Your club is already picked: <b>${CLUBS[G.club].name}</b>. ${isTouch ? 'Tap CLUB' : `Press ${K('↑')}${K('↓')}`} to change it, or just swing.`;
       return '';
     }
     if (m.phase > 0) { GU.did.res = GU.did.putt = true; return ''; }
