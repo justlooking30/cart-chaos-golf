@@ -43,38 +43,38 @@ function entCover(r) { // pixels of that box hidden behind the menu panel, and c
   const vw = innerWidth, vh = innerHeight, pn = entPanel(), a = (u0, u1, v0, v1) => Math.max(0, Math.min(r.x1, u1) - Math.max(r.x0, u0)) * Math.max(0, Math.min(r.y1, v1) - Math.max(r.y0, v0));
   return { under: a(pn.left - 3, pn.right + 3, pn.top - 3, pn.bottom + 3), off: (r.x1 - r.x0) * (r.y1 - r.y0) - a(0, vw, 0, vh) };
 }
-function entPickSpot() {
-  const vw = innerWidth, vh = innerHeight, p = entPanel();
-  // candidate screen points for the cart's WHEELS (its feet): a side gap, or the strip under the panel with the wheels at the very bottom edge
-  const cands = [ { x: p.left * .42, y: vh * .8 }, { x: vw - (vw - p.right) * .42, y: vh * .8 }, { x: vw / 2, y: vh - 6 } ];
-  camera.updateMatrixWorld(true);
-  const y0 = entY0();
-  const bad = q => { const hy = heightAt(q.x, q.z); return trees.some(t => Math.hypot(q.x - t.x, q.z - t.z) < t.tr + 3) || surfAt(q.x, q.z) === 'water' || hy < y0 - 2 || hy > y0 + 5; };
-  let best = null; // the candidate whose ground is dry and level and whose DRAWN cart is least covered by the menu or cut off by the screen edge (the sea is on one side of this hole)
-  for (const k of cands) {
-    const q = entGroundAt(k.x, k.y); if (!q) continue; const r = entRect(q, entFacing(q, k.x), 1), cv = r ? entCover(r) : { under: 1e9, off: 1e9 }, c = cv.under + cv.off * 2 + (bad(q) ? 1e9 : 0) - (r ? (r.x1 - r.x0) * (r.y1 - r.y0) * .001 : 0); // all else equal, the bigger (closer) cart wins
-    if (!best || c < best.c) best = { k, q, c };
-  }
-  const c = best ? best.k : cands[2]; let spot = best ? best.q : (entGroundAt(vw / 2, vh - 6) || new V3(-8, y0, 14));
-  for (let k = 0; k < 12 && bad(spot); k++) { spot.x *= .78; spot.z += 1.5; } // still no good: slide toward the tee until it is level, dry ground
-  spot.y = heightAt(spot.x, spot.z);
-  // she starts off screen on the same side, level with the spot
-  const sideX = c.x < vw * .5 ? -.35 * vw : 1.35 * vw, start = entGroundAt(sideX, c.y) || spot.clone().add(new V3(-40, 0, 0));
-  start.y = heightAt(start.x, start.z);
-  return { spot, start, sx: c.x, sy: c.y };
-}
-function entFit() { // keep the whole cart on screen and clear of the menu: nudge it in from the edges, lift it off the bottom, and squeeze it (to 0.6x) if the free area is still too small
-  const vw = innerWidth, vh = innerHeight, pn = entPanel(); let sc = 1, fx = ENT.sx, fy = ENT.sy, r = null, last = null;
-  camera.updateMatrixWorld(true);
+function entFitAt(fx, fy) { // try a screen point for the wheels: nudge the cart in from the edges, lift it off the bottom, squeeze it (to 0.6x) if the free area is still too small
+  const vw = innerWidth, vh = innerHeight, pn = entPanel(); let sc = 1, q = null, r = null, h = 0;
   for (let i = 0; i < 14; i++) {
-    const q = entGroundAt(fx, fy); if (!q) break; q.y = heightAt(q.x, q.z); last = q; ENT.h1 = entFacing(q, fx); r = entRect(q, ENT.h1, sc); if (!r) break;
+    const g = entGroundAt(fx, fy); if (!g) { q = null; break; } g.y = heightAt(g.x, g.z); q = g; h = entFacing(q, fx); r = entRect(q, h, sc); if (!r) { q = null; break; }
     if (r.y1 > vh - 4) { fy -= (r.y1 - (vh - 4)) + 1; continue; } // the near wheels hang below the edge: move her away from the camera a little
     if (r.x0 < 3) { fx += (3 - r.x0) + 1; continue; } if (r.x1 > vw - 3) { fx -= (r.x1 - (vw - 3)) + 1; continue; }
     const cv = entCover(r); if (cv.under > 1) { const free = Math.max(20, (vh - 4) - (pn.bottom + 4)); sc *= clamp(free / (r.y1 - r.y0) * .97, .6, .95); continue; }
     break;
   }
-  if (last) { ENT.spot.copy(last); ENT.sx = fx; ENT.sy = fy; }
-  ENT.scale = sc; cart.group.scale.setScalar(sc); ENT.h1 = entFacing(ENT.spot, ENT.sx); r = entRect(ENT.spot, ENT.h1, sc); ENT.covered = r ? entCover(r).under > 1 || entCover(r).off > 1 : false;
+  const cv = r ? entCover(r) : { under: 1e9, off: 1e9 };
+  return { q, fx, fy, sc, h, r, covered: !r || cv.under > 1 || cv.off > 1, area: r ? (r.x1 - r.x0) * (r.y1 - r.y0) : 0 };
+}
+function entPickSpot() {
+  const vw = innerWidth, vh = innerHeight, p = entPanel();
+  // candidate screen points for the cart's WHEELS (its feet): a side gap, or the strip under the panel
+  const cands = [ { x: p.left * .42, y: vh * .8 }, { x: vw - (vw - p.right) * .42, y: vh * .8 }, { x: vw / 2, y: vh - 6 } ];
+  camera.updateMatrixWorld(true);
+  const y0 = entY0();
+  const bad = q => { const hy = heightAt(q.x, q.z); return trees.some(t => Math.hypot(q.x - t.x, q.z - t.z) < t.tr + 3) || surfAt(q.x, q.z) === 'water' || hy < y0 - 2 || hy > y0 + 5; };
+  let best = null; // fit each candidate, then take the one that is dry and level, not covered or cropped, and shows the biggest cart (the sea is on one side of this hole)
+  for (const k of cands) { const f = entFitAt(k.x, k.y); if (!f.q) continue; const c = (bad(f.q) ? 1e9 : 0) + (f.covered ? 1e6 : 0) - f.area; if (!best || c < best.c) best = { f, c, k }; }
+  const f = best ? best.f : null; let spot = f ? f.q : (entGroundAt(vw / 2, vh - 6) || new V3(-8, y0, 14));
+  for (let k = 0; k < 12 && bad(spot); k++) { spot.x *= .78; spot.z += 1.5; } // still no good: slide toward the tee until it is level, dry ground
+  spot.y = heightAt(spot.x, spot.z);
+  const sx = f ? f.fx : vw / 2, sy = f ? f.fy : vh - 6;
+  // she starts off screen on the same side, level with the spot
+  const sideX = sx < vw * .5 ? -.35 * vw : 1.35 * vw, start = entGroundAt(sideX, sy) || spot.clone().add(new V3(-40, 0, 0));
+  start.y = heightAt(start.x, start.z);
+  return { spot, start, sx, sy, scale: f ? f.sc : 1, covered: f ? f.covered : false };
+}
+function entFit(pick) { // apply the fitted pose chosen by entPickSpot
+  ENT.scale = pick.scale; ENT.covered = pick.covered; ENT.h1 = entFacing(ENT.spot, ENT.sx); cart.group.scale.setScalar(ENT.scale);
 }
 function entPark() { // the final pose: parked three-quarters on to the camera, Daisy seated and looking at it
   const s = ENT.spot; cart.pos.copy(s); cart.v = 0; cart.h = ENT.h1; placeCart(); cart.wheels.forEach(w => { w.rotation.z = 0; });
@@ -101,7 +101,7 @@ function entBegin() {
   ENT.h0 = Math.atan2(ENT.spot.x - ENT.start.x, ENT.spot.z - ENT.start.z);
   ENT.len = Math.hypot(ENT.spot.x - ENT.start.x, ENT.spot.z - ENT.start.z);
   ENT.played = true; ENT.t = 0; ENT.said = false; ENT.honked = false;
-  seatGirl(); cart.group.visible = true; cart.active = false; cart.girl.visible = true; ENT.shown = true; entFit(); ENT.leave = ENT.scale < .7 || ENT.covered; ENT.parkT = 0; // a cart squeezed to a speck (tiny phones: the strip under the menu is too short) drives off after the line instead of parking as a dot
+  seatGirl(); cart.group.visible = true; cart.active = false; cart.girl.visible = true; ENT.shown = true; entFit(pick); ENT.leave = ENT.scale < .7 || ENT.covered; ENT.parkT = 0; // a cart squeezed to a speck (tiny phones: the strip under the menu is too short) drives off after the line instead of parking as a dot
   if (reduceMotion()) { ENT.state = 'park'; entPark(); entSay(); return; } // reduced motion: a static pose, no drive-in
   ENT.state = 'drive'; cart.pos.copy(ENT.start); cart.h = ENT.h0; placeCart();
 }
