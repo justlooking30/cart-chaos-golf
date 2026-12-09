@@ -211,6 +211,6 @@ function volcTick(dt) {
   if (VOLC.phase === 'out') { if (VOLC.t > .9) volcFinishFly(); return; }
   if (VOLC.phase === 'fadein') { VOLC.pt += dt; if (VOLC.pt > .8) VOLC.phase = ''; }
   const bar = volcBar(), show = VOLC.on && G.state !== 'title' && VOLC.phase !== 'out' && $('card').classList.contains('hidden'); bar.classList.toggle('on', !!show);
-  if (show && document.body.classList.contains('touch') && !(innerWidth > innerHeight && innerHeight <= 520)) { let low = 0; for (const id of ['tl', 'tr']) { const el = $(id), r = el.getBoundingClientRect(); if (el.offsetParent !== null && r.height) low = Math.max(low, r.bottom); } bar.style.top = (low ? low + 6 : 8) + 'px'; } else bar.style.top = '';
+  if (!(show && document.body.classList.contains('touch') && !(innerWidth > innerHeight && innerHeight <= 520))) bar.style.top = ''; // (on a phone held upright gardens.js sets it: under the cards and the swing meter)
 }
 window.VOLC = VOLC;

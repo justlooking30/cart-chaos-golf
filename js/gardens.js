@@ -110,6 +110,7 @@ function gdCollide(b, s, t) {
     const r = baseCam(ballPos, yaw); if (!(G.volc && H && H.volcg)) return r; const f = fwdOf(yaw);
     r.pos.addScaledVector(f, -1.4); r.pos.y += .55; r.pitch -= .035;
     for (const o of H.obs || []) if ((o.k === 'sun' || o.k === 'mill' || o.k === 'draw') && ballPos.z > o.z - 6 && ballPos.z < o.z + 2) { r.pos.addScaledVector(f, -1.6); r.pos.y += 2.2; r.pitch -= .17; } // (a ball resting by the big scenery: look down on it from further back) if (innerWidth > innerHeight && innerHeight <= 520) r.pitch += .62;
+    if (innerWidth < innerHeight * .8) r.pitch += .16; // (a phone held upright: the cards, meter, buttons and joke bubble stack at the top, so the view sits lower and the sisters stand clear below them)
     if (innerWidth > innerHeight && innerHeight <= 520) r.pitch += .09; // (a phone on its side: the swing meter covers the top, so the view sits lower)
     return r;
   };
@@ -125,20 +126,20 @@ function gdFree(x, z, m = .14) {
   return true;
 }
 function gdLos(ax, az, bx, bz, m = .16) { const L = Math.hypot(bx - ax, bz - az); for (let d = .2; d < L; d += .2) if (!gdFree(ax + (bx - ax) * d / L, az + (bz - az) * d / L, m)) return false; return true; }
-function gdRoute(fx, fz, tx, tz) { // A* over a .4 grid, then pulled straight: waypoints from the ball to (tx,tz)
-  const g = gdGeo(); if (!g) return [[tx, tz]]; if (gdLos(fx, fz, tx, tz)) return [[tx, tz]];
+function gdRoute(fx, fz, tx, tz, mg = .16) { // A* over a .4 grid, then pulled straight: waypoints from the ball to (tx,tz); the whole path keeps the ball's size plus a margin mg clear of rails, posts and lava (a smaller margin is tried when the ball starts tight against a corner)
+  const g = gdGeo(); if (!g) return [[tx, tz]]; if (gdLos(fx, fz, tx, tz, mg)) return [[tx, tz]];
   const C = .4, ox = g.bb.mnx, oz = g.bb.mnz, NX = Math.ceil((g.bb.mxx - ox) / C) + 1, NZ = Math.ceil((g.bb.mxz - oz) / C) + 1, idx = (i, j) => j * NX + i;
   const cx = i => ox + i * C, cz = j => oz + j * C, si = Math.round((fx - ox) / C), sj = Math.round((fz - oz) / C), ti = Math.round((tx - ox) / C), tj = Math.round((tz - oz) / C);
-  const free = new Int8Array(NX * NZ).fill(-1), ok = (i, j) => { if (i < 0 || j < 0 || i >= NX || j >= NZ) return false; const k = idx(i, j); if (free[k] < 0) free[k] = (i === si && j === sj) || (i === ti && j === tj) || gdFree(cx(i), cz(j), .16) ? 1 : 0; return !!free[k]; };
+  const free = new Int8Array(NX * NZ).fill(-1), ok = (i, j) => { if (i < 0 || j < 0 || i >= NX || j >= NZ) return false; const k = idx(i, j); if (free[k] < 0) free[k] = (i === ti && j === tj) || gdFree(cx(i), cz(j), mg) || (Math.hypot(cx(i) - fx, cz(j) - fz) < 1.1 && gdFree(cx(i), cz(j), 0)) ? 1 : 0; return !!free[k]; };
   const gs = new Float32Array(NX * NZ).fill(1e9), from = new Int32Array(NX * NZ).fill(-1), open = [[0, si, sj]]; gs[idx(si, sj)] = 0; let found = false;
   while (open.length) {
     let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k; const [, i, j] = open.splice(bi, 1)[0]; if (i === ti && j === tj) { found = true; break; }
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (!ok(ni, nj)) continue; if (di && dj && !(ok(i + di, j) && ok(i, j + dj))) continue; const nc = gs[idx(i, j)] + (di && dj ? 1.414 : 1);
       if (nc < gs[idx(ni, nj)]) { gs[idx(ni, nj)] = nc; from[idx(ni, nj)] = idx(i, j); open.push([nc + Math.hypot(ni - ti, nj - tj) * 1.01, ni, nj]); } }
   }
-  if (!found) return [[tx, tz]];
+  if (!found) return mg > .01 ? gdRoute(fx, fz, tx, tz, mg > .1 ? .06 : 0) : [[tx, tz]];
   const path = []; for (let k = idx(ti, tj); k >= 0; k = from[k]) path.push([cx(k % NX), cz((k / NX) | 0)]); path.reverse(); path[0] = [fx, fz]; path[path.length - 1] = [tx, tz];
-  const out = []; let a = 0; while (a < path.length - 1) { let b2 = path.length - 1; while (b2 > a + 1 && !gdLos(path[a][0], path[a][1], path[b2][0], path[b2][1])) b2--; out.push(path[b2]); a = b2; }
+  const out = []; let a = 0; while (a < path.length - 1) { let b2 = path.length - 1; while (b2 > a + 1 && !gdLos(path[a][0], path[a][1], path[b2][0], path[b2][1], mg)) b2--; out.push(path[b2]); a = b2; }
   return out;
 }
 {
@@ -146,7 +147,7 @@ function gdRoute(fx, fz, tx, tz) { // A* over a .4 grid, then pulled straight: w
   volcAimPoint = function () {
     if (!(H && H.volcg && H.poly)) return baseAim();
     const key = G.ball.x.toFixed(2) + ',' + G.ball.z.toFixed(2) + H.name; if (GD.routeKey === key) return GD.routeVal;
-    const r = gdRoute(G.ball.x, G.ball.z, H.pin[0], H.pin[1]); let w = r[0]; for (const p of r) { w = p; if (Math.hypot(p[0] - G.ball.x, p[1] - G.ball.z) > .9) break; }
+    const r = gdRoute(G.ball.x, G.ball.z, H.pin[0], H.pin[1]); let i = 0; while (i < r.length - 1 && Math.hypot(r[i][0] - G.ball.x, r[i][1] - G.ball.z) < .9 && gdLos(G.ball.x, G.ball.z, r[i + 1][0], r[i + 1][1], .1)) i++; const w = r[i]; // (a waypoint close by is skipped only when the next one can be reached in a straight line: never cut a corner)
     const pin = w === r[r.length - 1], y0 = heightAt(G.ball.x, G.ball.z), y1 = heightAt(w[0], w[1]), extra = Math.max(0, y1 - y0) * GRAV * .7 / SURF.green.decel; // (a climb needs a little more putt)
     GD.routeKey = key; return (GD.routeVal = { x: w[0], z: w[1], pin, extra });
   };
@@ -259,8 +260,8 @@ function gdDressHole() {
   const tee = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), new THREE.MeshBasicMaterial({ color: lin(0xf6f0d4) })); tee.rotation.x = -Math.PI / 2; tee.position.set(0, heightAt(0, 0) + .06, -.1); grp.add(tee);
   const cup = new THREE.Mesh(new THREE.CircleGeometry(.2, 20), new THREE.MeshBasicMaterial({ color: lin(0x151515) })), ring = new THREE.Mesh(new THREE.RingGeometry(.2, .27, 20), new THREE.MeshBasicMaterial({ color: lin(0xfaf3df) })); for (const m of [cup, ring]) { m.rotation.x = -Math.PI / 2; m.position.set(H.pin[0], heightAt(H.pin[0], H.pin[1]) + .062, H.pin[1]); grp.add(m); }
   if ((H.obs || []).some(o => o.k === 'mill' || o.k === 'draw' || o.k === 'sun' || o.k === 'cone')) { // the flag would hide behind the big scenery: a tall pole with a bright pennant stands above it
-    const y = heightAt(H.pin[0], H.pin[1]), pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 9, 6), gdMat(0xf6f0d4)), pen = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.5, 3), new THREE.MeshBasicMaterial({ color: lin(0xe8344e) }));
-    pole.position.set(H.pin[0], y + 4.5, H.pin[1]); pen.rotation.set(0, 0, -Math.PI / 2); pen.position.set(H.pin[0] + .75, y + 8.2, H.pin[1]); grp.add(pole, pen);
+    const y = heightAt(H.pin[0], H.pin[1]), pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 11, 6), new THREE.MeshBasicMaterial({ color: lin(0x1d1d2b) })), pen = new THREE.Mesh(new THREE.ConeGeometry(.9, 2.6, 3), new THREE.MeshBasicMaterial({ color: lin(0xff1f8e) })); // (a dark pole and a hot pink pennant: they stand out against the white windmill and the sky)
+    pole.position.set(H.pin[0], y + 5.5, H.pin[1]); pen.rotation.set(0, 0, -Math.PI / 2); pen.position.set(H.pin[0] + 1.5, y + 9.4, H.pin[1]); const ball = new THREE.Mesh(new THREE.SphereGeometry(.45, 10, 8), new THREE.MeshBasicMaterial({ color: lin(0xff1f8e) })); ball.position.set(H.pin[0], y + 11.2, H.pin[1]); grp.add(pole, pen, ball);
   }
   for (const p of g.posts) gdPost(grp, p); for (const l of g.lava) gdLavaMesh(grp, l);
   for (const o of H.obs || []) { if (o.k === 'tunnel') gdTunnel(grp, o); else if (o.k === 'mill') gdMill(grp, g, o); else if (o.k === 'draw') gdDraw(grp, g, o); else if (o.k === 'sun') gdSun(grp, o); else if (o.k === 'gnome') gdGnome(grp, o); }
@@ -395,7 +396,9 @@ function gdAtTee(first) {
 function gdTickLines(dt) {
   GD.t2 = (GD.t2 || 0) + dt;
   if (GD.cur && GD.t2 >= GD.cur.until) { GD.cur = null; if (GD.bubbleEl && !GD.q.length) GD.bubbleEl.classList.remove('on'); }
-  if (!GD.cur && GD.q.length) { const it = GD.q[0]; if (it.wait) { it.wait -= dt; if (it.wait > 0) return; } GD.q.shift(); gdShow(it.d, it.text, it.secs, it.kind); }
+  if (!GD.cur && GD.q.length) { const it = GD.q[0]; if (it.wait) { it.wait -= dt; if (it.wait > 0) return; }
+    const pk = voicePacks[it.d.pack]; if (!(window.DAISY_CLIPS && window.DAISY_CLIPS[it.d.pack]) && pk && pk.el && (it.hold = (it.hold || 0) + dt) < 20) return; // (her voice pack is still on its way: the line waits for it, it is not dropped)
+    GD.q.shift(); gdShow(it.d, it.text, it.secs, it.kind); }
   if (GD.cur && GD.bubbleEl) gdPlaceBubble();
 }
 
@@ -424,10 +427,21 @@ function gdTickLines(dt) {
   const baseTick = siTick; siTick = function (dt) { baseTick(dt); gdTick(dt); };
 }
 const gdFov = () => (VOLC.on && innerWidth < innerHeight * .8) ? 86 : 0; // a phone held upright: a wider view keeps the three sisters beside the tee on screen
+function gdStack() { // top-down: HUD cards and the swing meter, the Exit buttons (portrait), the joke bubble, then the hole banner: none over another
+  const bar = VOLC.bar, msg = $('msg'), land = innerWidth > innerHeight && innerHeight <= 520;
+  if (bar && bar.classList.contains('on') && document.body.classList.contains('touch') && !land) {
+    let low = 0; for (const id of ['tl', 'tr', 'meterWrap', 'swingTut']) { const e = $(id); if (e && e.offsetParent !== null) { const r = e.getBoundingClientRect(); if (r.height && r.top < innerHeight * .4) low = Math.max(low, r.bottom); } } bar.style.top = (low ? low + 6 : 8) + 'px';
+  }
+  if (!msg) return; msg.style.top = ''; const shown = msg.textContent && parseFloat(getComputedStyle(msg).opacity) > .05; if (!shown) return;
+  let floor = 0; const mr = msg.getBoundingClientRect();
+  if (land) floor = Math.round(innerHeight * .56); // (the sisters stand under the meter on a phone on its side: the banner sits below them)
+  else { for (const e of [bar && bar.classList.contains('on') ? bar : null, GD.bubbleEl && GD.bubbleEl.classList.contains('on') ? GD.bubbleEl : null]) if (e) { const r = e.getBoundingClientRect(); if (r.left < mr.right && r.right > mr.left && r.top < innerHeight * .6) floor = Math.max(floor, r.bottom + 8); } }
+  if (floor > mr.top) msg.style.top = floor + 'px';
+}
 function gdTick(dt) {
   if (!VOLC.on) return;
   if (G.state !== 'flight') GD.t += dt; const fv = gdFov(); if (G.fovOverride !== fv && VOLC.phase !== 'out') G.fovOverride = fv;
-  gdAnimate(); gdPoseSisters(dt); gdTickLines(dt);
+  gdAnimate(); gdPoseSisters(dt); gdTickLines(dt); gdStack();
 }
 GD.geo = gdGeo; GD.blocked = (i, t) => { const g = gdGeo(); const gt = g && g.gates[i]; return gt ? gt.blocked(0, t == null ? GD.t : t) : false; };
 GD.mover = (t) => { const g = gdGeo(); return g ? g.movers.map(m => m.at(t == null ? GD.t : t)) : []; };
