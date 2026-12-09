@@ -407,7 +407,7 @@ function siHudLayout() { // runs after updateHud each frame, so the cards, the t
         if (ok(0)) return 0; for (let d = 6; d < innerHeight; d += 6) for (const dy of [-d, d]) if (ok(dy)) return dy; return null; };
       let dy = solve(true); if (dy === null) { tip.style.visibility = 'hidden'; dy = solve(false); }
       if (dy) w.style.translate = `0 ${dy}px`; }
-    if (SI.on && m) { const r = liveRect('msg'), u = union(); if (r && (hit(r, 8) || (u && r.right > u.left && r.left < u.right && r.bottom > u.top && r.top < u.bottom) || ['tl', 'tr', 'bubble'].some(id => { const o = liveRect(id); return o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom; }))) m.style.visibility = 'hidden'; }
+    if (SI.on && m) { const r = liveRect('msg'), u = union(); if (r && (hit(r, 8) || (u && r.right > u.left && r.left < u.right && r.bottom > u.top && r.top < u.bottom) || ['tl', 'tr'].some(id => { const o = liveRect(id); return o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom; }))) m.style.visibility = 'hidden'; }
     if (show) { // the bar sits in the first clear spot: top centre, else below the cards, else to the left or right; never over the cards, bubble, meter, tip, banner, ball or pin
       const br = bar.getBoundingClientRect(), bw = br.width, bh = br.height, obs = ['tl', 'tr', 'hcTL', 'hcBar', 'bubble', 'swingTut', 'meter', 'meterHelp', 'msg'].map(liveRect).filter(Boolean);
       const ys = [8, ...obs.map(r => r.bottom + 6)].sort((x, y) => x - y), xs = [(innerWidth - bw) / 2, 10, innerWidth - 10 - bw]; let best = null;

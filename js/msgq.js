@@ -60,6 +60,7 @@ const MQ = (() => {
   if (typeof progToast === 'function') { const base = progToast; progToast = function (title, sub) { M.toast('prog:' + title, () => base(title, sub), 3.8); }; }
   if (typeof chToast === 'function') { const base = chToast; chToast = function (title, sub) { M.toast('ch:' + title, () => base(title, sub), 3.2); }; }
   const st = document.createElement('style'); st.textContent = '[data-mq-hold]{visibility:hidden !important;pointer-events:none !important}'; document.head.appendChild(st);
-  setInterval(() => { try { pump(); solve(); } catch (e) {} }, 100);
+  setInterval(() => { try { pump(); } catch (e) {} }, 100);
+  (function loop() { try { solve(); } catch (e) {} requestAnimationFrame(loop); })(); // every frame: a bubble follows its speaker, so a clash can appear between two ticks
   return M;
 })();
