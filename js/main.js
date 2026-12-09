@@ -3,7 +3,22 @@
 
 /* ---------------- Main loop ---------------- */
 const clock = new THREE.Clock();
+/* WebGL context loss (iOS and Android drop it under memory pressure or when the GPU resets): stop drawing, tell the player, and carry on when it comes back.
+   three.js r128 rebuilds its own GPU state on 'webglcontextrestored' (programs, textures, buffers re-upload on the next render); the game state is untouched. */
+const GFX = { lost: false, lostCount: 0, restoredCount: 0, msg: null };
+{
+  const m = GFX.msg = document.createElement('div'); m.id = 'glLost'; m.setAttribute('role', 'status'); m.setAttribute('aria-live', 'polite'); m.hidden = true; m.textContent = 'Restoring graphics…';
+  m.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100;padding:14px 22px;border-radius:14px;background:rgba(20,48,28,.92);color:#f3ead0;font:700 18px Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.45);pointer-events:none';
+  document.body.appendChild(m);
+  const cv = renderer.domElement;
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GFX.lost = true; GFX.lostCount++; m.hidden = false; }, false);
+  cv.addEventListener('webglcontextrestored', () => {
+    try { renderer.shadowMap.needsUpdate = true; } catch (err) {}
+    GFX.lost = false; GFX.restoredCount++; m.hidden = true; clock.getDelta(); // no time jump after the pause
+  }, false);
+}
 function frame() {
+  if (GFX.lost || renderer.getContext().isContextLost()) { requestAnimationFrame(frame); return; } // paused while the GPU context is gone (isContextLost() is true a moment before the async 'webglcontextlost' event)
   // one bad frame must never end the loop: an exception here would freeze the game for good, so the next frame is always queued
   try { frameStep(); } catch (e) { if (!frame.err) frame.err = 0; if (frame.err++ < 5) console.error('frame', e); }
   requestAnimationFrame(frame);
@@ -11,6 +26,7 @@ function frame() {
 function frameStep() {
   const dt = Math.min(clock.getDelta(), .1);
   const t = clock.elapsedTime;
+  if (G.paused) { renderer.render(scene, camera); return; } // the golf Menu (js/golfmenu.js) is open: nothing moves, nothing times out
   stateWatchdog(dt);
   if (!LOAD.finished && G.state !== 'title') LOAD.finish(); // someone started a mode while the models were still loading: don't keep the screen up
   flagUpdate(t);
@@ -146,5 +162,6 @@ if (QUALITY === 'auto' && !LOWQ) {
 }
 loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
 requestAnimationFrame(frame);
+setTimeout(() => LOAD.start(), 0); // reveal the title now; fetch the cart, Daisy and her voice in the background
 // debug/test hook
-window.__golf = { G, cart, player, keys, caddy: CADDY, caddySet, hit, swingPress, cam, scene, renderer, W, WLV, worldUpdate, endlessLand };
+window.__golf = { GFX, G, cart, player, keys, caddy: CADDY, caddySet, hit, swingPress, cam, scene, renderer, W, WLV, worldUpdate, endlessLand };

@@ -72,7 +72,16 @@ function flTrailTick(dt, emit) {
 }
 
 /* ---------------- Deploying, flying, landing ---------------- */
-function flightReset() { flAir(-1); FL.on = false; FL.k = 0; FL.e = 0; FL.hold = 0; flWings.visible = false; flTrail.pts.visible = false; flTrail.life.fill(0); }
+/* Flight control hint (#138): shown for about 8 s on each of the first few flights (a 3 s toast is too easy to miss), then only the usual toast. Controls are unchanged: forward = climb. */
+const FLH = { t: 0, key: 'ccg-fly-hints', max: 3, ms: 8000 }, flyHintEl = document.createElement('div'); flyHintEl.id = 'flyHint'; flyHintEl.setAttribute('role', 'status'); $('hud').appendChild(flyHintEl);
+function flyHintHide() { clearTimeout(FLH.t); flyHintEl.classList.remove('on'); }
+function flyHintShow() {
+  let n = 0; try { n = +localStorage.getItem(FLH.key) || 0; } catch (e) {}
+  if (n >= FLH.max) return; try { localStorage.setItem(FLH.key, String(n + 1)); } catch (e) {}
+  flyHintEl.innerHTML = isTouch ? '<b>Stick forward = climb</b> · back = dive · left / right = steer · BOOST = speed' : '<b><kbd>W</kbd> / <kbd>↑</kbd> climb</b> · <kbd>S</kbd> / <kbd>↓</kbd> dive · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> boost';
+  flyHintEl.classList.add('on'); clearTimeout(FLH.t); FLH.t = setTimeout(flyHintHide, FLH.ms);
+}
+function flightReset() { flyHintHide(); flAir(-1); FL.on = false; FL.k = 0; FL.e = 0; FL.hold = 0; flWings.visible = false; flTrail.pts.visible = false; flTrail.life.fill(0); }
 function flightActive() { return FL.on; }
 function flightUpdate(dt, boost) { // called from updateDrive each frame; true when flight ran this frame (the caller then returns)
   FL.t += dt; flWingAnim(dt);
@@ -93,10 +102,11 @@ function flightStart() {
   endFishing(); DRV.air = 1; cart.vy = 0; camShake = Math.max(camShake, .5);
   noise(.9, .3, 2600); tone(260, .8, 'sawtooth', .05, 900); tone(520, .5, 'triangle', .06, 700, .1);
   showMsg('WINGS! 🪽', isTouch ? 'Flying! Stick forward to climb, back to dive · BOOST for speed' : 'Flying! W / ↑ climb · S / ↓ dive · A D steer · Shift boost', 3);
+  flyHintShow();
   setTimeout(() => { if (FL.on) say(pick(FLY_LINES[G.pax === 'paul' ? 'paul' : 'daisy']), 2.6); }, 700);
 }
 function flFold(how, vyHit) { // wings away: how = 'land' | 'water' | 'crash'
-  FL.on = false; DRV.air = 0; cart.vy = 0; flTrailTick(0, false); flAir(-1);
+  flyHintHide(); FL.on = false; DRV.air = 0; cart.vy = 0; flTrailTick(0, false); flAir(-1);
   if (how === 'crash') { FL.k = 0; FL.e = 0; flWings.visible = false; } // thrown out: they are gone in a flash
   DRV.pitch = -FL.p * .8; DRV.roll = FL.r * .9; void vyHit;
 }

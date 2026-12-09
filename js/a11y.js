@@ -2,7 +2,7 @@
 // Accessibility helpers (#140): dialogs take focus when they open and give it back when they close, Tab stays inside an open dialog,
 // the scorecard gets its heading as a name, and pinch zoom is allowed while a title sheet is open (never during play).
 {
-  const DLG = '#modePick, #settingsSheet, #helpSheet, #aboutSheet, #ttSheet, #lbSheet, #premise, #card, #drinkMenu, #cigarAsk';
+  const DLG = '#modePick, #settingsSheet, #helpSheet, #aboutSheet, #ttSheet, #lbSheet, #premise, #card, #drinkMenu, #cigarAsk, #golfMenu';
   const FOCUSABLE = 'button:not([disabled]):not([hidden]), a[href], summary, select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
   const shown = el => !!el && !el.hidden && !el.classList.contains('hidden') && el.getClientRects().length > 0;
   const inDlg = el => !!(el && el.closest && el.closest(DLG));
@@ -26,7 +26,9 @@
   };
   const state = new WeakMap();
   const mo = new MutationObserver(list => { for (const m of list) { const d = m.target, up = shown(d); if (state.get(d) === up) continue; state.set(d, up); (up ? onOpen : onClose)(d); } });
-  document.querySelectorAll(DLG).forEach(d => { state.set(d, shown(d)); mo.observe(d, { attributes: true, attributeFilter: ['class', 'hidden'] }); });
+  // js/golfmenu.js builds #golfMenu when it runs (it may load after this file), so attach again once every script has run
+  const watch = () => document.querySelectorAll(DLG).forEach(d => { if (state.has(d)) return; state.set(d, shown(d)); mo.observe(d, { attributes: true, attributeFilter: ['class', 'hidden'] }); });
+  watch(); addEventListener('load', watch);
   // Tab / Shift+Tab wrap inside the dialog that is open
   addEventListener('keydown', e => {
     if (e.code !== 'Tab') return;

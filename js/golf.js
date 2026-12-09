@@ -86,7 +86,7 @@ function updateMeter(dt) {
   const m = G.meter;
   const steady = (G.perks.steady ? .7 : 1) * dset().meter;
   if (m.phase === 1) { m.v += m.dir * dt * .95 * steady; if (m.v >= 1) { m.v = 1; m.dir = -1; } if (m.v <= 0 && m.dir < 0) { m.phase = 0; m.v = 0; } }
-  else if (m.phase === 2) { m.v -= dt * 1.25 * steady; if (m.v <= METER_MIN) hit(m.power, METER_MIN); }
+  else if (m.phase === 2) { m.v -= dt * 1.25 * steady; if (m.v <= METER_MIN) { showMsg('Too late!', 'Tap SWING while the needle is in the white zone', 2.2); hit(m.power, METER_MIN); } }
 }
 
 function hit(power, acc) {
