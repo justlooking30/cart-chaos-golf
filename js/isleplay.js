@@ -407,7 +407,9 @@ function siHudLayout() { // runs after updateHud each frame, so the cards, the t
         if (ok(0)) return 0; for (let d = 6; d < innerHeight; d += 6) for (const dy of [-d, d]) if (ok(dy)) return dy; return null; };
       let dy = solve(true); if (dy === null) { tip.style.visibility = 'hidden'; dy = solve(false); }
       if (dy) w.style.translate = `0 ${dy}px`; }
-    if (SI.on && m) { const r = liveRect('msg'), u = union(); if (r && (hit(r, 8) || (u && r.right > u.left && r.left < u.right && r.bottom > u.top && r.top < u.bottom) || ['tl', 'tr'].some(id => { const o = liveRect(id); return o && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom; }))) m.style.visibility = 'hidden'; }
+    if (SI.on && m) { m.style.translate = ''; const r = liveRect('msg'), u = union(), others = ['tl', 'tr'].map(liveRect).filter(Boolean); // a banner steps up or down off the ball, pin, meter and cards (it never hides while it can move: a result must be readable); hides only when nowhere is clear
+      const bad = dy => { const q = { left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy }; return q.top < 4 || q.bottom > innerHeight - 4 || hit(q, 8) || (u && q.right > u.left && q.left < u.right && q.bottom > u.top && q.top < u.bottom) || others.some(o => q.right > o.left && q.left < o.right && q.bottom > o.top && q.top < o.bottom); };
+      if (r && bad(0)) { let dy = null; for (let d = 12; d < innerHeight && dy === null; d += 12) for (const k of [d, -d]) if (!bad(k)) { dy = k; break; } if (dy === null) m.style.visibility = 'hidden'; else m.style.translate = `0 ${dy}px`; } }
     if (show) { // the bar sits in the first clear spot: top centre, else below the cards, else to the left or right; never over the cards, bubble, meter, tip, banner, ball or pin
       const br = bar.getBoundingClientRect(), bw = br.width, bh = br.height, obs = ['tl', 'tr', 'hcTL', 'hcBar', 'bubble', 'swingTut', 'meter', 'meterHelp', 'msg'].map(liveRect).filter(Boolean);
       const ys = [8, ...obs.map(r => r.bottom + 6)].sort((x, y) => x - y), xs = [(innerWidth - bw) / 2, 10, innerWidth - 10 - bw]; let best = null;
