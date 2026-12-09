@@ -2,7 +2,7 @@
 // Accessibility helpers (#140): dialogs take focus when they open and give it back when they close, Tab stays inside an open dialog,
 // the scorecard gets its heading as a name, and pinch zoom is allowed while a title sheet is open (never during play).
 {
-  const DLG = '#modePick, #settingsSheet, #helpSheet, #aboutSheet, #ttSheet, #lbSheet, #premise, #card, #drinkMenu, #cigarAsk, #golfMenu';
+  const DLG = '#modePick, #settingsSheet, #helpSheet, #aboutSheet, #ttSheet, #lbSheet, #premise, #card, #drinkMenu, #cigarAsk, #golfMenu, #progSheet';
   const FOCUSABLE = 'button:not([disabled]):not([hidden]), a[href], summary, select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
   const shown = el => !!el && !el.hidden && !el.classList.contains('hidden') && el.getClientRects().length > 0;
   const inDlg = el => !!(el && el.closest && el.closest(DLG));
@@ -39,4 +39,18 @@
     else if (e.shiftKey && a === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   }, true);
+}
+
+// Portrait phones: the swing meter docks under the corner cards, whose height varies (text size, wind / break lines, Bag and Menu buttons, putting gardens),
+// so the meter moves down whenever those cards would reach it. It never moves up from where the stylesheet put it.
+{
+  const mw = document.getElementById('meterWrap'), portrait = matchMedia('(orientation: portrait) and (max-width: 520px)');
+  const fit = () => {
+    if (!mw) return;
+    mw.style.removeProperty('top');
+    if (!document.body.classList.contains('touch') || !portrait.matches || document.body.classList.contains('ranging') || document.body.classList.contains('driving') || !mw.getClientRects().length) return;
+    let need = 0; for (const id of ['tl', 'tr', 'bagBtn', 'golfMenuBtn']) { const e = document.getElementById(id); if (e && e.getClientRects().length) need = Math.max(need, e.getBoundingClientRect().bottom); }
+    if (need + 8 > mw.getBoundingClientRect().top) mw.style.setProperty('top', Math.ceil(need + 8) + 'px');
+  };
+  setInterval(fit, 400); addEventListener('resize', fit);
 }

@@ -51,6 +51,19 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
           check(await p.evaluate(() => /maximum-scale=1/.test(document.querySelector('meta[name=viewport]').content)), `${tag}: zoom locked again after ${id} closes`);
         } else { await p.click(`#${id} .sheetClose`); await p.waitForTimeout(200); }
       }
+      { // Stats & goals sheet (js/progress.js): dialog, scrolling body, Done always on screen, in every tab
+        if (full) { await p.focus('#progLine').catch(() => {}); await p.keyboard.press('Enter'); } else await p.evaluate(() => { progReload(); progTab = 'goals'; progRender(); openSheet('progSheet'); });
+        await p.waitForTimeout(300);
+        for (const tab of ['goals', 'stats', 'bests', 'extras']) {
+          await p.evaluate(t => { progTab = t; progRender(); }, tab); await p.waitForTimeout(100);
+          const r = await p.evaluate(() => { const s = document.getElementById('progSheet'), pan = s.querySelector('.panel'), pane = s.querySelector('.progPane'), d = s.querySelector('.sheetClose').getBoundingClientRect(), pr = pan.getBoundingClientRect();
+            return { role: s.getAttribute('role'), modal: s.getAttribute('aria-modal'), name: s.getAttribute('aria-label'), done: [d.top, d.bottom], inside: pr.top >= 0 && pr.bottom <= innerHeight && pr.left >= 0 && pr.right <= innerWidth, ov: pane && getComputedStyle(pane).overflowY, focusIn: s.contains(document.activeElement), vh: innerHeight }; });
+          check(r.done[0] >= 0 && r.done[1] <= r.vh && r.inside, `${tag}: Stats sheet (${tab}) fits and Done is on screen (Done ${Math.round(r.done[0])}..${Math.round(r.done[1])} of ${r.vh})`);
+          if (tab === 'goals') { check(r.role === 'dialog' && r.modal === 'true' && !!r.name, `${tag}: Stats sheet is a labelled modal dialog`); check(r.ov === 'auto', `${tag}: Stats list scrolls inside the panel`); if (full) check(r.focusIn, `${tag}: focus moves into the Stats sheet`); }
+        }
+        if (full) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'progLine'), `${tag}: Esc closes the Stats sheet and focus returns to its button`); }
+        else { await p.evaluate(() => closeSheets()); await p.waitForTimeout(150); }
+      }
       // About: the technical list is there, in a closed details, and still matches the keys (about_sheet.test.js checks every key)
       check(await p.evaluate(() => { const d = document.querySelector('#aboutSheet details.privTech'); return !!d && !d.open && /ccg-mode/.test(d.textContent); }), `${tag}: technical key list kept in a collapsed details`);
       if (full && ts === 'xl') { // in-game: HUD text size and labels
@@ -76,6 +89,19 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
       check(!errors.length, `${tag}: no JS errors${errors.length ? ': ' + errors[0] : ''}`);
       await c.close();
     }
+  }
+  for (const [vw, vh] of [[375, 667], [390, 844]]) { // putting gardens HUD at XL on a portrait phone: no overlaps, the meter makes room
+    const c = await b.newContext({ viewport: { width: vw, height: vh }, isMobile: true, hasTouch: true }); await c.addInitScript(() => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', 'xl'); });
+    const p = await c.newPage(); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2200);
+    await p.click('#quickBtn'); await p.waitForTimeout(500); if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) await p.click('#premiseGo');
+    await p.waitForFunction(() => window.__golf && window.__golf.G.state === 'aim', null, { timeout: 90000 }).catch(() => {});
+    await p.evaluate(() => volcEnter()); await p.waitForFunction(() => G.volc && H.volcg && G.state === 'aim', null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(1500);
+    const ov = await p.evaluate(() => { const R = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; }, bad = [], names = ['#tl', '#tr', '#drinkBtn', '#bagBtn', '#golfMenuBtn', '#meterWrap'], rs = names.map(R);
+      for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i], q = rs[j]; if (!a || !q) continue; if ((names[i] === '#tr' && names[j] === '#bagBtn') || (names[i] === '#tl' && names[j] === '#golfMenuBtn')) continue; if (a.left < q.right - 1 && q.left < a.right - 1 && a.top < q.bottom - 1 && q.top < a.bottom - 1) bad.push(names[i] + '/' + names[j]); }
+      return { bad, gardens: !!(G.volc && H.volcg), shown: rs.filter(Boolean).length }; });
+    check(ov.gardens && ov.shown >= 3, `gardens ${vw}x${vh} XL: in the putting gardens in aim (${ov.shown} HUD pieces shown)`);
+    check(!ov.bad.length, `gardens ${vw}x${vh} XL: HUD has no overlaps${ov.bad.length ? ': ' + ov.bad.join(', ') : ''}`);
+    await p.screenshot({ path: `${SHOTS}/gardens-${vw}x${vh}-xl.png` }); await c.close();
   }
   { // golf Menu (js/golfmenu.js): same dialog semantics and focus handling as the sheets, text scales
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await c.addInitScript(() => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', 'xl'); });
