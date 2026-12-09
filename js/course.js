@@ -528,6 +528,7 @@ function loadHole(i, opts = {}) {
     for (const sp of H.bridges) { const dx = x - sp.cx, dz = z - sp.cz, u = dx * Math.sin(sp.ang) + dz * Math.cos(sp.ang), v = dx * Math.cos(sp.ang) - dz * Math.sin(sp.ang); if (u > sp.u0 - 12 && u < sp.u1 + 25 && Math.abs(v) < sp.w / 2 + 6) return false; }
     if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + clearance) return false;
     if (Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 9) return false;
+    if (H.drops && distToPolyline(x, z, [H.drops[0], H.pin]) < 10) return false; // keep a fair drop spot and its way to the green clear of trees
     for (const [wx, wz, wr] of H.waterBlobs) if (Math.hypot(x - wx, z - wz) < wr + 3) return false;
     for (const [bx, bz, br] of H.bunkerBlobs) if (Math.hypot(x - bx, z - bz) < br + 2) return false;
     for (const t of trees) if (Math.hypot(x - t.x, z - t.z) < 7) return false;

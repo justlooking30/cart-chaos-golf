@@ -18,7 +18,7 @@ const CLIFF_HOLES = [
     tag: 'Downhill to the beach. The sea breeze matters.',
     fairway: [[0, 8], [-2, 60], [-3, 105]], coast: [[46, -80], [46, 40], [34, 90], [26, 150], [40, 230]],
     stacks: [[58, 70, 4.5, 2.4], [52, 150, 3.4, 1.8]], route: [[-16, 50], [-14, 100]],
-    bunkers: [[15, 120, 6], [19, 141, 5], [-21, 140, 5], [4, 153, 5]], water: [] },
+    bunkers: [[-30, 126, 5], [-27, 147, 5], [4, 159, 5], [22, 152, 4]], water: [] },
   /* 6. Blind tee shot over a ridge of dunes: aim at the striped marker on the crest, the fairway is beyond. */
   { name: 'Heron Dunes', par: 4, pin: [16, 348], green: [15, 346, 13], fw: 19, aim: [3, 90], seed: 57, minWind: 6,
     tag: 'Blind drive. Aim at the marker on the dune.',
