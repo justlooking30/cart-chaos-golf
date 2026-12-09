@@ -16,7 +16,7 @@ function holeDone() {
   let verdict = '';
   if (last) verdict = rel <= -1 ? 'Daisy wants your autograph. 💖' : rel <= 2 ? 'Solid round. Daisy saved you a cold one. 🍹' : rel <= 8 ? 'Daisy has your cart number memorised. 🛺' : 'Daisy has been banned from the course for vehicular golf rage. 😬';
   $('cardBody').innerHTML = `<h2>${last ? (lastHole ? 'Round complete!' : 'Match over!') : `Hole ${G.hole + 1} done`}</h2>
-    <table class="sc"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
+    <table class="sc${curHoles().length > 4 ? ' dense' : ''}"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
     <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
     ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last, ms)}</p>` : ''}
     <p class="sub">${tabName()}: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
@@ -31,7 +31,7 @@ const ROUND_KEY = 'ccg-round';
 function roundSave(over) { // course, hole, strokes, scores, level, partner (+ ball, tab, Paul's card); never throws
   try {
     if (G.quick || G.range || G.pturn || G.state === 'title') return;
-    const o = Object.assign({ v: 1, course: G.course, hole: G.hole, strokes: G.strokes, scores: G.scores.slice(), diff: G.diff, vsPaul: !!G.vsPaul, tab: G.tab || 0,
+    const o = Object.assign({ v: 1, len: G.len, course: G.course, hole: G.hole, strokes: G.strokes, scores: G.scores.slice(), diff: G.diff, vsPaul: !!G.vsPaul, tab: G.tab || 0,
       ball: [G.ball.x, G.ball.z], pscores: G.pscores.slice(), pstrokes: G.pstrokes, pball: [G.pball.x, G.pball.z], pdone: !!G.pdone }, over || {});
     localStorage.setItem(ROUND_KEY, JSON.stringify(o));
   } catch (e) {}
@@ -42,7 +42,7 @@ function roundLoad() { // a saved round that is still valid, else null
   try {
     const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
     const hs = o.course === 'coast' ? COAST_HOLES : o.course === 'parkland' ? HOLES : null;
-    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= hs.length || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
+    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= Math.min(hs.length, roundCount(o.len)) || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
     return o;
   } catch (e) { return null; }
@@ -54,6 +54,7 @@ function syncResume() {
 function resumeRound() {
   const o = roundLoad(); if (!o) { syncResume(); return; }
   G.quick = false; audioInit(); document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
+  G.len = ROUND_LENS[o.len] ? o.len : 'front3'; syncLen(); // (the saved round's own length; the title's remembered choice is left alone)
   G.course = o.course; document.querySelectorAll('.courseBtn').forEach(c => { c.classList.toggle('on', c.dataset.course === o.course); c.setAttribute('aria-checked', c.dataset.course === o.course); });
   setDiff(o.diff); setPartner(o.vsPaul ? 'paul' : 'solo'); G.tab = Math.max(0, +o.tab || 0);
   G.hole = o.hole; G.scores = o.scores.slice(); startHole();
@@ -66,11 +67,20 @@ function resumeRound() {
 }
 $('resumeBtn').onclick = resumeRound; syncResume();
 
+/* ---------------- Round length on the title screen: Quick (the Warm-Up hole), Front 3 or Full 9; remembered (ccg-len) ---------------- */
+function syncLen() {
+  document.querySelectorAll('.lenBtn').forEach(b => { const on = b.dataset.len === G.len; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  const s = $('startBtn'); if (s) s.firstChild.textContent = G.len === 'quick' ? 'Quick round' : G.len === 'full9' ? 'Full 9 holes' : 'Front 3 holes';
+}
+function setLen(len) { if (!ROUND_LENS[len]) len = 'front3'; G.len = len; try { localStorage.setItem('ccg-len', len); } catch (e) {} syncLen(); }
+document.querySelectorAll('.lenBtn').forEach(b => b.onclick = () => setLen(b.dataset.len));
+
 /* ---------------- Quick round: one easy hole, solo, for new players ---------------- */
 const QUICK_KEY = 'ccg-quick-done';
 function quickDoneBefore() { try { return !!localStorage.getItem(QUICK_KEY); } catch (e) { return false; } }
 function syncQuickBadge() { $('quickBadge').hidden = quickDoneBefore(); }
-function quickRestore() { // the quick round borrows the level and partner; give the player's own choices back
+function quickRestore() { // (G.len is the title's choice and is never changed by a quick round)
+  // the quick round borrows the level and partner; give the player's own choices back
   if (G.quickPrev) { G.diff = G.quickPrev.diff; G.vsPaul = G.quickPrev.vsPaul; G.quickPrev = null; }
   G.quick = false;
 }
@@ -106,7 +116,7 @@ function quickDone() {
     <p class="sub">Ready for more? A full round is three holes, on the level you choose.</p>
     <button class="go" id="cardBtn">Play full round</button><button class="go alt" id="cardTitle">Back to title</button>`;
   $('card').classList.remove('hidden');
-  $('cardBtn').onclick = () => { $('card').classList.add('hidden'); quickRestore(); startGame(); };
+  $('cardBtn').onclick = () => { $('card').classList.add('hidden'); quickRestore(); startGame(true); };
   $('cardTitle').onclick = backToTitle;
 }
 $('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQuickBadge();
@@ -173,7 +183,7 @@ addEventListener('pointerup', e => {
   if (drag && e.pointerId === drag.id) drag = null;
 });
 $('helpPrompt').onclick = () => helpUpPress('Tap'); $('helpSkip').onclick = () => helpUpPress('Escape');
-$('startBtn').onclick = startGame;
+$('startBtn').onclick = () => startGame(); syncLen();
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSheet(b.dataset.open));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('#title .sheet').forEach(s => s.addEventListener('pointerdown', e => { if (e.target === s) closeSheets(); }));
@@ -279,7 +289,7 @@ function updateHud(dt) {
   $('tab').textContent = '$' + G.tab; $('perk').textContent = G.perks.steady ? ' · steady hands (coffee)' : G.perks.sprint ? ' · extra sprint (sports drink)' : '';
   { const ff = G.state === 'flight' && G.flightT >= 1 && !G.ff; $('ffHint').classList.toggle('hidden', !ff); if (ff) $('ffHint').textContent = isTouch ? 'Tap to fast-forward' : 'Space or click to fast-forward'; }
   if (!H) return;
-  $('holeTitle').textContent = `Hole ${G.hole + 1} · ${H.name}`;
+  $('holeTitle').textContent = `Hole ${G.hole + 1}${curHoles().length > 3 ? ' of ' + curHoles().length : ''} · ${H.name}`; // (a 9-hole round shows the count)
   $('holeSub').textContent = `Par ${H.par} · ${H.length} yds`;
   $('strokes').textContent = Math.min(G.strokes, H.par + 6); $('total').textContent = relName(totalRel()); // the scorecard counts at most par + 6 a hole: show the same number
   $('clubName').textContent = CLUBS[G.club].name + (G.club === PUTTER ? '' : ` · ${Math.round(clubCarry(G.club))}y`);

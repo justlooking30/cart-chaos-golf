@@ -417,3 +417,8 @@ body.touch #bagPanel .bagList button { min-height: 44px; }
 body.paulTurn #bagBtn, body.paulTurn #bagPanel { display: none !important; }
 body.driving #bagBtn, body.driving #bagPanel { display: none !important; }
 @media (max-width: 520px), (max-height: 520px) { #bagPanel .bagList { grid-template-columns: repeat(3, 1fr); } #bagPanel .bagList button { padding: 2px 7px; } }
+/* round length (#142): nine holes on one card, readable on a 375 px phone with Paul's column */
+table.sc.dense { font-size: calc(14px * var(--ts, 1)); }
+table.sc.dense th, table.sc.dense td { padding: 4px 3px; }
+table.sc.dense td:first-child { width: 42%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cardBtn { position: sticky; bottom: 0; }
