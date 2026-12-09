@@ -38,7 +38,7 @@ const MQ = (() => {
     const fh = document.getElementById('flyHint'); if (fh && !fh.dataset.mqHold && shown(fh)) return false; // the short flight hint finishes first (the other tips are persistent: the solver keeps clear of them)
     if (G.state === 'drive') { if ((DRV.air || 0) > .15 || DRV.eject || (typeof FL !== 'undefined' && FL.on) || (CH.nitroOn > 0) || (DRV.boostVis > 0) || (DRV.fish && DRV.fish.phase !== 'idle') || CH.hold || CH.panelOpen || G.drinksMenu) return false; }
     return true; } catch (e) { return true; } };
-  M.pending = () => Q.length + (M.active ? 1 : 0);
+  M.pending = () => Q.length + (M.active ? 1 : 0) + (typeof HC !== 'undefined' && HC.queue ? HC.queue.length + (HC.toastUntil ? 1 : 0) : 0);
   M.toast = (key, run, dur = 4) => { // low-priority: queue, never twice in a row, one at a time
     if (Q.some(q => q.key === key) || (M.active && M.active.key === key) || now() - (M.lastShown[key] || -99) < 8) { M.log.push({ t: now(), act: 'dup', key }); return; }
     Q.push({ key, run, dur, t: now() }); M.log.push({ t: now(), act: 'queue', key });
@@ -58,7 +58,9 @@ const MQ = (() => {
     base(text, sub, secs); solve(); }; }
   if (typeof say === 'function') { const base = say; say = function () { base.apply(this, arguments); solve(); }; }
   if (typeof progToast === 'function') { const base = progToast; progToast = function (title, sub) { M.toast('prog:' + title, () => base(title, sub), 3.8); }; }
-  if (typeof chToast === 'function') { const base = chToast; chToast = function (title, sub) { M.toast('ch:' + title, () => base(title, sub), 3.2); }; }
+  if (typeof chToast === 'function') { const base = chToast; // in Free Drive the HUD's own toast queue (hudclean.js) already queues, de-duplicates and waits for fishing / air / boost: it stays the queue, and only its release is gated by calm() below
+    chToast = function (title, sub) { if (G.state === 'drive' && typeof HC !== 'undefined') base(title, sub); else M.toast('ch:' + title, () => base(title, sub), 3.2); }; }
+  if (typeof chToastTick === 'function' && typeof HC !== 'undefined') { const base = chToastTick; chToastTick = function (dt) { if (HC.queue.length && !HC.toastUntil && !M.calm()) return; base(dt); }; }
   const st = document.createElement('style'); st.textContent = '[data-mq-hold]{visibility:hidden !important;pointer-events:none !important}'; document.head.appendChild(st);
   setInterval(() => { try { pump(); } catch (e) {} }, 100);
   (function loop() { try { solve(); } catch (e) {} requestAnimationFrame(loop); })(); // every frame: a bubble follows its speaker, so a clash can appear between two ticks

@@ -108,6 +108,7 @@ async function probe(page, ctx, tag) {
       ok(`${tag}: no two message boxes overlap each other or the touch controls`, d.bad.length === 0, d.bad);
       ok(`${tag}: a critical banner is on screen within 0.3 s`, d.crit >= 0 && d.crit <= 300, d.crit);
       const once = Object.entries(d.counts).every(([, n]) => n === 1);
+      if (c === 'drive' || c === 'boat') ok(`${tag}: the achievement toast and the goal toast both showed`, d.seen.some(x => x.startsWith('#chToast:')) && d.seen.some(x => x.startsWith('#progToast:')), d.seen);
       ok(`${tag}: queued toasts all show, exactly once, and the queue drains`, d.drained && once && d.queued.every(k => d.counts[k] === 1), d);
     } catch (e) { ok(`${tag}: ran`, false, String(e.message || e).slice(0, 300)); }
     ok(`${tag}: no page errors`, !errs.length, errs);
