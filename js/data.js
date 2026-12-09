@@ -8,11 +8,11 @@ const COAST_HOLES = [
     fairway: [[0, 30], [6, 150], [1, 260], [-4, 350]], coast: [[48, -80], [52, 90], [38, 250], [34, 430]],
     bunkers: [[-24, 240, 8], [12, 360, 5], [-20, 382, 6]], water: [], seed: 21 },
   /* The signature hole: a par 3 over a sea inlet. The tee sits on one headland and the green on the next, with crashing surf, sea stacks and sheer
-     cliffs between them. Short or right is the ocean; the safe miss is wide left on the cliff top, round the head of the inlet.
+     cliffs between them. Short or left is the ocean; the safe miss is wide right (west, away from the sea) on the cliff top, round the head of the inlet.
      opts: sparse = keep the headlands open to the view; aim = where the default aim points; route = a land path round the head of the inlet for
      Daisy's cart (west side first); carry = how risky Paul finds the carry; stacks = [x, z, radius, tallness] rocks standing in the water. */
   { name: 'The Leap', par: 3, pin: [23, 140], green: [21.6, 141.1, 12], fw: 13, knoll: [0, -8, 50, 11], seaY: -17, camLift: 0, seed: 31, sparse: true, aim: [21.6, 141.1], carry: 1,
-    tag: 'Carry the inlet. The safe miss is left, round the cliff.',
+    tag: 'Carry the inlet. The safe miss is right, round the cliff.',
     fairway: [[0, 8], [1, 21]], coast: [[39.5, -75.3], [41.4, -9.4], [37.6, 18.8], [24.5, 33.9], [3.8, 43.3], [-18.8, 54.6], [-33.9, 69.6], [-32, 90.3], [-13.2, 107.3], [16.9, 118.6], [41.4, 128], [45.2, 244.6]],
     route: [[-43.3, 37.6], [-48.9, 80.9], [-37.6, 120.4]],
     stacks: [[18.8, 75.3, 5.5, 2.8], [-7.5, 90.3, 3.4, 1.9], [33.9, 90.3, 7, 3.4], [54.6, 65.9, 4.5, 2.2], [1.9, 65.9, 2.6, 1.6]],
