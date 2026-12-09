@@ -1,5 +1,5 @@
 // The cover clumps (cliffside.js) must not cost anybody shots: over a fixed grid of real shots (every hole, many starts, the clubs the auto club picks plus a few more, aimed at the pin and at
-// the game's own smart aim), the ball may hit no more trees with the clumps in place than with them taken out. The ball flies through the real physics (stepBall: crowns and trunks), no rendering.
+// the game's own smart aim, each also 0.06 rad to either side), the ball may hit no more trees with the clumps in place than with them taken out. The ball flies through the real physics (stepBall: crowns and trunks), no rendering.
 //   node tests/cliffside_trees.js [first last]      TRACE=1 lists the clumps that cost a shot
 const { launch } = require('./lib');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -19,7 +19,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         if (['water', 'ob'].includes(surfAt(x, z))) continue; const d = Math.hypot(H.pin[0] - x, H.pin[1] - z); if (d < 30) continue;
         G.ball.set(x, heightAt(x, z) + BALL_R, z); G.strokes = 1; const aims = [yawTo(H.pin[0] - x, H.pin[1] - z), smartAim()]; if (!x && !z && H.aim) aims.push(yawTo(H.aim[0], H.aim[1]));
         const auto = autoClub(); const clubs = [...new Set([auto, 0, 2, 5, 8].filter(c => c < PUTTER && clubCarry(c) < d * 1.15 + 20))];
-        for (const yaw of [...new Set(aims)]) for (const club of clubs) for (const pw of [1, .8]) {
+        for (const yaw0 of [...new Set(aims)]) for (const off of [0, -.06, .06]) for (const club of clubs) for (const pw of [1, .8]) { const yaw = yaw0 + off;
           trees = all; const A = shoot(x, z, club, yaw, pw); trees = bare; const B = shoot(x, z, club, yaw, pw); trees = all; shots++; if (A.hit) withC++; if (B.hit) base++;
           if (A.hit && !B.hit) { extra++; for (const t of A.hitTrees) if (t.cover) bad[t.cover.join(',')] = (bad[t.cover.join(',')] || 0) + 1; } }
       }

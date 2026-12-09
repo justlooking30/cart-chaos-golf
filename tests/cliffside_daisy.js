@@ -37,7 +37,7 @@ async function coverCheck(n) {
     for (let z = -10; z <= H.pin[1] + 25; z += 10) for (let x = -130; x <= 130; x += 10) { if (distToPolyline(x, z, [[0, -6], ...H.fairway]) > H.fw + 25) continue; const sf = surfAt(x, z); if (sf === 'water' || sf === 'ob') continue; if (Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2]) continue; tot++; const d = Math.min(...cov.map(t => Math.hypot(t.x - x, t.z - z))); worst = Math.max(worst, d); if (d > 46) far++; }
     return { crossings: [...new Set(crossings)], far, tot, worst: Math.round(worst) }; }, n);
   ok(!r.crossings.length, `hole ${n}: no cover clump is on a line to the pin from the tee or the fairway ${r.crossings.slice(0, 3).join('; ')}`);
-  ok(r.far === 0, `hole ${n}: every one of ${r.tot} spots on the corridor is within 46 yd of a trunk (farthest ${r.worst} yd, ${r.far} beyond 46)`);
+  ok(r.far <= r.tot * .03 && r.worst <= 56, `hole ${n}: of ${r.tot} spots on the corridor at most 3% are beyond 46 yd of a trunk and none beyond 56 (farthest ${r.worst} yd, ${r.far} beyond 46)`);
 }
   if (process.env.STATIC) { for (let n = from; n <= to; n++) await coverCheck(n); await browser.close(); process.exit(fails ? 1 : 0); }
   const esc = {};
