@@ -6,7 +6,7 @@ const { launch } = require('./lib'); const fs = require('fs'), path = require('p
   const phone = !!process.env.PHONE, { browser, page, log } = await launch(phone ? { device: 'iphone' } : {}); // PHONE=1: iPhone 14 portrait, files get a -phone suffix
   if (!phone) await page.setViewportSize({ width: 960, height: 540 });
   for (let n = from; n <= to; n++) {
-    await page.evaluate(n => { G.course = 'coast'; G.quick = false; G.hole = n - 1; G.scores = []; startHole(); $('title').classList.add('hidden'); }, n);
+    await page.evaluate(n => { G.course = 'coast'; G.len = 'full9'; G.quick = false; G.hole = n - 1; G.scores = []; startHole(); $('title').classList.add('hidden'); }, n);
     for (let i = 0; i < 8; i++) await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(out, `hole${n}-tee${phone ? '-phone' : ''}.png`) });
     await page.evaluate(() => { // a high camera: up behind the tee, looking down the line of the hole (the first fairway bend or the pin, whichever is nearer)

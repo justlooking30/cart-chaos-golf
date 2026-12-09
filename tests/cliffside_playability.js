@@ -5,13 +5,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 (async () => {
   const { browser, page, log } = await launch();
   // ---- Cliffside Links holes 4-9 (#143) ----
-  const nine = await page.evaluate(() => { G.course = 'coast'; return { n: COAST_HOLES.length, par: COAST_HOLES.reduce((a, h) => a + h.par, 0), names: COAST_HOLES.map(h => h.name), tags: COAST_HOLES.slice(3).map(h => !!h.tag) }; });
+  const nine = await page.evaluate(() => { G.course = 'coast'; G.len = 'full9'; return { n: COAST_HOLES.length, par: COAST_HOLES.reduce((a, h) => a + h.par, 0), names: COAST_HOLES.map(h => h.name), tags: COAST_HOLES.slice(3).map(h => !!h.tag) }; });
   ok(nine.n === 9, 'Cliffside has nine holes: ' + nine.names.join(', '));
   ok(nine.par >= 35 && nine.par <= 36, 'the nine is par 35-36 (par ' + nine.par + ')');
   ok(new Set(nine.names).size === 9 && nine.tags.every(Boolean), 'every new hole has its own name and a tag');
   for (let hi = 3; hi < 9; hi++) {
     const st = await page.evaluate(hi => {
-      G.course = 'coast'; G.diff = 'easy'; loadHole(hi); holeEnv('coast', hi); const o = { name: H.name, par: H.par, len: H.length };
+      G.course = 'coast'; G.len = 'full9'; G.diff = 'easy'; loadHole(hi); holeEnv('coast', hi); const o = { name: H.name, par: H.par, len: H.length };
       o.teeSurf = surfAt(0, 0); o.teeDry = [[0, 0], [4, 0], [-4, 0], [0, 5], [0, -5]].every(([x, z]) => !['water', 'ob'].includes(surfAt(x, z)));
       o.pinSurf = surfAt(H.pin[0], H.pin[1]); const [gx, gz, gr] = H.green; o.greenDry = Array.from({ length: 16 }, (_, k) => surfAt(gx + Math.cos(k * .39) * gr * .9, gz + Math.sin(k * .39) * gr * .9)).every(v => v === 'green' || v === 'fringe');
       o.wind = H.wind.mph;
@@ -30,7 +30,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // auto-play: a player who takes the auto club and aim, and Paul (smartAim from the tee), hit through the real physics (no rendering, no Daisy) to the cup on Easy
   const play = (hi, policy, n) => page.evaluate(({ hi, policy, n }) => {
     const out = [], real = window.ballStop, par = COAST_HOLES[hi].par, r = rng(1000 + hi * 7 + n), gauss = () => (r() + r() + r() + r() - 2) * 1.7;
-    G.course = 'coast'; G.diff = 'easy'; G.quick = false; G.range = false; G.vsPaul = false; G.pturn = false; G.hole = hi; loadHole(hi); holeEnv('coast', hi); // (one build per hole: the runs below only reset the ball)
+    G.course = 'coast'; G.len = 'full9'; G.diff = 'easy'; G.quick = false; G.range = false; G.vsPaul = false; G.pturn = false; G.hole = hi; loadHole(hi); holeEnv('coast', hi); // (one build per hole: the runs below only reset the ball)
     for (let run = 0; run < n; run++) {
       G.strokes = 0; G.holed = false; G.perks.steady = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); let gir = null, water = 0, ob = 0, last; const trace = [];
       window.ballStop = res => { G.sim.result = res; last = res; G.state = 'aim'; if (res === 'water') { G.strokes++; water++; dropFromWater(); } else if (res === 'ob') { G.strokes++; ob++; G.ball.copy(G.shotFrom); } else if (res === 'holed') G.holed = true; };

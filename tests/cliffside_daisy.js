@@ -16,7 +16,7 @@ const DT = 1 / 20;
   await page.evaluate(() => { requestAnimationFrame(() => {}); });
   const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) __q.splice(0).forEach(cb => cb()); }, n);
   for (let n = from; n <= to; n++) {
-    const spots = await page.evaluate(n => { G.course = 'coast'; G.quick = false; G.diff = 'easy'; G.hole = n - 1; G.scores = []; startHole(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
+    const spots = await page.evaluate(n => { G.course = 'coast'; G.len = 'full9'; G.quick = false; G.diff = 'easy'; G.hole = n - 1; G.scores = []; startHole(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
       const cz = Math.min(H.pin[1] - 60, 150), cx = coastX(cz) - 14, fz = H.fairway[Math.min(1, H.fairway.length - 1)];
       return [['tee', 0, 0], ['tee (again)', 0, 0], ['tee (third)', 0, 0], ['cliff edge', cx, cz], ['near the green', H.green[0] - 18, H.green[1] - 40]].map(([k, x, z]) => ({ k, x, z })); }, n); // (the cart's side is random, so the tee, where the sea is close, is played three times)
     await frames(30);
