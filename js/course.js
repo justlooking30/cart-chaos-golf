@@ -137,9 +137,12 @@ function rawHeight(x, z) {
 function knollAt(x, z) { // a rounded headland raised under the tee (hole option knoll: [x, z, radius, height])
   const k = H.knoll; if (!k) return 0; return k[3] * (1 - sstep(0, 1, Math.hypot(x - k[0], z - k[1]) / k[2]));
 }
+function moundAt(x, z) { // raised ground (hole option mounds: [[x, z, radius, height]]): a rise to a green on a hill, or a crest that hides it
+  let m = 0; for (const [mx, mz, mr, mh] of H.mounds || []) m += mh * (1 - sstep(0, 1, Math.hypot(x - mx, z - mz) / mr)); return m;
+}
 function landHeight(x, z) {
   if (x <= H.b.minX || x >= H.b.maxX || z <= H.b.minZ || z >= H.b.maxZ) return endlessLand(x, z); // the endless country beyond the course (world chunks)
-  let h = rawHeight(x, z) + knollAt(x, z);
+  let h = rawHeight(x, z) + knollAt(x, z) + moundAt(x, z);
   const [gx, gz, gr] = H.green, gw = 1 - sstep(gr + 1, gr + 13, Math.hypot(x - gx, z - gz));
   if (gw > 0) { const gh = H.greenH + (x - gx) * H.gTilt[0] + (z - gz) * H.gTilt[1] + Math.sin((x - gx) / 5.5 + H.seed) * Math.cos((z - gz) / 6.5) * .16; h += (gh - h) * gw; }
   const tw = 1 - sstep(0, 7, H.isle ? Math.hypot(x, z - 3) - 8 : Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
@@ -178,7 +181,7 @@ function prepTerrain() {
   const r = rng(H.seed + 77);
   H.teeH = 0; H.greenH = 0; H.gTilt = [0, 0]; H.waterLevels = [];
   H.teeH = rawHeight(0, 0) + knollAt(0, 0) + .3 + (H.teeLift || 0);
-  H.greenH = rawHeight(H.green[0], H.green[1]) + .15;
+  H.greenH = rawHeight(H.green[0], H.green[1]) + moundAt(H.green[0], H.green[1]) + .15;
   const a = r() * 6.28, m = .016 + r() * .012; H.gTilt = [Math.cos(a) * m, Math.sin(a) * m];
   H.water.forEach(([x, z, rad], p) => {
     let lo = 1e9; const R = rad * 1.35 + 2;
@@ -534,6 +537,7 @@ function loadHole(i, opts = {}) {
     return true;
   };
   const addTree = (x, z) => { const pine = r() < .3; trees.push({ x, z, y: heightAt(x, z), tr: .55 + r() * .3, cr: pine ? 3.2 + r() * 1.6 : 4.8 + r() * 3, h: pine ? 16 + r() * 8 : 13 + r() * 8, pine, tint: r() }); };
+  for (const [x, z] of H.plant || []) addTree(x, z); // hand-placed trees (hole option plant: [[x, z]]): a grove that splits a fairway, a pinch in a chute
   // lines of trees along both sides of the hole
   const path = [[0, -10], ...H.fairway, [H.green[0], H.green[1] + 20]];
   for (let k = 0; k < path.length - 1 && !H.sparse; k++) { // (an open, view-first hole skips the lines of trees)
@@ -652,17 +656,9 @@ function gullUpdate(t) {
     g.position.set(H.gullAt[0] + Math.cos(a) * u.rad * 1.5, H.seaY + u.h + Math.sin(t * .7 + u.ph) * 1.5, H.gullAt[1] + Math.sin(a) * u.rad);
     g.rotation.y = -a; g.rotation.z = .25; const f = Math.sin(t * 5 + u.ph * 3) * .55; u.pl.rotation.z = f; u.pr.rotation.z = -f; }
 }
-let surfNodes = null;
-function setSurf(on) { // waves on the rocks below and the odd gull
-  if (!AC) { G.wantSurf = on; return; }
-  if (on && !surfNodes) {
-    const n = AC.sampleRate * 2, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-    const g = AC.createGain(); g.gain.value = .05; const lfo = AC.createOscillator(); lfo.frequency.value = .09; const lg = AC.createGain(); lg.gain.value = .045; lfo.connect(lg); lg.connect(g.gain);
-    src.connect(lp); lp.connect(g); g.connect(master); src.start(); lfo.start(); surfNodes = { src, lfo, g };
-  } else if (!on && surfNodes) { surfNodes.src.stop(); surfNodes.lfo.stop(); surfNodes = null; }
-}
-function gull() { if (!AC) return; const t0 = AC.currentTime; for (let k = 0; k < 2 + (Math.random() * 3 | 0); k++) tone(1900 - Math.random() * 300, .22, 'triangle', .035, -700, k * .28); void t0; }
+// Surf, gulls, birds and wind are ambience beds now (synth.js), driven by where you are; these two stay so older callers still work.
+function setSurf(on) { G.wantSurf = false; }
+function gull() {}
 rippleTex.repeat.set(6, 6);
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d3c3a, roughness: .08, metalness: .1, normalMap: rippleTex, normalScale: new THREE.Vector2(.12, .12), envMapIntensity: 1.2 });
 

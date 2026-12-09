@@ -2,40 +2,13 @@
 // Sound effects, Daisy's voice packs and browser speech.
 
 /* ---------------- Audio & voice ---------------- */
-let AC = null, master = null, engGain = null, engOsc = null, muted = false, voiceOn = true;
-function audioInit() {
-  if (AC) return;
-  try {
-    AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = muted ? 0 : .5; master.connect(AC.destination);
-    engOsc = AC.createOscillator(); engOsc.type = 'sawtooth'; engOsc.frequency.value = 60;
-    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
-    engGain = AC.createGain(); engGain.gain.value = 0; engOsc.connect(lp); lp.connect(engGain); engGain.connect(master); engOsc.start();
-  } catch (e) { AC = null; }
-}
-function tone(freq, dur, type = 'sine', vol = .25, slide = 0, delay = 0) {
-  if (!AC) return; const t0 = AC.currentTime + delay; const o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.linearRampToValueAtTime(Math.max(20, freq + slide), t0 + dur);
-  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + .02);
-}
-function noise(dur, vol, freq) {
-  if (!AC) return; const n = AC.sampleRate * dur, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const s = AC.createBufferSource(); s.buffer = buf; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; const g = AC.createGain(); g.gain.value = vol;
-  s.connect(f); f.connect(g); g.connect(master); s.start();
-}
-const sfx = {
-  thwack: () => { noise(.07, .7, 4000); tone(950, .05, 'square', .15); },
-  putt: () => tone(700, .05, 'triangle', .25),
-  splash: () => noise(.7, .6, 900),
-  thud: () => noise(.15, .5, 300),
-  horn: () => { tone(415, .28, 'square', .12); tone(523, .28, 'square', .12); },
-  splat: () => { noise(.35, .9, 500); tone(140, .45, 'sawtooth', .35, -90); },
-  cheer: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .18, 'triangle', .22, 0, i * .09)),
-  cup: () => { tone(1300, .08, 'sine', .3); tone(900, .12, 'sine', .25, 0, .08); },
-  bonk: () => { noise(.2, .8, 250); tone(90, .3, 'square', .25, -40); },
-  meter: () => tone(1200, .04, 'sine', .12),
-};
+// The WebAudio graph, volumes, sound effects (sfx), music and ambience live in synth.js (loaded first). This file keeps Daisy's voices and the interruption handling.
+let voiceOn = true;
+// Music and Effects volume buttons in Settings (Off / Low / High, remembered in localStorage by setAudioVol)
+document.querySelectorAll('.volBtn').forEach(b => { b.onclick = () => { setAudioVol(b.dataset.vol, +b.dataset.lvl); audioInit(); if (b.dataset.vol === 'fx') sfx.tap(); }; });
+setAudioVol('music', audioVol.music, false); setAudioVol('fx', audioVol.fx, false);
+// a soft tick on every menu button
+document.addEventListener('pointerdown', e => { if (AC && !muted && e.target.closest && e.target.closest('.sheet button, .overlay button, #title button, .panel button') && !e.target.closest('.volBtn')) sfx.tap(); }, true);
 let voice = null, voices = [];
 /* Daisy's recorded voices: one script per voice holds every line as an MP3 clip, keyed by voiceKey(spoken text). */
 let daisyVoice = 'heart'; try { daisyVoice = localStorage.getItem('ccg-daisy-voice') || 'heart'; } catch (e) {}
@@ -91,7 +64,7 @@ function setDaisyVoice(id, test) {
   daisyVoice = id; try { localStorage.setItem('ccg-daisy-voice', id); } catch (e) {}
   document.querySelectorAll('.vbtn').forEach(b => { b.classList.toggle('on', b.dataset.v === id); b.setAttribute('aria-checked', b.dataset.v === id); });
   const row = document.getElementById('browserVoiceRow'); if (row) row.hidden = id !== 'browser';
-  loadVoicePack(id, test ? () => { voiceOn = true; speak(pick(LINES.good)); } : null);
+  if (test || LOAD.ready) loadVoicePack(id, test ? () => { voiceOn = true; speak(pick(LINES.good)); } : null); // at start-up the pack waits for the models (LOAD.models)
 }
 // Rank the browser's voices: neural "Natural" voices (Edge), Google and Apple premium/enhanced voices first
 function voiceScore(v) {
@@ -123,7 +96,7 @@ function speak(text, mood = 'happy', force = false) {
   if (!clean) return;
   const pack = daisyVoice !== 'browser' && window.DAISY_CLIPS && window.DAISY_CLIPS[daisyVoice], clip = pack && pack[voiceKey(clean)];
   const vp = voicePacks[daisyVoice];
-  if (!clip && !force && daisyVoice !== 'browser' && !pack && vp && vp.el) { // her voice pack is still downloading: hold the line for up to 2 s instead of dropping to the browser voice
+  if (!clip && !force && daisyVoice !== 'browser' && !pack && (!vp || vp.el) && !(window.DAISY_CLIPS && window.DAISY_CLIPS[daisyVoice])) { // her voice pack is still downloading: hold the line for up to 2 s instead of dropping to the browser voice
     const h = daisyHold = { text, mood }; loadVoicePack(daisyVoice, () => { if (daisyHold === h) { daisyHold = null; speak(text, mood, true); } });
     setTimeout(() => { if (daisyHold === h) { daisyHold = null; speak(text, mood, true); } }, 2000); return;
   }
@@ -139,4 +112,6 @@ function speak(text, mood = 'happy', force = false) {
     speechSynthesis.speak(u);
   });
 }
-const curHoles = () => G.course === 'secret' ? SECRET_HOLES : G.quick ? [G.course === 'coast' ? QUICK_HOLES.coast : QUICK_HOLES.parkland] : G.course === 'coast' ? COAST_HOLES : HOLES; // the quick round has its own short hole (data.js); the secret island its own (island.js)
+const ROUND_LENS = { quick: 1, front3: 3, full9: 9 }; // round lengths offered on the title screen; G.len holds the choice (saved as ccg-len)
+const roundCount = (len = G.len) => ROUND_LENS[len] || 3;
+const curHoles = () => G.course === 'secret' ? SECRET_HOLES : G.quick ? [G.course === 'coast' ? QUICK_HOLES.coast : QUICK_HOLES.parkland] : (G.course === 'coast' ? COAST_HOLES : HOLES).slice(0, roundCount()); // the quick round has its own short hole (data.js); the secret island its own (island.js)

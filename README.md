@@ -1,6 +1,6 @@
 # Cart Chaos Golf
 
-Cart Chaos Golf is a first-person golf game over three holes, built with three.js r128 from cdnjs. There is no build
+Cart Chaos Golf is a first-person golf game over one, three or nine holes, built with three.js r128 from cdnjs. There is no build
 step: open `index.html`, which loads `css/style.css` and the game scripts in `js/` (see `js/README.md` for what each
 file holds). You aim with ← / →, pick a club with ↑ / ↓ and swing with a
 three-press meter (start, power, accuracy). After a good shot Daisy, the cart girl, drives up to congratulate you. After a
@@ -10,6 +10,7 @@ If she runs you over, you lose your turn (+1 stroke), but she feels bad: she cli
 Daisy has two natural voices, Heart (warm) and Nicole (soft), picked on the title screen; Browser uses the device's
 built-in speech instead. Her lines are pre-recorded MP3 clips in `voices/voice-heart.js` and `voices/voice-nicole.js`,
 generated with the open-source Kokoro-82M text-to-speech model (Apache-2.0), and only the chosen voice is loaded.
+Round length is picked under Round options on the title screen and remembered (`ccg-len`): Quick (the one short Warm-Up hole), Front 3 (the first three holes, the default) or Full 9. Parkland has nine holes (par 35): the three originals, then Lily Pad (an island green), Twin Pines (the fairway splits round a grove and a pond), Over the Top (an uphill par 3 that is blind from the tee), Gambler's Cut (a short risk-reward par 4 over a pond), Timber Run (a tight chute through the trees) and Bogey Falls (a par 5 with a stream across the middle and a pond in front of the green). The scorecard, the HUD counter ("Hole 4 of 9"), resume, match play against Paul (it can end early, "5 and 4") and the tests all follow the round length.
 There are two courses, picked on the title screen: Parkland (tree-lined holes with a pond and a dogleg) and Cliffside
 Links, an original clifftop course where the ocean is a hazard. It has a par 3 across a rocky cove from an elevated tee,
 with windswept cypresses, sea stacks and surf. Press O (or the pink button) to order a drink from Daisy at any time:

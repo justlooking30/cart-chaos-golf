@@ -12,7 +12,8 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `course.js` | Building a hole: terrain heights, bridges, hills, coast, trees, grass, water, rocks, `loadHole()` |
 | `world.js` | Endless world: terrain chunks streamed around the viewer (`W`, `worldUpdate()`) |
 | `cart.js` | Ball, aim guide, the cart and Daisy (`makeGirl()`, `poseGirl()`, `cartDrive()`) |
-| `audio.js` | Sound effects, Daisy's voice packs (`voices/*.js`) and browser speech (`speak()`, `say()`) |
+| `synth.js` | All generated sound: WebAudio graph, Music and Effects volumes, `sfx`, the music sequencer and its six tracks, ambience beds, engine (see `docs/audio.md`; `audiotest.html` auditions it) |
+| `audio.js` | Daisy's voice packs (`voices/*.js`), browser speech (`speak()`, `say()`) and audio interruption handling |
 | `golf.js` | Game state `G`, starting holes, aiming, the swing meter, ball flight and scoring a shot |
 | `encounters.js` | Daisy between shots: congratulations, chases, running you over, stealing her cart |
 | `drive.js` | Free Drive physics, airtime and jumps |
@@ -40,6 +41,7 @@ above that code. Event handlers set up while loading must wrap calls into later 
 loaded yet). Keep start-up code (`loadHole(0)`, `requestAnimationFrame(frame)`) in `main.js`, which loads last.
 
 When adding a file, add its `<script>` tag to `index.html` in the right place and start it with `'use strict';`.
+- Round length (#142): `G.len` is `'quick'`, `'front3'` or `'full9'` (`ROUND_LENS`, `roundCount()` in `audio.js`; chosen on the title screen, saved as `ccg-len`, and saved with the round in `ccg-round`). `curHoles()` returns `HOLES` / `COAST_HOLES` cut to that many holes, so every list holds the holes in play order and the first three never change. Optional hole fields used by the Parkland back six: `mounds` `[[x, z, r, h]]` (raised ground, `moundAt()` in `course.js`), `plant` `[[x, z]]` (hand-placed trees), `aim` (where the tee shot points).
 - `paulrun.js` (after `paul.js`): Daisy runs Paul over after his bad shots in Vs Paul. Hooks: `paulBallStop()`, `updatePaul()` and `paulFrame()` in `paul.js`.
 
 - `dailycore.js` / `daily.js`: the Daily Challenge. One seeded Time Trial track per UTC day (same for everyone), a per-day shared board `daily-<YYYY-MM-DD>` (claude.ai) or a local best (`ccg-daily`), a title button and a short results card. A run is a Time Trial run with `TT.run.daily` set; `ttFinish` hands it to `dailyFinish`.

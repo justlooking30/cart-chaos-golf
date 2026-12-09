@@ -8,7 +8,7 @@ let tutSeen = false; try { tutSeen = localStorage.getItem(TUT_KEY) === '1'; } ca
 const tutEl = document.createElement('div'); tutEl.id = 'swingTut'; tutEl.setAttribute('role', 'note');
 const tutTap = () => (isTouch ? 'Tap SWING' : 'Press Space');
 tutEl.innerHTML = `<b>Your first swing</b><ol><li data-p="0">${tutTap()} to start the needle</li><li data-p="1">${isTouch ? 'Tap' : 'Press'} again to lock POWER</li><li data-p="2">${isTouch ? 'Tap' : 'Press'} in the WHITE zone to keep it straight</li></ol>`;
-$('meterWrap').prepend(tutEl);
+$('meterWrap').append(tutEl); // below the bar and its caption, so it never sits over the ball (css/golfmenu.css shows only the current step)
 function swingTutUpdate() { // called every frame from updateHud
   const show = !tutSeen && G.state === 'aim' && !G.pturn;
   tutEl.style.display = show ? 'block' : 'none'; if (!show) return;

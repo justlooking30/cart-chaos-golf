@@ -68,7 +68,7 @@ table.sc td:first-child, table.sc th:first-child { text-align: left; }
 .voiceRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .voiceRow select { font: calc(15px * var(--ts, 1)) var(--body); max-width: 100%; min-width: 0; flex: 1 1 200px; padding: 6px; border-radius: 8px; }
 .voiceRow[hidden] { display: none; }
-.vbtn.on, .qBtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
+.vbtn.on, .qBtn.on, .volBtn.on { background: var(--gold) !important; color: #2b1300 !important; border-color: var(--gold) !important; }
 .voiceRow button { font: 700 calc(14px * var(--ts, 1)) var(--display); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.12); color: var(--ink); cursor: pointer; }
 #driveHud { display: none; position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, 92vw); text-align: center; }
 body.driving #driveHud { display: block; }
@@ -419,3 +419,8 @@ body.touch #bagPanel .bagList button { min-height: 44px; }
 body.paulTurn #bagBtn, body.paulTurn #bagPanel { display: none !important; }
 body.driving #bagBtn, body.driving #bagPanel { display: none !important; }
 @media (max-width: 520px), (max-height: 520px) { #bagPanel .bagList { grid-template-columns: repeat(3, 1fr); } #bagPanel .bagList button { padding: 2px 7px; } }
+/* round length (#142): nine holes on one card, readable on a 375 px phone with Paul's column */
+table.sc.dense { font-size: calc(14px * var(--ts, 1)); }
+table.sc.dense th, table.sc.dense td { padding: 4px 3px; }
+table.sc.dense td:first-child { width: 42%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cardBtn { position: sticky; bottom: 0; }
