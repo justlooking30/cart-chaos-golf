@@ -562,6 +562,7 @@ function loadHole(i, opts = {}) {
       trees.push({ x, z, y: heightAt(x, z), tr: .6 + r() * .25, cr: 5 + r() * 3.5, h: 9 + r() * 6, cypress: true, tint: r() });
     }
   }
+  for (const t of cliffCover()) trees.push(t); // clumps of windswept cypress to duck behind in a chase (cliffside.js, hole option cover)
   H.farTrees = []; // a forest out to the horizon (scenery only)
   for (let n = 0; n < (LOWQ ? 160 : 340); n++) {
     const side = Math.floor(r() * 4), u = r(), depth = 10 + r() * 140; let x, z;

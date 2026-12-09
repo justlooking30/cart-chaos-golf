@@ -57,6 +57,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     for (const policy of ['player', 'paul']) {
       const runs = await play(hi, policy, 30), done = runs.filter(r => r.holed), within = runs.filter(r => r.holed && r.strokes <= par + 3), avg = done.reduce((a, r) => a + r.strokes, 0) / Math.max(1, done.length);
       ok(within.length >= runs.length * .9, `${name} (${policy}): ${within.length}/${runs.length} finish within par+3 (average ${avg.toFixed(1)}, water ${runs.reduce((a, r) => a + r.water, 0)}, ob ${runs.reduce((a, r) => a + r.ob, 0)})`);
+      if (process.env.TRACE) for (const r of runs.filter(r => !(r.holed && r.strokes <= par + 3)).slice(0, 2)) console.log('  slow run: ' + r.trace.join(' ; '));
       if (policy === 'player') ok(avg <= par + 1.6, `${name}: the average ${avg.toFixed(1)} is at most par + 1.6`);
     }
   }
