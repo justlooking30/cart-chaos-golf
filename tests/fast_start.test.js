@@ -42,14 +42,15 @@ async function fresh(opt = {}) {
   }
 
   // 3. context loss
-  for (const where of ['title', 'aim', 'drive']) {
+  for (const where of ['title', 'aim', 'chase', 'drive', 'flight']) {
     const s = await fresh({ device: 'iphone' }), { page } = s;
     await page.waitForFunction(() => LOAD.ready, null, { timeout: 180000 });
+    if (where === 'chase' || where === 'flight') { await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 120000 }); await page.evaluate(() => __golf.hit(0.9, -0.25)); await page.waitForFunction(w => G.state === w, where, { timeout: 120000, polling: 10 }); }
     if (where === 'aim') { await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim', null, { timeout: 120000 }); }
     if (where === 'drive') { await page.evaluate(() => document.getElementById('driveBtn').click()); await page.waitForFunction(() => G.state === 'drive', null, { timeout: 120000 }); }
     await page.evaluate(() => { window.__draws = 0; const r = __golf.renderer, o = r.render.bind(r); r.render = (...a) => { __draws++; return o(...a); }; });
     await page.waitForFunction(() => __draws > 2, null, { timeout: 60000 });
-    const st0 = await page.evaluate(() => G.state);
+    const st0 = await page.evaluate(() => G.state); s.log.console.length = 0;
     await page.evaluate(() => { const gl = __golf.renderer.getContext(); window.__ext = gl.getExtension('WEBGL_lose_context'); __ext.loseContext(); });
     await page.waitForFunction(() => __golf.GFX.lost, null, { timeout: 10000 });
     const shown = await page.evaluate(() => { const m = document.getElementById('glLost'); return !m.hidden && /Restoring graphics/.test(m.textContent) && m.getBoundingClientRect().width > 0; });
@@ -63,6 +64,7 @@ async function fresh(opt = {}) {
     ok(true, `${where}: rendering resumed after restore`);
     const fin = await page.evaluate(() => { const gl = __golf.renderer.getContext(); return { lost: gl.isContextLost(), err: gl.getError(), st: G.state, programs: __golf.renderer.info.programs.length }; });
     ok(!fin.lost && fin.err === 0 && fin.st === st0 && fin.programs > 0, `${where}: context live, no GL error, state kept (${JSON.stringify(fin)})`);
+    await page.waitForTimeout(500); const ce = s.log.console.filter(c => /^error/.test(c) && !/ERR_FAILED|fonts\.g/.test(c)); ok(!ce.length, `${where}: no console errors after context loss (${ce.join('|').slice(0, 200)})`);
     ok(!s.log.errors.length && !s.log.frame.length, `${where}: no JS errors (${s.log.errors.join('|').slice(0, 300)})`); await s.browser.close();
   }
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
