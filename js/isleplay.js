@@ -408,7 +408,7 @@ function siHudLayout() { // runs after updateHud each frame, so the cards, the t
       let dy = solve(true); if (dy === null) { tip.style.visibility = 'hidden'; dy = solve(false); }
       if (dy) w.style.translate = `0 ${dy}px`; }
     if (SI.on && m) { m.style.translate = ''; const r = liveRect('msg'), u = union(), hp = $('meterHelp'), others = ['tl', 'tr'].map(liveRect).filter(Boolean); // a banner steps up or down off the ball, pin, meter and cards (it never hides while it can move: a result must be readable); hides only when nowhere is clear
-      if (u && hp && hp.scrollHeight) { const hr = hp.getBoundingClientRect(); u.bottom = Math.max(u.bottom, hr.top + hp.scrollHeight); } // the caption can wrap past its box
+      if (u && hp && hp.scrollHeight) { const hr = hp.getBoundingClientRect(); u.bottom = Math.max(u.bottom, hr.top + 2 * hp.scrollHeight); } // the caption can wrap to a second line (it changes with the swing step): keep two lines clear
       const bad = dy => { const q = { left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy }; return q.top < 4 || q.bottom > innerHeight - 4 || hit(q, 8) || (u && q.right > u.left && q.left < u.right && q.bottom > u.top && q.top < u.bottom) || others.some(o => q.right > o.left && q.left < o.right && q.bottom > o.top && q.top < o.bottom); };
       if (r && bad(0)) { let dy = null; for (let d = 12; d < innerHeight && dy === null; d += 12) for (const k of [d, -d]) if (!bad(k)) { dy = k; break; } if (dy === null) m.style.visibility = 'hidden'; else m.style.translate = `0 ${dy}px`; } }
     if (show) { // the bar sits in the first clear spot: top centre, else below the cards, else to the left or right; never over the cards, bubble, meter, tip, banner, ball or pin
