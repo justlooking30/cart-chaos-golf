@@ -1,5 +1,5 @@
 // Guided first hole (#146). Headless Chromium (software GL), file://, clean localStorage. Run: node tests/guided_first_hole.test.js
-//   env: SHOTS=dir (screenshots, default none), VIEW=iphone390|iphoneSE|landscape|desktop, SCEN=bad|good|family|skip (default: all, on the VIEWs given)
+//   env: SHOTS=dir (screenshots, default none), VIEW=iphone390|iphoneSE|landscape|desktop, SCEN=bad|good|family|familygood|skip (default: all, on the VIEWs given)
 // Shortcuts (declared): the renderer is switched off while the game logic runs (switched on for screenshots); shots are real Space presses,
 // the ball is moved near the pin to finish the hole quickly, and a "bad" shot is made by aiming well off line. Everything else is real input.
 // To skip the guided offer in other tests: localStorage ccg-guided = 'done' (a normal title; existing tests never see the offer).
@@ -57,7 +57,7 @@ async function finishHole(page) { // after the tee shot and the encounter: hole 
   }
 }
 async function scenario(browser, view, scen) {
-  const mode = scen === 'family' ? 'family' : 'chaos', tag = `${view}/${scen}`;
+  const mode = scen.startsWith('family') ? 'family' : 'chaos', tag = `${view}/${scen}`;
   const { page, errs, ctx } = await open(browser, view);
   ok(await page.evaluate(() => !document.getElementById('modePick').classList.contains('hidden')), `${tag}: first launch asks Family / Classic`);
   await page.click(mode === 'family' ? '#pickFamily' : '#pickChaos');
@@ -78,7 +78,7 @@ async function scenario(browser, view, scen) {
   ok((await tipClear(page)) === true, `${tag}: club prompt clear (${await tipClear(page)})`);
   await shot(page, view, mode, '03-club');
   await page.evaluate(() => { const G = __golf.G; G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) + (document.body.dataset.bad ? 0 : 0); });
-  if (scen !== 'good') await page.evaluate(() => { __golf.G.aimYaw += 1.15; }); // well off line: a bad shot
+  if (scen === 'bad' || scen === 'family') await page.evaluate(() => { __golf.G.aimYaw += 1.15; }); // well off line: a bad shot
   await page.keyboard.press('Space'); await page.waitForFunction(() => __golf.G.meter.phase === 1);
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('swingTut')).display !== 'none'), `${tag}: the existing swing tutorial card shows`);
   ok(await page.waitForFunction(() => document.getElementById('guideTip').hidden || !/aim|club/i.test(document.getElementById('guideTip').innerText), null, { timeout: 5000 }).then(() => true, () => false), `${tag}: aim/club prompts are gone once the swing starts`);
@@ -121,20 +121,27 @@ async function scenario(browser, view, scen) {
   ok(await waitTip(page, /your result|on the green/), `${tag}: result / putting prompt on the next shot`);
   ok((await tipClear(page)) === true, `${tag}: result prompt clear (${await tipClear(page)})`);
   await shot(page, view, mode, '08-result');
-  if (scen === 'good') { // hole out without ever hitting a bad shot: Classic offers a labelled practice chase
+  if (scen === 'good' || scen === 'familygood') { // hole out without ever hitting a bad shot: Classic offers a labelled practice chase
     await page.evaluate(() => { const G = __golf.G, p = H.pinV; G.ball.set(p.x - 1.2, heightAt(p.x - 1.2, p.z) + BALL_R, p.z); G.club = PUTTER; G.aimYaw = yawTo(p.x - G.ball.x, p.z - G.ball.z); });
     await page.waitForTimeout(300); ok(await waitTip(page, /on the green/), `${tag}: putting prompt on the green`); await shot(page, view, mode, '09-putt');
     await swing(page);
-    await page.waitForFunction(() => document.getElementById('cardBtn') && /practice a chase/i.test(document.getElementById('cardBtn').textContent), null, { timeout: 120000 });
-    ok(true, `${tag}: "Practice a chase" offered after holing out`); await shot(page, view, mode, '10-practice-card');
-    await page.click('#cardBtn'); await page.waitForFunction(() => __golf.G.state === 'chase');
-    ok(await waitTip(page, /hide[\s\S]*steal/), `${tag}: practice chase is coached`); await shot(page, view, mode, '11-practice-chase');
-    await page.evaluate(() => { __golf.G.enc.hide = 3; }); // she loses you behind a tree
+    const fam = scen === 'familygood', btn = fam ? /pep talk/i : /practice a chase/i;
+    await page.waitForFunction(re => document.getElementById('cardBtn') && new RegExp(re, 'i').test(document.getElementById('cardBtn').textContent), btn.source, { timeout: 120000 });
+    ok(true, `${tag}: the practice beat is offered after holing out`); await shot(page, view, mode, '10-practice-card');
+    await page.click('#cardBtn');
+    if (fam) {
+      await page.waitForFunction(() => __golf.G.state === 'cart'); ok(await waitTip(page, /no chase/), `${tag}: pep-talk demo is explained`); await shot(page, view, mode, '11-practice-pep');
+      while ((await st(page)) === 'cart') { await page.keyboard.press('Space'); await page.waitForTimeout(150); }
+    } else {
+      await page.waitForFunction(() => __golf.G.state === 'chase');
+      ok(await waitTip(page, /hide[\s\S]*steal/), `${tag}: practice chase is coached`); await shot(page, view, mode, '11-practice-chase');
+      await page.evaluate(() => { __golf.G.enc.hide = 3; }); // she loses you behind a tree
+    }
     await toMenu(page);
   } else {
     await finishHole(page); await toMenu(page);
   }
-  ok(await page.evaluate(() => /You're ready/.test(document.getElementById('cardBody').innerText) && ['Play a round', 'Daily Challenge', 'Free Drive', 'Driving Range', 'Settings', 'text size', 'difficulty'].every(s => document.getElementById('cardBody').innerText.includes(s))), `${tag}: "You're ready" card lists the four choices and Settings`);
+  ok(await page.evaluate(() => /You're ready/.test(document.getElementById('cardBody').innerText) && ['Play a round', 'Daily Challenge', 'Free Drive', 'Driving Range', 'Settings', 'Text size', 'Round options'].every(s => document.getElementById('cardBody').innerText.includes(s))), `${tag}: "You're ready" card lists the four choices and Settings`);
   ok(await page.evaluate(() => { const r = document.querySelector('#card .panel').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }) || view === 'landscape' || view === 'iphoneSE', `${tag}: ready card fits the screen`);
   await shot(page, view, mode, '12-ready');
   ok(await page.evaluate(() => localStorage.getItem('ccg-guided') === 'done'), `${tag}: flag stored`);
@@ -169,7 +176,7 @@ async function skipScenario(browser, view) {
 }
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const views = (process.env.VIEW || 'iphone390,desktop').split(','), scens = (process.env.SCEN || 'bad,family,good,skip').split(',');
+  const views = (process.env.VIEW || 'iphone390,desktop').split(','), scens = (process.env.SCEN || 'bad,family,good,familygood,skip').split(',');
   for (const v of views) for (const s of scens) { try { await (s === 'skip' ? skipScenario(browser, v) : scenario(browser, v, s)); } catch (e) { ok(false, `${v}/${s}: threw ${e.message.split('\n')[0]}`); } }
   await browser.close(); console.log(fails ? `FAILED ${fails}` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })();

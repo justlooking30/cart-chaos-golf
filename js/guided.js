@@ -52,18 +52,18 @@ function guidedFinish() {
     <li><b>Daily Challenge</b><span>One new cart race a day, same for everyone.</span></li>
     <li><b>Free Drive</b><span>Cruise Daisy's cart. No golf.</span></li>
     <li><b>Driving Range</b><span>Unlimited balls, any club.</span></li></ul>
-    <p class="sub">Settings has difficulty and text size, and you can replay this tutorial there.</p>
+    <p class="sub">Text size is in Settings and difficulty is in Round options on the title. You can replay this tutorial in Settings.</p>
     <button class="go" id="cardBtn">Go to the menu</button>`;
   $('card').classList.remove('hidden');
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); backToTitle(); };
 }
-function guidedPracticeCard() { // never hit a bad shot: offer to see the chase anyway (Classic only)
-  GU.practiced = true; G.state = 'card'; touchMode('none'); guidedHide();
-  $('cardBody').innerHTML = `<h2>One more thing</h2><p>Hit a bad shot and Daisy chases you in her cart. Want to see how it works?</p>
-    <p class="sub">Nothing counts. She is slow and nobody gets hurt.</p>
-    <button class="go" id="cardBtn">Practice a chase</button><button class="go alt" id="cardTitle">No thanks</button>`;
+function guidedPracticeCard() { // never hit a bad shot: offer to see Daisy's other side anyway (the chase in Classic, the pep talk and ride in Family)
+  GU.practiced = true; G.state = 'card'; touchMode('none'); guidedHide(); const fam = famOn();
+  $('cardBody').innerHTML = `<h2>One more thing</h2>` + (fam
+    ? `<p>Hit a bad shot and Daisy cheers you up and drives you to your ball. Want to see it?</p><p class="sub">Nothing counts.</p><button class="go" id="cardBtn">See a pep talk</button><button class="go alt" id="cardTitle">No thanks</button>`
+    : `<p>Hit a bad shot and Daisy chases you in her cart. Want to see how it works?</p><p class="sub">Nothing counts. She is slow and nobody gets hurt.</p><button class="go" id="cardBtn">Practice a chase</button><button class="go alt" id="cardTitle">No thanks</button>`);
   $('card').classList.remove('hidden');
-  $('cardBtn').onclick = () => { $('card').classList.add('hidden'); GU.on = true; GU.chasePractice = true; G.state = 'idle'; startEncounter('bad', pick(LINES.bad)); };
+  $('cardBtn').onclick = () => { $('card').classList.add('hidden'); GU.on = true; GU.chasePractice = true; G.state = 'idle'; if (fam) startEncounter('good', pick(LINES.bad)); else startEncounter('bad', pick(LINES.bad)); };
   $('cardTitle').onclick = () => { GU.metBad = true; guidedFinish(); };
 }
 {
@@ -71,7 +71,7 @@ function guidedPracticeCard() { // never hit a bad shot: offer to see the chase 
   holeDone = function () {
     if (!GU.on) return baseDone();
     G.scores[G.hole] = Math.min(G.strokes, curHoles()[G.hole].par + 6);
-    if (!famOn() && !GU.metBad && !GU.practiced) return guidedPracticeCard();
+    if (!GU.metBad && !GU.practiced) return guidedPracticeCard();
     guidedFinish();
   };
   const baseEnc = startEncounter;
