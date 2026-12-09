@@ -112,4 +112,6 @@ function speak(text, mood = 'happy', force = false) {
     speechSynthesis.speak(u);
   });
 }
-const curHoles = () => G.course === 'secret' ? SECRET_HOLES : G.quick ? [G.course === 'coast' ? QUICK_HOLES.coast : QUICK_HOLES.parkland] : G.course === 'coast' ? COAST_HOLES : HOLES; // the quick round has its own short hole (data.js); the secret island its own (island.js)
+const ROUND_LENS = { quick: 1, front3: 3, full9: 9 }; // round lengths offered on the title screen; G.len holds the choice (saved as ccg-len)
+const roundCount = (len = G.len) => ROUND_LENS[len] || 3;
+const curHoles = () => G.course === 'secret' ? SECRET_HOLES : G.quick ? [G.course === 'coast' ? QUICK_HOLES.coast : QUICK_HOLES.parkland] : (G.course === 'coast' ? COAST_HOLES : HOLES).slice(0, roundCount()); // the quick round has its own short hole (data.js); the secret island its own (island.js)

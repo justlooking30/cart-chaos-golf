@@ -5,7 +5,7 @@
 const G = {
   state: 'title', hole: 0, strokes: 0, scores: [], club: 0, aimYaw: Math.PI,
   ball: new V3(), shotFrom: new V3(), sim: null, meter: { phase: 0, v: 0, dir: 1, power: 0 },
-  enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'coast', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
+  len: (() => { try { const v = localStorage.getItem('ccg-len'); return v === 'full9' || v === 'quick' ? v : 'front3'; } catch (e) { return 'front3'; } })(), enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'coast', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
 };
 const cam = { pos: new V3(), yaw: Math.PI, pitch: -.15, roll: 0 };
 const player = { pos: new V3(), yaw: 0, stamina: 2.5 };
@@ -35,7 +35,8 @@ function autoClub() {
   return best;
 }
 
-function startGame() {
+function startGame(notQuick) {
+  if (G.len === 'quick' && notQuick !== true) { startQuick(); return; } // the Round selector on the title screen: Quick is the Warm-Up hole
   G.quick = false;
   document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
   audioInit(); roundClear(); G.hole = 0; G.scores = []; startHole();
@@ -54,11 +55,11 @@ function canopyBlocks(a, bx, bz) { // does a tree crown sit across the straight 
   const dx = bx - a.x, dz = bz - a.z, L2 = dx * dx + dz * dz || 1;
   return trees.some(t => { const u = ((t.x - a.x) * dx + (t.z - a.z) * dz) / L2; return u > .03 && u < .97 && Math.hypot(a.x + dx * u - t.x, a.z + dz * u - t.z) < t.cr * .8; });
 }
-function smartAim() { // aim at the pin, or down the fairway if trees are in the way (doglegs)
-  const toPin = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z);
-  if (!canopyBlocks(G.ball, H.pin[0], H.pin[1])) return toPin;
+function smartAim() { // aim at the pin, or down the fairway if trees are in the way (doglegs), or the sea (a cliffside bay, unless the hole is a planned carry)
+  const toPin = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z), wet = (x, z) => H.coastal && !H.carry && waterBetween(G.ball, { x, z });
+  if (!canopyBlocks(G.ball, H.pin[0], H.pin[1]) && !wet(H.pin[0], H.pin[1])) return toPin;
   const dBall = d2(G.ball, H.pinV); let best = null, bestD = 1e9;
-  for (const [x, z] of H.fairway) { const dp = Math.hypot(x - H.pin[0], z - H.pin[1]); if (dp < dBall - 10 && dp < bestD && !canopyBlocks(G.ball, x, z)) { best = [x, z]; bestD = dp; } }
+  for (const [x, z] of H.fairway) { const dp = Math.hypot(x - H.pin[0], z - H.pin[1]); if (dp < dBall - 10 && dp < bestD && !canopyBlocks(G.ball, x, z) && !wet(x, z)) { best = [x, z]; bestD = dp; } }
   return best ? yawTo(best[0] - G.ball.x, best[1] - G.ball.z) : toPin;
 }
 function enterAim() {
@@ -163,6 +164,7 @@ function dropFromWater() {
   const p = G.ball.clone();
   for (let d = 0; d < L; d += 1) { p.copy(G.ball).addScaledVector(dir, d); const s = surfAt(p.x, p.z); if (s !== 'water' && s !== 'ob') { p.addScaledVector(dir, 2); break; } }
   if (surfAt(p.x, p.z) === 'water') p.copy(G.shotFrom);
+  if (H.drops) { let best = H.drops[0]; for (const q of H.drops) if (Math.hypot(q[0] - G.ball.x, q[1] - G.ball.z) < Math.hypot(best[0] - G.ball.x, best[1] - G.ball.z)) best = q; p.set(best[0], 0, best[1]); } // a hole with a fair drop spot (Cliffside's Mussel Cove: the near bank has no way round)
   G.ball.set(p.x, heightAt(p.x, p.z) + BALL_R, p.z);
 }
 

@@ -38,7 +38,12 @@ async function run(name, ctxOpts, tap) {
   await p.evaluate(() => AC.suspend()); await p.waitForTimeout(200); await p.evaluate(() => dispatchEvent(new Event('focus'))); await p.waitForTimeout(500);
   check(await st() === 'running', 'focus resumes the context (' + await st() + ')');
   // 5. a Daisy clip plays after resuming
-  const played = await p.evaluate(async () => { voiceOn = true; muted = false; speak('Smooth swing, champ!'); for (let i = 0; i < 40 && !(clipAudio && clipAudio.currentTime > 0); i++) await new Promise(r => setTimeout(r, 100)); const a = clipAudio; window.__dbg = a ? [a.paused, a.error && a.error.code, a.currentTime, a.readyState] : 'noclip'; return !!a && !a.paused && !a.error && a.currentTime > 0; });
+  // The clip is short and the page renders slowly in software GL, so polling for "currentTime > 0 and not paused" can miss it: the clip may already have
+  // ended by the time the poll runs. Listen for playback instead, and count an ended clip as played.
+  const played = await p.evaluate(async () => { voiceOn = true; muted = false; speak('Smooth swing, champ!'); const a = clipAudio; if (!a) { window.__dbg = 'noclip'; return false; }
+    let went = a.currentTime > 0 || a.ended; const mark = () => { if (a.currentTime > 0 || a.ended) went = true; }; ['playing', 'timeupdate', 'ended'].forEach(ev => a.addEventListener(ev, mark));
+    for (let i = 0; i < 80 && !went; i++) await new Promise(r => setTimeout(r, 100)); mark();
+    window.__dbg = [a.paused, a.error && a.error.code, a.currentTime, a.readyState, a.ended]; return went && !a.error; });
   if (!played) console.log('   debug', JSON.stringify(await p.evaluate(() => window.__dbg)));
   check(played, 'a Daisy clip plays after resuming');
   check(!errors.length, 'no JS errors' + (errors.length ? ': ' + errors[0] : ''));
