@@ -10,7 +10,7 @@
 // The ocean is always east (+x) of the coast line, which is the player's LEFT when facing down the hole (yaw: forward is -z, so a view toward +z has +x on the left). A cove is a coast that swings west (-x) across the line of play.
 const CLIFF_HOLES = [
   /* 4. Fairway on the cliff edge: the short line hugs the drop, the whole inland side is safe. */
-  { name: 'Tern Point', par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, cover: [[-16, 70], [-24, 150], [-16, 204], [-20, 260], [-26, 318], [-12, 180], [-12, 236], [-12, 290], [-12, 132], [-12, 262], [27, 140], [26, 206]], aim: [6, 170], seed: 51, minWind: 7,
+  { name: 'Tern Point', par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, cover: [[-24, 150], [-16, 204], [-20, 260], [-26, 318], [-12, 290], [27, 140], [26, 206]], aim: [6, 170], seed: 51, minWind: 7,
     tag: 'The cliff edge is the short way. Right is safe.',
     fairway: [[0, 30], [8, 140], [4, 230], [-4, 315]], coast: [[44, -80], [44, 60], [32, 130], [25, 200], [24, 255], [38, 330], [50, 420]],
     stacks: [[66, 120, 5, 2.6], [62, 262, 4, 2]], route: [[-20, 60], [-14, 200], [-18, 300]],
@@ -35,19 +35,18 @@ const CLIFF_HOLES = [
     stacks: [[-8, 96, 4, 2.2], [-6, 106, 5, 2.6], [-24, 120, 3, 1.6]], route: [[-46, 40], [-52, 90], [-44, 130], [-20, 150]], drops: [[-20, 152]],
     bunkers: [[6, 153, 4.5], [31, 160, 4], [-9, 173, 5]], water: [] },
   /* 8. Green on a headland: the bay bites in on the right, so bend the approach round the corner or carry it. */
-  { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, cover: [[-30, 70], [34, 90], [-36, 170], [-28, 262], [-8, 300], [82, 299], [4, 282], [60, 352], [86, 312], [56, 286], [-20, 168], [-28, 112], [-24, 216]], aim: [8, 190], seed: 61, minWind: 8,
+  { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, cover: [[-30, 70], [-36, 170], [-28, 262], [-8, 300], [82, 299], [4, 282], [86, 312], [-20, 168], [-28, 112], [-24, 216]], aim: [8, 190], seed: 61, minWind: 8,
     tag: 'The green sits out on the headland. Sea three sides.',
     fairway: [[0, 30], [2, 150], [12, 240], [40, 308]], coast: [[46, -80], [46, 150], [42, 200], [44, 280], [96, 291], [100, 345], [48, 356], [46, 440]],
     stacks: [[80, 240, 5, 2.6], [116, 304, 4, 2.2], [66, 380, 4.5, 2.4]], markers: [[34, 304, 16]], route: [[-6, 120], [10, 230], [36, 306]],
     bunkers: [[-22, 235, 7], [26, 322, 5], [88, 334, 5], [56, 340, 4]], water: [] },
   /* 9. The finisher: a par 5 that bends round a bay to a green on the far headland. Cut across the water if you dare. */
-  { name: 'Cormorant Bay', par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, cover: [[-50, 92], [-104, 238], [-122, 312], [-58, 452], [-46, 118], [-82, 220], [16, 62], [-66, 166], [-34, 448], [-12, 466], [6, 112], [8, 150], [-4, 175], [-108, 280], [-38, 266], [32, 448]], aim: [-52, 190], seed: 65, minWind: 8,
+  { name: 'Cormorant Bay', par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, cover: [[-50, 92], [-104, 238], [-122, 312], [-46, 118], [-82, 220], [-66, 166], [-34, 448], [-12, 466], [-108, 280], [32, 448]], aim: [-52, 190], seed: 65, minWind: 8,
     tag: 'Round the bay, or take it on over the sea.',
     fairway: [[0, 30], [-30, 150], [-75, 270], [-62, 390], [-4, 445], [40, 470]],
     coast: [[46, -80], [48, 130], [34, 200], [-6, 250], [-30, 290], [-34, 340], [-14, 400], [30, 440], [62, 462], [80, 488], [72, 524], [40, 558], [30, 700]],
     stacks: [[10, 320, 6, 3], [38, 360, 4, 2], [-4, 280, 3, 1.6], [100, 520, 5, 2.6]], markers: [[-64, 236, 16]], route: [[-30, 150], [-75, 270], [-62, 390], [-4, 445]],
-    bunkers: [[-96, 250, 8], [-98, 330, 7], [-30, 425, 7], [20, 440, 6], [68, 505, 5], [30, 506, 5]], water: [] },
-];
+    bunkers: [[-96, 250, 8], [-98, 330, 7], [-30, 425, 7], [20, 440, 6], [68, 505, 5], [30, 506, 5]], water: [] }];
 COAST_HOLES.push(...CLIFF_HOLES);
 
 /* ---------------- Dunes and aim markers ---------------- */
@@ -73,13 +72,13 @@ function cliffBuild() { // called by loadHole() once the ground exists: striped 
   }
 }
 /* Clumps for holes 1 to 3 (data.js is not touched): the same idea, in the same place as the new holes' own cover fields. */
-const OLD_COVER = { "Gull's Rest": [[-22, 60], [-22, 110], [-22, 210], [-32, 310], [-24, 254], [-38, 340], [-18, 130]], 'Long Shore': [[28, 470], [46, 256], [56, 328], [74, 404], [-18, 242], [64, 376], [-24, 174], [-4, 306], [-34, 64], [86, 446], [42, 482], [38, 200], [-26, 40], [-26, 200], [-14, 270], [-2, 350], [-26, 130], [50, 292]] };
+const OLD_COVER = { "Gull's Rest": [[-22, 60], [-22, 110], [-22, 210], [-32, 310], [-24, 254], [-38, 340], [-18, 130]], 'Long Shore': [[28, 470], [46, 256], [56, 328], [74, 404], [-18, 242], [64, 376], [-24, 174], [-4, 306], [-34, 64], [86, 446], [42, 482], [-26, 40], [-26, 200], [-14, 270], [-2, 350], [-26, 130], [50, 292]] };
 function cliffCover() { // the hole's cover clumps as trees (three leaning cypresses each: trunks to stand behind)
   const out = [], r = rng(H.seed * 17 + 3);
   for (const [cx, cz] of H.cover || OLD_COVER[H.name] || []) for (let k = 0; k < 3; k++) {
     const a = k * 2.1 + r(), d = k ? 2.4 + r() * 1.6 : 0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
     if (['water', 'ob', 'bunker', 'green'].includes(surfAt(x, z)) || Math.hypot(x - H.pin[0], z - H.pin[1]) < H.green[2] + 5) continue;
-    out.push({ x, z, y: heightAt(x, z), tr: .6 + r() * .2, cr: 3.6 + r() * 1.6, h: 8 + r() * 4, cypress: true, tint: r() });
+    out.push({ x, z, y: heightAt(x, z), tr: .6 + r() * .2, cr: 3.6 + r() * 1.6, h: 8 + r() * 4, cypress: true, tint: r(), cover: [cx, cz] });
   }
   return out;
 }
