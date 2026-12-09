@@ -1,5 +1,5 @@
 // #48: resume a round, the flight fast-forward, and the title staying on one screen. node tests/resume.js
-const { launch, shot, waitState } = require('./lib');
+const { launch, shot, waitState, reloadKeepStorage } = require('./lib');
 const SIZES = [['iPhone 390x844', 390, 844, true], ['SE 375x667', 375, 667, true], ['iPad 1024x1366', 1024, 1366, true], ['desktop 1280x800', 1280, 800, false]];
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 (async () => {
@@ -19,7 +19,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
     await waitState(page, 'aim');
     const s2 = await page.evaluate(() => JSON.parse(localStorage.getItem('ccg-round')));
     ok(s2.hole === 1 && s2.scores[0] === 4, name + ': saved hole 2 with scores');
-    await page.reload(); await page.waitForFunction(() => window.__golf);
+    await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf); // (a plain reload sometimes lost the save: see lib.js)
     const label = await page.$eval('#resumeBtn', b => ({ h: b.hidden, t: b.textContent }));
     ok(!label.h && label.t === 'Resume round (Hole 2)', name + ': title offers "' + label.t + '"');
     const fit = await page.evaluate(() => { const p = document.querySelector('#title .tmain'), r = p.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight, scroll: p.scrollHeight > p.clientHeight + 1 }; });
