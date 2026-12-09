@@ -39,7 +39,7 @@ const HOLES = [
   { name: 'Twin Pines', par: 4, pin: [0, 378], green: [0, 376, 14], fw: 24, fairway: [[0, 30], [0, 150], [0, 270], [0, 345]], aim: [-17, 200],
     tag: 'The fairway splits round a grove and a pond. Pick a lane.',
     plant: [[0, 160], [1, 172], [-1, 184], [0, 196], [1, 208], [-1, 220], [0, 232], [1, 244]], bunkers: [[-24, 290, 8], [26, 330, 7], [-17, 390, 6], [18, 392, 6]], water: [[0, 262, 10]], seed: 53 },
-  { name: 'Over the Top', par: 3, pin: [0, 172], green: [0, 170, 12], fw: 14, fairway: [[0, 20], [0, 100], [0, 160]], aim: [0, 160], marker: [0, 181],
+  { name: 'Over the Top', par: 3, pin: [0, 172], green: [0, 170, 12], fw: 14, fairway: [[0, 20], [0, 100], [0, 160]], aim: [0, 160], marker: [0, 181], camLift: .23,
     tag: 'Blind to the green. Aim at the tall striped marker.',
     mounds: [[0, 112, 30, 8], [0, 172, 16, 3]], bunkers: [[-16, 176, 6], [15, 162, 5], [0, 192, 6]], water: [], seed: 55 },
   { name: "Gambler's Cut", par: 4, pin: [22, 268], green: [22, 266, 13], fw: 18, fairway: [[0, 30], [-14, 120], [-26, 200], [-10, 250], [20, 262]],

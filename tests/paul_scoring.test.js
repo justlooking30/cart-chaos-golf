@@ -1,12 +1,12 @@
 /* Paul's simulated scoring (#142 follow-up): he is meant to play around par to bogey on every hole of both courses (README). This simulates his whole hole with the real planner
-   (paulPlan), ball physics, hazards and penalties, 20 times per hole, on Easy and Normal, and checks his average on every hole. Run: node tests/paul_scoring.test.js [runs]
+   (paulPlan), ball physics, hazards and penalties, 60 times per hole, on Easy and Normal, and checks his average on every hole. Run: node tests/paul_scoring.test.js [runs]
    (it prints a table; PAUL_TABLE=1 shows every hole even when all pass) */
 const { launch } = require('./lib');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
-  const { browser, page, log } = await launch(); const runs = +process.argv[2] || 20;
-  const res = await page.evaluate(runs => {
-    let seed = 20261209; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // seeded: the same shots every run, so the test is not flaky
+  const { browser, page, log } = await launch(); const runs = +process.argv[2] || 60;
+  const res = await page.evaluate(([runs, seed0]) => {
+    let seed = seed0; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // seeded: the same shots every run, so the test is not flaky
     const out = [], realEnc = startEncounter; startEncounter = () => {}; // no Daisy in the simulation
     for (const diff of ['easy', 'normal']) for (const course of ['parkland', 'coast']) {
       const list = course === 'coast' ? COAST_HOLES : HOLES;
@@ -25,8 +25,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       }
     }
     startEncounter = realEnc; return out;
-  }, runs);
-  for (const r of res) { if (process.env.PAUL_TABLE || r.avg > r.par + 2) console.log(`${r.diff} ${r.course} ${r.hole} ${r.name} par ${r.par}: avg ${r.avg.toFixed(2)}, capped ${r.caps}/${runs}, worst ${r.worst}`); ok(r.avg <= r.par + 2, `${r.diff} ${r.course} hole ${r.hole} ${r.name}: Paul averages ${r.avg.toFixed(1)} (par ${r.par}, limit ${r.par + 2})`); }
+  }, [runs, +process.env.PAUL_SEED || 20261209]);
+  for (const r of res) { if (process.env.PAUL_TABLE || r.avg > r.par + 2) console.log(`${r.diff} ${r.course} ${r.hole} ${r.name} par ${r.par}: avg ${r.avg.toFixed(2)}, capped ${r.caps}/${runs}, worst ${r.worst}`); ok(r.avg <= r.par + 2, `${r.diff} ${r.course} hole ${r.hole} ${r.name}: Paul averages ${r.avg.toFixed(1)} (par ${r.par}, limit ${r.par + 2})`); ok(r.caps / runs < .03, `${r.diff} ${r.course} hole ${r.hole} ${r.name}: Paul hits the par+6 cap ${r.caps}/${runs} times (under 3%)`); }
   for (const diff of ['easy', 'normal']) for (const course of ['parkland', 'coast']) { const rows = res.filter(r => r.diff === diff && r.course === course), rel = rows.reduce((a, r) => a + r.avg - r.par, 0) / rows.length; ok(rel >= -.5 && rel <= 1.6, `${diff} ${course}: on average ${rel.toFixed(2)} over par per hole (par to bogey)`); }
   ok(!log.errors.length, 'no JS errors ' + log.errors.join('|')); await browser.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })();
