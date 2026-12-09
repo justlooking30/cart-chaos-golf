@@ -1,0 +1,19 @@
+PASS Daisy drives in once the title is idle
+PASS her cart is visible during the entrance
+PASS Quick round is tappable while she drives in (nothing covers it)
+PASS the tap started the quick round immediately
+PASS the entrance stopped
+PASS caption gone
+PASS no JS errors (quick start)
+PASS a tap skips straight to the parked pose
+PASS she stays parked, visible, after a skip
+PASS it does not play again after Back to title (once per visit)
+PASS no JS errors (skip / revisit)
+PASS chaos: she says "Cart girl at your service! What are we having?"
+PASS chaos: body.family matches
+PASS no JS errors (chaos)
+PASS family: she says "Cart coming through!"
+PASS family: body.family matches
+PASS no JS errors (family)
+PASS reduced motion: a static parked pose, no drive-in
+PASS no JS errors (reduced motion)
