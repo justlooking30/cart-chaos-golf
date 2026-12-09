@@ -1,6 +1,8 @@
 // #48: resume a round, the flight fast-forward, and the title staying on one screen. node tests/resume.js
 const { launch, shot, waitState, reloadKeepStorage } = require('./lib');
 const SIZES = [['iPhone 390x844', 390, 844, true], ['SE 375x667', 375, 667, true], ['iPad 1024x1366', 1024, 1366, true], ['desktop 1280x800', 1280, 800, false]];
+// Run the ball's physics to rest in one go instead of waiting for the real-time flight: under software GL a flight can take longer than any fixed timeout.
+const settleFlight = page => page.evaluate(() => { for (let i = 0; i < 6000 && G.state === 'flight'; i++) stepBall(1 / 30); return G.state; });
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 (async () => {
   for (const [name, w, h, touch] of SIZES) {
@@ -12,7 +14,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
     await page.evaluate(() => { startGame(); }); await waitState(page, 'aim');
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ccg-round')));
     ok(saved && saved.hole === 0 && saved.strokes === 0, name + ': saved at the first tee');
-    await page.evaluate(() => { __golf.hit(.8, 0); }); await page.waitForFunction(() => __golf.G.state !== 'flight', null, { timeout: 60000 });
+    await page.evaluate(() => { __golf.hit(.8, 0); }); await settleFlight(page);
     await page.evaluate(() => { document.querySelector('#hud').classList.add('hidden'); });
     // jump to hole 2 with a stroke taken, as a mid-round state
     await page.evaluate(() => { const G = __golf.G; G.scores = [4]; G.hole = 1; G.state = 'idle'; startHole(); G.strokes = 0; enterAim(); });
@@ -33,7 +35,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
     await page.keyboard.press('Space'); ok(await page.evaluate(() => !__golf.G.ff), name + ': Space ignored before 1 s of flight');
     await page.waitForFunction(() => __golf.G.flightT >= 1 || __golf.G.state !== 'flight');
     if (await page.evaluate(() => __golf.G.state === 'flight')) { await page.keyboard.press('Space'); ok(await page.evaluate(() => __golf.G.ff), name + ': Space fast-forwards after 1 s'); }
-    await page.waitForFunction(() => __golf.G.state !== 'flight', null, { timeout: 60000 });
+    await settleFlight(page);
     // finishing a round clears the save
     await page.evaluate(() => { const G = __golf.G; G.hole = curHoles().length - 1; G.scores = []; G.strokes = 3; G.holed = true; G.state = 'idle'; holeDone(); });
     ok(await page.evaluate(() => localStorage.getItem('ccg-round') === null), name + ': save cleared when the round finishes');

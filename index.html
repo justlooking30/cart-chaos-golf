@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="css/hudclean.css">
 <link rel="stylesheet" href="css/readability.css">
 <link rel="stylesheet" href="css/title.css">
+<link rel="stylesheet" href="css/progress.css">
+<link rel="stylesheet" href="css/guided.css">
 <link rel="stylesheet" href="css/golfmenu.css">
 </head>
 <body>
@@ -130,6 +132,7 @@
       <div class="setRow"><div class="voiceRow"><span>Crashes</span> <button type="button" id="crashBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
         <small class="setDesc">Crash gags: being thrown from the cart at high speed, plus damage and injuries.</small></div>
       <p class="sub" style="margin:2px 0 0">Or pick Family / Classic above for a family-friendly game.</p></div>
+    <div class="setRow"><button type="button" id="replayGuided" class="go alt">Replay tutorial</button><small class="setDesc">Play the guided first hole again.</small></div>
     <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
   </div></div>
   <div id="helpSheet" class="overlay sheet hidden"><div class="panel">
@@ -157,6 +160,7 @@
   </div></div>
   <div id="ttSheet" class="overlay sheet hidden"><div class="panel"></div></div>
   <div id="lbSheet" class="overlay sheet hidden"><div class="panel"></div></div>
+  <div id="progSheet" class="overlay sheet hidden" role="dialog" aria-label="Stats and goals"><div class="panel"></div></div>
   <div id="aboutSheet" class="overlay sheet hidden"><div class="panel">
     <h2>About &amp; credits</h2>
     <p class="sub" style="margin:0 0 6px">Cart Chaos Golf is an original game. Thank you to everyone whose free work is in it.</p>
@@ -174,7 +178,7 @@
     </ul>
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
-    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best. Together they hold your voice, passenger, difficulty, graphics quality, text size, caddy mode and adult-content settings, your best times, your best volcano putting score, your leaderboard name, challenge progress, your best Daily Challenge times, whether a round is in progress and which tips you have already seen.</p>
+    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best. Together they hold your voice, passenger, difficulty, graphics quality, text size, caddy mode and adult-content settings, your best times, your best volcano putting score, your leaderboard name, challenge progress, your best Daily Challenge times, your golf stats, best scores, goals and chosen ball, tracer and flag, whether a round is in progress and which tips you have already seen.</p>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
     <p class="priv">To erase your data, clear this site's data in your browser or delete the app.</p>
@@ -182,7 +186,8 @@
     <button class="go alt sheetClose" type="button" data-close="aboutSheet">Done</button>
   </div></div>
   <div class="panel tmain">
-    <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">One very opinionated cart girl.</p></div>
+    <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">One very opinionated cart girl.</p><button type="button" class="progLine" id="progLine" aria-label="Stats and goals" title="Your handicap, goals and career stats">⛳ Stats &amp; goals ▸</button></div>
+    <div id="guidedOffer" hidden><button class="go" id="guidedGo" type="button">Play your first hole<small>One short hole with Daisy · about 2 minutes</small></button><button type="button" id="guidedSkipMenu" class="linkBtn">Skip to menu</button></div>
     <div class="tPrimary">
       <button class="go" id="resumeBtn" type="button" hidden>Resume round</button>
       <button class="go" id="quickBtn" title="One short hole with Daisy, about two minutes. A good first game.">Quick round <small>One short hole · about 2 minutes</small><i class="newBadge" id="quickBadge" hidden>New? Start here</i></button>
@@ -200,6 +205,7 @@
         <button type="button" class="lenBtn" data-len="quick" role="radio" aria-checked="false" title="One short Warm-Up hole">Quick</button><button type="button" class="lenBtn on" data-len="front3" role="radio" aria-checked="true" title="The first three holes">Front 3</button><button type="button" class="lenBtn" data-len="full9" role="radio" aria-checked="false" title="All nine holes">Full 9</button></div></div>
       <div class="segRow"><span class="segLabel">Course</span><div class="seg" role="radiogroup" aria-label="Course">
         <button type="button" class="courseBtn" data-course="parkland" role="radio" aria-checked="false" title="Tree-lined holes, a pond and a dogleg">Parkland</button><button type="button" class="courseBtn on" data-course="coast" role="radio" aria-checked="true" title="Clifftop holes over the ocean, cypress and surf">Cliffside</button></div></div>
+      <p class="progBests" id="progBests" aria-live="polite"></p>
       <div class="segRow"><span class="segLabel">Level</span><div class="seg" role="radiogroup" aria-label="Difficulty">
         <button type="button" class="diffBtn on" data-diff="easy" role="radio" title="Slow meter, big white zone, gentle curves">Easy</button><button type="button" class="diffBtn" data-diff="normal" role="radio" title="The classic meter">Normal</button><button type="button" class="diffBtn" data-diff="pro" role="radio" title="Fast meter, tiny zone, big hooks and slices">Pro</button></div></div>
       <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
@@ -264,11 +270,13 @@
 <script src="js/volcano.js"></script>
 <script src="js/gardens.js"></script>
 <script src="js/caddy.js"></script>
+<script src="js/progress.js"></script>
 <script src="js/family.js"></script>
 <script src="js/entrance.js"></script>
 <script src="js/textsize.js"></script>
 <script src="js/titleui.js"></script>
 <script src="js/golfmenu.js"></script>
 <script src="js/main.js"></script>
+<script src="js/guided.js"></script>
 </body>
 </html>
