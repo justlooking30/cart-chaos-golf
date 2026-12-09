@@ -5,7 +5,7 @@
 const G = {
   state: 'title', hole: 0, strokes: 0, scores: [], club: 0, aimYaw: Math.PI,
   ball: new V3(), shotFrom: new V3(), sim: null, meter: { phase: 0, v: 0, dir: 1, power: 0 },
-  enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'coast', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
+  len: (() => { try { const v = localStorage.getItem('ccg-len'); return v === 'full9' || v === 'quick' ? v : 'front3'; } catch (e) { return 'front3'; } })(), enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'coast', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
 };
 const cam = { pos: new V3(), yaw: Math.PI, pitch: -.15, roll: 0 };
 const player = { pos: new V3(), yaw: 0, stamina: 2.5 };
@@ -35,7 +35,8 @@ function autoClub() {
   return best;
 }
 
-function startGame() {
+function startGame(notQuick) {
+  if (G.len === 'quick' && notQuick !== true) { startQuick(); return; } // the Round selector on the title screen: Quick is the Warm-Up hole
   G.quick = false;
   document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
   audioInit(); roundClear(); G.hole = 0; G.scores = []; startHole();
@@ -86,7 +87,7 @@ function updateMeter(dt) {
   const m = G.meter;
   const steady = (G.perks.steady ? .7 : 1) * dset().meter;
   if (m.phase === 1) { m.v += m.dir * dt * .95 * steady; if (m.v >= 1) { m.v = 1; m.dir = -1; } if (m.v <= 0 && m.dir < 0) { m.phase = 0; m.v = 0; } }
-  else if (m.phase === 2) { m.v -= dt * 1.25 * steady; if (m.v <= METER_MIN) hit(m.power, METER_MIN); }
+  else if (m.phase === 2) { m.v -= dt * 1.25 * steady; if (m.v <= METER_MIN) { showMsg('Too late!', 'Tap SWING while the needle is in the white zone', 2.2); hit(m.power, METER_MIN); } }
 }
 
 function hit(power, acc) {
@@ -133,8 +134,8 @@ function stepBall(dt) {
       if (surf === 'water') return ballStop('water');
       if (surf === 'ob') return ballStop('ob');
       const S = SURF[surf];
-      if (Math.abs(s.vel.y) > 1.5 && S.rest > 0) { s.vel.y = -s.vel.y * S.rest; s.vel.x *= S.keep; s.vel.z *= S.keep; sfx.thud(); }
-      else { s.vel.y = 0; s.mode = 'roll'; if (surf === 'bunker') { s.vel.set(0, 0, 0); } }
+      if (Math.abs(s.vel.y) > 1.5 && S.rest > 0) { s.vel.y = -s.vel.y * S.rest; s.vel.x *= S.keep; s.vel.z *= S.keep; sfx.land(); }
+      else { if (Math.abs(s.vel.y) > 1.5) sfx.land(); s.vel.y = 0; s.mode = 'roll'; if (surf === 'bunker') { s.vel.set(0, 0, 0); } }
     }
   } else {
     const surf = surfAt(b.x, b.z);

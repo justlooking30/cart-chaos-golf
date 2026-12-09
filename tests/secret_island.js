@@ -77,17 +77,21 @@ async function visit(S, label) {
   check(await S.ev(() => typeof CHAL !== 'undefined' && CHAL.some(c => c.id === 'aloha')), tag + 'Goals has the secret entry');
   const g0 = await S.ev(() => siGoalView()); check(g0.name === '???', tag + `before the first flight the Goals entry reads "???" (${g0.name})`);
   await S.shot('01-coast-plume');
+  await S.ev(() => { window.__bub = new Set(); const prev = siTick; siTick = function (dt) { prev(dt); if (SI.on && bubble.text && bubble.until > performance.now() / 1000) __bub.add(bubble.text); }; }); // everything the speech bubble shows on the island
   const res = await flyThere(S, IN); check(res.took, tag + 'took off with the wings (120 mph + BOOST)');
   check(res.arrived, tag + `flew over the volcano and down onto the lagoon island (${JSON.stringify(res.log)}, ended ${JSON.stringify(res.r && { x: Math.round(res.r.x), z: Math.round(res.r.z), y: Math.round(res.r.y), ph: res.r.ph })})`);
   const g1 = await S.ev(() => siGoalView()); check(g1.name === 'Find the secret island', tag + `after the first flight the entry reveals "Find the secret island" (${g1.name})`);
   await IN.release(); if (!res.arrived) return false;
   await until(S, () => SIP.phase === 'glide', 5); await S.frames(1.4); await S.shot('02-landing');
-  await until(S, () => SIP.phase === 'greet', 20); await S.frames(5); await S.shot('03-flo-and-paul');
+  await until(S, () => SIP.phase === 'greet', 20);
+  await S.ev(() => { DRV.talkT = .05; }); // (the idle chatter timer is about to go off: it must stay quiet here)
+  await S.frames(4); await S.shot('03-flo-and-paul');
   const cs = await S.ev(() => ({ on: SI.on, isle: !!H.isle, st: G.state, flo: SIP.figs && SIP.figs.flo.visible, ip: SIP.figs && SIP.figs.ip.visible, glbF: SIP.figs && SIP.figs.floCfg.glb ? 1 : 0, glbP: SIP.figs && SIP.figs.ipCfg.glb ? 1 : 0 }));
   check(cs.on && cs.isle && cs.st === 'drive' && cs.flo && cs.ip, tag + `landed: the island hole is loaded, Flo and Island Paul are there (${JSON.stringify(cs)})`);
   check(cs.glbF === 1 && cs.glbP === 1, tag + 'Flo and Island Paul use the character models (Daisy and Paul rigs, recoloured)');
   const said = await S.ev(() => ({ b: bubble.text, who: SIP.who })); check(/Aloha|Flo|lagoon/i.test(said.b) && /Flo|Paul/.test(said.who), tag + `Flo and Island Paul speak (${said.who}: ${said.b})`);
   // the welcome: you have stepped out of the cart, and Flo and Island Paul are on screen, face-on, with nothing between you and them
+  await until(S, () => SIP.phase === 'greet' && SIP.t > 3.5, 30); await S.frames(.5);
   await until(S, () => SIP.phase === 'greet' && SIP.t > 3.5, 30); await S.frames(.5);
   const fr = () => S.ev(() => { camera.updateMatrixWorld(true); const ray = new THREE.Raycaster(), out = {}; const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(cart.pos);
     out.dbg = JSON.stringify([cam.pos, cam.yaw, SIP.figs.flo.position, SIP.figs.ip.position, SIP.t].map(v => v.toArray ? v.toArray().map(x => +x.toFixed(1)) : +v.toFixed(2))); out.fromSeat = Math.hypot(cam.pos.x - seat.x, cam.pos.z - seat.z); out.fromCart = Math.hypot(cam.pos.x - cart.pos.x, cam.pos.z - cart.pos.z);
@@ -99,14 +103,29 @@ async function visit(S, label) {
         if (hits.length) { ok = false; why = 'hidden behind ' + (hits[0].object.name || hits[0].object.type); break; } }
       const faceYaw = Math.atan2(cam.pos.x - fig.position.x, cam.pos.z - fig.position.z), diff = Math.abs(((fig.rotation.y - faceYaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
       out[name] = ok && diff < .6 ? 'ok' : (ok ? 'not facing you (' + diff.toFixed(2) + ')' : why); }
+    { const camRt = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), rect = fig => { const xs = [], ys = []; for (const side of [-.34, .34]) for (const dy of [0, 1.85]) { const q = project(fig.position.clone().setY(fig.position.y + dy).addScaledVector(camRt, side)); xs.push(q.x); ys.push(q.y); } return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }; }; // a person: 68 cm wide (arms and a hat brim included), 1.85 m tall
+      const a = rect(SIP.figs.flo), c = rect(SIP.figs.ip), ox = Math.min(a.r, c.r) - Math.max(a.l, c.l), oy = Math.min(a.b, c.b) - Math.max(a.t, c.t); out.overlapPx = ox > 0 && oy > 0 ? Math.round(ox) : 0; out.flo = a; out.ip = c; }
     return out; });
-  await S.frames(2.5); const f0 = await fr(); check(f0.Flo === 'ok' && f0['Island Paul'] === 'ok', tag + `during the greeting both are fully in frame, shoulders included (${JSON.stringify(f0)})`);
+  // from the first spoken line both are already on screen, fully in frame and not standing in front of each other
+  const fl = await until(S, () => SI_SCRIPT.lines[0].done || SI_SCRIPT_BACK.lines[0].done, 20); await S.frames(.15);
+  const f00 = await fr(); check(fl && f00.Flo === 'ok' && f00['Island Paul'] === 'ok' && f00.overlapPx === 0 && /Aloha|Welcome/.test(await S.ev(() => bubble.text)), tag + `from Flo's first line both are in frame, side by side with no overlap (${JSON.stringify({ Flo: f00.Flo, Paul: f00['Island Paul'], overlapPx: f00.overlapPx })})`);
+  check(await S.ev(() => !IPAUL_LINES.land || SIP.who !== 'Island Paul' || SIP.t > 0), tag + 'Island Paul does not speak before he is on screen');
+  await S.frames(2.5); const f0 = await fr(); check(f0.Flo === 'ok' && f0['Island Paul'] === 'ok' && f0.overlapPx === 0, tag + `during the greeting both are fully in frame, shoulders included (${JSON.stringify(f0)})`);
   await until(S, () => SIP.leiOn, 60); await S.frames(1.6);
   const f1 = await fr(); check(f1.fromSeat > 1 && f1.fromCart > 1.2, tag + `you stepped out of the cart for the welcome (${f1.fromSeat.toFixed(1)} m from the seat, ${f1.fromCart.toFixed(1)} m from the cart)`);
-  check(f1.Flo === 'ok' && f1['Island Paul'] === 'ok', tag + `Flo and Island Paul are on screen, face-on and not hidden at the lei (${JSON.stringify(f1)})`);
+  check(f1.Flo === 'ok' && f1['Island Paul'] === 'ok' && f1.overlapPx === 0, tag + `Flo and Island Paul are on screen, not overlapping,, face-on and not hidden at the lei (${JSON.stringify(f1)})`);
   await S.shot('04-lei');
   check(await S.ev(() => SIP.leiOn && !$('isleLei').hidden), tag + 'Flo puts the lei on you: first-person lei and the HUD icon');
-  await until(S, () => SIP.phase === 'free', 90); await S.frames(.5);
+  await until(S, () => SIP.phase === 'walk', 90); await S.ev(() => { DRV.talkT = .05; bubble.until = 0; });
+  await until(S, () => SIP.phase === 'free', 90); await S.ev(() => { DRV.talkT = .05; bubble.until = 0; }); await S.frames(1);
+  { // ordering a drink on the island still works: Daisy's greeting and the serve line are heard (only ride chatter is silenced)
+    await S.ev(() => { bubble.until = 0; bubble.text = ''; MIX.active = false; MIX.holding = false; G.drinksMenu = false; openDrinks(); });
+    const greet = await S.ev(() => ({ text: bubble.text, menu: G.drinksMenu })); check(greet.menu && /Thirsty|What can I get|cooler|get you/i.test(greet.text) || (greet.menu && greet.text.length > 3), tag + `ordering on the island: Daisy greets you and the menu opens ("${greet.text}")`);
+    await S.ev(() => { const d = (typeof DRINK_POOL !== 'undefined' ? DRINK_POOL : menuToday())[0]; bubble.until = 0; bubble.text = ''; chooseDrink(d); window.__drinkLine = d.line; }); await S.frames(2.5);
+    const serve = await S.ev(() => ({ text: bubble.text, line: window.__drinkLine, menu: G.drinksMenu })); check(!serve.menu && serve.text.length > 3, tag + `ordering on the island: Daisy's serve line shows ("${serve.text}")`);
+    await S.ev(() => { try { resetMix(); } catch (e) {} bubble.until = 0; });
+  }
+  { const ride = await S.ev(() => { const all = new Set(Object.values(RIDE_LINES).flat()); return [...__bub].filter(t => all.has(t)); }); check(ride.length === 0, tag + `no Free Drive ride quips on the island, from the landing to the tee (${ride.join(' | ') || 'none'}; bubble showed ${await S.ev(() => __bub.size)} lines)`); }
   check(await S.ev(() => SIP.foot && !cart.group.children.some(c => c === cam) && Math.hypot(cam.pos.x, cam.pos.z + 1) < 2), tag + 'after the lei you walked to the tee (on foot, at the tee)');
   const fit = await S.ev(() => [...document.querySelectorAll('#isleBar button')].filter(b => !b.hidden).map(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.height >= 38; }));
   check(fit.length >= 2 && fit.every(Boolean), tag + `the island buttons fit the screen and are finger-sized (${fit.length})`);

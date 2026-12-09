@@ -31,6 +31,26 @@ const HOLES = [
   { name: 'Cart Path Carnage', par: 5, pin: [122, 500], green: [120, 498, 16], fw: 22,
     fairway: [[0, 30], [0, 230], [55, 330], [105, 430], [118, 478]],
     bunkers: [[-21, 225, 9], [84, 352, 8], [139, 506, 7], [100, 488, 6]], water: [[45, 262, 24]], seed: 11 },
+  /* Holes 4-9 (#142): the back six of the full nine. Same shape as above, plus optional: mounds [[x, z, r, h]] raised ground, plant [[x, z]] extra trees,
+     aim [x, z] where the first shot points, tag = a one-line hint shown on the tee. Pars: 3 4 3 4 4 5 (the nine play to par 35). */
+  { name: 'Lily Pad', par: 3, pin: [2, 152], green: [2, 150, 11], fw: 12, fairway: [[0, 20], [0, 70]], aim: [2, 150],
+    tag: 'An island green. A dry path runs in on the left.',
+    bunkers: [[-20, 126, 5]], water: [[31, 150, 15], [17, 175, 15], [-12, 175, 15], [-27, 150, 15], [17, 125, 15]], seed: 51 },
+  { name: 'Twin Pines', par: 4, pin: [0, 378], green: [0, 376, 14], fw: 24, fairway: [[0, 30], [0, 150], [0, 270], [0, 345]], aim: [-17, 200],
+    tag: 'The fairway splits round a grove and a pond. Pick a lane.',
+    plant: [[0, 160], [1, 172], [-1, 184], [0, 196], [1, 208], [-1, 220], [0, 232], [1, 244]], bunkers: [[-24, 290, 8], [26, 330, 7], [-17, 390, 6], [18, 392, 6]], water: [[0, 262, 10]], seed: 53 },
+  { name: 'Over the Top', par: 3, pin: [0, 172], green: [0, 170, 12], fw: 14, fairway: [[0, 20], [0, 100], [0, 160]], aim: [0, 160],
+    tag: 'Blind to the green. Aim at the flag marker.',
+    mounds: [[0, 112, 30, 8], [0, 172, 16, 3]], bunkers: [[-16, 176, 6], [15, 162, 5], [0, 192, 6]], water: [], seed: 55 },
+  { name: "Gambler's Cut", par: 4, pin: [22, 268], green: [22, 266, 13], fw: 18, fairway: [[0, 30], [-14, 120], [-26, 200], [-10, 250], [20, 262]],
+    tag: 'Short and wicked. Carry the pond, or play left.',
+    bunkers: [[-40, 225, 7], [40, 276, 6], [4, 288, 6]], water: [[22, 214, 17]], seed: 57 },
+  { name: 'Timber Run', par: 4, pin: [-40, 412], green: [-40, 410, 13], fw: 9, fairway: [[0, 30], [0, 140], [-18, 250], [-44, 345], [-40, 396]],
+    tag: 'A tight chute through the trees. Stay straight.',
+    plant: [[-12, 90], [12, 110], [-14, 170], [14, 200], [-30, 235], [-8, 270], [-62, 290], [-24, 330], [-62, 350]], bunkers: [[-60, 380, 7], [-20, 405, 6], [-40, 432, 6]], water: [[40, 190, 16]], seed: 59 },
+  { name: 'Bogey Falls', par: 5, pin: [-8, 540], green: [-8, 538, 14], fw: 17, fairway: [[0, 30], [0, 200], [-28, 330], [-8, 445], [-8, 515]],
+    tag: 'A stream across the middle, a pond in front. Lay up or go for it.',
+    bunkers: [[26, 205, 8], [-44, 262, 7], [10, 470, 7], [-30, 540, 6]], water: [[-72, 293, 8], [-60, 290, 8], [-48, 292, 8], [-36, 294, 8], [-24, 291, 8], [-12, 293, 8], [0, 290, 8], [12, 292, 8], [24, 294, 8], [36, 291, 8], [48, 293, 8], [8, 500, 15]], seed: 61 },
 ];
 /* The quick round's own short hole (#84): a gentle ~140 yd par 3, wide fairway, no water, bunkers to the sides only, so a new player finishes in a minute or two.
    One per course style (the cliffside version has the ocean far to the east). curHoles() returns it while G.quick is on. */
