@@ -72,6 +72,23 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
       await c.close();
     }
   }
+  { // golf Menu (js/golfmenu.js): same dialog semantics and focus handling as the sheets, text scales
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await c.addInitScript(() => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', 'xl'); });
+    const p = await c.newPage(); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2200);
+    await p.click('#quickBtn'); await p.waitForTimeout(500); if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) await p.click('#premiseGo');
+    await p.waitForFunction(() => window.__golf && window.__golf.G.state === 'aim', null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(600);
+    await p.click('#golfMenuBtn'); await p.waitForTimeout(300);
+    const g = await p.evaluate(() => { const m = document.getElementById('golfMenu'), r = m.querySelector('.panel').getBoundingClientRect(); return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), name: m.getAttribute('aria-label') || m.getAttribute('aria-labelledby'), focusIn: m.contains(document.activeElement), fs: parseFloat(getComputedStyle(m.querySelector('#gmResume')).fontSize), inside: r.top >= 0 && r.bottom <= innerHeight }; });
+    check(g.role === 'dialog' && g.modal === 'true', 'golf Menu is a modal dialog' + (g.name ? '' : ' (no name)')); check(g.focusIn, 'focus moves into the golf Menu'); check(g.fs >= 20 * 1.3 - .5, `golf Menu button text scales with Text size (${g.fs}px at XL)`); check(g.inside, 'golf Menu panel fits the screen');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'golfMenuBtn'), 'closing the golf Menu returns focus to its Menu button');
+    await c.close();
+  }
+  { // loading overlay: no bar animation with reduced motion
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); const p = await c.newPage(); await p.goto('file://' + root + '/index.html');
+    const t = await p.evaluate(() => { const e = document.getElementById('loadBar'), d = getComputedStyle(e).transitionDuration; return parseFloat(d) * (/ms/.test(d) ? .001 : 1); });
+    check(t < .01, `reduced motion: loading bar transition is ${t}s`); await c.close();
+  }
   { // button labels scale with Text size: SWING label is bigger at XL than at Normal
     const sizes = {}; for (const ts of ['normal', 'xl']) {
       const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await c.addInitScript(s => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', s); }, ts);
