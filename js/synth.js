@@ -10,7 +10,8 @@ const VOL_STEPS = [0, .5, 1];                                  // Off / Low / Hi
 const VOL_NAMES = ['Off', 'Low', 'High'];
 const MUSIC_BASE = .26, AMB_BASE = .5;                          // headroom: music sits well under the effects
 const audioVol = { music: 1, fx: 2 };                           // levels (indexes of VOL_STEPS); defaults Low music, High effects
-(function () { try { for (const k of ['music', 'fx']) { const v = localStorage.getItem('ccg-vol-' + k); if (v === '0' || v === '1' || v === '2') audioVol[k] = +v; } } catch (e) {} })();
+const VOL_KEYS = { music: 'ccg-vol-music', fx: 'ccg-vol-fx' };
+(function () { try { for (const k of ['music', 'fx']) { const v = localStorage.getItem(VOL_KEYS[k]); if (v === '0' || v === '1' || v === '2') audioVol[k] = +v; } } catch (e) {} })();
 const SND = { stats: { notes: 0, sfx: 0, chirps: 0 }, cur: null, duck: 1, duckOn: false, last: null };
 function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 function audioApplyVol() {
@@ -24,7 +25,7 @@ function audioApplyVol() {
 }
 function setAudioVol(kind, lvl, save = true) {
   if (!(kind in audioVol) || !(lvl >= 0 && lvl <= 2)) return; audioVol[kind] = lvl | 0;
-  if (save) { try { localStorage.setItem('ccg-vol-' + kind, String(audioVol[kind])); } catch (e) {} }
+  if (save) { try { localStorage.setItem(VOL_KEYS[kind], String(audioVol[kind])); } catch (e) {} }
   document.querySelectorAll('.volBtn').forEach(b => { if (b.dataset.vol !== kind) return; const on = +b.dataset.lvl === audioVol[kind]; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   audioApplyVol();
 }
