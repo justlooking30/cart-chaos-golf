@@ -66,3 +66,4 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focu
 #settingsSheet .panel, #helpSheet .panel, #aboutSheet .panel { box-sizing: border-box; } /* desktop: max-height includes the padding, so the panel never leaves the screen */
 #tl .sub, #tl .kv, #tr .sub, #tr .kv { font-size: calc(var(--hud-min) * var(--ts, 1)); }
 #bagBtn { font-size: calc(var(--hud-min) * var(--ts, 1)); }
+#tl kbd, #tr kbd, #drinkBtn kbd { font-size: calc(var(--hud-min) * var(--ts, 1)); }
