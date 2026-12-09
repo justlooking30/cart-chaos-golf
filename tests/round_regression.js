@@ -28,7 +28,7 @@ async function playRound(S, phone, partner) {
   const { page } = S; let guard = 0, shots = 0, swungAt = -1;
   while (guard++ < 4000) {
     const st = await page.evaluate(() => ({ s: G.state, ph: G.meter.phase, pt: G.pturn, enc: G.enc && G.enc.phase, hole: G.hole, sc: G.scores.length }));
-    if (st.s === 'card') { if (st.sc >= 3) return { shots, holes: st.sc }; await page.evaluate(() => document.getElementById('cardBtn').click()); await S.frames(10); continue; }
+    if (st.s === 'card') { const ms = await page.evaluate(() => G.vsPaul ? matchState() : null); if (st.sc >= 3 || (ms && ms.over)) return { shots, holes: st.sc, ms, btn: await page.evaluate(() => document.getElementById('cardBtn').textContent) }; await page.evaluate(() => document.getElementById('cardBtn').click()); await S.frames(10); continue; }
     if (st.s === 'aim' && !st.pt && st.ph === 0) {
       const d = await page.evaluate(() => { G.aimYaw = G.club === PUTTER ? G.aimYaw : smartAim(); const dd = Math.max(20, d2(G.ball, H.pinV) - dropK()), c = clubCarry(G.club); return G.club === PUTTER ? Math.min(1, dd / c) : Math.min(1, dd / c); });
       await swing(S, phone, true, Math.max(.12, d)); shots++; continue;
@@ -46,7 +46,9 @@ async function playRound(S, phone, partner) {
     await S.page.evaluate(([c, p]) => { document.querySelector(`.courseBtn[data-course=${c}]`).click(); document.querySelector(`.partnerBtn[data-partner=${p}]`).click(); document.getElementById('startBtn').click(); }, [course, partner]);
     await S.page.waitForFunction(() => G.state === 'aim' || (S => 0)(), null, { timeout: 120000 }).catch(() => {}); await S.frames(20);
     const r = await playRound(S, phone, partner); const total = await S.page.evaluate(() => G.scores.slice());
-    ok(!r.timeout && total.length === 3, `${tag}: finished the round with ${r.shots} swings, scores ${JSON.stringify(total)}`); ok(!S.errs.length, `${tag}: no JS errors ${S.errs.slice(0, 2)}`); await S.page.context().close();
+    const early = !!(r.ms && r.ms.over && total.length < 3); // match decided before the last hole ("2 and 1"): stop at the card, never click Play again
+    ok(!r.timeout && (total.length === 3 || early), `${tag}: finished the round with ${r.shots} swings, scores ${JSON.stringify(total)}`);
+    if (early) ok(/^(You|Paul) wins? \d+ and \d+$/.test(r.ms.final) && r.ms.decided && r.btn === 'Play again', `${tag}: match over early (${r.ms.final}), card offers Play again`); ok(!S.errs.length, `${tag}: no JS errors ${S.errs.slice(0, 2)}`); await S.page.context().close();
   }
   { const S = await open(browser, false); await S.page.evaluate(() => startRange()); await S.frames(20); const n = await S.page.evaluate(() => { const o = []; for (let i = 0; i < PUTTER; i++) { G.club = i; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.state = 'aim'; hit(.9, 0); let k = 0; while (G.state === 'flight' && !G.sim.result && k++ < 20000) stepBall(1 / 60); o.push(G.rng.shots.length); } return o.length; });
     await S.frames(80); ok(n === 11 && !S.errs.length, 'range: every club (incl. new ones) hits and logs a carry readout ' + S.errs.slice(0, 2)); await S.page.context().close(); }
