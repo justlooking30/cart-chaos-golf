@@ -5,6 +5,7 @@
 //   markers = [x, z, height] tall striped aim poles (cliffBuild): for a blind shot, or a bend whose flag is out of sight
 //   drops   = [x, z] fair drop spots after a ball in the sea (dropFromWater in golf.js uses the nearest one; for a carry whose near bank has no way round)
 //   sparse  = no lines of trees and a clear corridor from tee to pin (course.js), so a carry can be seen whole
+//   cover   = [[x, z], ...] clumps of three windswept cypresses to hide behind in a chase (cliffCover), well off the line of play
 //   knoll   = the tee headland (course.js), route = Daisy's land path round water (encounters.js), minWind = least wind in mph (wind.js)
 // The ocean is always east (+x) of the coast line, which is the player's LEFT when facing down the hole (yaw: forward is -z, so a view toward +z has +x on the left). A cove is a coast that swings west (-x) across the line of play.
 const CLIFF_HOLES = [
@@ -28,13 +29,13 @@ const CLIFF_HOLES = [
     markers: [[2, 90, 9]], route: [[-30, 60], [-34, 200], [-10, 300]],
     bunkers: [[24, 232, 6], [-12, 262, 6], [-9, 340, 5], [32, 352, 5]], water: [] },
   /* 7. Carry the cove: the green stands on the far headland, the safe way is round the head of the cove, inland. */
-  { name: 'Mussel Cove', par: 3, pin: [17, 164], green: [16, 168, 13], fw: 13, aim: [16, 164], seed: 128, minWind: 7, carry: 1, sparse: true, knoll: [0, -8, 50, 7],
+  { name: 'Mussel Cove', par: 3, pin: [17, 164], green: [16, 168, 13], fw: 13, aim: [16, 164], seed: 128, minWind: 7, carry: 1, sparse: true, cover: [[-24, 18], [16, -4], [-40, 56], [-52, 112], [-34, 150], [-4, 192], [34, 186], [40, 124]], knoll: [0, -8, 50, 7],
     tag: 'Carry the cove. Right is the long way round.',
     fairway: [[0, 8], [1, 21]], coast: [[40, -70], [40, 10], [28, 38], [6, 60], [-22, 82], [-34, 108], [-12, 134], [24, 144], [50, 156], [52, 260]],
     stacks: [[-8, 96, 4, 2.2], [-6, 106, 5, 2.6], [-24, 120, 3, 1.6]], route: [[-46, 40], [-52, 90], [-44, 130], [-20, 150]], drops: [[-20, 152]],
     bunkers: [[6, 153, 4.5], [31, 160, 4], [-9, 173, 5]], water: [] },
   /* 8. Green on a headland: the bay bites in on the right, so bend the approach round the corner or carry it. */
-  { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, aim: [8, 190], seed: 61, minWind: 8,
+  { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, cover: [[-30, 70], [34, 90], [-36, 170], [32, 168], [-28, 262], [10, 296], [62, 302], [60, 352], [86, 312]], aim: [8, 190], seed: 61, minWind: 8,
     tag: 'The green sits out on the headland. Sea three sides.',
     fairway: [[0, 30], [2, 150], [12, 240], [40, 308]], coast: [[46, -80], [46, 150], [42, 200], [44, 280], [96, 291], [100, 345], [48, 356], [46, 440]],
     stacks: [[80, 240, 5, 2.6], [116, 304, 4, 2.2], [66, 380, 4.5, 2.4]], markers: [[34, 304, 16]], route: [[-6, 120], [10, 230], [36, 306]],
@@ -70,4 +71,13 @@ function cliffBuild() { // called by loadHole() once the ground exists: striped 
     const pen = new THREE.Mesh(new THREE.PlaneGeometry(h * .2, h * .13), new THREE.MeshStandardMaterial({ color: 0xff7a00, side: THREE.DoubleSide, roughness: .7 })); pen.position.set(h * .1, h - h * .08, 0); g.add(pen);
     const top = new THREE.Mesh(new THREE.SphereGeometry(.12 + h * .012, 10, 8), M(0xfff1a8)); top.position.y = h + .1; g.add(top);
   }
+}
+function cliffCover() { // the hole's cover clumps as trees (three leaning cypresses each: trunks to stand behind)
+  const out = [], r = rng(H.seed * 17 + 3);
+  for (const [cx, cz] of H.cover || []) for (let k = 0; k < 3; k++) {
+    const a = k * 2.1 + r(), d = k ? 2.4 + r() * 1.6 : 0, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    if (['water', 'ob', 'bunker', 'green'].includes(surfAt(x, z)) || Math.hypot(x - H.pin[0], z - H.pin[1]) < H.green[2] + 5) continue;
+    out.push({ x, z, y: heightAt(x, z), tr: .6 + r() * .2, cr: 3.6 + r() * 1.6, h: 8 + r() * 4, cypress: true, tint: r() });
+  }
+  return out;
 }

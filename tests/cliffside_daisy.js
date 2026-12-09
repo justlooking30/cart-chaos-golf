@@ -14,8 +14,18 @@ const DT = 1 / 20;
   await page.goto('file://' + ROOT + '/index.html'); await page.waitForFunction(() => window.__golf);
   await page.evaluate(dt => { __golf.renderer.render = () => {}; window.__q = []; window.requestAnimationFrame = cb => { __q.push(cb); return 0; }; clock.getDelta = function () { this.elapsedTime += dt; return dt; }; }, DT);
   await page.evaluate(() => { requestAnimationFrame(() => {}); });
+  if (process.env.HIDE) await page.evaluate(() => { // a player who runs for the nearest tree trunk and keeps it between himself and Daisy (the hiding bot)
+    const real = window.updateChase; window.updateChase = dt => {
+      if (G.state === 'chase' && G.enc && G.enc.phase === 'hunt') {
+        let best = null, bd = 1e9; for (const t of trees) { if (t.tr < .3) continue; const d = Math.hypot(t.x - player.pos.x, t.z - player.pos.z); if (d < bd) { bd = d; best = t; } }
+        if (best) { const dx = best.x - cart.pos.x, dz = best.z - cart.pos.z, L = Math.hypot(dx, dz) || 1, tx = best.x + dx / L * (best.tr + 1.3), tz = best.z + dz / L * (best.tr + 1.3), mx = tx - player.pos.x, mz = tz - player.pos.z, ML = Math.hypot(mx, mz); if (ML > .3) { const st = Math.min(ML, 7 * dt); player.pos.x += mx / ML * st; player.pos.z += mz / ML * st; } }
+      }
+      return real(dt); };
+  });
   const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) __q.splice(0).forEach(cb => cb()); }, n);
+  const esc = {};
   for (let n = from; n <= to; n++) {
+    esc[n] = [0, 0];
     const spots = await page.evaluate(n => { G.course = 'coast'; G.len = 'full9'; G.quick = false; G.diff = 'easy'; G.hole = n - 1; G.scores = []; startHole(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
       const cz = Math.min(H.pin[1] - 60, 150), cx = coastX(cz) - 14, fz = H.fairway[Math.min(1, H.fairway.length - 1)];
       return [['tee', 0, 0], ['tee (again)', 0, 0], ['tee (third)', 0, 0], ['cliff edge', cx, cz], ['near the green', H.green[0] - 18, H.green[1] - 40]].map(([k, x, z]) => ({ k, x, z })); }, n); // (the cart's side is random, so the tee, where the sea is close, is played three times)
@@ -23,6 +33,7 @@ const DT = 1 / 20;
     for (const sp of spots) {
       await page.evaluate(sp => { G.state = 'aim'; G.enc = null; cart.active = false; cart.group.visible = false; G.strokes = 0; G.holed = false; G.ball.set(sp.x, heightAt(sp.x, sp.z) + BALL_R, sp.z); G.club = 0; G.aimYaw = yawTo(H.pin[0] - sp.x, H.pin[1] - sp.z); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); window.__bad = { wet: 0, minY: 1e9, phases: {}, hist: [] };
         hit(.9, 0); G.sim.shank = true; }, sp);
+      sp.cover = await page.evaluate(() => Math.min(...trees.filter(t => t.tr >= .3).map(t => Math.hypot(t.x - G.shotFrom.x, t.z - G.shotFrom.z))));
       let guard = 0, st;
       while (guard++ < 400) {
         await frames(10);
@@ -32,8 +43,11 @@ const DT = 1 / 20;
         if (st.s === 'aim' && guard > 3) break;
       }
       const r = await page.evaluate(() => ({ s: G.state, wet: __bad.wet, minY: __bad.minY, phases: Object.keys(__bad.phases).join(',') + (__bad.at ? ' first wet at ' + __bad.at : ''), ball: surfAt(G.ball.x, G.ball.z), strokes: G.strokes, enc: !!G.enc }));
+      if (n === 7 || n === 8) ok(sp.cover <= 28, `hole ${n} ${sp.k}: (Mussel Cove and Gannet Head) a hiding trunk is ${sp.cover.toFixed(0)} yd from where the shot was hit (28 or less)`);
+      esc[n][1]++; if (!r.phases.includes('splat')) esc[n][0]++;
       ok(r.s === 'aim' && r.wet === 0 && r.minY > 1 && r.ball !== 'water' && r.ball !== 'ob', `hole ${n} ${sp.k}: encounter finished back at the ball on dry land, cart never in water (state ${r.s}, wet frames ${r.wet}, lowest cart height over the sea ${r.minY.toFixed(1)}, ball on ${r.ball}, phases ${r.phases})`);
     }
   }
+  if (process.env.HIDE) { console.log('escapes (hiding bot): ' + Object.entries(esc).map(([n, e]) => `hole ${n}: ${e[0]}/${e[1]}`).join(', ')); for (const n of [7, 8]) if (esc[n]) ok(esc[n][0] >= 2, `hole ${n}: the hiding bot escapes at least 2 of ${esc[n][1]} chases (${esc[n][0]})`); }
   ok(!errs.length, 'no JS errors ' + errs.slice(0, 2)); await browser.close(); process.exit(fails ? 1 : 0);
 })();
