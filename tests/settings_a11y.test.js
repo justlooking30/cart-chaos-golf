@@ -54,14 +54,15 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
       { // Stats & goals sheet (js/progress.js): dialog, scrolling body, Done always on screen, in every tab
         if (full) { await p.focus('#progLine').catch(() => {}); await p.keyboard.press('Enter'); } else await p.evaluate(() => { progReload(); progTab = 'goals'; progRender(); openSheet('progSheet'); });
         await p.waitForTimeout(300);
+        const focusIn = await p.evaluate(() => document.getElementById('progSheet').contains(document.activeElement));
         for (const tab of ['goals', 'stats', 'bests', 'extras']) {
           await p.evaluate(t => { progTab = t; progRender(); }, tab); await p.waitForTimeout(100);
           const r = await p.evaluate(() => { const s = document.getElementById('progSheet'), pan = s.querySelector('.panel'), pane = s.querySelector('.progPane'), d = s.querySelector('.sheetClose').getBoundingClientRect(), pr = pan.getBoundingClientRect();
             return { role: s.getAttribute('role'), modal: s.getAttribute('aria-modal'), name: s.getAttribute('aria-label'), done: [d.top, d.bottom], inside: pr.top >= 0 && pr.bottom <= innerHeight && pr.left >= 0 && pr.right <= innerWidth, ov: pane && getComputedStyle(pane).overflowY, focusIn: s.contains(document.activeElement), vh: innerHeight }; });
           check(r.done[0] >= 0 && r.done[1] <= r.vh && r.inside, `${tag}: Stats sheet (${tab}) fits and Done is on screen (Done ${Math.round(r.done[0])}..${Math.round(r.done[1])} of ${r.vh})`);
-          if (tab === 'goals') { check(r.role === 'dialog' && r.modal === 'true' && !!r.name, `${tag}: Stats sheet is a labelled modal dialog`); check(r.ov === 'auto', `${tag}: Stats list scrolls inside the panel`); if (full) check(r.focusIn, `${tag}: focus moves into the Stats sheet`); }
+          if (tab === 'goals') { check(r.role === 'dialog' && r.modal === 'true' && !!r.name, `${tag}: Stats sheet is a labelled modal dialog`); check(r.ov === 'auto', `${tag}: Stats list scrolls inside the panel`); if (full) check(focusIn, `${tag}: focus moves into the Stats sheet`); }
         }
-        if (full) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'progLine'), `${tag}: Esc closes the Stats sheet and focus returns to its button`); }
+        if (full) { check(await p.evaluate(() => document.getElementById('progSheet').contains(document.activeElement)), `${tag}: focus stays in the Stats sheet after a tab redraw`); await p.keyboard.press('Escape'); await p.waitForTimeout(250); check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'progLine'), `${tag}: Esc closes the Stats sheet and focus returns to its button`); }
         else { await p.evaluate(() => closeSheets()); await p.waitForTimeout(150); }
       }
       // About: the technical list is there, in a closed details, and still matches the keys (about_sheet.test.js checks every key)

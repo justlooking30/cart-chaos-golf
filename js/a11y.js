@@ -54,3 +54,10 @@
   };
   setInterval(fit, 400); addEventListener('resize', fit);
 }
+
+// The Stats sheet redraws its whole panel on every tab press, which drops keyboard focus: put it back on the active tab
+{
+  const ps = document.getElementById('progSheet'), pan = ps && ps.querySelector('.panel');
+  if (pan) new MutationObserver(() => { if (ps.classList.contains('hidden')) return; const a = document.activeElement; if (a && a !== document.body && ps.contains(a)) return;
+    const b = pan.querySelector('.progTabs button.on') || pan.querySelector('button'); if (b) b.focus({ preventScroll: true }); }).observe(pan, { childList: true });
+}
