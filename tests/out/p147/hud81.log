@@ -21,3 +21,16 @@ ok   desktop 1280x800: no page errors
 ok   phone: drinks menu does not open while the cart is moving
 ok   phone: drinks menu opens when stopped
 ok   phone drinks: no page errors
+ok   iPhone 390x844: fishing coach overlaps nothing
+ok   iPhone 390x844: fishing HUD clear of the speedo and top buttons [[10,60,244,167],[0,0,0,0],[224,8,268,52],[276,8,380,52]]
+ok   iPhone 390x844: HUD hint line hidden while the coach is up
+ok   iPhone 390x844: no page errors 
+ok   SE 375x667: fishing coach overlaps nothing
+ok   SE 375x667: fishing HUD clear of the speedo and top buttons [[10,60,235,167],[0,0,0,0],[209,8,253,52],[261,8,365,52]]
+ok   SE 375x667: HUD hint line hidden while the coach is up
+ok   SE 375x667: no page errors 
+ok   iPad 1024x1366: fishing coach overlaps nothing
+ok   iPad 1024x1366: fishing HUD clear of the speedo and top buttons [[10,60,270,165],[0,0,0,0],[858,8,902,52],[910,8,1014,52]]
+ok   iPad 1024x1366: HUD hint line hidden while the coach is up
+ok   iPad 1024x1366: no page errors 
+ALL PASSED
