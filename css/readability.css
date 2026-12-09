@@ -82,3 +82,5 @@ html body:not(.driving):not(.touch):not(.ranging) #drinkBtn { top: auto; bottom:
 #progSheet .panel > * { flex: none; }
 #progSheet .panel > .progPane { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 #progSheet .panel > .sheetClose { min-height: 44px; margin-top: 10px; }
+/* landscape phones: the meter caption keeps its old size so the meter (and the bubble docked under it) do not shift in the putting gardens */
+@media (max-height: 520px) { body.touch #meterHelp { font-size: calc(12.5px * var(--ts, 1)); } }
