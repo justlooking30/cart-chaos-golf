@@ -606,20 +606,44 @@ function paulHoleInit() {
   PAUL.yaw = G.aimYaw; PAUL.off = 2.6; PAUL.spot.copy(G.ball);
   if (G.vsPaul) { if (G.hole === 0) setTimeout(() => { if (G.vsPaul && G.state === 'aim') paulSay(pick(PAUL_LINES.start)); }, 2200); }
 }
+function paulRouteAim(reach) { // straight at the pin when the line is clear; otherwise along the hole's route (the fairway line, round a dogleg) as far as this shot can go
+  const toPin = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z), f = fwdOf(toPin);
+  if (G.strokes > 0 && !canopyBlocks(G.ball, G.ball.x + f.x * reach, G.ball.z + f.z * reach) && !canopyBlocks(G.ball, H.pin[0], H.pin[1])) return toPin;
+  if (G.strokes === 0 && H.fairway.length < 3 && !canopyBlocks(G.ball, H.pin[0], H.pin[1])) return toPin;
+  const pts = [[0, 0], ...H.fairway, H.pin.slice()]; let bi = 0, bd = 1e9, bt = 0; // the route leg nearest the ball
+  for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = clamp(((G.ball.x - ax) * dx + (G.ball.z - az) * dz) / L2, 0, 1), dd = Math.hypot(G.ball.x - (ax + dx * t), G.ball.z - (az + dz * t)); if (dd < bd) { bd = dd; bi = i; bt = t; } }
+  let left = reach, x = pts[bi][0] + (pts[bi + 1][0] - pts[bi][0]) * bt, z = pts[bi][1] + (pts[bi + 1][1] - pts[bi][1]) * bt;
+  for (let i = bi + 1; i < pts.length && left > 0; i++) { const L = Math.hypot(pts[i][0] - x, pts[i][1] - z); if (L >= left) { x += (pts[i][0] - x) * left / L; z += (pts[i][1] - z) * left / L; left = 0; } else { x = pts[i][0]; z = pts[i][1]; left -= L; } }
+  return yawTo(x - G.ball.x, z - G.ball.z);
+}
 function paulPlan() { // pick a club, aim and swing for Paul's ball (call with his state swapped in). Good, not perfect.
+  freeFromTrunk(G.ball);
+  if (G.strokes === 0) PAUL.lastSpot = null; // stuck in the trees (his last two swings went nowhere): he declares the ball unplayable, drops a few yards along the route and takes a penalty stroke
+  else if (PAUL.lastSpot && Math.hypot(G.ball.x - PAUL.lastSpot.x, G.ball.z - PAUL.lastSpot.z) < 2.5) { PAUL.stuck = (PAUL.stuck || 0) + 1;
+    if (PAUL.stuck >= 2) { const f = fwdOf(paulRouteAim(10)); for (const k of [8, 6, 10, 4, 12]) { const x = G.ball.x + f.x * k, z = G.ball.z + f.z * k, sf = surfAt(x, z); if (sf !== 'water' && sf !== 'ob' && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.tr + 2)) { G.ball.set(x, heightAt(x, z) + BALL_R, z); G.strokes++; break; } } PAUL.stuck = 0; } }
+  else PAUL.stuck = 0;
   G.club = autoClub();
-  const club = CLUBS[G.club], d = G.club === PUTTER ? Math.max(.3, d2(G.ball, H.pinV)) : Math.max(20, d2(G.ball, H.pinV) - dropK()), // (the 20 yd floor is for full swings: a putt is as long as it is)
+  const club = CLUBS[G.club]; let d = G.club === PUTTER ? Math.max(.3, d2(G.ball, H.pinV)) : Math.max(20, d2(G.ball, H.pinV) - dropK()), // (the 20 yd floor is for full swings: a putt is as long as it is)
      lieS = surfAt(G.ball.x, G.ball.z), lie = (SURF[lieS] && SURF[lieS].lie) || 1;
-  G.aimYaw = G.club === PUTTER ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes === 0 && H.aim ? yawTo(H.aim[0] - G.ball.x, H.aim[1] - G.ball.z) : G.strokes > 0 || H.aim ? smartAim() : yawTo(H.fairway[0][0] - G.ball.x, H.fairway[0][1] - G.ball.z);
+  G.aimYaw = G.club === PUTTER ? yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) : G.strokes === 0 && H.aim ? yawTo(H.aim[0] - G.ball.x, H.aim[1] - G.ball.z) : paulRouteAim(Math.min(d, clubCarry(G.club) * lie));
+  if (G.club !== PUTTER) { // water across the line that no club can carry safely: lay up short of it, along the route, instead of hitting into it (a cove, a bay, a pond in front of the green)
+    const wNear = yaw => { const f = fwdOf(yaw); for (let k = 4; k <= Math.min(d, clubCarry(0) * lie) + 10; k += 2) if (surfAt(G.ball.x + f.x * k, G.ball.z + f.z * k) === 'water') return k; return 0; };
+    const w0 = wNear(G.aimYaw);
+    if (w0) { const f0 = fwdOf(G.aimYaw), far = waterAhead(G.ball, G.ball.x + f0.x * (d + 20), G.ball.z + f0.z * (d + 20), d + 20), carry = clubCarry(0) * lie;
+      if (far + 4 > carry * .96) { let reach = Math.max(25, w0 - 14), yaw = paulRouteAim(reach), tries = 0; while (wNear(yaw) && wNear(yaw) < reach + 6 && reach > 25 && tries++ < 12) { reach = Math.max(25, reach - 14); yaw = paulRouteAim(reach); }
+        G.aimYaw = yaw; d = Math.max(20, reach); G.club = 0; for (let i = 0; i < PUTTER; i++) if (clubCarry(i) * lie >= d * .92) G.club = i; } }
+  }
+  if (G.club !== PUTTER && G.strokes > 0 && trees.some(t => Math.hypot(G.ball.x - t.x, G.ball.z - t.z) < t.cr * .9 + .5)) { G.club = 0; d = Math.max(20, Math.min(60, d)); G.aimYaw = paulRouteAim(d); } // standing under a tree's crown: any high shot hits it, so he plays a low driver out along the route
+  if (G.club !== PUTTER) { // a tree across the line (a crown on the way to where this shot should land): steer round it, the smallest turn that is clear, instead of hitting the same tree again
+    const reach = Math.min(d, clubCarry(G.club) * lie), blocked = yaw => { const f = fwdOf(yaw); return canopyBlocks(G.ball, G.ball.x + f.x * reach, G.ball.z + f.z * reach) || trees.some(t => { const u = (t.x - G.ball.x) * f.x + (t.z - G.ball.z) * f.z; return u > 0 && u < reach && Math.hypot(t.x - (G.ball.x + f.x * u), t.z - (G.ball.z + f.z * u)) < t.tr + 1.2; }); }; // (a trunk right on the line counts, even one just in front of the ball)
+    if (blocked(G.aimYaw)) { let clear = false; for (let k = 1; k <= 14 && !clear; k++) { const a = k * .06, y1 = G.aimYaw + a * (k % 2 ? 1 : -1), y2 = G.aimYaw - a * (k % 2 ? 1 : -1); if (!blocked(y1)) { G.aimYaw = y1; clear = true; } else if (!blocked(y2)) { G.aimYaw = y2; clear = true; } }
+      if (!clear && G.strokes > 0) { G.club = 0; d = Math.max(20, Math.min(60, d)); G.aimYaw = paulRouteAim(d); } } // boxed in by trees: a low punch-out along the route (a low driver flies under the branches)
+  }
   let dAdj = d; // Paul reads the wind and the break roughly: he allows for about 70% of it, give or take
   if (G.club !== PUTTER) {
     G.aimYaw += gauss() * .012; const c = clubCarry(G.club) * lie, wd = windDrift(G.club, Math.min(d, c), G.aimYaw), k = .7 + gauss() * .15;
     G.aimYaw += Math.atan(wd.cross * k / Math.max(30, d)); dAdj = Math.max(20, d - wd.along * k); // a right drift: aim left (yaw up); a tailwind: club down
   } else { const pb = puttBreak(d, G.aimYaw), k = .7 + gauss() * .2; G.aimYaw += Math.atan(pb.cross * k / Math.max(2, d)); dAdj = Math.max(.5, d - pb.along * k); }
-  if (G.club !== PUTTER) { // a tree across the line (a crown on the way to where this shot should land): steer round it, the smallest turn that is clear, instead of hitting the same tree again
-    const reach = Math.min(d, clubCarry(G.club) * lie), blocked = yaw => { const f = fwdOf(yaw); return canopyBlocks(G.ball, G.ball.x + f.x * reach, G.ball.z + f.z * reach); };
-    if (blocked(G.aimYaw)) for (let k = 1; k <= 14; k++) { const a = k * .06, y1 = G.aimYaw + a * (k % 2 ? 1 : -1), y2 = G.aimYaw - a * (k % 2 ? 1 : -1); if (!blocked(y1)) { G.aimYaw = y1; break; } if (!blocked(y2)) { G.aimYaw = y2; break; } }
-  }
   let power, acc;
   if (G.club === PUTTER) { power = clamp((dAdj + .45) * (1 + gauss() * .09) / clubCarry(G.club), .04, 1); acc = gauss() * .028; }
   else {
@@ -627,6 +651,7 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
     let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
     acc = gauss() * sd;
   }
+  PAUL.lastSpot = { x: G.ball.x, z: G.ball.z };
   return { club: G.club, aim: G.aimYaw, power: clamp(power, .04, 1), acc };
 }
 function paulBegin(again) { // called after each of the player's shots; returns true when Paul takes over

@@ -6,6 +6,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 (async () => {
   const { browser, page, log } = await launch(); const runs = +process.argv[2] || 20;
   const res = await page.evaluate(runs => {
+    let seed = 20261209; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // seeded: the same shots every run, so the test is not flaky
     const out = [], realEnc = startEncounter; startEncounter = () => {}; // no Daisy in the simulation
     for (const diff of ['easy', 'normal']) for (const course of ['parkland', 'coast']) {
       const list = course === 'coast' ? COAST_HOLES : HOLES;
