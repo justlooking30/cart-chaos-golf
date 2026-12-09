@@ -65,3 +65,4 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focu
 @media (orientation: portrait) { html[data-text-size="large"] #msg, html[data-text-size="xl"] #msg { top: max(22%, 186px); } }
 #settingsSheet .panel, #helpSheet .panel, #aboutSheet .panel { box-sizing: border-box; } /* desktop: max-height includes the padding, so the panel never leaves the screen */
 #tl .sub, #tl .kv, #tr .sub, #tr .kv { font-size: calc(var(--hud-min) * var(--ts, 1)); }
+#bagBtn { font-size: calc(var(--hud-min) * var(--ts, 1)); }
