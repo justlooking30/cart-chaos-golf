@@ -469,7 +469,7 @@ const paulAttachModel = root => glbAttach(paul, PAUL, root), paulSyncGLB = () =>
    DAISY.glb is always the outfit in use, so glbSync / mixAfterSync / daisyWrist retarget onto whichever one is showing. Without the family file the everyday model stays. */
 const ensureFamilyModel = () => glbLoad(cart.girl, DAISY_FAM, 'Daisy (family)');
 function daisyOutfit() {
-  const want = famOn() && DAISY_FAM.glb ? DAISY_FAM.glb : DAISY.std;
+  const want = famOn() && DAISY_FAM.glb ? DAISY_FAM.glb : (DAISY.std || DAISY.glb); // Family -> Classic before the everyday outfit has arrived: keep the one showing rather than no model
   for (const m of [DAISY.std, DAISY_FAM.glb]) if (m) m.holder.visible = m === want;
   if (want) DAISY.glb = want;
   DAISY.outfit = want && want === DAISY_FAM.glb ? 'family' : 'standard';
