@@ -27,7 +27,7 @@ const CLIFF_HOLES = [
     markers: [[2, 90, 9]], route: [[-30, 60], [-34, 200], [-10, 300]],
     bunkers: [[24, 232, 6], [-12, 262, 6], [-9, 340, 5], [32, 352, 5]], water: [] },
   /* 7. Carry the cove: the green stands on the far headland, the safe way is round the head of the cove, inland. */
-  { name: 'Mussel Cove', par: 3, pin: [17, 168], green: [16, 166, 12], fw: 13, aim: [16, 166], seed: 59, minWind: 7, carry: 1, knoll: [0, -8, 50, 7],
+  { name: 'Mussel Cove', par: 3, pin: [17, 164], green: [16, 168, 13], fw: 13, aim: [16, 164], seed: 128, minWind: 7, carry: 1, knoll: [0, -8, 50, 7],
     tag: 'Carry the cove. Right is the long way round.',
     fairway: [[0, 8], [1, 21]], coast: [[40, -70], [40, 10], [28, 38], [6, 60], [-22, 82], [-34, 108], [-12, 134], [24, 144], [50, 156], [52, 260]],
     stacks: [[-8, 96, 4, 2.2], [14, 100, 6, 3], [-24, 120, 3, 1.6]], route: [[-46, 40], [-52, 90], [-44, 130], [-20, 150]], drops: [[-20, 152]],
@@ -39,12 +39,12 @@ const CLIFF_HOLES = [
     stacks: [[80, 240, 5, 2.6], [116, 304, 4, 2.2], [66, 380, 4.5, 2.4]], markers: [[34, 304, 16]], route: [[-6, 120], [10, 230], [36, 306]],
     bunkers: [[-22, 235, 7], [26, 322, 5], [88, 334, 5], [56, 340, 4]], water: [] },
   /* 9. The finisher: a par 5 that bends round a bay to a green on the far headland. Cut across the water if you dare. */
-  { name: 'Cormorant Bay', par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, aim: [-52, 190], seed: 63, minWind: 8,
+  { name: 'Cormorant Bay', par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, aim: [-52, 190], seed: 65, minWind: 8,
     tag: 'Round the bay, or take it on over the sea.',
     fairway: [[0, 30], [-30, 150], [-75, 270], [-62, 390], [-4, 445], [40, 470]],
     coast: [[46, -80], [48, 130], [34, 200], [-6, 250], [-30, 290], [-34, 340], [-14, 400], [30, 440], [62, 462], [80, 488], [72, 524], [40, 558], [30, 700]],
     stacks: [[10, 320, 6, 3], [38, 360, 4, 2], [-4, 280, 3, 1.6], [100, 520, 5, 2.6]], markers: [[-64, 236, 16]], route: [[-30, 150], [-75, 270], [-62, 390], [-4, 445]],
-    bunkers: [[-96, 250, 8], [-98, 330, 7], [-30, 425, 7], [28, 470, 6], [60, 498, 5], [34, 500, 5]], water: [] },
+    bunkers: [[-96, 250, 8], [-98, 330, 7], [-30, 425, 7], [20, 440, 6], [68, 505, 5], [30, 506, 5]], water: [] },
 ];
 COAST_HOLES.push(...CLIFF_HOLES);
 
