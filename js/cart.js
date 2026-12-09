@@ -370,7 +370,7 @@ cart.group.rotation.order = 'YXZ';
    Physics and the animated props (scoop, lighter, cigars, wheels' spin) keep using the procedural objects, which the GLB parts mirror. */
 const CART_GLB = { root: null, wheels: [], steer: null, requested: false, PROP_DROP: .055 };
 function ensureCartModel() {
-  if (CART_GLB.requested) return; CART_GLB.requested = true;
+  if (CART_GLB.requested) return; if (!LOAD.go(ensureCartModel)) return; CART_GLB.requested = true;
   try {
     if (!THREE.GLTFLoader) { LOAD.step('cart'); return; }
     const s = document.createElement('script'); s.src = 'models/cart.glb.js'; s.onerror = () => LOAD.step('cart');
@@ -411,7 +411,7 @@ function cartSyncGLB() { // mirror the procedural wheels (spin, wobble, fishing 
   cart.wheels.forEach((w, i) => { const g = CART_GLB.wheels[i]; g.visible = w.visible; g.rotation.x = w.rotation.x; g.rotation.z = w.rotation.z; g.position.y = CART_GLB.wheelY[i] + (w.position.y - .3); g.scale.setScalar(w.scale.x); });
   if (cart.wheelMesh) CART_GLB.steer.rotation.y = cart.wheelMesh.rotation.z;
 }
-setTimeout(ensureCartModel, 0);
+ensureCartModel(); // queued until the title is up (LOAD.start)
 function placeCart() { // sit the cart on the ground, pitched and rolled to the slope
   const f = cartFwd(), lx = f.z, lz = -f.x, x = cart.pos.x, z = cart.pos.z;
   const hF = heightAt(x + f.x * .9, z + f.z * .9), hB = heightAt(x - f.x * .9, z - f.z * .9), hL = heightAt(x + lx * .65, z + lz * .65), hR = heightAt(x - lx * .65, z - lz * .65);

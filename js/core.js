@@ -18,21 +18,54 @@ const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: r
 const shakeK = () => reduceMotion() ? .25 : 1;
 
 
-/* Loading screen: #loading covers the first paint until the cart and Daisy models are in (or 12 s pass, or one fails: the game never waits on them for good). */
+/* Fast start: the title needs only three.js and the scripts, so #loading hides at the first frame (LOAD.start). The cart and Daisy models (and then her voice pack) load in the
+   background afterwards. LOAD.ready flips when the models are in (or one fails, or 12 s pass: the game never waits on them for good); Daisy's entrance waits for it.
+   A mode tapped before that is held by LOAD.gate(): the overlay comes back ("Getting Daisy ready…") and the tap runs the moment the models are in. */
 const LOAD = {
-  need: ['cart', 'daisy'], done: {}, finished: false, t0: performance.now(), readyAt: 0,
+  need: ['cart', 'daisy'], done: {}, started: false, finished: false, ready: false, t0: performance.now(), startAt: 0, readyAt: 0, q: [], held: [], after: [],
+  go(fn) { if (this.started) return true; this.q.push(fn); return false; }, // run fn now if loading has begun, else when it does
   step(k) { if (this.done[k]) return; this.done[k] = 1; this.render(); },
   render() {
     const n = this.need.filter(k => this.done[k]).length, el = document.getElementById('loadBar');
-    if (el) el.style.width = (20 + 80 * n / this.need.length) + '%';
-    if (n === this.need.length) this.finish();
+    if (el && !this.finished) el.style.width = (20 + 80 * n / this.need.length) + '%';
+    if (n === this.need.length) this.models();
   },
-  finish() {
-    if (this.finished) return; this.finished = true; this.readyAt = performance.now();
+  finish() { // the title is usable
+    if (this.finished) return; this.finished = true; this.finishedAt = performance.now();
     const el = document.getElementById('loading'); if (el) { el.classList.add('done'); el.hidden = true; }
     document.body.classList.remove('loading');
-    setTimeout(() => { try { if (typeof daisyVoice !== 'undefined' && daisyVoice !== 'browser') loadVoicePack(daisyVoice); } catch (e) {} }, 800); // only the selected Daisy voice; Paul's loads when he is used
+  },
+  start() { // scripts are in and the title is being drawn: fetch the cart and Daisy now, then her voice (the title DOM is already usable, so the overlay hides now)
+    if (this.started) return; this.started = true; this.startAt = performance.now(); this.finish();
+    try { if (famOn()) this.need = ['cart', 'daisy_family']; } catch (e) {} // Family mode shows only her Family outfit, so the everyday one waits (LOAD.after)
+    this.q.splice(0).forEach(f => { try { f(); } catch (e) {} });
+    setTimeout(() => this.models(), 12000);
+    this.render();
+  },
+  models() { // cart and Daisy are in
+    if (this.ready) return; this.ready = true; this.readyAt = performance.now();
+    const el = document.getElementById('loading'); if (el) { el.classList.add('done'); el.hidden = true; }
+    this.held.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } });
+    this.after.splice(0).forEach(f => { try { f(); } catch (e) {} });
+    setTimeout(() => { try { if (typeof daisyVoice !== 'undefined' && daisyVoice !== 'browser') loadVoicePack(daisyVoice); } catch (e) {} }, 300); // only the selected Daisy voice; Paul's loads when he is used
+  },
+  gate(fn) { // run fn now, or as soon as the models are in
+    if (this.ready) { fn(); return; }
+    this.held.push(fn); const el = document.getElementById('loading'), sub = el && el.querySelector('.lSub');
+    if (sub) sub.textContent = 'Getting Daisy ready…'; if (el) { el.classList.remove('done'); el.hidden = false; }
+    try { if (typeof daisyVoice !== 'undefined' && daisyVoice !== 'browser') loadVoicePack(daisyVoice); } catch (e) {}
   },
 };
-setTimeout(() => LOAD.finish(), 12000);
+// A mode tapped before the models are in waits for them (overlay: "Getting Daisy ready…") and then runs as if tapped just now.
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('#resumeBtn, #quickBtn, #startBtn, #driveBtn, #ttBtn, #rangeBtn, #dailyBtn') : null;
+  if (!b || LOAD.ready || b.__loadHeld) return;
+  e.stopImmediatePropagation(); e.preventDefault(); b.__loadHeld = true; LOAD.gate(() => { b.__loadHeld = false; b.click(); });
+}, true);
+window.addEventListener('keydown', e => {
+  if (LOAD.ready || (e.code !== 'Space' && e.code !== 'Enter') || typeof G === 'undefined' || G.state !== 'title' || (e.target && /^(BUTTON|SELECT|INPUT)$/.test(e.target.tagName))) return;
+  if (document.querySelector('#title .sheet:not(.hidden)') || !document.getElementById('premise').classList.contains('hidden')) return;
+  try { if (typeof audioInit === 'function' && !AC) audioInit(); } catch (err) {} // this tap is the first gesture: music must still start on it, even though the handler that would normally do it is skipped
+  e.stopImmediatePropagation(); e.preventDefault(); LOAD.gate(() => startGame());
+}, true);
 LOAD.render();
