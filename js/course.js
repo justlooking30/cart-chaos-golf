@@ -137,9 +137,12 @@ function rawHeight(x, z) {
 function knollAt(x, z) { // a rounded headland raised under the tee (hole option knoll: [x, z, radius, height])
   const k = H.knoll; if (!k) return 0; return k[3] * (1 - sstep(0, 1, Math.hypot(x - k[0], z - k[1]) / k[2]));
 }
+function moundAt(x, z) { // raised ground (hole option mounds: [[x, z, radius, height]]): a rise to a green on a hill, or a crest that hides it
+  let m = 0; for (const [mx, mz, mr, mh] of H.mounds || []) m += mh * (1 - sstep(0, 1, Math.hypot(x - mx, z - mz) / mr)); return m;
+}
 function landHeight(x, z) {
   if (x <= H.b.minX || x >= H.b.maxX || z <= H.b.minZ || z >= H.b.maxZ) return endlessLand(x, z); // the endless country beyond the course (world chunks)
-  let h = rawHeight(x, z) + knollAt(x, z);
+  let h = rawHeight(x, z) + knollAt(x, z) + moundAt(x, z);
   const [gx, gz, gr] = H.green, gw = 1 - sstep(gr + 1, gr + 13, Math.hypot(x - gx, z - gz));
   if (gw > 0) { const gh = H.greenH + (x - gx) * H.gTilt[0] + (z - gz) * H.gTilt[1] + Math.sin((x - gx) / 5.5 + H.seed) * Math.cos((z - gz) / 6.5) * .16; h += (gh - h) * gw; }
   const tw = 1 - sstep(0, 7, H.isle ? Math.hypot(x, z - 3) - 8 : Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
@@ -178,7 +181,7 @@ function prepTerrain() {
   const r = rng(H.seed + 77);
   H.teeH = 0; H.greenH = 0; H.gTilt = [0, 0]; H.waterLevels = [];
   H.teeH = rawHeight(0, 0) + knollAt(0, 0) + .3 + (H.teeLift || 0);
-  H.greenH = rawHeight(H.green[0], H.green[1]) + .15;
+  H.greenH = rawHeight(H.green[0], H.green[1]) + moundAt(H.green[0], H.green[1]) + .15;
   const a = r() * 6.28, m = .016 + r() * .012; H.gTilt = [Math.cos(a) * m, Math.sin(a) * m];
   H.water.forEach(([x, z, rad], p) => {
     let lo = 1e9; const R = rad * 1.35 + 2;
@@ -534,6 +537,7 @@ function loadHole(i, opts = {}) {
     return true;
   };
   const addTree = (x, z) => { const pine = r() < .3; trees.push({ x, z, y: heightAt(x, z), tr: .55 + r() * .3, cr: pine ? 3.2 + r() * 1.6 : 4.8 + r() * 3, h: pine ? 16 + r() * 8 : 13 + r() * 8, pine, tint: r() }); };
+  for (const [x, z] of H.plant || []) addTree(x, z); // hand-placed trees (hole option plant: [[x, z]]): a grove that splits a fairway, a pinch in a chute
   // lines of trees along both sides of the hole
   const path = [[0, -10], ...H.fairway, [H.green[0], H.green[1] + 20]];
   for (let k = 0; k < path.length - 1 && !H.sparse; k++) { // (an open, view-first hole skips the lines of trees)

@@ -5,7 +5,7 @@
 const G = {
   state: 'title', hole: 0, strokes: 0, scores: [], club: 0, aimYaw: Math.PI,
   ball: new V3(), shotFrom: new V3(), sim: null, meter: { phase: 0, v: 0, dir: 1, power: 0 },
-  enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'coast', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
+  len: (() => { try { const v = localStorage.getItem('ccg-len'); return v === 'full9' || v === 'quick' ? v : 'front3'; } catch (e) { return 'front3'; } })(), enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'coast', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
 };
 const cam = { pos: new V3(), yaw: Math.PI, pitch: -.15, roll: 0 };
 const player = { pos: new V3(), yaw: 0, stamina: 2.5 };
@@ -35,7 +35,8 @@ function autoClub() {
   return best;
 }
 
-function startGame() {
+function startGame(notQuick) {
+  if (G.len === 'quick' && notQuick !== true) { startQuick(); return; } // the Round selector on the title screen: Quick is the Warm-Up hole
   G.quick = false;
   document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
   audioInit(); roundClear(); G.hole = 0; G.scores = []; startHole();

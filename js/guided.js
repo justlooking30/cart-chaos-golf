@@ -85,6 +85,8 @@ function guidedPracticeCard() { // never hit a bad shot: offer to see Daisy's ot
     } else if (famOn() && LINES.bad.includes(line)) { GU.metBad = true; G.enc.guided = 'pep'; }
     else { GU.metGood = true; G.enc.guided = 'good'; }
   };
+  const baseHole = startHole;
+  startHole = function () { if (GU.on) { GU.did = {}; GU.aim0 = null; GU.t1 = GU.t2 = 0; GU.prevPhase = 0; } return baseHole.apply(this, arguments); }; // Restart hole: the coaching starts over
   const baseHelp = startHelpUp;
   startHelpUp = function () { const s = G.strokes; baseHelp(); if (GU.on) G.strokes = s; }; // a run-over in the guided hole costs no stroke
   const baseBack = backToTitle;
@@ -102,7 +104,7 @@ function gSet_(html) { if (html === gHtml) return; gHtml = html; gBody.innerHTML
 const K = s => `<kbd>${s}</kbd>`;
 function gPlace() { // under the HUD cards (or at the left in short landscape) so it never covers the ball, the meter or the controls
   const land = innerHeight <= 520 && innerWidth > innerHeight; let top = 8;
-  for (const id of land ? ['tl'] : ['tl', 'tr', 'chaseHud', 'bagBtn', 'drinkBtn', 'golfMenuBtn', 'meterWrap']) {
+  for (const id of land ? ['tl', 'golfMenuBtn'] : ['tl', 'tr', 'chaseHud', 'bagBtn', 'drinkBtn', 'golfMenuBtn', 'meterWrap']) {
     const el = $(id); if (!el || el.classList.contains('hidden') || $('hud').classList.contains('hidden') || getComputedStyle(el).display === 'none') continue;
     const r = el.getBoundingClientRect(); if (r.height && r.top < innerHeight * .3) top = Math.max(top, r.bottom + 6);
   }
@@ -124,6 +126,8 @@ function guidedText() { // what to say right now, '' for nothing
   if (s === 'aim') {
     if (G.pturn) return '';
     const now = performance.now(), m = G.meter, putt = G.club === PUTTER;
+    if (GU.prevPhase > 0 && m.phase === 0 && G.strokes === 0) { GU.did = {}; GU.aim0 = null; GU.t1 = 0; } // a cancelled swing: aim and club coaching comes back
+    GU.prevPhase = m.phase;
     if (G.strokes === 0) {
       if (GU.aim0 === null || GU.aim0 === undefined) { GU.aim0 = G.aimYaw; GU.club0 = G.club; GU.t0 = now; }
       if (m.phase > 0) { GU.did.aim = GU.did.club = true; return ''; }

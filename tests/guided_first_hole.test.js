@@ -41,7 +41,7 @@ async function tipClear(page) {
   return page.evaluate(() => {
     const t = document.getElementById('guideTip'); if (t.hidden) return true; const r = t.getBoundingClientRect(); const bad = [];
     const hit = (id, rr) => { if (rr && r.left < rr.right && rr.left < r.right && r.top < rr.bottom && rr.top < r.bottom) bad.push(id); };
-    for (const id of ['meterWrap', 'tSwing', 'tClub', 'tAimL', 'tAimR', 'tSprint', 'tSteal', 'joyZone', 'tl', 'tr']) { const el = document.getElementById(id); if (!el || el.classList.contains('hidden')) continue; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue; hit(id, el.getBoundingClientRect()); }
+    for (const id of ['meterWrap', 'tSwing', 'tClub', 'tAimL', 'tAimR', 'tSprint', 'tSteal', 'joyZone', 'tl', 'tr', 'golfMenuBtn', 'bagBtn', 'drinkBtn']) { const el = document.getElementById(id); if (!el || el.classList.contains('hidden')) continue; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue; hit(id, el.getBoundingClientRect()); }
     if (__golf.G.state === 'aim') { camera.updateMatrixWorld(true); const b = __golf.G.ball.clone().project(camera); hit('ball', { left: (b.x + 1) / 2 * innerWidth - 12, right: (b.x + 1) / 2 * innerWidth + 12, top: (1 - b.y) / 2 * innerHeight - 12, bottom: (1 - b.y) / 2 * innerHeight + 12 }); }
     return bad.length ? bad.join(',') : true;
   });
@@ -81,7 +81,15 @@ async function scenario(browser, view, scen) {
   ok(await page.evaluate(() => /already picked/.test(document.getElementById('guideTip').innerText)), `${tag}: club prompt says the suggested club is already chosen`);
   ok((await tipClear(page)) === true, `${tag}: club prompt clear (${await tipClear(page)})`);
   await shot(page, view, mode, '03-club');
-  await page.evaluate(() => { const G = __golf.G; G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z) + (document.body.dataset.bad ? 0 : 0); });
+  if (scen === 'bad') { // cancel a started swing, then Restart hole: the coaching comes back each time
+    await page.keyboard.press('Space'); await page.waitForFunction(() => __golf.G.meter.phase === 1); await page.keyboard.press('Escape');
+    ok(await waitTip(page, /1\. Aim/), `${tag}: after a swing cancel the aim coaching returns`);
+    await page.evaluate(() => { __golf.G.aimYaw += .2; }); ok(await waitTip(page, /2\. Club/), `${tag}: ...and the club coaching`);
+    await page.evaluate(() => { const b = document.getElementById('gmRestart'); GOLFMENU.open(); b.click(); });
+    ok(await waitTip(page, /1\. Aim/), `${tag}: after Restart hole the aim coaching returns`);
+    await page.evaluate(() => { __golf.G.aimYaw += .2; }); await waitTip(page, /2\. Club/);
+  }
+  await page.evaluate(() => { const G = __golf.G; G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); });
   if (scen === 'bad' || scen === 'family') await page.evaluate(() => { __golf.G.aimYaw += 1.15; }); // well off line: a bad shot
   await page.keyboard.press('Space'); await page.waitForFunction(() => __golf.G.meter.phase === 1);
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('swingTut')).display !== 'none'), `${tag}: the existing swing tutorial card shows`);
@@ -112,12 +120,14 @@ async function scenario(browser, view, scen) {
   } else if (scen === 'family') {
     ok(s1 === 'cart', `${tag}: a bad shot gets a pep talk, not a chase (${s1})`);
     ok(await waitTip(page, /no chase/), `${tag}: one line explains the pep talk and the ride`);
+    ok((await tipClear(page)) === true, `${tag}: pep prompt clear (${await tipClear(page)})`);
     await shot(page, view, mode, '05-pep');
     while ((await st(page)) === 'cart') { await page.keyboard.press('Space'); await page.waitForTimeout(150); }
     await page.waitForFunction(() => __golf.G.state === 'aim', null, { timeout: 120000 });
   } else {
     ok(s1 === 'cart', `${tag}: a good shot brings the cart over (${s1})`);
     ok(await waitTip(page, /good shot/), `${tag}: one line explains the visit`);
+    ok((await tipClear(page)) === true, `${tag}: visit prompt clear (${await tipClear(page)})`);
     await shot(page, view, mode, '05-visit');
     while ((await st(page)) === 'cart') { await page.keyboard.press('Space'); await page.waitForTimeout(150); }
     await page.waitForFunction(() => __golf.G.state === 'aim', null, { timeout: 120000 });
@@ -127,7 +137,7 @@ async function scenario(browser, view, scen) {
   await shot(page, view, mode, '08-result');
   if (scen === 'good' || scen === 'familygood') { // hole out without ever hitting a bad shot: Classic offers a labelled practice chase
     await page.evaluate(() => { const G = __golf.G, p = H.pinV; G.ball.set(p.x - 1.2, heightAt(p.x - 1.2, p.z) + BALL_R, p.z); G.club = PUTTER; G.aimYaw = yawTo(p.x - G.ball.x, p.z - G.ball.z); });
-    await page.waitForTimeout(300); ok(await waitTip(page, /on the green/), `${tag}: putting prompt on the green`); await shot(page, view, mode, '09-putt');
+    await page.waitForTimeout(300); ok(await waitTip(page, /on the green/), `${tag}: putting prompt on the green`); ok((await tipClear(page)) === true, `${tag}: putting prompt clear (${await tipClear(page)})`); await shot(page, view, mode, '09-putt');
     await swing(page);
     const fam = scen === 'familygood', btn = fam ? /pep talk/i : /practice a chase/i;
     await page.waitForFunction(re => document.getElementById('cardBtn') && new RegExp(re, 'i').test(document.getElementById('cardBtn').textContent), btn.source, { timeout: 120000 });
