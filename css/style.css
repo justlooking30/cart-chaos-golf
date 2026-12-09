@@ -219,6 +219,7 @@ body.touch #cigarAsk .dBtns button { padding: 8px 20px; font-size: calc(16px * v
 body.touch #helpPrompt { top: auto; bottom: calc(var(--iy) + 60px); min-height: 48px; width: max-content; max-width: 90vw; box-sizing: border-box; font-size: calc(22px * var(--ts, 1)); line-height: 1.2; }
 body.touch #helpSkip { right: var(--ir); bottom: var(--iy); min-height: 44px; display: flex; align-items: center; padding: 0 18px; }
 body.touch #pbubble { max-width: min(240px, calc(100vw - 24px)); }
+#stealWhy { position: absolute; right: var(--ir); bottom: calc(var(--iy) + 176px); max-width: 110px; text-align: center; font: 800 calc(13px * var(--ts, 1))/1.2 var(--display); color: var(--gold); text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.7); pointer-events: none; } #stealWhy:empty, #stealWhy.hidden { display: none; }
 body.touch #tSteal { opacity: .45; } body.touch #tSteal.ready { opacity: 1; background: rgba(255,97,89,.75); animation: stealPulse .5s infinite alternate; }
 @keyframes stealPulse { to { transform: scale(1.1); } }
 
@@ -312,6 +313,7 @@ body.touch #rangeHud .rBtns { justify-content: stretch; } body.touch #rangeHud .
   body.touch.ranging #msg { top: calc(max(6px, var(--sat)) + 118px); font-size: calc(20px * var(--ts, 1)); } body.touch.ranging #msg small { font-size: calc(12px * var(--ts, 1)); margin-top: 2px; } /* under the bar and the swing meter, not behind them */
 }
 /* range: the drink pill sits below the per-shot readout instead of under it */
+body.ranging.rPopOpen #drinkBtn { display: none !important; }
 body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 108px); bottom: auto; left: auto; right: max(8px, var(--sar)); height: 44px; }
 @media (orientation: landscape) and (max-height: 520px) { body.touch.ranging #drinkBtn { top: calc(max(6px, var(--sat)) + 160px); bottom: auto; } }
 /* slimmer top cards on phones: the stats flow inline so the hole name stays readable but the cards are 2-3 lines shorter */
