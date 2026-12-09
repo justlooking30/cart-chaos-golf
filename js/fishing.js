@@ -94,6 +94,8 @@ function fishCoachInit() {
 body.touch #fishCoach{top:auto;bottom:max(14px,calc(env(safe-area-inset-bottom) + 10px));width:clamp(220px,calc(100vw - 2*(max(16px,env(safe-area-inset-right) + 12px) + 184px)),400px);padding:8px 12px}
 body.touch #fishCoach .fcTxt{font-size:15px} body.touch #fishCoach .fcX{min-height:44px}
 @media (max-width:700px){body.touch #fishCoach{bottom:auto;top:calc(max(6px,env(safe-area-inset-top)) + 176px);left:max(10px,env(safe-area-inset-left));transform:none;width:min(300px,calc(100vw - 20px));padding:6px 12px}body.touch #fishCoach .fcX{margin-top:2px;min-height:44px}}
+@media (max-width:700px) and (orientation:portrait){body.touch #fishCoach{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 205px)}} /* portrait phones: above the joystick, clear of the top-left column (fish HUD, Daisy) */
+@media (orientation:landscape){html body.driving.touch.fcOn #hcNote{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 132px)}} /* landscape: the banner rides above the coach card instead of under it */
 body.touch.fcOn #fishHelp{display:none}
 #tFish.fcPulse{animation:fcRing 1s ease-in-out infinite;border-color:var(--gold);background:rgba(255,210,74,.45)}
 @keyframes fcRing{0%,100%{box-shadow:0 0 0 0 rgba(255,210,74,.9)}50%{box-shadow:0 0 0 12px rgba(255,210,74,0)}}

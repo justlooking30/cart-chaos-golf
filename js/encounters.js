@@ -249,6 +249,7 @@ function updateChase(dt) {
     const canSteal = dist < e.cfg.steal && Math.abs(cart.v) < e.cfg.stealV;
     $('stealPrompt').classList.toggle('hidden', !canSteal);
     $('tSteal').classList.toggle('on', canSteal);
+    $('stealWhy').textContent = canSteal ? '' : dist >= e.cfg.steal ? 'Get closer' : 'Her cart is too fast'; // why STEAL is faded (phones)
     if (canSteal && keys.KeyE) startSteal();
     else if (dist < 1.6 && Math.abs(cart.v) > 3.2) runOver();
     else if (e.hide >= 2.6) { // escaped by hiding
