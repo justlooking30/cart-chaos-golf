@@ -113,7 +113,7 @@ $('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQui
 
 /* ---------------- Input ---------------- */
 function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
-function toggleMute() { muted = !muted; if (master) master.gain.value = muted ? 0 : .5; if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); syncMute(); }
+function toggleMute() { muted = !muted; audioApplyVol(); if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); syncMute(); }
 function openSheet(id) { $(id).classList.remove('hidden'); const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); }
 function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); if (typeof parentLock === 'function') parentLock(); }
 const sheetOpen = () => !!document.querySelector('#title .sheet:not(.hidden)');
@@ -232,7 +232,7 @@ function touchMode(mode) {
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
   ['tAimL', 'tAimR', 'tClub', 'tSwing'].forEach(id => show(id, mode === 'aim'));
   ['joyZone', 'tSprint'].forEach(id => show(id, mode === 'chase' || mode === 'drive'));
-  show('tSteal', mode === 'chase'); show('tFish', false); // FISH is shown by updateHud only while the cart is a boat
+  show('tSteal', mode === 'chase'); show('stealWhy', mode === 'chase'); if (mode !== 'chase') $('stealWhy').textContent = ''; show('tFish', false); // FISH is shown by updateHud only while the cart is a boat
   $('tSprint').textContent = mode === 'drive' ? 'BOOST' : 'SPRINT'; $('tSprint').setAttribute('aria-label', mode === 'drive' ? 'Boost' : 'Sprint');
   if (mode !== 'chase' && mode !== 'drive') joyReset();
   for (const k of ['ArrowLeft', 'ArrowRight', 'KeyQ', 'Space', 'ShiftLeft', 'KeyF', 'KeyE']) keys[k] = false; // a button hidden mid-press never gets its pointerup
@@ -254,12 +254,13 @@ if (isTouch) {
   const rh = $('rangeHud'); $('rMore').onclick = e => { e.stopPropagation(); rh.classList.toggle('open'); };
   $('rMenu').addEventListener('click', () => rh.classList.remove('open'));
   addEventListener('pointerdown', e => { if (rh.classList.contains('open') && !rh.contains(e.target)) rh.classList.remove('open'); }, true);
+  new MutationObserver(() => document.body.classList.toggle('rPopOpen', rh.classList.contains('open'))).observe(rh, { attributes: true, attributeFilter: ['class'] }); // the drink button hides while the popover is open (css)
   const TSUB = { 'W / S drive · A / D steer · Shift boost · C camera · Esc menu': 'Joystick to drive and steer · BOOST for speed · Dots button for Camera / Menu',
     'Unlimited balls · up/down picks a club · Esc for the menu': 'Unlimited balls · CLUB picks a club · Menu to leave', 'Press R (or Repair) to fix the cart': 'Tap Repair to fix the cart', 'W to floor it, A/D to steer': 'Stick up to floor it, left / right to steer' };
   const showMsg0 = showMsg; showMsg = (text, sub = '', secs) => showMsg0(text, TSUB[sub] || sub, text === 'Free Drive' ? 3 : secs); // the drive intro clears after ~3 s
   const ch = $('chaseHelp'), fixCh = () => { const t = ch.textContent; let n = t;
-    if (/^Run to the glowing tree/.test(t)) n = 'Drag the stick to the glowing tree and keep its trunk between you and Daisy · tap STEAL to take her cart while it\'s slow';
-    else if (/^Hide behind/.test(t)) n = 'Drag the stick to run · hide behind a tree · tap STEAL to take her cart while it\'s slow';
+    if (/^Run to the glowing tree/.test(t)) n = 'Hide behind the glowing tree · or tap STEAL';
+    else if (/^Hide behind/.test(t)) n = 'Hide behind a tree · or tap STEAL';
     else if (/^W to floor/.test(t)) n = 'Stick up to floor it, left / right to steer. Keep away from her!';
     if (n !== t) ch.textContent = n; };
   new MutationObserver(fixCh).observe(ch, { childList: true, characterData: true, subtree: true }); fixCh();
