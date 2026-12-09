@@ -1,0 +1,23 @@
+ok   iPhone 390x844: club box shown on your turn
+ok   iPhone 390x844: club box hidden during Paul's turn
+ok   iPhone 390x844: Paul's behind-you bubble hidden while Daisy's cart is on screen
+ok   iPhone 390x844: otherwise pinned near the top (200)
+ok   iPhone 390x844: no page errors 
+ok   SE 375x667: club box shown on your turn
+ok   SE 375x667: club box hidden during Paul's turn
+ok   SE 375x667: Paul's behind-you bubble hidden while Daisy's cart is on screen
+ok   SE 375x667: otherwise pinned near the top (200)
+ok   SE 375x667: no page errors 
+ok   iPad 1024x1366: club box shown on your turn
+ok   iPad 1024x1366: club box hidden during Paul's turn
+ok   iPad 1024x1366: Paul's behind-you bubble hidden while Daisy's cart is on screen
+ok   iPad 1024x1366: otherwise pinned near the top (200)
+ok   iPad 1024x1366: no page errors 
+ok   desktop 1280x800: club box shown on your turn
+ok   desktop 1280x800: club box hidden during Paul's turn
+ok   desktop 1280x800: Paul's behind-you bubble hidden while Daisy's cart is on screen
+ok   desktop 1280x800: otherwise pinned near the top (200)
+ok   desktop 1280x800: no page errors 
+ok   phone: drinks menu does not open while the cart is moving
+ok   phone: drinks menu opens when stopped
+ok   phone drinks: no page errors

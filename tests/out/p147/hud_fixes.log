@@ -1,0 +1,39 @@
+PASS chaos phone-portrait range: popover open, drink button does not overlap it (drink shown: false)
+PASS chaos phone-portrait range: popover closed, drink button is back
+PASS chaos phone-portrait range left
+PASS chaos phone-portrait chase: help line is short (33 chars: "Hide behind a tree · or tap STEAL")
+PASS chaos phone-portrait chase: STEAL faded and says why when far ("Get closer")
+PASS chaos phone-portrait chase: no reason shown once STEAL is available ("", on=true)
+PASS chaos small-phone range: popover open, drink button does not overlap it (drink shown: false)
+PASS chaos small-phone range: popover closed, drink button is back
+PASS chaos small-phone range left
+PASS chaos small-phone chase: help line is short (33 chars: "Hide behind a tree · or tap STEAL")
+PASS chaos small-phone chase: STEAL faded and says why when far ("Get closer")
+PASS chaos small-phone chase: no reason shown once STEAL is available ("", on=true)
+PASS chaos phone-landscape range: popover open, drink button does not overlap it (drink shown: false)
+PASS chaos phone-landscape range: popover closed, drink button is back
+PASS chaos phone-landscape range left
+PASS chaos phone-landscape chase: help line is short (33 chars: "Hide behind a tree · or tap STEAL")
+PASS chaos phone-landscape chase: STEAL faded and says why when far ("Get closer")
+PASS chaos phone-landscape chase: no reason shown once STEAL is available ("", on=true)
+PASS family phone-portrait range: popover open, drink button does not overlap it (drink shown: false)
+PASS family phone-portrait range: popover closed, drink button is back
+PASS family phone-portrait range left
+PASS family phone-portrait chase: help line is short (33 chars: "Hide behind a tree · or tap STEAL")
+PASS family phone-portrait chase: STEAL faded and says why when far ("Get closer")
+PASS family phone-portrait chase: no reason shown once STEAL is available ("", on=true)
+PASS family small-phone range: popover open, drink button does not overlap it (drink shown: false)
+PASS family small-phone range: popover closed, drink button is back
+PASS family small-phone range left
+PASS family small-phone chase: help line is short (33 chars: "Hide behind a tree · or tap STEAL")
+PASS family small-phone chase: STEAL faded and says why when far ("Get closer")
+PASS family small-phone chase: no reason shown once STEAL is available ("", on=true)
+PASS family phone-landscape range: popover open, drink button does not overlap it (drink shown: false)
+PASS family phone-landscape range: popover closed, drink button is back
+PASS family phone-landscape range left
+PASS family phone-landscape chase: help line is short (33 chars: "Hide behind a tree · or tap STEAL")
+PASS family phone-landscape chase: STEAL faded and says why when far ("Get closer")
+PASS family phone-landscape chase: no reason shown once STEAL is available ("", on=true)
+PASS toast waits while fishing (shown=false, queued=1)
+PASS toast shows once fishing ends (queued=0, shown=1)
+ALL PASSED
