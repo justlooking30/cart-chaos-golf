@@ -33,6 +33,7 @@ addEventListener('keydown', e => { // Space / Enter on the offer starts the guid
 
 /* ---------------- Start / skip / finish ---------------- */
 function guidedStart() {
+  if (!LOAD.ready) { LOAD.gate(guidedStart); return; } // a tap before the models are in waits for them ("Getting Daisy ready…"), like every other mode
   audioInit(); guidedOfferHide();
   if (!G.quickPrev) G.quickPrev = { diff: G.diff, vsPaul: G.vsPaul };
   G.diff = 'easy'; G.vsPaul = false; G.quick = true;
@@ -101,7 +102,7 @@ function gSet_(html) { if (html === gHtml) return; gHtml = html; gBody.innerHTML
 const K = s => `<kbd>${s}</kbd>`;
 function gPlace() { // under the HUD cards (or at the left in short landscape) so it never covers the ball, the meter or the controls
   const land = innerHeight <= 520 && innerWidth > innerHeight; let top = 8;
-  for (const id of land ? ['tl'] : ['tl', 'tr', 'chaseHud', 'bagBtn', 'drinkBtn']) {
+  for (const id of land ? ['tl'] : ['tl', 'tr', 'chaseHud', 'bagBtn', 'drinkBtn', 'golfMenuBtn', 'meterWrap']) {
     const el = $(id); if (!el || el.classList.contains('hidden') || $('hud').classList.contains('hidden') || getComputedStyle(el).display === 'none') continue;
     const r = el.getBoundingClientRect(); if (r.height && r.top < innerHeight * .3) top = Math.max(top, r.bottom + 6);
   }

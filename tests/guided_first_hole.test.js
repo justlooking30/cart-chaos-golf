@@ -66,7 +66,11 @@ async function scenario(browser, view, scen) {
   const fit = await page.evaluate(() => { const b = document.getElementById('guidedGo').getBoundingClientRect(), s = document.getElementById('guidedSkipMenu').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && s.bottom <= innerHeight && s.left >= 0 && s.right <= innerWidth && b.height >= 44 && s.height >= 40; });
   ok(fit, `${tag}: Play button and Skip link fit and are tappable`);
   await shot(page, view, mode, '01-offer'); await fast(page, true);
-  await page.click('#guidedGo');
+  if (scen === 'bad') { // a tap before the models are in waits for them, then starts the guided hole
+    await page.evaluate(() => { LOAD.ready = false; }); await page.click('#guidedGo'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => __golf.G.state === 'title' && !document.getElementById('loading').hidden && /Getting Daisy ready/.test(document.getElementById('loading').innerText)), `${tag}: an early tap shows "Getting Daisy ready…" and waits`);
+    await page.evaluate(() => { LOAD.ready = false; LOAD.models(); });
+  } else await page.click('#guidedGo');
   await page.waitForFunction(() => __golf.G.state === 'aim');
   ok(await page.evaluate(() => __golf.G.quick && __golf.guided.on && H.name === 'Warm-Up'), `${tag}: the Warm-Up hole is running`);
   ok(await waitTip(page, /aim/), `${tag}: aim prompt`); ok((await tipClear(page)) === true, `${tag}: aim prompt clear of ball/controls (${await tipClear(page)})`);
