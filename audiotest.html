@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cart Chaos Golf: audio audition</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; background: #14202a; color: #eef3f6; margin: 0; padding: 16px; max-width: 760px; margin-inline: auto; }
+  h1 { font-size: 1.3rem; } h2 { font-size: 1.05rem; margin: 22px 0 6px; border-bottom: 1px solid #355; padding-bottom: 4px; }
+  p.n { color: #9fb4c0; margin: 4px 0 10px; font-size: .9rem; }
+  .row { display: flex; align-items: center; gap: 10px; margin: 6px 0; flex-wrap: wrap; } .row small { color: #9fb4c0; }
+  button { font: inherit; padding: 8px 14px; border-radius: 999px; border: 1px solid #567; background: #223646; color: #eef3f6; cursor: pointer; }
+  button.on { background: #f2c14e; color: #2b1300; border-color: #f2c14e; }
+  .grid { display: flex; flex-wrap: wrap; gap: 8px; }
+</style></head><body>
+<h1>Cart Chaos Golf: audio audition</h1>
+<p class="n">Everything you hear in the game, one click each. Press anything first (browsers only start sound after a tap). Volumes are the same Music / Effects levels as the game's Settings. See docs/audio.md.</p>
+<div class="row"><b>Music volume</b><span id="mv"></span> <b>Effects volume</b><span id="fv"></span> <button id="mute">Mute (M)</button></div>
+<h2>Music</h2><p class="n">Each track loops at a fixed tempo and key. Click to start it, click again to stop. “Chase ends” plays the short jingle the game uses when Daisy gives up.</p>
+<div id="tracks"></div><div class="row"><button id="stinger">Chase ends (jingle)</button></div>
+<h2>Ambience</h2><p class="n">The beds the game fades in by location. Toggle any mix.</p><div id="amb" class="grid"></div>
+<h2>Sound effects</h2><p class="n">Club-specific hits and surface-specific landings are in the first two groups. The rest are the names the game calls.</p>
+<div id="clubs" class="grid"></div><div id="lands" class="grid" style="margin-top:8px"></div><div id="fx" class="grid" style="margin-top:8px"></div>
+<script src="js/synth.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const once = () => { audioInit(); if (AC && AC.state !== 'running') AC.resume(); };
+addEventListener('pointerdown', once, true); addEventListener('keydown', once, true);
+function mk(parent, text, fn, cls) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { once(); fn(b); }; if (cls) b.className = cls; parent.appendChild(b); return b; }
+for (const [kind, host] of [['music', $('mv')], ['fx', $('fv')]]) VOL_NAMES.forEach((n, i) => { const b = mk(host, n, () => { setAudioVol(kind, i); sync(); }); b.dataset.vol = kind; b.dataset.lvl = i; b.classList.add('volBtn'); });
+function sync() { document.querySelectorAll('.volBtn').forEach(b => b.classList.toggle('on', +b.dataset.lvl === audioVol[b.dataset.vol])); $('mute').classList.toggle('on', muted); }
+$('mute').onclick = () => { once(); muted = !muted; audioApplyVol(); sync(); }; addEventListener('keydown', e => { if (e.code === 'KeyM') $('mute').click(); });
+const tracks = $('tracks'), tb = {};
+for (const id of Object.keys(MUSIC)) { const t = MUSIC[id], row = document.createElement('div'); row.className = 'row'; tracks.appendChild(row);
+  tb[id] = mk(row, '▶ ' + t.name, b => { const on = SND.cur && SND.cur.id === id && !SND.cur.dead; if (on) musicStop(.3); else musicPlay(id, .3); setTimeout(upd, 50); });
+  const s = document.createElement('small'); s.textContent = `${t.bpm} bpm · ${t.key} · ${t.c.bars} bars · ${(t.c.len * 60 / t.bpm / 4).toFixed(1)} s loop · ${t.use}`; row.appendChild(s); }
+function upd() { for (const id in tb) tb[id].classList.toggle('on', !!(SND.cur && SND.cur.id === id && !SND.cur.dead)); }
+$('stinger').onclick = () => { once(); musicStinger(); };
+const mix = {}; SND.force = {};
+for (const [k, label] of [['wind', 'Breeze'], ['birds', 'Birdsong'], ['surf', 'Surf'], ['gulls', 'Gulls'], ['rumble', 'Volcano rumble'], ['fly', 'Flight wind'], ['skid', 'Skid'], ['boat', 'Boat motor']])
+  mk($('amb'), label, b => { SND.force[k] = SND.force[k] ? 0 : 1; b.classList.toggle('on', !!SND.force[k]); });
+for (const [c, n] of [['wood', 'Driver / wood'], ['iron', 'Iron'], ['wedge', 'Wedge'], ['putter', 'Putter']]) mk($('clubs'), 'Hit: ' + n, () => { const o = window.clubKind; window.clubKind = () => c; try { c === 'putter' ? sfx.putt() : sfx.thwack(); } finally { window.clubKind = o; } });
+for (const k of ['turf', 'rough', 'green', 'sand', 'water']) mk($('lands'), 'Land: ' + k, () => landSound(k, 1));
+for (const n of Object.keys(sfx)) mk($('fx'), n, () => sfx[n]());
+sync();
+</script></body></html>
