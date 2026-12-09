@@ -61,3 +61,5 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focu
 @media (max-width: 520px), (max-height: 520px) {
   body.touch #tl .sub, body.touch #tl .kv, body.touch #tr .sub, body.touch #tr .kv { font-size: calc(var(--hud-min) * var(--ts, 1)); line-height: calc(17px * var(--ts, 1)); }
 }
+/* the 13px corner text makes the top cards a little taller at Large / Extra large: keep the hole banner clear of the chips under them */
+@media (orientation: portrait) { html[data-text-size="large"] #msg, html[data-text-size="xl"] #msg { top: max(22%, 186px); } }
