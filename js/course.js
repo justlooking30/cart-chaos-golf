@@ -656,17 +656,9 @@ function gullUpdate(t) {
     g.position.set(H.gullAt[0] + Math.cos(a) * u.rad * 1.5, H.seaY + u.h + Math.sin(t * .7 + u.ph) * 1.5, H.gullAt[1] + Math.sin(a) * u.rad);
     g.rotation.y = -a; g.rotation.z = .25; const f = Math.sin(t * 5 + u.ph * 3) * .55; u.pl.rotation.z = f; u.pr.rotation.z = -f; }
 }
-let surfNodes = null;
-function setSurf(on) { // waves on the rocks below and the odd gull
-  if (!AC) { G.wantSurf = on; return; }
-  if (on && !surfNodes) {
-    const n = AC.sampleRate * 2, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
-    const g = AC.createGain(); g.gain.value = .05; const lfo = AC.createOscillator(); lfo.frequency.value = .09; const lg = AC.createGain(); lg.gain.value = .045; lfo.connect(lg); lg.connect(g.gain);
-    src.connect(lp); lp.connect(g); g.connect(master); src.start(); lfo.start(); surfNodes = { src, lfo, g };
-  } else if (!on && surfNodes) { surfNodes.src.stop(); surfNodes.lfo.stop(); surfNodes = null; }
-}
-function gull() { if (!AC) return; const t0 = AC.currentTime; for (let k = 0; k < 2 + (Math.random() * 3 | 0); k++) tone(1900 - Math.random() * 300, .22, 'triangle', .035, -700, k * .28); void t0; }
+// Surf, gulls, birds and wind are ambience beds now (synth.js), driven by where you are; these two stay so older callers still work.
+function setSurf(on) { G.wantSurf = false; }
+function gull() {}
 rippleTex.repeat.set(6, 6);
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x1d3c3a, roughness: .08, metalness: .1, normalMap: rippleTex, normalScale: new THREE.Vector2(.12, .12), envMapIntensity: 1.2 });
 

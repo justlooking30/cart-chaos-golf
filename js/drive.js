@@ -141,8 +141,8 @@ function updateDrive(dt) {
   if (MIX.holding && !MIX.active && DRV.serveT <= 0 && !SERVE.on) clearMix();
   // Daisy's commentary
   DRV.fast = Math.abs(cart.v) > 30 ? DRV.fast + dt : 0;
-  if (DRV.fast > 3) { DRV.fast = -6; say(pick(RIDE_LINES.fast), 2); }
-  DRV.talkT -= dt; if (DRV.talkT < 0) { DRV.talkT = 14 + Math.random() * 10; if (bubble.until < performance.now() / 1000) say(pick(RIDE_LINES.idle), 2.8); }
+  if (DRV.fast > 3) { DRV.fast = -6; if (!SI.on) say(pick(RIDE_LINES.fast), 2); } // (no ride quips on the secret island: Flo and Island Paul do the talking there)
+  DRV.talkT -= dt; if (DRV.talkT < 0) { DRV.talkT = 14 + Math.random() * 10; if (!SI.on && bubble.until < performance.now() / 1000) say(pick(RIDE_LINES.idle), 2.8); }
   // camera
   const f = cartFwd();
   // while Daisy mixes and the cart is slow, the chase camera swings round to her side for a closer look

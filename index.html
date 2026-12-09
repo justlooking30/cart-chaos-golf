@@ -119,6 +119,10 @@
       <small class="setDesc">Daisy loads your bag on her cart, hands you each club and wipes it down after every shot. Tap to skip her.</small></div>
     <div class="setRow"><div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" class="tog" role="switch" aria-checked="true">On</button></div>
       <small class="setDesc">Music, effects and Daisy's voice.</small></div>
+    <div class="voiceRow" role="radiogroup" aria-label="Music volume"><span>Music</span>
+      <button type="button" class="volBtn" data-vol="music" data-lvl="0" role="radio">Off</button><button type="button" class="volBtn" data-vol="music" data-lvl="1" role="radio">Low</button><button type="button" class="volBtn" data-vol="music" data-lvl="2" role="radio">High</button></div>
+    <div class="voiceRow" role="radiogroup" aria-label="Effects volume"><span>Effects</span>
+      <button type="button" class="volBtn" data-vol="fx" data-lvl="0" role="radio">Off</button><button type="button" class="volBtn" data-vol="fx" data-lvl="1" role="radio">Low</button><button type="button" class="volBtn" data-vol="fx" data-lvl="2" role="radio">High</button></div>
     <div class="adultBox"><b>Adult content</b>
       <div class="setRow"><div class="voiceRow"><span>Alcohol &amp; cigars</span> <button type="button" id="alcBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
         <small class="setDesc">Beer, seltzer and cocktails on Daisy's menu, and her cigar offers.</small></div>
@@ -165,11 +169,11 @@
       <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r128 and GLTFLoader · MIT</li>
       <li>Fredoka and Nunito fonts · SIL Open Font License 1.1 (OFL)</li>
       <li>Leaderboard name filter: a trimmed subset of the <a href="https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words" target="_blank" rel="noopener">LDNOOBW word list</a> · CC-BY-4.0</li>
-      <li>Licence texts are in vendor/LICENSES.md. The cart, the music and the sound effects are original.</li>
+      <li>Licence texts are in vendor/LICENSES.md. The cart, the music, the ambience and the sound effects are original: they are generated in code (no recordings, nothing downloaded).</li>
     </ul>
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
-    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best. Together they hold your voice, passenger, difficulty, graphics quality, text size, caddy mode and adult-content settings, your best times, your best volcano putting score, your leaderboard name, challenge progress, your best Daily Challenge times, whether a round is in progress and which tips you have already seen.</p>
+    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. The keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-pax, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best. Together they hold your voice, passenger, difficulty, graphics quality, text size, caddy mode and adult-content settings, your best times, your best volcano putting score, your leaderboard name, challenge progress, your best Daily Challenge times, whether a round is in progress and which tips you have already seen.</p>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
     <p class="priv">To erase your data, clear this site's data in your browser or delete the app.</p>
@@ -229,6 +233,7 @@
 <script src="js/course.js"></script>
 <script src="js/world.js"></script>
 <script src="js/cart.js"></script>
+<script src="js/synth.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/golf.js"></script>
 <script src="js/encounters.js"></script>

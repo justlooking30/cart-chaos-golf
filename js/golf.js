@@ -134,8 +134,8 @@ function stepBall(dt) {
       if (surf === 'water') return ballStop('water');
       if (surf === 'ob') return ballStop('ob');
       const S = SURF[surf];
-      if (Math.abs(s.vel.y) > 1.5 && S.rest > 0) { s.vel.y = -s.vel.y * S.rest; s.vel.x *= S.keep; s.vel.z *= S.keep; sfx.thud(); }
-      else { s.vel.y = 0; s.mode = 'roll'; if (surf === 'bunker') { s.vel.set(0, 0, 0); } }
+      if (Math.abs(s.vel.y) > 1.5 && S.rest > 0) { s.vel.y = -s.vel.y * S.rest; s.vel.x *= S.keep; s.vel.z *= S.keep; sfx.land(); }
+      else { if (Math.abs(s.vel.y) > 1.5) sfx.land(); s.vel.y = 0; s.mode = 'roll'; if (surf === 'bunker') { s.vel.set(0, 0, 0); } }
     }
   } else {
     const surf = surfAt(b.x, b.z);

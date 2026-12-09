@@ -12,7 +12,8 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `course.js` | Building a hole: terrain heights, bridges, hills, coast, trees, grass, water, rocks, `loadHole()` |
 | `world.js` | Endless world: terrain chunks streamed around the viewer (`W`, `worldUpdate()`) |
 | `cart.js` | Ball, aim guide, the cart and Daisy (`makeGirl()`, `poseGirl()`, `cartDrive()`) |
-| `audio.js` | Sound effects, Daisy's voice packs (`voices/*.js`) and browser speech (`speak()`, `say()`) |
+| `synth.js` | All generated sound: WebAudio graph, Music and Effects volumes, `sfx`, the music sequencer and its six tracks, ambience beds, engine (see `docs/audio.md`; `audiotest.html` auditions it) |
+| `audio.js` | Daisy's voice packs (`voices/*.js`), browser speech (`speak()`, `say()`) and audio interruption handling |
 | `golf.js` | Game state `G`, starting holes, aiming, the swing meter, ball flight and scoring a shot |
 | `encounters.js` | Daisy between shots: congratulations, chases, running you over, stealing her cart |
 | `drive.js` | Free Drive physics, airtime and jumps |

@@ -98,7 +98,7 @@ const RAD = { bus: null, timer: 0, next: 0, step: 0, station: 0, noiseBuf: null 
 const rf = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 function radInit() {
   if (RAD.bus || !AC) return;
-  RAD.bus = AC.createGain(); RAD.bus.gain.value = .5; RAD.lp = AC.createBiquadFilter(); RAD.lp.type = 'lowpass'; RAD.lp.frequency.value = 9000; RAD.bus.connect(RAD.lp); RAD.lp.connect(master);
+  RAD.bus = AC.createGain(); RAD.bus.gain.value = .5; RAD.lp = AC.createBiquadFilter(); RAD.lp.type = 'lowpass'; RAD.lp.frequency.value = 9000; RAD.bus.connect(RAD.lp); RAD.lp.connect(musBus);
   const n = AC.sampleRate; RAD.noiseBuf = AC.createBuffer(1, n, AC.sampleRate); const d = RAD.noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
 }
 function rNote(t, f, dur, type, vol, o = {}) {
