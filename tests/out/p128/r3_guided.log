@@ -1,0 +1,237 @@
+PASS iphone390/bad: first launch asks Family / Classic
+PASS iphone390/bad: the offer replaces the menu
+PASS iphone390/bad: the full menu is hidden
+PASS iphone390/bad: Play button and Skip link fit and are tappable
+PASS iphone390/bad: an early tap shows "Getting Daisy ready…" and waits
+PASS iphone390/bad: the Warm-Up hole is running
+PASS iphone390/bad: aim prompt
+PASS iphone390/bad: aim prompt clear of ball/controls (true)
+PASS iphone390/bad: aim prompt gives way to the club prompt
+PASS iphone390/bad: club prompt says the suggested club is already chosen
+PASS iphone390/bad: club prompt clear (true)
+PASS iphone390/bad: after a swing cancel the aim coaching returns
+PASS iphone390/bad: ...and the club coaching
+PASS iphone390/bad: after Restart hole the aim coaching returns
+PASS iphone390/bad: the existing swing tutorial card shows
+PASS iphone390/bad: aim/club prompts are gone once the swing starts
+PASS iphone390/bad: a bad shot starts the chase (chase)
+PASS iphone390/bad: chase coaching shows the three ways out
+PASS iphone390/bad: coaching names run / hide / steal with the control and why STEAL is not ready
+PASS iphone390/bad: the first chase is gentler
+PASS iphone390/bad: chase coaching clear of controls (true)
+PASS iphone390/bad: steal status is explained while she hunts
+PASS iphone390/bad: run-over prompt says no stroke
+PASS iphone390/bad: the run-over cost no stroke
+PASS iphone390/bad: result / putting prompt on the next shot
+PASS iphone390/bad: result prompt clear (true)
+PASS iphone390/bad: "You're ready" card lists the four choices and Settings
+PASS iphone390/bad: ready card fits the screen
+PASS iphone390/bad: flag stored
+PASS iphone390/bad: back on the normal title screen
+PASS iphone390/bad: after a reload there is no offer
+PASS iphone390/bad: Replay tutorial in Settings starts the guided hole
+PASS iphone390/bad: no page errors 
+PASS iphone390/family: first launch asks Family / Classic
+PASS iphone390/family: the offer replaces the menu
+PASS iphone390/family: the full menu is hidden
+PASS iphone390/family: Play button and Skip link fit and are tappable
+PASS iphone390/family: the Warm-Up hole is running
+PASS iphone390/family: aim prompt
+PASS iphone390/family: aim prompt clear of ball/controls (true)
+PASS iphone390/family: aim prompt gives way to the club prompt
+PASS iphone390/family: club prompt says the suggested club is already chosen
+PASS iphone390/family: club prompt clear (true)
+PASS iphone390/family: the existing swing tutorial card shows
+PASS iphone390/family: aim/club prompts are gone once the swing starts
+PASS iphone390/family: a bad shot gets a pep talk, not a chase (cart)
+PASS iphone390/family: one line explains the pep talk and the ride
+PASS iphone390/family: pep prompt clear (true)
+PASS iphone390/family: result / putting prompt on the next shot
+PASS iphone390/family: result prompt clear (true)
+PASS iphone390/family: "You're ready" card lists the four choices and Settings
+PASS iphone390/family: ready card fits the screen
+PASS iphone390/family: flag stored
+PASS iphone390/family: back on the normal title screen
+PASS iphone390/family: after a reload there is no offer
+PASS iphone390/family: Replay tutorial in Settings starts the guided hole
+PASS iphone390/family: no page errors 
+PASS iphone390/good: first launch asks Family / Classic
+PASS iphone390/good: the offer replaces the menu
+PASS iphone390/good: the full menu is hidden
+PASS iphone390/good: Play button and Skip link fit and are tappable
+PASS iphone390/good: the Warm-Up hole is running
+PASS iphone390/good: aim prompt
+PASS iphone390/good: aim prompt clear of ball/controls (true)
+PASS iphone390/good: aim prompt gives way to the club prompt
+PASS iphone390/good: club prompt says the suggested club is already chosen
+PASS iphone390/good: club prompt clear (true)
+PASS iphone390/good: the existing swing tutorial card shows
+PASS iphone390/good: aim/club prompts are gone once the swing starts
+PASS iphone390/good: a good shot brings the cart over (cart)
+PASS iphone390/good: one line explains the visit
+PASS iphone390/good: visit prompt clear (true)
+PASS iphone390/good: result / putting prompt on the next shot
+PASS iphone390/good: result prompt clear (true)
+PASS iphone390/good: putting prompt on the green
+PASS iphone390/good: putting prompt clear (true)
+PASS iphone390/good: the practice beat is offered after holing out
+PASS iphone390/good: practice chase is coached
+PASS iphone390/good: "You're ready" card lists the four choices and Settings
+PASS iphone390/good: ready card fits the screen
+PASS iphone390/good: flag stored
+PASS iphone390/good: back on the normal title screen
+PASS iphone390/good: after a reload there is no offer
+PASS iphone390/good: Replay tutorial in Settings starts the guided hole
+PASS iphone390/good: no page errors 
+PASS iphone390/familygood: first launch asks Family / Classic
+PASS iphone390/familygood: the offer replaces the menu
+PASS iphone390/familygood: the full menu is hidden
+PASS iphone390/familygood: Play button and Skip link fit and are tappable
+PASS iphone390/familygood: the Warm-Up hole is running
+PASS iphone390/familygood: aim prompt
+PASS iphone390/familygood: aim prompt clear of ball/controls (true)
+PASS iphone390/familygood: aim prompt gives way to the club prompt
+PASS iphone390/familygood: club prompt says the suggested club is already chosen
+PASS iphone390/familygood: club prompt clear (true)
+PASS iphone390/familygood: the existing swing tutorial card shows
+PASS iphone390/familygood: aim/club prompts are gone once the swing starts
+PASS iphone390/familygood: a good shot brings the cart over (cart)
+PASS iphone390/familygood: one line explains the visit
+PASS iphone390/familygood: visit prompt clear (true)
+PASS iphone390/familygood: result / putting prompt on the next shot
+PASS iphone390/familygood: result prompt clear (true)
+PASS iphone390/familygood: putting prompt on the green
+PASS iphone390/familygood: putting prompt clear (true)
+PASS iphone390/familygood: the practice beat is offered after holing out
+PASS iphone390/familygood: pep-talk demo is explained
+PASS iphone390/familygood: "You're ready" card lists the four choices and Settings
+PASS iphone390/familygood: ready card fits the screen
+PASS iphone390/familygood: flag stored
+PASS iphone390/familygood: back on the normal title screen
+PASS iphone390/familygood: after a reload there is no offer
+PASS iphone390/familygood: Replay tutorial in Settings starts the guided hole
+PASS iphone390/familygood: no page errors 
+PASS iphone390/skip: "Skip to menu" shows the normal title and remembers it
+PASS iphone390/skip: a returning player never sees the offer
+PASS iphone390/skip: Skip tutorial hides the prompts, keeps the hole and stores the flag
+PASS iphone390/skip: the hole carries on as a normal quick round
+PASS iphone390/skip: no page errors 
+PASS desktop/bad: first launch asks Family / Classic
+PASS desktop/bad: the offer replaces the menu
+PASS desktop/bad: the full menu is hidden
+PASS desktop/bad: Play button and Skip link fit and are tappable
+PASS desktop/bad: an early tap shows "Getting Daisy ready…" and waits
+PASS desktop/bad: the Warm-Up hole is running
+PASS desktop/bad: aim prompt
+PASS desktop/bad: aim prompt clear of ball/controls (true)
+PASS desktop/bad: aim prompt gives way to the club prompt
+PASS desktop/bad: club prompt says the suggested club is already chosen
+PASS desktop/bad: club prompt clear (true)
+PASS desktop/bad: after a swing cancel the aim coaching returns
+PASS desktop/bad: ...and the club coaching
+PASS desktop/bad: after Restart hole the aim coaching returns
+PASS desktop/bad: the existing swing tutorial card shows
+PASS desktop/bad: aim/club prompts are gone once the swing starts
+PASS desktop/bad: a bad shot starts the chase (chase)
+PASS desktop/bad: chase coaching shows the three ways out
+PASS desktop/bad: coaching names run / hide / steal with the control and why STEAL is not ready
+PASS desktop/bad: the first chase is gentler
+PASS desktop/bad: chase coaching clear of controls (true)
+PASS desktop/bad: steal status is explained while she hunts
+PASS desktop/bad: run-over prompt says no stroke
+PASS desktop/bad: the run-over cost no stroke
+PASS desktop/bad: result / putting prompt on the next shot
+PASS desktop/bad: result prompt clear (true)
+PASS desktop/bad: "You're ready" card lists the four choices and Settings
+PASS desktop/bad: ready card fits the screen
+PASS desktop/bad: flag stored
+PASS desktop/bad: back on the normal title screen
+PASS desktop/bad: after a reload there is no offer
+PASS desktop/bad: Replay tutorial in Settings starts the guided hole
+PASS desktop/bad: no page errors 
+PASS desktop/family: first launch asks Family / Classic
+PASS desktop/family: the offer replaces the menu
+PASS desktop/family: the full menu is hidden
+PASS desktop/family: Play button and Skip link fit and are tappable
+PASS desktop/family: the Warm-Up hole is running
+PASS desktop/family: aim prompt
+PASS desktop/family: aim prompt clear of ball/controls (true)
+PASS desktop/family: aim prompt gives way to the club prompt
+PASS desktop/family: club prompt says the suggested club is already chosen
+PASS desktop/family: club prompt clear (true)
+PASS desktop/family: the existing swing tutorial card shows
+PASS desktop/family: aim/club prompts are gone once the swing starts
+PASS desktop/family: a bad shot gets a pep talk, not a chase (cart)
+PASS desktop/family: one line explains the pep talk and the ride
+PASS desktop/family: pep prompt clear (true)
+PASS desktop/family: result / putting prompt on the next shot
+PASS desktop/family: result prompt clear (true)
+PASS desktop/family: "You're ready" card lists the four choices and Settings
+PASS desktop/family: ready card fits the screen
+PASS desktop/family: flag stored
+PASS desktop/family: back on the normal title screen
+PASS desktop/family: after a reload there is no offer
+PASS desktop/family: Replay tutorial in Settings starts the guided hole
+PASS desktop/family: no page errors 
+PASS desktop/good: first launch asks Family / Classic
+PASS desktop/good: the offer replaces the menu
+PASS desktop/good: the full menu is hidden
+PASS desktop/good: Play button and Skip link fit and are tappable
+PASS desktop/good: the Warm-Up hole is running
+PASS desktop/good: aim prompt
+PASS desktop/good: aim prompt clear of ball/controls (true)
+PASS desktop/good: aim prompt gives way to the club prompt
+PASS desktop/good: club prompt says the suggested club is already chosen
+PASS desktop/good: club prompt clear (true)
+PASS desktop/good: the existing swing tutorial card shows
+PASS desktop/good: aim/club prompts are gone once the swing starts
+PASS desktop/good: a good shot brings the cart over (cart)
+PASS desktop/good: one line explains the visit
+PASS desktop/good: visit prompt clear (true)
+PASS desktop/good: result / putting prompt on the next shot
+PASS desktop/good: result prompt clear (true)
+PASS desktop/good: putting prompt on the green
+PASS desktop/good: putting prompt clear (true)
+PASS desktop/good: the practice beat is offered after holing out
+PASS desktop/good: practice chase is coached
+PASS desktop/good: "You're ready" card lists the four choices and Settings
+PASS desktop/good: ready card fits the screen
+PASS desktop/good: flag stored
+PASS desktop/good: back on the normal title screen
+PASS desktop/good: after a reload there is no offer
+PASS desktop/good: Replay tutorial in Settings starts the guided hole
+PASS desktop/good: no page errors 
+PASS desktop/familygood: first launch asks Family / Classic
+PASS desktop/familygood: the offer replaces the menu
+PASS desktop/familygood: the full menu is hidden
+PASS desktop/familygood: Play button and Skip link fit and are tappable
+PASS desktop/familygood: the Warm-Up hole is running
+PASS desktop/familygood: aim prompt
+PASS desktop/familygood: aim prompt clear of ball/controls (true)
+PASS desktop/familygood: aim prompt gives way to the club prompt
+PASS desktop/familygood: club prompt says the suggested club is already chosen
+PASS desktop/familygood: club prompt clear (true)
+PASS desktop/familygood: the existing swing tutorial card shows
+PASS desktop/familygood: aim/club prompts are gone once the swing starts
+PASS desktop/familygood: a good shot brings the cart over (cart)
+PASS desktop/familygood: one line explains the visit
+PASS desktop/familygood: visit prompt clear (true)
+PASS desktop/familygood: result / putting prompt on the next shot
+PASS desktop/familygood: result prompt clear (true)
+PASS desktop/familygood: putting prompt on the green
+PASS desktop/familygood: putting prompt clear (true)
+PASS desktop/familygood: the practice beat is offered after holing out
+PASS desktop/familygood: pep-talk demo is explained
+PASS desktop/familygood: "You're ready" card lists the four choices and Settings
+PASS desktop/familygood: ready card fits the screen
+PASS desktop/familygood: flag stored
+PASS desktop/familygood: back on the normal title screen
+PASS desktop/familygood: after a reload there is no offer
+PASS desktop/familygood: Replay tutorial in Settings starts the guided hole
+PASS desktop/familygood: no page errors 
+PASS desktop/skip: "Skip to menu" shows the normal title and remembers it
+PASS desktop/skip: a returning player never sees the offer
+PASS desktop/skip: Skip tutorial hides the prompts, keeps the hole and stores the flag
+PASS desktop/skip: the hole carries on as a normal quick round
+PASS desktop/skip: no page errors 
+ALL PASSED

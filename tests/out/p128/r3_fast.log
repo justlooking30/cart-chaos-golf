@@ -1,0 +1,57 @@
+PASS chaos: no model or voice file requested before the title is usable (none)
+PASS chaos: loading overlay gone
+PASS chaos: Daisy's model and the cart arrived in the background
+PASS chaos: the entrance plays once her model is ready
+PASS chaos: her voice pack loaded after the models
+PASS chaos: no JS errors ()
+PASS family: no model or voice file requested before the title is usable (none)
+PASS family: loading overlay gone
+PASS family: Daisy's model and the cart arrived in the background
+PASS family: the entrance plays once her model is ready
+PASS family: her voice pack loaded after the models
+PASS family: no JS errors ()
+PASS quickBtn: tapped early -> title waits behind "Getting Daisy ready…"
+PASS quickBtn: it started once her model and the cart were in, overlay gone
+PASS quickBtn: no JS errors
+PASS driveBtn: tapped early -> title waits behind "Getting Daisy ready…"
+PASS driveBtn: it started once her model and the cart were in, overlay gone
+PASS driveBtn: no JS errors
+PASS Space: tapped early -> title waits behind "Getting Daisy ready…"
+PASS Space: it started once her model and the cart were in, overlay gone
+PASS Space: no JS errors
+PASS title: "Restoring graphics…" is shown on context loss
+PASS title: the loop is paused while the context is lost
+PASS title: message gone after restore
+PASS title: rendering resumed after restore
+PASS title: context live, no GL error, state kept ({"lost":false,"err":0,"st":"title","programs":25})
+PASS title: no console errors after context loss ()
+PASS title: no JS errors ()
+PASS aim: "Restoring graphics…" is shown on context loss
+PASS aim: the loop is paused while the context is lost
+PASS aim: message gone after restore
+PASS aim: rendering resumed after restore
+PASS aim: context live, no GL error, state kept ({"lost":false,"err":0,"st":"aim","programs":19})
+PASS aim: no console errors after context loss ()
+PASS aim: no JS errors ()
+PASS chase: "Restoring graphics…" is shown on context loss
+PASS chase: the loop is paused while the context is lost
+PASS chase: message gone after restore
+PASS chase: rendering resumed after restore
+PASS chase: context live, no GL error, state kept ({"lost":false,"err":0,"st":"chase","programs":21})
+PASS chase: no console errors after context loss ()
+PASS chase: no JS errors ()
+PASS drive: "Restoring graphics…" is shown on context loss
+PASS drive: the loop is paused while the context is lost
+PASS drive: message gone after restore
+PASS drive: rendering resumed after restore
+PASS drive: context live, no GL error, state kept ({"lost":false,"err":0,"st":"drive","programs":30})
+PASS drive: no console errors after context loss ()
+PASS drive: no JS errors ()
+PASS flight: "Restoring graphics…" is shown on context loss
+PASS flight: the loop is paused while the context is lost
+PASS flight: message gone after restore
+PASS flight: rendering resumed after restore
+PASS flight: context live, no GL error, state kept ({"lost":false,"err":0,"st":"flight","programs":18})
+PASS flight: no console errors after context loss ()
+PASS flight: no JS errors ()
+ALL PASSED

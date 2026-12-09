@@ -1,0 +1,35 @@
+ok   iPhone 390x844: #chToast is hidden when not shown (hidden)
+ok   iPhone 390x844: #tSprint has an aria-label
+ok   iPhone 390x844: help text no longer says "🍹 Drink"
+ok   iPhone 390x844: fishing HUD clear of the drink and Menu buttons
+ok   iPhone 390x844: fishing HUD not dimmed (1)
+ok   iPhone 390x844: mph readout size 28
+ok   iPhone 390x844: idle mph readout stays readable (opacity 1)
+ok   iPhone 390x844: no page errors 
+ok   SE 375x667: #chToast is hidden when not shown (hidden)
+ok   SE 375x667: #tSprint has an aria-label
+ok   SE 375x667: help text no longer says "🍹 Drink"
+ok   SE 375x667: fishing HUD clear of the drink and Menu buttons
+ok   SE 375x667: fishing HUD not dimmed (1)
+ok   SE 375x667: mph readout size 28
+ok   SE 375x667: idle mph readout stays readable (opacity 1)
+ok   SE 375x667: no page errors 
+ok   iPad 1024x1366: #chToast is hidden when not shown (hidden)
+ok   iPad 1024x1366: #tSprint has an aria-label
+ok   iPad 1024x1366: help text no longer says "🍹 Drink"
+ok   iPad 1024x1366: fishing HUD clear of the drink and Menu buttons
+ok   iPad 1024x1366: fishing HUD not dimmed (1)
+ok   iPad 1024x1366: mph readout is large on iPad (36px)
+ok   iPad 1024x1366: mph readout size 36
+ok   iPad 1024x1366: idle mph readout stays readable (opacity 1)
+ok   iPad 1024x1366: no page errors 
+ok   desktop 1280x800: #chToast is hidden when not shown (hidden)
+ok   desktop 1280x800: #tSprint has an aria-label
+ok   desktop 1280x800: help text no longer says "🍹 Drink"
+ok   desktop 1280x800: idle mph readout stays readable (opacity 0.75)
+ok   desktop 1280x800: no page errors 
+ok   reduced motion: koFlash does not flash (opacity "")
+ok   reduced motion: shake scaled to 0.25
+ok   normal motion: flash and full shake still work ({"op":"0.9","k":1})
+ok   no page errors
+ALL PASSED

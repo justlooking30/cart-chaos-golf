@@ -1,0 +1,33 @@
+PASS Daisy drives in once the title is idle
+PASS her cart is visible during the entrance
+PASS Quick round is tappable while she drives in (nothing covers it)
+PASS the tap started the quick round immediately
+PASS the entrance stopped
+PASS caption gone
+PASS no JS errors (quick start)
+PASS a tap skips straight to the parked pose
+PASS she stays parked, visible, after a skip
+PASS it does not play again after Back to title (once per visit)
+PASS no JS errors (skip / revisit)
+PASS chaos: she says "Cart girl at your service! What are we having?"
+PASS chaos: body.family matches
+PASS no JS errors (chaos)
+PASS family: she says "Cart coming through!"
+PASS family: body.family matches
+PASS no JS errors (family)
+PASS reduced motion: a static parked pose, no drive-in
+PASS no JS errors (reduced motion)
+PASS muted: no voice clip is played
+PASS no JS errors (muted)
+PASS 390x844: the parked cart is fully on screen [142,703,239,830] in 390x844
+PASS 390x844: the parked cart is clear of the menu panel (overlap 0 px^2)
+PASS no JS errors (390x844)
+PASS 375x667: the parked cart is fully on screen [167,583,209,641] in 375x667
+PASS 375x667: the parked cart is clear of the menu panel (overlap 0 px^2)
+PASS no JS errors (375x667)
+PASS 844x390: the parked cart is fully on screen [399,325,440,380] in 844x390
+PASS 844x390: the parked cart is clear of the menu panel (overlap 0 px^2)
+PASS no JS errors (844x390)
+PASS 1280x720: the parked cart is fully on screen [1083,530,1180,596] in 1280x720
+PASS 1280x720: the parked cart is clear of the menu panel (overlap 0 px^2)
+PASS no JS errors (1280x720)
