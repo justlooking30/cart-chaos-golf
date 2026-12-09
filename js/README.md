@@ -10,6 +10,7 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `data.js` | Course data (`HOLES`, `COAST_HOLES`, `CLUBS`, `SURF`) and Daisy's lines (`LINES`) |
 | `scene.js` | Renderer, camera, sky dome, lights, procedural textures, distant hills |
 | `course.js` | Building a hole: terrain heights, bridges, hills, coast, trees, grass, water, rocks, `loadHole()` |
+| `cliffside.js` | Cliffside Links holes 4 to 9 (`CLIFF_HOLES`, pushed onto `COAST_HOLES` after holes 1-3 in `data.js`) and their scenery: dunes (`duneAt`, `dunePaint`) and striped aim markers (`cliffBuild`). Extra hole fields: `dunes`, `markers`, `route`, `minWind`, `camLift`, `knoll` |
 | `world.js` | Endless world: terrain chunks streamed around the viewer (`W`, `worldUpdate()`) |
 | `cart.js` | Ball, aim guide, the cart and Daisy (`makeGirl()`, `poseGirl()`, `cartDrive()`) |
 | `synth.js` | All generated sound: WebAudio graph, Music and Effects volumes, `sfx`, the music sequencer and its six tracks, ambience beds, engine (see `docs/audio.md`; `audiotest.html` auditions it) |
