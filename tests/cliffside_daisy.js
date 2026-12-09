@@ -23,9 +23,26 @@ const DT = 1 / 20;
       return real(dt); };
   });
   const frames = n => page.evaluate(n => { for (let i = 0; i < n; i++) __q.splice(0).forEach(cb => cb()); }, n);
+
+// The cover clumps must not sit on anybody's line to the pin, and every spot on the playing corridor must have a trunk within about 35 yd (40 at most) (dense grid).
+async function coverCheck(n) {
+  const r = await page.evaluate(n => { G.course = 'coast'; G.len = 'full9'; G.quick = false; G.diff = 'easy'; G.hole = n - 1; G.scores = []; startHole(); $('title').classList.add('hidden');
+    // (a line over the sea is not an approach anyone plays, so only dry lines count)
+    const clumps = (H.cover || []).map(([cx, cz]) => ({ cx, cz, k: trees.filter(t => t.cypress && Math.hypot(t.x - cx, t.z - cz) < 5.5).map(t => [t.x, t.z]) }));
+    const starts = [[0, 0]], f = H.fairway; for (let i = 0; i < f.length; i++) { starts.push(f[i]); if (i) for (let u = .25; u < 1; u += .25) starts.push([f[i - 1][0] + (f[i][0] - f[i - 1][0]) * u, f[i - 1][1] + (f[i][1] - f[i - 1][1]) * u]); }
+    const crossings = [];
+    for (const c of clumps) for (const [sx, sz] of starts) { if (Math.hypot(sx - c.cx, sz - c.cz) < 12 || Math.hypot(H.pin[0] - sx, H.pin[1] - sz) < 25 || waterBetween({ x: sx, z: sz }, { x: H.pin[0], z: H.pin[1] })) continue; const dx = H.pin[0] - sx, dz = H.pin[1] - sz, L2 = dx * dx + dz * dz;
+      for (const [x, z] of c.k) { const u = ((x - sx) * dx + (z - sz) * dz) / L2; if (u > .02 && u < .98 && Math.hypot(sx + dx * u - x, sz + dz * u - z) < 6) { crossings.push(`clump (${c.cx},${c.cz}) is on the line from (${sx.toFixed(0)},${sz.toFixed(0)}) to the pin`); break; } } }
+    const cov = trees.filter(t => t.tr >= .3); let far = 0, tot = 0, worst = 0;
+    for (let z = -10; z <= H.pin[1] + 25; z += 10) for (let x = -130; x <= 130; x += 10) { if (distToPolyline(x, z, [[0, -6], ...H.fairway]) > H.fw + 25) continue; const sf = surfAt(x, z); if (sf === 'water' || sf === 'ob') continue; if (Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2]) continue; tot++; const d = Math.min(...cov.map(t => Math.hypot(t.x - x, t.z - z))); worst = Math.max(worst, d); if (d > 40) far++; }
+    return { crossings: [...new Set(crossings)], far, tot, worst: Math.round(worst) }; }, n);
+  ok(!r.crossings.length, `hole ${n}: no cover clump is on a line to the pin from the tee or the fairway ${r.crossings.slice(0, 3).join('; ')}`);
+  ok(r.far === 0, `hole ${n}: every one of ${r.tot} spots on the corridor is within 40 yd of a trunk (farthest ${r.worst} yd, ${r.far} beyond 40)`);
+}
+  if (process.env.STATIC) { for (let n = from; n <= to; n++) await coverCheck(n); await browser.close(); process.exit(fails ? 1 : 0); }
   const esc = {};
   for (let n = from; n <= to; n++) {
-    esc[n] = [0, 0];
+    esc[n] = [0, 0]; await coverCheck(n);
     const spots = await page.evaluate(n => { G.course = 'coast'; G.len = 'full9'; G.quick = false; G.diff = 'easy'; G.hole = n - 1; G.scores = []; startHole(); $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
       const cz = Math.min(H.pin[1] - 60, 150), cx = coastX(cz) - 14, fz = H.fairway[Math.min(1, H.fairway.length - 1)];
       return [['tee', 0, 0], ['tee (again)', 0, 0], ['tee (third)', 0, 0], ['cliff edge', cx, cz], ['near the green', H.green[0] - 18, H.green[1] - 40]].map(([k, x, z]) => ({ k, x, z })); }, n); // (the cart's side is random, so the tee, where the sea is close, is played three times)
