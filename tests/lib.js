@@ -34,3 +34,12 @@ exports.waitState = (page, st, timeout = 120000) => page.waitForFunction(s => wi
 // Skip rendering: the game logic keeps running but no frame is drawn, so game time follows wall time even on a CI runner that renders in
 // software (about 1 fps). Use it for checks that only read game state; turn it off (on = false) before taking a screenshot.
 exports.noRender = (page, on = true) => page.evaluate(on => { const r = __golf.renderer; if (!r.__orig) r.__orig = r.render.bind(r); r.render = on ? () => {} : r.__orig; }, on);
+// page.reload() that does not lose localStorage. Headless Chromium drops a file:// page's in-memory localStorage when the old document closes its storage area
+// before the new one opens it (measured: 10 of 15 reloads of a tiny page lose it; the heavy game page mostly survives, but not always, and slow CI makes it worse).
+// That made the "saved state survives a reload" checks (resume, sound) flaky. This snapshots the keys, restores any that are missing before the page's scripts
+// run, then reloads: the game still reads its saved values at start-up, which is what those checks are about. A real browser writes localStorage to disk.
+exports.reloadKeepStorage = async (page, opt = { waitUntil: 'load' }) => {
+  const snap = await page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+  await page.addInitScript(s => { try { for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); } catch (e) {} }, snap);
+  await page.reload(opt);
+};
