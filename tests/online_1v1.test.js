@@ -3,7 +3,7 @@
    Quick and Front 3 matches played with real shots to the final card on both pages with identical scores, turn order (farther plays, ties to the host), the replay ending at the reported spot,
    a chase seen as a caption on the other side, a dropped connection mid-hole (and an expired one) resyncing, a reload rejoining, hostile or malformed messages, Classic and Family,
    progression counting, and the four viewports (375x667, 390x844, 844x390, 1280x720).
-   Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front3 caption drop reload hostile family layout   (none = all)   Needs Playwright; three.js is vendored. */
+   Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front3 caption drop reload hostile family rematch redteam layout   (none = all)   Needs Playwright; three.js is vendored. */
 const { chromium, devices } = require('playwright'); const path = require('path'), fs = require('fs');
 const { Bus, attachRoom } = require('./lib_online_room'); const { reloadKeepStorage } = require('./lib');
 const URL = 'file://' + path.resolve(__dirname, '..') + '/index.html', SHOTS = path.resolve(__dirname, '..', 'docs', 'shots', 'online-1v1');
@@ -394,10 +394,56 @@ async function rematch() { // Rematch (same settings, scores reset) and Leave, f
   noErr('rematch', [...both, m2.host, m2.guest]); await closeAll([...both, m2.host, m2.guest]);
 }
 
+
+async function redteam() { // the red team's checklist for online play (docs/security/REDTEAM.md on #168): hostile names, prototype pollution, HTML, Family leaks, floods, a way back to the title
+  const bus = new Bus();
+  const host = await player(bus, 'H', { mode: 'chaos' }), guest = await player(bus, 'G', { mode: 'family' });
+  const evilName = '<img src=x onerror=alert(1)>‮ab​cd';
+  const code = await hostMatch(host, 'Sam'); await openLobby(guest, 'Kim'); await guest.page.click('#onlJoinGo');
+  await E(guest, () => { ONL.name = 'Kim'; }); await guest.page.fill('#onlCode', code); await guest.page.click('#onlJoin');
+  await waitF(host, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2);
+  // 1. a hostile nickname in presence is cleaned: no markup, no bidi or zero-width characters, shown as text
+  await E(guest, n => { ONL.name = n; onlMyPresence(); }, evilName); await sleep(400);
+  const nm = await E(host, () => ({ names: [...document.querySelectorAll('#onlPlayers .onlWho')].map(e => e.textContent), img: !!document.querySelector('#onlSheet img'), who: onlPres().map(p => p.name) }));
+  ok('redteam: a hostile nickname shows with no markup, bidi or zero-width characters and creates no element', !nm.img && nm.who.every(n => !/[<>‮​]/.test(n)) && nm.names.every(n => !/[<>‮​]/.test(n)), nm);
+  await E(guest, () => { ONL.name = 'Kim'; onlMyPresence(); }); await sleep(300);
+  await lobbyReady(host, guest); await waitF(host, () => G.online && G.state !== 'title'); await waitF(guest, () => G.online && G.state !== 'title');
+  // 2. null-prototype maps and no pollution from keys like __proto__
+  const hostSid = await E(host, () => ONL.sid);
+  bus.inject('ccg-match-' + code.toLowerCase(), 'cue', { v: 1, s: '__proto__', q: 5, c: code, r: 'g', k: 'chase' }); bus.inject('ccg-match-' + code.toLowerCase(), 'shot', { v: 1, s: 'constructor', q: 5, c: code, r: 'g', __proto__: { polluted: 1 } }); await sleep(300);
+  const pp = await Promise.all([host, guest].map(p => E(p, () => ({ lq: Object.getPrototypeOf(ONL.lastQ), rate: Object.getPrototypeOf(ONL.rate), polluted: ({}).polluted, op: Object.prototype.hasOwnProperty.call(Object.prototype, 'q') }))));
+  ok('redteam: per-peer maps have no prototype and nothing is polluted by __proto__ / constructor ids', pp.every(x => x.lq === null && x.rate === null && x.polluted === undefined && !x.op), pp);
+  // 3. captions never become HTML: names with markup go through escaping (a legit page can only hold a clean name, so push one in directly)
+  await driveTo([host, guest], () => E(host, () => G.state === 'onl'), 60000).catch(() => {});
+  await E(host, () => { ONL.M.nm.g = '<b id=pwn>x</b>'; onlCaption('Daisy is chasing ' + ONL.M.nm.g + '!'); showMsg(onlEsc('<i id=pwn2>hi</i>'), onlEsc('<u>s</u>'), 5); });
+  const html = await E(host, () => ({ pwn: !!document.getElementById('pwn') || !!document.getElementById('pwn2') || !!document.querySelector('#msg i, #msg u, #msg b'), t: document.getElementById('msg').textContent }));
+  ok('redteam: room text is escaped before it reaches showMsg (no element is created)', !html.pwn && /<i id=pwn2>/.test(html.t), html);
+  await E(host, () => { ONL.M.nm.g = 'Kim'; });
+  // 4. a Family player ignores chase and run-over captions sent by a Classic peer
+  await E(guest, () => { ONL.cap.text = ''; ONL.cap.until = 0; });
+  await E(host, () => { onlSend('cue', { k: 'chase' }); onlSend('cue', { k: 'runover', hole: 0, st: 1 }); }); await sleep(500);
+  const fc = await E(guest, () => ({ cap: ONL.cap.text, state: G.state }));
+  ok('redteam: a Family client shows nothing of the Classic peer\'s chase or run-over cues', fc.cap === '', fc);
+  await E(host, () => { onlSend('cue', { k: 'cheer' }); }); await waitF(guest, () => /cheering for Sam/.test(ONL.cap.text), null, 10000);
+  ok('redteam: harmless enums (cheer) still get a caption worded by the receiving client', true, 0);
+  // 5. floods and oversize messages are dropped, the game keeps running and records stay put
+  const before = JSON.stringify(await snapM(guest)), f0 = await E(guest, () => ONL.flood);
+  await E(host, () => { for (let i = 0; i < 300; i++) onlSend('cue', { k: 'cheer' }); onlSend('cue', { k: 'cheer', pad: 'x'.repeat(5000) }); }); await sleep(800);
+  const f1 = await E(guest, () => ONL.flood);
+  ok('redteam: a flood of 300 messages is mostly dropped (more than 200 ignored) and nothing breaks', f1 - f0 > 200 && JSON.stringify(await snapM(guest)) === before, [f0, f1]);
+  const alive = await E(guest, () => new Promise(r => requestAnimationFrame(() => r(true)))); ok('redteam: the game loop is still running after the flood', alive, 0);
+  // 6. a vanished opponent ends in a clean exit to the title
+  await E(host, () => { ONL.exitMs = 1500; ONL.endMs = 500; }); bus.setDown(guest.id, true, true);
+  await waitF(host, () => G.state === 'title', null, 40000);
+  const t = await E(host, () => ({ on: G.online, role: ONL.role, banner: document.getElementById('onlBanner').hidden, title: !document.getElementById('title').classList.contains('hidden') }));
+  ok('redteam: with the opponent gone for good the match times out into the title (online off, banner gone)', !t.on && !t.role && t.banner && t.title, t);
+  noErr('redteam', [host, guest]); await closeAll([host, guest]);
+}
+
 async function main() {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, layout };
+  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, layout };
   const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SECTIONS);
   for (const k of want) { console.log('--- ' + k); try { await SECTIONS[k](); } catch (e) { fails++; console.log('FAIL ' + k + ' threw ' + (e && e.stack || e)); } }
   await browser.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

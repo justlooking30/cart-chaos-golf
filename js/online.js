@@ -15,9 +15,9 @@ const ONL_KEY = 'ccg-online', ONL_ALPHA = 'ABCDEFGHJKMNPRSTWXYZ', ONL_TOPICS = [
 const ONL = {
   avail: 'none',          // 'none' (not on claude.ai: no entry), 'norom' (claude.ai without the room), 'ok'
   root: null, room: null, code: '', role: '', sid: '', gid: '', name: '', view: 'menu', status: '', full: false,
-  q: 0, lastQ: {}, peers: [], conn: true, M: null, slot: '', joinedAt: 0, saved: null,
+  q: 0, lastQ: Object.create(null), peers: [], conn: true, M: null, slot: '', joinedAt: 0, saved: null,
   rep: null, q2: [], vb: new V3(), vbOn: false, oppGoneAt: 0, afterEnc: false, counted: -1, lastSync: 0, lastShot: null, swing: { power: 0, acc: 0 }, prev: null, rm: false,
-  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, endMs: 60000,
+  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, endMs: 60000, exitMs: 300000, stallMs: 120000, heardAt: 0, flood: 0, rate: Object.create(null),
 };
 const onlIsObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const onlRand = (n, a) => { let s = ''; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
@@ -30,7 +30,9 @@ const onlOn = () => !!(G.online && ONL.M);
 ONL.sid = onlRand(10, 'abcdefghjkmnpqrstuvwxyz23456789');
 
 /* ---------------- Names and codes ---------------- */
-function onlCleanName(n, uid) { const s = typeof n === 'string' ? n.trim().slice(0, 12) : ''; return s && NameFilter.isClean(s) ? s : NameFilter.fallback(uid || s || 'x'); }
+const ONL_BAD_CH = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFE00-\uFE0F\uFEFF\uFFF9-\uFFFB<>&"'`\\]/g; // controls, invisible and bidi characters, and anything that means something in HTML
+function onlCleanName(n, uid) { const s = typeof n === 'string' ? n.replace(ONL_BAD_CH, '').trim().slice(0, 12) : ''; return s && NameFilter.isClean(s) ? s : NameFilter.fallback(uid || s || 'x'); }
+const onlEsc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); // showMsg() takes HTML: room text only ever goes through this or textContent
 function onlNewCode() { return onlRand(4, ONL_ALPHA); }
 function onlCodeIn(v) { const c = String(v || '').toUpperCase().replace(/[^A-Z]/g, ''); return c.length === 4 && [...c].every(ch => ONL_ALPHA.includes(ch)) ? c : ''; }
 const onlRoomName = code => 'ccg-match-' + code.toLowerCase();
@@ -151,10 +153,13 @@ function onlRecv(topic, m) {
   const d = m && m.data; if (!onlIsObj(d) || d.v !== 1 || d.c !== ONL.code || typeof d.s !== 'string' || d.s.length > 24 || d.s === ONL.sid || !ONL.role || ONL.full) return;
   if (d.r !== 'h' && d.r !== 'g') return; if (d.r === onlMe()) return; // the only other player is the other role
   if (!Number.isInteger(d.q) || d.q < 0 || d.q > 1e9) return;
+  { const now = performance.now(), r = ONL.rate[d.s] || (ONL.rate[d.s] = { t: now, n: 30 }); r.n = Math.min(30, r.n + (now - r.t) / 1000 * 8); r.t = now; // at most about 8 messages a second per sender (a burst of 30), the rest is dropped
+    if (r.n < 1) { ONL.flood++; return; } r.n--; if (Object.keys(ONL.rate).length > 12) ONL.rate = Object.create(null); }
+  try { if (JSON.stringify(d).length > 4096) return; } catch (e) { return; }
   const pp = onlPres().find(p => p.sid === d.s); if (!pp || pp.role !== (d.r === 'h' ? 'host' : 'guest')) return; // only someone who is in the room as that player (a lost message is repaired by a resync)
   if (ONL.role === 'host' && pp.gid !== ONL.slot) return; // not the guest in the slot
   if (d.q <= (ONL.lastQ[d.s] === undefined ? -1 : ONL.lastQ[d.s])) return; // a duplicate or an old one
-  if (Object.keys(ONL.lastQ).length > 12) ONL.lastQ = {}; ONL.lastQ[d.s] = d.q;
+  if (Object.keys(ONL.lastQ).length > 12) ONL.lastQ = Object.create(null); ONL.lastQ[d.s] = d.q; ONL.heardAt = performance.now();
   try {
     if (topic === 'state') onlOnState(d); else if (topic === 'shot') onlOnShot(d); else if (topic === 'cue') onlOnCue(d); else if (topic === 'sync') onlOnSync(d);
   } catch (e) { console.error('online', e); }
@@ -183,19 +188,20 @@ function onlOnShot(d) { // the other player's shot: record it and queue the repl
 }
 function onlOnCue(d) {
   const M = ONL.M; if (!M || typeof d.k !== 'string') return; const n = onlOppName(), who = d.r;
-  if (d.k === 'runover') { const hole = onlIn(d.hole, 0, M.n - 1), st = onlIn(d.st, 1, 40); if (onlApplyStrokes(M, who, hole, st)) { onlPersist(); if (ONL.role === 'host') onlSendState(); } onlCaption(`${n} got run over! +1`); }
-  else if (d.k === 'chase') onlCaption(`Daisy is chasing ${n}!`);
+  const fam = famOn() && (d.k === 'chase' || d.k === 'runover'); // a Family player never sees chase or run-over content, whatever the other side sends: each client words its own captions from enums
+  if (d.k === 'runover') { const hole = onlIn(d.hole, 0, M.n - 1), st = onlIn(d.st, 1, 40); if (onlApplyStrokes(M, who, hole, st)) { onlPersist(); if (ONL.role === 'host') onlSendState(); } if (!fam) onlCaption(`${n} got run over! +1`); }
+  else if (d.k === 'chase') { if (!fam) onlCaption(`Daisy is chasing ${n}!`); }
   else if (d.k === 'cheer') onlCaption(`Daisy is cheering for ${n}`);
   else if (d.k === 'pep') onlCaption(`Daisy is cheering ${n} up`);
   else if (d.k === 'left' && M.phase === 'play') { M.phase = 'over'; M.why = 'left'; M.seq++; onlPersist(); if (ONL.role === 'host') onlSendState(); onlChanged(); }
 }
-function onlCaption(text) { ONL.cap.text = text; ONL.cap.until = performance.now() + 5000; if (G.state === 'onl') showMsg(text, '', 2.8); }
+function onlCaption(text) { ONL.cap.text = text; ONL.cap.until = performance.now() + 5000; if (G.state === 'onl') showMsg(onlEsc(text), '', 2.8); }
 
 /* ---------------- Room: join, peers, connection ---------------- */
 async function onlJoin(role, code) {
   if (ONL.avail !== 'ok') return false;
   await onlDropRoom();
-  ONL.role = role; ONL.code = code; ONL.full = false; ONL.status = 'Connecting…'; ONL.q = 0; ONL.lastQ = {}; ONL.joinedAt = Date.now(); ONL.ready = false; ONL.rm = false; ONL.M = null; ONL.q2 = []; ONL.rep = null; ONL.oppGoneAt = 0;
+  ONL.role = role; ONL.code = code; ONL.full = false; ONL.status = 'Connecting…'; ONL.q = 0; ONL.lastQ = Object.create(null); ONL.joinedAt = Date.now(); ONL.ready = false; ONL.rm = false; ONL.M = null; ONL.q2 = []; ONL.rep = null; ONL.oppGoneAt = 0;
   if (!ONL.gid) ONL.gid = onlRand(12, 'abcdefghjkmnpqrstuvwxyz23456789');
   if (role === 'host') { ONL.slot = ''; ONL.set = ONL.set || { course: G.course === 'parkland' ? 'parkland' : 'coast', len: ROUND_LENS[G.len] ? G.len : 'front3', diff: DIFFS[G.diff] ? G.diff : 'easy' }; }
   ONL.view = 'lobby'; onlRender();
@@ -348,7 +354,7 @@ function onlBeginLocal() { // a match record exists (or was just replaced by a n
   if (!ONL.prev) ONL.prev = { course: G.course, len: G.len, diff: G.diff, vsPaul: G.vsPaul };
   audioInit(); closeSheets(); G.online = true; G.quick = false; G.vsPaul = false; G.secret = false; G.volc = false; G.range = false; G.course = M.set.course; G.len = M.set.len; G.diff = M.set.diff;
   document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl(); $('card').classList.add('hidden'); G.enc = null; G.sim = null; G.holed = false; G.pickUp = false;
-  ONL.q2 = []; ONL.rep = null; ONL.cardKey = ''; ONL.afterEnc = false; ONL.oppGoneAt = 0;
+  ONL.q2 = []; ONL.rep = null; ONL.cardKey = ''; ONL.afterEnc = false; ONL.oppGoneAt = 0; ONL.heardAt = performance.now();
   if (ONL.rm) { ONL.rm = false; onlMyPresence(); } // (a rematch has started)
   G.hole = M.phase === 'over' ? Math.min(M.hole, M.n - 1) : M.hole; onlSyncScores(); startHole();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.add('onlPlay');
@@ -427,7 +433,7 @@ function onlPump(dt) { // advance the replay (any state: the ball moves even whi
   const R = ONL.rep;
   if (!R) { ONL.q2 = ONL.q2.filter(it => it.hole >= G.hole); const i = ONL.q2.findIndex(it => it.hole === G.hole); if (i >= 0 && G.online) onlStartRep(ONL.q2.splice(i, 1)[0]); return; }
   R.t += dt;
-  if (R.phase === 'fly') { onlRepPos(R, ONL.vb); if (R.t >= R.fly) { R.phase = 'hold'; R.hold = 0; ONL.vb.copy(R.to); R.shown = true; const [a, b] = onlRepText(R); if (G.state === 'onl') showMsg(a, b, 2.6); if (R.s.res === 'holed') { try { sfx.cup(); } catch (e) {} } else if (R.s.res === 'water') { try { sfx.splash(); } catch (e) {} } else try { sfx.land(); } catch (e) {} } }
+  if (R.phase === 'fly') { onlRepPos(R, ONL.vb); if (R.t >= R.fly) { R.phase = 'hold'; R.hold = 0; ONL.vb.copy(R.to); R.shown = true; const [a, b] = onlRepText(R); if (G.state === 'onl') showMsg(onlEsc(a), onlEsc(b), 2.6); if (R.s.res === 'holed') { try { sfx.cup(); } catch (e) {} } else if (R.s.res === 'water') { try { sfx.splash(); } catch (e) {} } else try { sfx.land(); } catch (e) {} } }
   else if (R.phase === 'hold') { R.hold += dt; if (R.hold > (R.s.res === 'holed' ? 1.4 : .9)) { if (R.s.res !== 'rest' && R.s.res !== 'holed') { ONL.vb.copy(R.end); R.phase = 'drop'; R.hold = 0; } else R.phase = 'done'; } }
   else if (R.phase === 'drop') { R.hold += dt; if (R.hold > .8) R.phase = 'done'; }
   if (R.phase === 'done') ONL.rep = null;
@@ -532,6 +538,8 @@ function onlBanner(M, nm, now) {
   else if (M.phase === 'play' && !onlOppHere()) { if (!ONL.oppGoneAt) ONL.oppGoneAt = performance.now(); t = `Waiting for ${nm}… (reconnecting)`; showEnd = performance.now() - ONL.oppGoneAt > ONL.endMs; }
   else { ONL.oppGoneAt = 0; ONL.lostAt = 0; }
   if (t && G.state === 'aim' && G.meter.phase !== 0) G.meter.phase = 0; // a half-made swing is dropped while the match is paused
+  if (!t && M.phase === 'play' && G.state === 'onl' && !ONL.rep && M.turn !== onlMe() && ONL.heardAt && performance.now() - ONL.heardAt > ONL.stallMs) { t = `${nm} has gone quiet…`; showEnd = true; } // present but silent on their turn
+  if (t && showEnd && (performance.now() - (ONL.oppGoneAt || ONL.lostAt || ONL.heardAt || performance.now())) > ONL.exitMs) { ONL.status = ''; onlLeave(); return; } // nobody came back: a clean exit to the title
   bn.hidden = !t; if (t && txt.textContent !== t) txt.textContent = t; end.hidden = !showEnd; void now;
 }
 
