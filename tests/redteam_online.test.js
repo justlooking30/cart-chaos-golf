@@ -242,8 +242,8 @@ async function Gfive() {
   const e = await E(guest, () => { const M = ONL.M; let lo = [0, 100], lh = 1e9; for (let x = -150; x <= 150; x += 10) for (let z = 60; z <= 420; z += 10) { const h = heightAt(x, z); if (h < lh) { lh = h; lo = [x, z]; } }
     const mk = to => ({ hole: 0, n: 0, club: 0, res: 'rest', st: 1, yaw: Math.atan2(-(to[0]), -(to[1])), pw: 1, ac: 0, from: [0, 0], to, end: to, land: null });
     const dir = Math.atan2(lo[0], lo[1]); let best = 0; for (let d = 100; d <= 700; d += 5) { const to = [Math.sin(dir) * d, Math.cos(dir) * d]; if (onlShotOk(M, 'h', mk(to))) best = d; }
-    return { lowest: lo, drop: heightAt(0, 0) - lh, bestAlongThatLine: best, carry: CLUBS[0].carry, loft: CLUBS[0].loft }; });
-  ok('G2: a driver teleport along the steepest line stays within about 1.7x the club carry (the elevation bonus is bounded)', e.bestAlongThatLine <= e.carry * 1.7 + 15, e);
+    return { lowest: lo, drop: heightAt(0, 0) - lh, bestAlongThatLine: best, carry: CLUBS[0].carry * (DIFFS[M.set.diff] || DIFFS.easy).dist, loft: CLUBS[0].loft }; }); // (the carry is scaled by the level)
+  ok('G2: a driver teleport along the steepest line stays within the 1.5 x carry + 10 cap (the elevation bonus is bounded)', e.bestAlongThatLine <= e.carry * 1.5 + 10 + 1, e);
   // G3: resync spam: 80 impossible shots in a burst from the guest
   await E(host, () => { ONL.M.turn = 'g'; ONL.M.ball.g = [0, 0]; ONL.M.st.g = 0; ONL.M.done.g = false; }); bus.log.length = 0;
   await E(guest, () => { for (let i = 0; i < 80; i++) onlSend('shot', { hole: 0, n: 0, club: 0, res: 'holed', st: 1, yaw: 0, pw: 1, ac: 0, from: [0, 0], to: [300, 300], end: [300, 300], land: null }); }); await sleep(900);
@@ -257,6 +257,37 @@ async function Gfive() {
   for (const p of all) await p.ctx.close();
 }
 
+async function Hfinal() {
+  console.log('H. round 6: caps, putter, rewinds through the normal path, run-over cues');
+  const bus = new Bus(); const { host, guest, code } = await startMatch(bus, 'Sam', 'Kim'); const all = [host, guest];
+  const pin = await E(host, () => onlHolesOf(ONL.M.set)[0].pin);
+  // H1: a putter "hole-out" from 60 yd (a full-power putt carries about 40 yd)
+  const from = [pin[0], pin[1] - 60];
+  await E(host, ([f]) => { ONL.M.turn = 'g'; ONL.M.ball.g = f; ONL.M.st.g = 1; ONL.M.done.g = false; }, [from]);
+  await E(guest, ([f, pin]) => { onlSend('shot', { hole: 0, n: 1, club: PUTTER, res: 'holed', st: 2, yaw: Math.PI, pw: 1, ac: 0, from: f, to: pin, end: pin, land: null }); }, [from, pin]); await sleep(600);
+  ok('H1: a full-power putt from 60 yd going straight in is rejected (the putter\'s nominal carry is 40)', !(await snap(host)).done.g, { putterCarry: await E(guest, () => CLUBS[PUTTER].carry) });
+  await E(host, () => { ONL.M.turn = 'g'; ONL.M.ball.g = [0, 0]; ONL.M.st.g = 0; ONL.M.done.g = false; });
+  // H2: rewinds of a finished guest through the normal state path (no resync cue)
+  const base = await snap(guest); await E(guest, () => { ONL.M.st.g = 3; ONL.M.done.g = true; ONL.M.sc.g[0] = 4; ONL.M.ball.g = [5, 5]; });
+  const variants = { 'fewer strokes': m => { m.st.g = 2; }, 'done flag cleared': m => { m.done.g = false; }, 'score erased': m => { m.sc.g[0] = null; }, 'score changed': m => { m.sc.g[0] = 2; }, 'ball moved': m => { m.ball.g = [40, 40]; }, 'match phase reopened': m => { m.phase = 'play'; m.why = ''; } };
+  for (const [name, mut] of Object.entries(variants)) {
+    await E(host, ([mutSrc]) => { const m = JSON.parse(JSON.stringify(ONL.M)); m.st.g = 3; m.done.g = true; m.sc.g[0] = 4; m.ball.g = [5, 5]; m.seq += 50; (new Function('m', mutSrc))(m); onlSend('state', { m }); }, [mut.toString().replace(/^m => /, '').replace(/^\{|\}$/g, '')]); await sleep(450);
+    const g = await snap(guest); ok('H2: a normal state record with "' + name + '" does not rewind the guest\'s finished hole', g.st.g === 3 && g.done.g && g.sc.g[0] === 4 && onlDistArr(g.ball.g, [5, 5]) < 0.1, { st: g.st.g, done: g.done.g, sc: g.sc.g, ball: g.ball.g });
+    await E(guest, () => { ONL.M.st.g = 3; ONL.M.done.g = true; ONL.M.sc.g[0] = 4; ONL.M.ball.g = [5, 5]; ONL.mismatch = false; });
+  }
+  // H3: resync cue followed by a rewind while the guest has NO unacknowledged shot; and with a stale pending shot
+  await E(guest, () => { ONL.pendingShot = null; });
+  await E(host, () => { const m = JSON.parse(JSON.stringify(ONL.M)); m.st.g = 0; m.done.g = false; m.sc.g = m.sc.g.map(() => null); m.seq += 90; onlSend('cue', { k: 'resync' }); onlSend('state', { m }); }); await sleep(600);
+  const g3 = await snap(guest); ok('H3: resync cue plus an older record is refused when the guest has no unacknowledged shot', g3.st.g === 3 && g3.done.g, { st: g3.st.g, done: g3.done.g });
+  // H4: run-over cues out of turn and in bulk
+  await E(guest, () => { ONL.M.st.g = 0; ONL.M.done.g = false; ONL.M.sc.g[0] = null; ONL.M.ball.g = [0, 0]; }); await E(host, () => { ONL.M.st.g = 0; ONL.M.done.g = false; ONL.M.sc.g[0] = null; ONL.M.ball.g = [0, 0]; ONL.M.turn = 'h'; });
+  await E(guest, () => { for (let i = 1; i <= 40; i++) onlSend('cue', { k: 'runover', hole: 0, st: i }); }); await sleep(900);
+  const hs = await snap(host); ok('H4: 40 run-over cues from a guest cannot move anything but the guest\'s own stroke count, and never past the hole limit', hs.st.h === 0 && hs.st.g <= onlParMax(hs), { st: hs.st });
+  ok('no JS errors (round 6)', all.every(p => !p.errors.length), all.map(p => p.errors));
+  for (const p of all) await p.ctx.close();
+}
+const onlParMax = M => 4 + 8; // par + 8 is the largest stroke count a record can hold
+
 (async () => {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const only = process.argv[2];
@@ -267,5 +298,6 @@ async function Gfive() {
   if (!only || only === 'E') await Eround3();
   if (!only || only === 'F') await Ffresh();
   if (!only || only === 'G') await Gfive();
+  if (!only || only === 'H') await Hfinal();
   await browser.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();
