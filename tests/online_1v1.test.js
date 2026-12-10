@@ -67,7 +67,7 @@ async function driveUntil(ps, cond, maxMs = 240000) { // play both sides until c
 }
 async function driveTo(ps, pre, maxMs = 240000) { // like driveUntil, but the condition is checked BEFORE each round of moves, so a state can be caught without the helper playing it away
   const t0 = Date.now();
-  while (Date.now() - t0 < maxMs) { if (await pre()) return true; for (const p of ps) await E(p, STEP); await sleep(40); }
+  while (Date.now() - t0 < maxMs) { for (const p of ps) { if (await pre()) return true; await E(p, STEP); } await sleep(40); } // (checked before every single move, so no player plays the state away)
   return false;
 }
 const finalOn = p => E(p, () => !!document.getElementById('cardLeave') && !document.getElementById('card').classList.contains('hidden'));
@@ -320,7 +320,7 @@ async function hostile() {
   const info = await E(host, () => ({ hole: ONL.M.hole, n: ONL.M.st.g, par: onlPar(ONL.M, ONL.M.hole) }));
   await sendAs(guest, 'shot', { hole: info.hole, n: info.n, club: 0, res: 'rest', st: 9999, from: [0, 0], land: [5e8, 5e8], to: [1e9, -1e9], end: [1e9, -1e9], yaw: 99, pw: 7, ac: -9 });
   await settle(); const c = await E(host, () => ({ st: ONL.M.st.g, ball: ONL.M.ball.g, hole: ONL.M.hole, par: onlPar(ONL.M, ONL.M.hole) }));
-  ok('hostile: a wild-but-valid shot is clamped (strokes within +3 and the hole\'s cap, ball inside a box round the hole)', c.st <= info.n + 3 && c.st <= info.par + 8 && Math.abs(c.ball[0]) < 700 && c.ball[1] > -300 && c.ball[1] < 1500, [info, c]);
+  ok('hostile: a wild shot (9999 strokes, 1e9 yards, from nowhere) is rejected outright and counted, nothing is recorded', c.st === info.n && Math.abs(c.ball[0]) < 700 && (await E(host, () => ONL.rejects)) >= 1, [info, c]);
   noErr('hostile', both); await closeAll(both);
 }
 
