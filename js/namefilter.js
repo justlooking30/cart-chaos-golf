@@ -68,8 +68,8 @@
     return null;
   }
   function check(name) {
-    const raw = String(name == null ? '' : name).trim();
-    if (raw.length < 3 || raw.length > 12) return { ok: false, reason: 'length' };
+    const raw = tidy(String(name == null ? '' : name));
+    if (cpLen(raw) < 3 || cpLen(raw) > 12) return { ok: false, reason: 'length' };
     for (const v of variants(raw)) { const w = hit(v); if (w) return { ok: false, reason: 'blocked' }; }
     if ((raw.match(/\p{L}/gu) || []).length < 2) return { ok: false, reason: 'letters' }; // "!!!", "123"
     return { ok: true, reason: '' };
@@ -77,12 +77,27 @@
   function hash(s) { let h = 2166136261; s = String(s == null ? '' : s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function fallback(uid) { return 'Golfer ' + String(1000 + hash(uid) % 9000); } // stable per user id
   function isClean(name) { return check(name).ok; }
-  // invisible and direction-changing characters (zero-width, bidi override / isolate, soft hyphen, BOM) are removed from a name another player's client wrote: they can reorder the text or hide it, so a name could pose as someone else
-  const INVIS = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\u{e0000}-\u{e007f}]/gu, CTRL = /[\u0000-\u001f\u007f-\u009f]/g;
-  function display(name, uid) { if (typeof name !== 'string' || !name) return ''; const n = name.replace(INVIS, '').replace(CTRL, '').replace(/[<>&"]/g, '').slice(0, 12).trim(); return isClean(n) ? n : fallback(uid); }
+  // Names are untrusted display text. tidy() makes one clean string: control and invisible characters (zero-width, bidi, soft hyphen, BOM, tag characters) are removed;
+  // characters that only look like blank space (blank braille U+2800, Hangul and Halfwidth fillers, Mongolian vowel separator, the Unicode space separators) become one space, and runs of
+  // spaces collapse; ZWJ (U+200D) and VS16 (U+FE0F) stay only where they build an emoji (family, profession and styled emoji), nowhere else; <>&" are removed.
+  const REMOVE = /[\u00ad\u034f\u061c\u17b4\u17b5\u180b-\u180d\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0e\ufeff\u{e0000}-\u{e007f}\u0000-\u001f\u007f-\u009f<>&"]/gu;
+  const BLANK = /[\u115f\u1160\u180e\u2000-\u200a\u2028\u2029\u202f\u205f\u2800\u3000\u3164\uffa0\u00a0\u1680]/g, PICT = /\p{Extended_Pictographic}|\p{Emoji_Modifier}/u;
+  function tidy(name) {
+    if (typeof name !== 'string') return '';
+    const cps = Array.from(name.replace(BLANK, ' ')), out = [];
+    for (let i = 0; i < cps.length; i++) {
+      const c = cps[i];
+      if (c === '‍') { const prev = out[out.length - 1], next = cps[i + 1]; if (prev && next && (PICT.test(prev) || prev === '️') && PICT.test(next)) out.push(c); continue; }
+      if (c === '️') { const prev = out[out.length - 1]; if (prev && PICT.test(prev)) out.push(c); continue; }
+      out.push(c);
+    }
+    return out.join('').replace(REMOVE, '').replace(/ {2,}/g, ' ').trim();
+  }
+  const cpLen = t => Array.from(t).length;
+  function display(name, uid) { if (typeof name !== 'string' || !name) return ''; const n = Array.from(tidy(name)).slice(0, 12).join('').trim(); return isClean(n) ? n : fallback(uid); }
   const PRESETS = ['Birdy Bandit', 'Cart Crasher', 'Birdie Boss', 'Par Panda', 'Eagle Eye', 'Divot Duke', 'Chip Champ', 'Fairway Fox', 'Putt Pirate', 'Sand Shark', 'Mulligan Max', 'Bogey Buddy', 'Tee Tornado', 'Hole In One', 'Cart Kid', 'Green Ghost'];
   function random(not) { let n; do { n = PRESETS[Math.floor(Math.random() * PRESETS.length)]; } while (n === not && PRESETS.length > 1); return n; }
-  const api = { check, isClean, display, fallback, random, normalize: variants, PRESETS, wordCount: BAD.length };
+  const api = { tidy, check, isClean, display, fallback, random, normalize: variants, PRESETS, wordCount: BAD.length };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.NameFilter = api;
 })(typeof window !== 'undefined' ? window : globalThis);

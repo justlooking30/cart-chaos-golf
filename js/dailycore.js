@@ -15,7 +15,7 @@
   function row(id, d, NF, me) { if (!d || typeof d !== 'object' || typeof d.ms !== 'number' || !isFinite(d.ms) || d.ms < MS_MIN || d.ms > MS_MAX) return null; return { id, name: NF.display(d.name, id), ms: d.ms, at: d.at, me: id === me }; }
   function entries(docs, NF, me) { const out = []; for (const id of Object.keys(docs || {})) { const r = row(id, docs[id], NF, me); if (r) out.push(r); } return out.sort((a, b) => a.ms - b.ms); }
   /* the document to write for a new run, or null when the stored time is as good or better; the name is replaced by the stable fallback if it is not clean */
-  function toWrite(cur, ms, name, uid, NF) { if (cur && typeof cur.ms === 'number' && cur.ms <= ms) return null; return { name: NF.isClean(name) ? name : NF.fallback(uid), ms, at: Date.now() }; }
+  function toWrite(cur, ms, name, uid, NF) { if (typeof ms !== 'number' || !isFinite(ms) || ms < MS_MIN || ms > MS_MAX) return null; if (cur && typeof cur.ms === 'number' && cur.ms <= ms) return null; return { name: NF.isClean(name) ? name : NF.fallback(uid), ms, at: Date.now() }; }
   const api = { MS_MIN, MS_MAX, dayKey, seedOf, challenge, withBest, row, entries, toWrite };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.DailyCore = api;
