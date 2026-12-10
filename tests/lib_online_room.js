@@ -31,29 +31,31 @@ const SHIM = String(function () {
     return null; } };
 });
 
+// (every join gets a new peer label, so a reload is a new peer but the same user)
 class Bus {
   constructor() { this.rooms = new Map(); this.members = new Map(); this.down = new Set(); this.expired = new Set(); this.nextPeer = 1; this.log = []; this.dropTopics = new Set(); }
   attach(id, page) { this.members.set(id, { id, page, peer: this.nextPeer++ }); page.on('framenavigated', f => { if (f === page.mainFrame()) this.reset(id); }); }
   async handle(id, cmd, a) {
     const m = this.members.get(id);
-    if (cmd === 'join') { this.room(a.room).set(id, { id, presence: {} }); this.sendPeers(a.room); return true; }
+    if (cmd === 'join') { this.room(a.room).set(id, { id, presence: {}, peer: 'p' + (this.nextPeer++) }); this.sendPeers(a.room); return true; }
     if (cmd === 'leave') { const r = this.rooms.get(a.room); if (r) { r.delete(id); this.sendPeers(a.room); } return true; }
     if (cmd === 'presence') { const r = this.rooms.get(a.room), me = r && r.get(id); if (!me) return false; if (this.down.has(id)) return true; for (const k of Object.keys(a.patch)) { if (a.patch[k] === null) delete me.presence[k]; else me.presence[k] = a.patch[k]; } me.updatedAt = Date.now(); this.sendPeers(a.room); return true; }
     if (cmd === 'emit') {
       if (this.down.has(id) || this.dropTopics.has(a.topic)) return true;
       const r = this.rooms.get(a.room); if (!r) return false; this.log.push({ from: id, room: a.room, topic: a.topic, data: a.data });
-      for (const [rid, mem] of r) { if (this.down.has(rid)) continue; this.deliver(rid, a.room, a.topic, a.data, id === rid ? 'self' : 'other', id); }
+      const fp = r.get(id) && r.get(id).peer;
+      for (const [rid, mem] of r) { if (this.down.has(rid)) continue; this.deliver(rid, a.room, a.topic, a.data, id === rid ? 'self' : 'other', id, fp); }
       return true;
     }
     return null;
   }
-  deliver(rid, room, topic, data, who, from) {
-    const send = () => this.push(rid, { t: 'msg', room, topic, msg: { topic, data, peer: 'p' + from, by: 'u-' + from, isMe: who === 'self', sameTab: who === 'self', kind: 'user', guest: false } });
+  deliver(rid, room, topic, data, who, from, fromPeer) {
+    const send = () => this.push(rid, { t: 'msg', room, topic, msg: { topic, data, peer: fromPeer || 'p' + from, by: from === 'rogue' ? null : 'u-' + from, isMe: who === 'self', sameTab: who === 'self', kind: 'user', guest: false } });
     if (this.delay) setTimeout(send, this.delay); else send();
   }
   room(name) { if (!this.rooms.has(name)) this.rooms.set(name, new Map()); return this.rooms.get(name); }
   push(id, evt) { const m = this.members.get(id); if (m) m.page.evaluate(e => window.__busIn && window.__busIn(e), evt).catch(() => {}); }
-  peersFor(room, rid) { const r = this.rooms.get(room); if (!r) return []; return [...r].filter(([id]) => !this.expired.has(id) || id === rid).map(([id, mem]) => ({ peer: 'p' + id, by: 'u-' + id, isMe: id === rid, sameTab: id === rid, kind: 'user', guest: false, presence: Object.assign({}, mem.presence), updatedAt: mem.updatedAt || 0 })); }
+  peersFor(room, rid) { const r = this.rooms.get(room); if (!r) return []; return [...r].filter(([id]) => !this.expired.has(id) || id === rid).map(([id, mem]) => ({ peer: mem.peer, by: 'u-' + id, isMe: id === rid, sameTab: id === rid, kind: 'user', guest: false, presence: Object.assign({}, mem.presence), updatedAt: mem.updatedAt || 0 })); }
   sendPeers(room) { const r = this.rooms.get(room); if (!r) return; for (const [rid] of r) if (!this.down.has(rid)) this.push(rid, { t: 'peers', room, peers: this.peersFor(room, rid) }); }
   reset(id) { for (const [name, r] of this.rooms) if (r.delete(id)) this.sendPeers(name); this.down.delete(id); this.expired.delete(id); }
   setDown(id, down, expire) { // down: messages are dropped both ways and connected() is false. expire: the others see this player leave the room.

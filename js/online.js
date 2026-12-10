@@ -15,9 +15,9 @@ const ONL_KEY = 'ccg-online', ONL_ALPHA = 'ABCDEFGHJKMNPRSTWXYZ', ONL_TOPICS = [
 const ONL = {
   avail: 'none',          // 'none' (not on claude.ai: no entry), 'norom' (claude.ai without the room), 'ok'
   root: null, room: null, code: '', role: '', sid: '', gid: '', name: '', view: 'menu', status: '', full: false,
-  q: 0, lastQ: {}, peers: [], conn: true, M: null, slot: '', joinedAt: 0, saved: null,
+  q: 0, lastQ: Object.create(null), peers: [], conn: true, M: null, slot: '', joinedAt: 0, saved: null,
   rep: null, q2: [], vb: new V3(), vbOn: false, oppGoneAt: 0, afterEnc: false, counted: -1, lastSync: 0, lastShot: null, swing: { power: 0, acc: 0 }, prev: null, rm: false,
-  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, endMs: 60000,
+  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, opp: null, seenN: 0, seen: Object.create(null), lastSyncReply: 0, lastStateAt: 0, stateTimer: 0, rejects: 0, endMs: 60000, exitMs: 300000, stallMs: 120000, heardAt: 0, flood: 0, rate: Object.create(null),
 };
 const onlIsObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const onlRand = (n, a) => { let s = ''; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
@@ -30,7 +30,9 @@ const onlOn = () => !!(G.online && ONL.M);
 ONL.sid = onlRand(10, 'abcdefghjkmnpqrstuvwxyz23456789');
 
 /* ---------------- Names and codes ---------------- */
-function onlCleanName(n, uid) { const s = typeof n === 'string' ? n.trim().slice(0, 12) : ''; return s && NameFilter.isClean(s) ? s : NameFilter.fallback(uid || s || 'x'); }
+const ONL_BAD_CH = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFE00-\uFE0F\uFEFF\uFFF9-\uFFFB<>&"'`\\]/g; // controls, invisible and bidi characters, and anything that means something in HTML
+function onlCleanName(n, uid) { const s = typeof n === 'string' ? n.replace(ONL_BAD_CH, '').trim().slice(0, 12) : ''; return s && NameFilter.isClean(s) ? s : NameFilter.fallback(uid || s || 'x'); }
+const onlEsc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); // showMsg() takes HTML: room text only ever goes through this or textContent
 function onlNewCode() { return onlRand(4, ONL_ALPHA); }
 function onlCodeIn(v) { const c = String(v || '').toUpperCase().replace(/[^A-Z]/g, ''); return c.length === 4 && [...c].every(ch => ONL_ALPHA.includes(ch)) ? c : ''; }
 const onlRoomName = code => 'ccg-match-' + code.toLowerCase();
@@ -45,7 +47,7 @@ function onlSaveWrite(patch) {
 function onlSession() { // a recent match that can be rejoined: { code, role, gid, name, M? }
   const o = onlSaveLoad(); if (!o.code || !onlCodeIn(o.code) || (o.role !== 'host' && o.role !== 'guest') || typeof o.gid !== 'string' || !(Date.now() - (+o.at || 0) < 4 * 3600e3)) return null; return o;
 }
-function onlPersist() { if (ONL.code) onlSaveWrite({ code: ONL.code, role: ONL.role, gid: ONL.gid, slot: ONL.slot || '', name: ONL.name, at: Date.now(), M: ONL.M || null }); }
+function onlPersist() { if (ONL.code) onlSaveWrite({ code: ONL.code, role: ONL.role, gid: ONL.gid, slot: ONL.slot || '', ob: ONL.opp && ONL.opp.by || '', og: ONL.opp && ONL.opp.gid || '', name: ONL.name, at: Date.now(), M: ONL.M || null }); }
 function onlForget() { onlSaveWrite({ code: '', role: '', slot: '', at: 0, M: null }); }
 
 /* ---------------- Availability ---------------- */
@@ -84,8 +86,19 @@ function onlSettle(M) { // both done: record the hole and move on (or end the ma
   }
   M.turn = onlTurnOf(M) || 'h';
 }
-function onlApplyShot(M, who, s) { // true if it changed the record. Stale (already counted) or out-of-turn shots change nothing.
-  if (M.phase !== 'play' || s.hole !== M.hole || M.done[who] || M.turn !== who || s.n < M.st[who]) return false;
+const onlD = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function onlShotOk(M, who, s) { // a shot must be possible from the record: it starts where the ball is, goes no farther than the club can, and only a ball that ends in the cup can be holed. Real play always passes; anything else is ignored (and counted).
+  const h = onlHolesOf(M.set)[M.hole], par = h.par, pen = s.res === 'water' || s.res === 'ob' ? 1 : 0, reach = CLUBS[s.club].carry * 1.6 + 25;
+  if (s.n < M.st[who] || s.n > M.st[who] + 1 || s.st !== s.n + 1 + pen) return false; // (one missed run-over stroke is allowed for)
+  if (onlD(s.from, M.ball[who]) > 8) return false; // (a free drop from a trunk can move the ball a few yards)
+  if (onlD(s.from, s.to) > reach || onlD(s.from, s.end) > reach + 10) return false;
+  if ((s.res === 'rest' || s.res === 'holed') && onlD(s.to, s.end) > .5) return false;
+  if (s.res === 'holed' && (onlD(s.to, h.pin) > 1.5 || onlD(s.end, h.pin) > 1.5)) return false;
+  void par; return true;
+}
+function onlApplyShot(M, who, s) { // true if it changed the record. Stale, out-of-turn or impossible shots change nothing.
+  if (M.phase !== 'play' || s.hole !== M.hole || M.done[who] || M.turn !== who) return false;
+  if (!onlShotOk(M, who, s)) { if (s.n >= M.st[who]) { ONL.rejects++; console.debug('online: ignored an impossible shot', who, s.res, s.st); } return false; }
   const par = onlPar(M, M.hole);
   M.st[who] = onlInt(s.st, M.st[who] + 1, Math.min(par + 8, M.st[who] + 3), M.st[who] + 1);
   M.ball[who] = s.end;
@@ -131,14 +144,20 @@ function onlSend(topic, body) {
 }
 function onlPresence(patch) { try { const p = ONL.room && ONL.room.presence(patch); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 function onlPeerList() { try { return ONL.room ? Array.from(ONL.room.peers() || []) : []; } catch (e) { return []; } }
-function onlPres() { // everyone's presence, mine first, as clean records
-  const out = []; for (const p of onlPeerList()) { const x = p && p.presence; if (!onlIsObj(x) || (x.role !== 'host' && x.role !== 'guest') || typeof x.sid !== 'string' || typeof x.gid !== 'string') continue; out.push({ sid: x.sid.slice(0, 24), gid: x.gid.slice(0, 24), role: x.role, name: onlCleanName(x.name, x.gid), ready: x.ready === true, fam: x.fam === true, rm: x.rm === true, at: onlInt(x.at, 0, 4e12, 0), g: typeof x.g === 'string' ? x.g.slice(0, 24) : '', set: onlSet(x.set), sq: onlInt(x.sq, 0, 1e9, 0), e: onlInt(x.e, 0, 1e9, 0), me: x.sid === ONL.sid }); }
+function onlPres() { // everyone's presence, as clean records. peer / by come from the runtime (never from the sender's own claims); role, gid, sid and at are only what a peer says about itself
+  const out = []; for (const p of onlPeerList()) { const x = p && p.presence; if (!p || typeof p.peer !== 'string' || !onlIsObj(x) || (x.role !== 'host' && x.role !== 'guest') || typeof x.sid !== 'string' || typeof x.gid !== 'string') continue;
+    if (!ONL.seen[p.peer]) { if (Object.keys(ONL.seen).length > 40) ONL.seen = Object.create(null); ONL.seen[p.peer] = ++ONL.seenN; }
+    out.push({ peer: p.peer.slice(0, 64), by: typeof p.by === 'string' ? p.by.slice(0, 64) : '', sid: x.sid.slice(0, 24), gid: x.gid.slice(0, 24), role: x.role, name: onlCleanName(x.name, x.gid), ready: x.ready === true, fam: x.fam === true, rm: x.rm === true, at: onlInt(x.at, 0, 4e12, 0), g: typeof x.g === 'string' ? x.g.slice(0, 24) : '', set: onlSet(x.set), sq: onlInt(x.sq, 0, 1e9, 0), e: onlInt(x.e, 0, 1e9, 0), me: p.isMe === true && x.sid === ONL.sid, first: ONL.seen[p.peer] }); }
   return out;
 }
-function onlHostP() { const l = onlPres().filter(p => p.role === 'host').sort((a, b) => a.at - b.at || (a.sid < b.sid ? -1 : 1)); return l[0] || null; }
-function onlGuestP() { // the guest in the slot (host: the one it chose; guest: me)
-  const slot = ONL.role === 'host' ? ONL.slot : ONL.gid; if (!slot) return null;
-  const l = onlPres().filter(p => p.role === 'guest' && p.gid === slot).sort((a, b) => b.at - a.at); return l[0] || null;
+const onlByFirst = (a, b) => a.first - b.first; // who the runtime showed us first (a local count: nobody can claim to be earlier)
+function onlHostP() { // the pinned host, else the first host claimant seen
+  const l = onlPres().filter(p => p.role === 'host' && !p.me); if (ONL.role === 'guest' && ONL.opp) return l.find(p => p.peer === ONL.opp.peer) || null;
+  return l.sort(onlByFirst)[0] || null;
+}
+function onlGuestP() { // the guest in the slot: the pinned peer (host side), or me
+  if (ONL.role === 'guest') return onlPres().find(p => p.me) || null;
+  return ONL.opp ? onlPres().find(p => p.peer === ONL.opp.peer && p.role === 'guest') || null : null;
 }
 const onlOppP = () => (ONL.role === 'host' ? onlGuestP() : onlHostP());
 const onlOppName = () => (ONL.M ? ONL.M.nm[onlOpp(onlMe())] : (onlOppP() || {}).name || 'Friend');
@@ -148,54 +167,65 @@ function onlMyPresence(extra) {
   onlPresence(Object.assign(base, extra || {}));
 }
 function onlRecv(topic, m) {
-  const d = m && m.data; if (!onlIsObj(d) || d.v !== 1 || d.c !== ONL.code || typeof d.s !== 'string' || d.s.length > 24 || d.s === ONL.sid || !ONL.role || ONL.full) return;
-  if (d.r !== 'h' && d.r !== 'g') return; if (d.r === onlMe()) return; // the only other player is the other role
+  const d = m && m.data; if (!onlIsObj(d) || d.v !== 1 || d.c !== ONL.code || !ONL.role || ONL.full || typeof m.peer !== 'string' || m.peer.length > 64) return;
+  const peer = m.peer, by = typeof m.by === 'string' ? m.by : '';
+  if (m.isMe === true && m.sameTab === true) return; // my own echo
+  // Identity is the runtime's peer (and by), pinned when the match is set up: a message is heard only from the other player's pinned peer. Self-asserted sid / role / gid never decide trust.
+  if (!ONL.opp) { // (the guest before the first record: only the first host claimant seen, and only a `state`)
+    if (ONL.role !== 'guest' || topic !== 'state') return; const hp = onlPres().filter(p => p.role === 'host' && !p.me).sort(onlByFirst)[0]; if (!hp || hp.peer !== peer) return; ONL.opp = { peer, by, gid: hp.gid };
+  } else if (ONL.opp.peer !== peer) return;
   if (!Number.isInteger(d.q) || d.q < 0 || d.q > 1e9) return;
-  const pp = onlPres().find(p => p.sid === d.s); if (!pp || pp.role !== (d.r === 'h' ? 'host' : 'guest')) return; // only someone who is in the room as that player (a lost message is repaired by a resync)
-  if (ONL.role === 'host' && pp.gid !== ONL.slot) return; // not the guest in the slot
-  if (d.q <= (ONL.lastQ[d.s] === undefined ? -1 : ONL.lastQ[d.s])) return; // a duplicate or an old one
-  if (Object.keys(ONL.lastQ).length > 12) ONL.lastQ = {}; ONL.lastQ[d.s] = d.q;
+  { const now = performance.now(), r = ONL.rate[peer] || (ONL.rate[peer] = { t: now, n: 30 }); r.n = Math.min(30, r.n + (now - r.t) / 1000 * 8); r.t = now; // at most about 8 messages a second from the other player (a burst of 30), the rest is dropped
+    if (r.n < 1) { ONL.flood++; return; } r.n--; }
+  try { if (JSON.stringify(d).length > 4096) return; } catch (e) { return; }
+  if (d.q <= (ONL.lastQ[peer] === undefined ? -1 : ONL.lastQ[peer])) return; // a duplicate or an old one
+  ONL.lastQ[peer] = d.q; ONL.heardAt = performance.now();
   try {
-    if (topic === 'state') onlOnState(d); else if (topic === 'shot') onlOnShot(d); else if (topic === 'cue') onlOnCue(d); else if (topic === 'sync') onlOnSync(d);
+    if (topic === 'state') onlOnState(d); else if (topic === 'shot') onlOnShot(d, ONL.role === 'host' ? 'g' : 'h'); else if (topic === 'cue') onlOnCue(d, ONL.role === 'host' ? 'g' : 'h'); else if (topic === 'sync') onlOnSync(d);
   } catch (e) { console.error('online', e); }
 }
-function onlSendState() { if (ONL.role === 'host' && ONL.M) { onlSend('state', { m: ONL.M }); onlMyPresence(); } }
+function onlSendState() { // (coalesced: at most about 4 full records a second, the last one always goes out)
+  if (ONL.role !== 'host' || !ONL.M) return; const now = performance.now(), wait = 250 - (now - ONL.lastStateAt);
+  if (wait > 0) { if (!ONL.stateTimer) ONL.stateTimer = setTimeout(() => { ONL.stateTimer = 0; onlSendState(); }, wait); return; }
+  ONL.lastStateAt = now; onlSend('state', { m: ONL.M }); onlMyPresence();
+}
 function onlAskSync() { if (ONL.role !== 'guest' || ONL.full) return; const now = performance.now(); if (now - ONL.lastSync < 1200) return; ONL.lastSync = now; onlSend('sync', { e: ONL.M ? ONL.M.e : 0, seq: ONL.M ? ONL.M.seq : 0 }); }
 
-function onlOnSync(d) { // someone asks for the record
-  if (ONL.role !== 'host') return;
+function onlOnSync(d) { // the guest asks for the record: answered at most once every 1.5 s
+  if (ONL.role !== 'host') return; const now = performance.now(); if (now - ONL.lastSyncReply < 1500) return; ONL.lastSyncReply = now;
   onlSendState();
 }
 function onlOnState(d) { // the host's record (guest side)
   if (ONL.role !== 'guest') return; const M = onlSanitizeM(d.m); if (!M) return;
   if (ONL.M && (M.e < ONL.M.e || (M.e === ONL.M.e && M.seq <= ONL.M.seq))) { if (M.e === ONL.M.e && M.seq < ONL.M.seq && ONL.lastShot && performance.now() - (ONL.resentAt || 0) > 1500) { ONL.resentAt = performance.now(); onlSend('shot', ONL.lastShot); } return; } // (ahead of the host: my last shot may not have got there)
   if (M.phase === 'over' && !G.online) return; // (a match that is already finished: nothing to join)
-  if (M.e > (ONL.M ? ONL.M.e + 3 : 1e5) || M.seq > (ONL.M && ONL.M.e === M.e ? ONL.M.seq + 400 : 5000)) return; // (a record that jumps far ahead is not a real one: it would lock out the real host)
+  if (M.e > (ONL.M ? ONL.M.e + 3 : 50) || M.seq > (ONL.M && ONL.M.e === M.e ? ONL.M.seq + 400 : 2000)) return; // (a record that jumps far ahead is not a real one: it would lock out the real host)
   const fresh = !ONL.M || ONL.M.e !== M.e;
   ONL.M = M; ONL.status = ''; onlPersist();
   if (!G.online || fresh) onlBeginLocal(); else onlChanged();
 }
-function onlOnShot(d) { // the other player's shot: record it and queue the replay
-  const M = ONL.M; if (!M) return; const s = onlSanitizeShot(d, M); if (!s) return; const who = d.r;
+function onlOnShot(d, who) { // the other player's shot: record it and queue the replay
+  const M = ONL.M; if (!M) return; const s = onlSanitizeShot(d, M); if (!s) return;
   const ok = onlApplyShot(M, who, s); if (!ok) return;
   ONL.q2.push({ who, s, hole: s.hole }); if (ONL.q2.length > 6) ONL.q2.shift();
   onlPersist(); if (ONL.role === 'host') onlSendState();
 }
-function onlOnCue(d) {
-  const M = ONL.M; if (!M || typeof d.k !== 'string') return; const n = onlOppName(), who = d.r;
-  if (d.k === 'runover') { const hole = onlIn(d.hole, 0, M.n - 1), st = onlIn(d.st, 1, 40); if (onlApplyStrokes(M, who, hole, st)) { onlPersist(); if (ONL.role === 'host') onlSendState(); } onlCaption(`${n} got run over! +1`); }
-  else if (d.k === 'chase') onlCaption(`Daisy is chasing ${n}!`);
+function onlOnCue(d, who) {
+  const M = ONL.M; if (!M || typeof d.k !== 'string') return; const n = onlOppName();
+  const fam = famOn() && (d.k === 'chase' || d.k === 'runover'); // a Family player never sees chase or run-over content, whatever the other side sends: each client words its own captions from enums
+  if (d.k === 'runover') { const hole = onlIn(d.hole, 0, M.n - 1), st = onlIn(d.st, 1, 40); if (onlApplyStrokes(M, who, hole, st)) { onlPersist(); if (ONL.role === 'host') onlSendState(); } if (!fam) onlCaption(`${n} got run over! +1`); }
+  else if (d.k === 'chase') { if (!fam) onlCaption(`Daisy is chasing ${n}!`); }
   else if (d.k === 'cheer') onlCaption(`Daisy is cheering for ${n}`);
   else if (d.k === 'pep') onlCaption(`Daisy is cheering ${n} up`);
   else if (d.k === 'left' && M.phase === 'play') { M.phase = 'over'; M.why = 'left'; M.seq++; onlPersist(); if (ONL.role === 'host') onlSendState(); onlChanged(); }
 }
-function onlCaption(text) { ONL.cap.text = text; ONL.cap.until = performance.now() + 5000; if (G.state === 'onl') showMsg(text, '', 2.8); }
+function onlCaption(text) { ONL.cap.text = text; ONL.cap.until = performance.now() + 5000; if (G.state === 'onl') showMsg(onlEsc(text), '', 2.8); }
 
 /* ---------------- Room: join, peers, connection ---------------- */
-async function onlJoin(role, code) {
+async function onlJoin(role, code, restore) {
   if (ONL.avail !== 'ok') return false;
   await onlDropRoom();
-  ONL.role = role; ONL.code = code; ONL.full = false; ONL.status = 'Connecting…'; ONL.q = 0; ONL.lastQ = {}; ONL.joinedAt = Date.now(); ONL.ready = false; ONL.rm = false; ONL.M = null; ONL.q2 = []; ONL.rep = null; ONL.oppGoneAt = 0;
+  ONL.role = role; ONL.code = code; ONL.full = false; ONL.status = 'Connecting…'; ONL.q = 0; ONL.lastQ = Object.create(null); ONL.joinedAt = Date.now(); ONL.ready = false; ONL.rm = false; ONL.M = null; ONL.q2 = []; ONL.rep = null; ONL.oppGoneAt = 0; ONL.opp = restore ? { peer: '', by: restore.by || '', gid: restore.gid || '' } : null; ONL.restoring = !!restore; ONL.seen = Object.create(null); ONL.rate = Object.create(null); ONL.hostPeer = '';
   if (!ONL.gid) ONL.gid = onlRand(12, 'abcdefghjkmnpqrstuvwxyz23456789');
   if (role === 'host') { ONL.slot = ''; ONL.set = ONL.set || { course: G.course === 'parkland' ? 'parkland' : 'coast', len: ROUND_LENS[G.len] ? G.len : 'front3', diff: DIFFS[G.diff] ? G.diff : 'easy' }; }
   ONL.view = 'lobby'; onlRender();
@@ -225,22 +255,26 @@ function onlConnection(c) {
   const was = ONL.conn; ONL.conn = c !== false; if (!ONL.conn) { ONL.lostAt = performance.now(); return; }
   if (!was) { onlMyPresence(); if (ONL.role === 'host') onlSendState(); else onlAskSync(); } // back online: say so, and resync
 }
+function onlPin(p) { ONL.opp = { peer: p.peer, by: p.by, gid: p.gid }; delete ONL.lastQ[p.peer]; delete ONL.rate[p.peer]; onlPersist(); }
+function onlCandidate(claim, playing) { // who may take the other player's place: while a match runs only the same player (same runtime user id, or without one the same self-declared id once the old tab is gone); in the lobby the first one seen
+  if (!ONL.opp) return claim[0] || null;
+  if (playing) return claim.find(p => (ONL.opp.by ? p.by === ONL.opp.by : !!ONL.opp.gid && p.gid === ONL.opp.gid)) || null;
+  return claim[0] || null;
+}
 function onlPeersChanged() {
-  if (!ONL.room) return; const pres = onlPres();
-  if (ONL.role === 'host') { // the guest slot: the first friend to claim it keeps it (a reload with the same id gets it back); once play has started only that friend may return
-    const claim = pres.filter(p => p.role === 'guest' && !p.me).sort((a, b) => a.at - b.at || (a.sid < b.sid ? -1 : 1)), playing = !!ONL.M && ONL.M.phase === 'play';
-    const holder = !!ONL.slot && claim.some(p => p.gid === ONL.slot);
-    if (!holder && !playing) { const next = claim.length ? claim[0].gid : ''; if (next !== ONL.slot) { ONL.slot = next; onlMyPresence(); onlPersist(); } }
-    const gp = onlGuestP(), sid = gp ? gp.sid : '';
-    if (sid && sid !== ONL.guestSid) { ONL.guestSid = sid; delete ONL.lastQ[sid]; if (ONL.M) onlSendState(); } // a (re)joining guest gets the full record
-    if (!sid) ONL.guestSid = '';
+  if (!ONL.room) return; const pres = onlPres(), playing = ONL.restoring || (!!ONL.M && ONL.M.phase === 'play');
+  if (ONL.role === 'host') { // the guest slot: the first friend the runtime showed us keeps it; a reload gets it back only as the same player
+    const claim = pres.filter(p => p.role === 'guest' && !p.me).sort(onlByFirst), here = ONL.opp && claim.some(p => p.peer === ONL.opp.peer);
+    if (!here) { const c = onlCandidate(claim, playing); if (c) { onlPin(c); ONL.slot = c.gid; onlMyPresence(); if (ONL.M) { onlSendState(); } } else if (!playing && ONL.opp) { ONL.opp = null; ONL.slot = ''; onlMyPresence(); } }
     onlRematchCheck();
   } else if (ONL.role === 'guest') {
+    const claim = pres.filter(p => p.role === 'host' && !p.me).sort(onlByFirst), here = ONL.opp && claim.some(p => p.peer === ONL.opp.peer);
+    if (!here) { const c = onlCandidate(claim, playing); if (c) { onlPin(c); ONL.hostPeer = ''; } }
     const hp = onlHostP(); if (hp && !ONL.full) { clearTimeout(ONL.guestWait); if (ONL.status.startsWith('Looking') || ONL.status.startsWith('No match')) ONL.status = ''; }
     if (hp && hp.g && hp.g !== ONL.gid && pres.some(p => p.role === 'guest' && p.gid === hp.g && !p.me)) { if (!ONL.full) { ONL.full = true; ONL.status = 'This match is full: two players are already in. Try another code.'; onlPresence({ role: null, sid: null, gid: null, name: null, ready: null }); setTimeout(onlDropRoom, 0); } }
-    if (hp && hp.sid !== ONL.hostSid) { ONL.hostSid = hp.sid; delete ONL.lastQ[hp.sid]; ONL.lastSync = 0; if (!ONL.full) onlAskSync(); } // a (re)joining host: ask for its record
+    if (hp && hp.peer !== ONL.hostPeer) { ONL.hostPeer = hp.peer; ONL.lastSync = 0; if (!ONL.full) onlAskSync(); } // a (re)joining host: ask for its record
     else if (hp && ((!ONL.M && hp.e > 0) || (ONL.M && (hp.e > ONL.M.e || (hp.e === ONL.M.e && hp.sq > ONL.M.seq))))) onlAskSync(); // the host is ahead of me: a message was lost
-    if (!hp) ONL.hostSid = '';
+    if (!hp) ONL.hostPeer = '';
   }
   onlRender();
 }
@@ -319,9 +353,9 @@ async function onlHostNew() {
 }
 async function onlRejoin() {
   const o = ONL.saved; if (!o) return; ONL.name = onlCleanName(o.name, o.gid); ONL.gid = o.gid;
-  const ok = await onlJoin(o.role, o.code); if (!ok) return;
+  const ok = await onlJoin(o.role, o.code, { by: o.ob, gid: o.og }); if (!ok) return;
   if (o.role === 'host') {
-    const hm = onlSanitizeM(o.M); if (hm && hm.phase === 'play') { hm.seq += 1; ONL.M = hm; ONL.slot = typeof o.slot === 'string' ? o.slot : ''; onlMyPresence(); onlBeginLocal(); }
+    const hm = onlSanitizeM(o.M); if (hm && hm.phase === 'play') { hm.seq += 1; ONL.M = hm; ONL.slot = typeof o.slot === 'string' ? o.slot : ''; ONL.restoring = false; onlMyPresence(); onlBeginLocal(); }
   }
 }
 function onlHostStart() {
@@ -335,7 +369,7 @@ function onlRematchCheck() { // both asked for a rematch: the host starts it
 }
 function onlLeave(silent) { // leave the match (and the lobby)
   if (ONL.M && ONL.M.phase === 'play' && ONL.room) { if (ONL.role === 'host') { ONL.M.phase = 'over'; ONL.M.why = 'left'; ONL.M.seq++; onlSendState(); } else onlSend('cue', { k: 'left' }); }
-  onlForget(); const wasOn = G.online; ONL.M = null; ONL.role = ''; ONL.code = ''; ONL.slot = ''; ONL.ready = false; ONL.rm = false; ONL.status = ''; ONL.view = 'menu'; ONL.full = false; ONL.q2 = []; ONL.rep = null; ONL.saved = null;
+  onlForget(); const wasOn = G.online; ONL.M = null; ONL.opp = null; ONL.restoring = false; ONL.role = ''; ONL.code = ''; ONL.slot = ''; ONL.ready = false; ONL.rm = false; ONL.status = ''; ONL.view = 'menu'; ONL.full = false; ONL.q2 = []; ONL.rep = null; ONL.saved = null;
   const room = ONL.room; setTimeout(() => { onlDropRoom(); }, room ? 150 : 0); // (let the goodbye out first)
   G.online = false; onlRestoreSettings(); document.body.classList.remove('onlPlay'); $('onlBanner').hidden = true;
   if (!silent) { if (wasOn) backToTitle(); else closeSheets(); }
@@ -348,7 +382,8 @@ function onlBeginLocal() { // a match record exists (or was just replaced by a n
   if (!ONL.prev) ONL.prev = { course: G.course, len: G.len, diff: G.diff, vsPaul: G.vsPaul };
   audioInit(); closeSheets(); G.online = true; G.quick = false; G.vsPaul = false; G.secret = false; G.volc = false; G.range = false; G.course = M.set.course; G.len = M.set.len; G.diff = M.set.diff;
   document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl(); $('card').classList.add('hidden'); G.enc = null; G.sim = null; G.holed = false; G.pickUp = false;
-  ONL.q2 = []; ONL.rep = null; ONL.cardKey = ''; ONL.afterEnc = false; ONL.oppGoneAt = 0;
+  ONL.q2 = []; ONL.rep = null; ONL.cardKey = ''; ONL.afterEnc = false; ONL.oppGoneAt = 0; ONL.heardAt = performance.now();
+  ONL.restoring = false;
   if (ONL.rm) { ONL.rm = false; onlMyPresence(); } // (a rematch has started)
   G.hole = M.phase === 'over' ? Math.min(M.hole, M.n - 1) : M.hole; onlSyncScores(); startHole();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.add('onlPlay');
@@ -427,7 +462,7 @@ function onlPump(dt) { // advance the replay (any state: the ball moves even whi
   const R = ONL.rep;
   if (!R) { ONL.q2 = ONL.q2.filter(it => it.hole >= G.hole); const i = ONL.q2.findIndex(it => it.hole === G.hole); if (i >= 0 && G.online) onlStartRep(ONL.q2.splice(i, 1)[0]); return; }
   R.t += dt;
-  if (R.phase === 'fly') { onlRepPos(R, ONL.vb); if (R.t >= R.fly) { R.phase = 'hold'; R.hold = 0; ONL.vb.copy(R.to); R.shown = true; const [a, b] = onlRepText(R); if (G.state === 'onl') showMsg(a, b, 2.6); if (R.s.res === 'holed') { try { sfx.cup(); } catch (e) {} } else if (R.s.res === 'water') { try { sfx.splash(); } catch (e) {} } else try { sfx.land(); } catch (e) {} } }
+  if (R.phase === 'fly') { onlRepPos(R, ONL.vb); if (R.t >= R.fly) { R.phase = 'hold'; R.hold = 0; ONL.vb.copy(R.to); R.shown = true; const [a, b] = onlRepText(R); if (G.state === 'onl') showMsg(onlEsc(a), onlEsc(b), 2.6); if (R.s.res === 'holed') { try { sfx.cup(); } catch (e) {} } else if (R.s.res === 'water') { try { sfx.splash(); } catch (e) {} } else try { sfx.land(); } catch (e) {} } }
   else if (R.phase === 'hold') { R.hold += dt; if (R.hold > (R.s.res === 'holed' ? 1.4 : .9)) { if (R.s.res !== 'rest' && R.s.res !== 'holed') { ONL.vb.copy(R.end); R.phase = 'drop'; R.hold = 0; } else R.phase = 'done'; } }
   else if (R.phase === 'drop') { R.hold += dt; if (R.hold > .8) R.phase = 'done'; }
   if (R.phase === 'done') ONL.rep = null;
@@ -532,6 +567,8 @@ function onlBanner(M, nm, now) {
   else if (M.phase === 'play' && !onlOppHere()) { if (!ONL.oppGoneAt) ONL.oppGoneAt = performance.now(); t = `Waiting for ${nm}… (reconnecting)`; showEnd = performance.now() - ONL.oppGoneAt > ONL.endMs; }
   else { ONL.oppGoneAt = 0; ONL.lostAt = 0; }
   if (t && G.state === 'aim' && G.meter.phase !== 0) G.meter.phase = 0; // a half-made swing is dropped while the match is paused
+  if (!t && M.phase === 'play' && G.state === 'onl' && !ONL.rep && M.turn !== onlMe() && ONL.heardAt && performance.now() - ONL.heardAt > ONL.stallMs) { t = `${nm} has gone quiet…`; showEnd = true; } // present but silent on their turn
+  if (t && showEnd && (performance.now() - (ONL.oppGoneAt || ONL.lostAt || ONL.heardAt || performance.now())) > ONL.exitMs) { ONL.status = ''; onlLeave(); return; } // nobody came back: a clean exit to the title
   bn.hidden = !t; if (t && txt.textContent !== t) txt.textContent = t; end.hidden = !showEnd; void now;
 }
 
