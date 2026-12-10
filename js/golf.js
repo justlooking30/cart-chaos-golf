@@ -95,6 +95,7 @@ function updateMeter(dt) {
 }
 
 function hit(power, acc) {
+  power = Number.isFinite(power) ? clamp(power, 0.02, 1.5) : 0.02; acc = Number.isFinite(acc) ? clamp(acc, -1, 1) : 0; if (!Number.isFinite(G.aimYaw)) G.aimYaw = 0; // red team: a shot can only be as wild as the swing meter can make it (a NaN or Infinity here put the ball into a flight that never ends)
   swingTutDone();
   G.meter.phase = 0; G.perks.steady = false;
   const D = dset(), err = Math.abs(acc) < D.zone ? 0 : clamp(acc / .25 * D.err, -1, 1); // + = early (hook left), - = late (slice right)
@@ -113,7 +114,7 @@ function hit(power, acc) {
     const th = club.loft * Math.PI / 180; const v = Math.sqrt(carry * GRAV / Math.sin(2 * th));
     sim.vel.copy(dir).multiplyScalar(v * Math.cos(th)); sim.vel.y = v * Math.sin(th);
     const t = 2 * v * Math.sin(th) / GRAV;
-    sim.side.copy(rightOf(yaw)).multiplyScalar(-err * 2 * .24 * D.curve * carry / (t * t));
+    sim.side.copy(rightOf(yaw)).multiplyScalar(t > 1e-3 ? -err * 2 * .24 * D.curve * carry / (t * t) : 0); // (a zero-power swing has no flight time: 0 / 0 made the whole ball velocity NaN)
     sfx.thwack();
   }
   G.sim = sim; G.state = 'flight'; G.flightT = 0; G.ff = false; touchMode('none'); tracerBegin();

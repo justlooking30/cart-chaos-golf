@@ -54,13 +54,16 @@ function makeImpulse(sec) { // a soft, dark room: decaying stereo noise, smoothe
 
 /* ---------------- Building blocks ---------------- */
 function envGain(dest, t, a, peak, d) { const g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(Math.max(.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(dest); return g; }
+// red team: sound effects are capped at 96 live oscillators and 40 live noise bursts, so holding or spamming a horn, drink or nitro key cannot pile up thousands of audio nodes (a stuttering page and a growing graph)
+const VOICES = { tone: [], noise: [] }; // end times (wall clock, ms) of the sounds still playing
+function voiceRoom(list, cap, secs) { const now = performance.now(); while (list.length && list[0] <= now) list.shift(); if (list.length >= cap) return false; list.push(now + secs * 1000 + 40); list.sort((a, b) => a - b); return true; }
 function tone(freq, dur, type = 'sine', vol = .25, slide = 0, delay = 0, dest) { // the long-standing helper: other files call it directly
-  if (!AC) return; const t0 = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  if (!AC || !(dur > 0) || !isFinite(freq) || !isFinite(vol) || !voiceRoom(VOICES.tone, 96, dur + delay)) return; const t0 = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.linearRampToValueAtTime(Math.max(20, freq + slide), t0 + dur);
   g.gain.setValueAtTime(.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + .004); g.gain.exponentialRampToValueAtTime(.001, t0 + dur); o.connect(g); g.connect(dest || fxBus); o.start(t0); o.stop(t0 + dur + .02);
 }
 function noise(dur, vol, freq, delay = 0, dest) { // a falling burst of noise through a low-pass
-  if (!AC) return; const t0 = AC.currentTime + delay, s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+  if (!AC || !(dur > 0) || !isFinite(freq) || !isFinite(vol) || !voiceRoom(VOICES.noise, 40, dur + delay)) return; const t0 = AC.currentTime + delay, s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
   const g = AC.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur); s.connect(f); f.connect(g); g.connect(dest || fxBus); s.start(t0, Math.random(), dur + .02);
 }
 // a shaped noise burst: type/f (start) -> f2 (end) sweep, Q, attack
