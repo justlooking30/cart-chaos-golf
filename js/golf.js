@@ -95,7 +95,7 @@ function updateMeter(dt) {
 }
 
 function hit(power, acc) {
-  power = Number.isFinite(power) ? clamp(power, 0.02, 1.5) : 0.02; acc = Number.isFinite(acc) ? clamp(acc, -1, 1) : 0; if (!Number.isFinite(G.aimYaw)) G.aimYaw = 0; // red team: a shot can only be as wild as the swing meter can make it (a NaN or Infinity here put the ball into a flight that never ends)
+  power = Number.isFinite(power) ? clamp(power, 0, 1.5) : 0; acc = Number.isFinite(acc) ? clamp(acc, -1, 1) : 0; if (!Number.isFinite(G.aimYaw)) G.aimYaw = 0; // red team: a shot can only be as wild as the swing meter can make it (a NaN or Infinity here put the ball into a flight that never ends)
   swingTutDone();
   G.meter.phase = 0; G.perks.steady = false;
   const D = dset(), err = Math.abs(acc) < D.zone ? 0 : clamp(acc / .25 * D.err, -1, 1); // + = early (hook left), - = late (slice right)
