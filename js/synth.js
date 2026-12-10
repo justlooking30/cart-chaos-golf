@@ -124,6 +124,7 @@ const sfx = {
   bonk() { SND.stats.sfx++; pt(200, .28, .5, { f2: 62 }); nz(.14, .5, { f: 500 }); pt(540, .22, .1, { type: 'triangle', delay: .02 }); pt(815, .18, .07, { type: 'triangle', delay: .02 }); },
   meter() { SND.stats.sfx++; pt(1500, .04, .12); pt(3000, .02, .04, { type: 'triangle' }); },
   tap() { SND.stats.sfx++; pt(940, .05, .09, { f2: 700 }); nz(.02, .05, { type: 'highpass', f: 4000 }); },
+  takeoff() { SND.stats.sfx++; nz(.5, .1, { f: 900, f2: 260, a: .1 }); pt(200, .5, .03, { f2: 300 }); }, // wings out: a short, soft whoosh
   skid() { SND.stats.sfx++; nz(.45, .22, { type: 'bandpass', f: 2200, f2: 1500, q: 3, a: .03 }); },
   gull() { SND.stats.sfx++; gullCall(.05); },
   reel() { SND.stats.sfx++; nz(.025, .2, { type: 'highpass', f: 3500 }); pt(1700, .03, .06, { type: 'square', lp: 2500 }); },
@@ -308,16 +309,19 @@ function wantedTrack() {
   return 'golf';
 }
 function voiceActive() { try { if (typeof clipAudio !== 'undefined' && clipAudio && !clipAudio.paused && !clipAudio.ended) return true; if (window.speechSynthesis && speechSynthesis.speaking) return true; } catch (e) {} return false; }
+// The flight bed (wings out): a soft low rumble-whoosh, a low-pass in the low hundreds of Hz that rises only gently with speed, with a slow gust. Tune here.
+const FLY_BED = { gain: .4, f0: 230, perMs: 2.2, fMax: 420 };
+function flyBed(lv, speed) { return { gain: FLY_BED.gain * lv, freq: Math.min(FLY_BED.fMax, FLY_BED.f0 + Math.min(Math.abs(speed), 70) * FLY_BED.perMs) }; }
 const AMB = { n: null, lv: { wind: 0, surf: 0, rumble: 0, birds: 0, gulls: 0, fly: 0, skid: 0, boat: 0 } };
 function ambBuild() {
-  const A = AMB.n = {}, mk = (type, f, q, swell) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .7; const g = AC.createGain(); g.gain.value = 0;
-    const sw = AC.createGain(); sw.gain.value = swell ? .6 : 1; if (swell) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = swell; lg.gain.value = .4; l.connect(lg); lg.connect(sw.gain); l.start(); } // a slow swell that scales the bed (never inverts it)
+  const A = AMB.n = {}, mk = (type, f, q, swell, depth = .4) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .7; const g = AC.createGain(); g.gain.value = 0;
+    const sw = AC.createGain(); sw.gain.value = swell ? 1 - depth : 1; if (swell) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = swell; lg.gain.value = depth; l.connect(lg); lg.connect(sw.gain); l.start(); } // a slow swell that scales the bed (never inverts it)
     s.connect(b); b.connect(sw); sw.connect(g); g.connect(ambBus); s.start(0, Math.random()); return { s, b, g }; };
   const lfo = (rate, depth, target) => { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = rate; lg.gain.value = depth; l.connect(lg); lg.connect(target); l.start(); return l; };
   A.wind = mk('bandpass', 520, .5, .11); lfo(.07, 180, A.wind.b.frequency);
   A.surf = mk('lowpass', 520, .6, .09); lfo(.1, 160, A.surf.b.frequency);
   A.rumble = mk('lowpass', 110, .8); { const o = AC.createOscillator(); o.frequency.value = 38; const g = AC.createGain(); g.gain.value = 0; o.connect(g); g.connect(ambBus); o.start(); A.rumbleOsc = g; lfo(.17, 8, o.frequency); }
-  A.fly = mk('bandpass', 900, .6); A.skid = mk('bandpass', 1900, 3); A.boat = mk('lowpass', 380, .8);
+  A.fly = mk('lowpass', FLY_BED.f0, .5, .17, .22); lfo(.11, 35, A.fly.b.frequency); /* a slow gust */ A.skid = mk('bandpass', 1900, 3); A.boat = mk('lowpass', 380, .8);
 }
 function setAmb(node, v, tc = .4) { if (!Number.isFinite(v) || !Number.isFinite(tc)) return; node.gain.setTargetAtTime(v, AC.currentTime, tc); } // (a non-finite value would throw out of the audio timer)
 function birdCall(vol) {
@@ -372,7 +376,7 @@ function audioTick() {
   if (lv.gulls > .05 && Math.random() < .005 * lv.gulls) gullCall(.045);
   if (!AMB.n) ambBuild(); const A = AMB.n;
   setAmb(A.wind.g, .16 * lv.wind); setAmb(A.surf.g, .2 * lv.surf); setAmb(A.rumble.g, .16 * lv.rumble); setAmb(A.rumbleOsc, .12 * lv.rumble, .6);
-  setAmb(A.fly.g, .3 * lv.fly, .15); if (lv.fly) A.fly.b.frequency.setTargetAtTime(500 + (typeof cart !== 'undefined' ? Math.abs(cart.v) : 25) * 22, AC.currentTime, .2);
+  { const fb = flyBed(lv.fly, typeof cart !== 'undefined' ? Math.abs(cart.v) : 25); setAmb(A.fly.g, fb.gain, .4); if (lv.fly) A.fly.b.frequency.setTargetAtTime(fb.freq, AC.currentTime, .6); }
   setAmb(A.skid.g, .18 * lv.skid, .08); setAmb(A.boat.g, .22 * lv.boat, .2);
   engineTick(G_);
 }

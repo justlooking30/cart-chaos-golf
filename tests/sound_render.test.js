@@ -1,7 +1,7 @@
 /* Renders the generated sound offline (OfflineAudioContext) and measures it, since nobody can listen in CI: every music track and every sfx must be
    non-silent, finite, not clipping at the output, free of DC offset, and music must sit well below the effects. Prints a level table.
    Run: node tests/sound_render.test.js */
-const { launch } = require('./lib');
+const { launch } = require('./lib'); const { pageRender } = require('./flight_render_lib');
 const fails = []; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails.push(msg); };
 (async () => {
   const { browser, page, log } = await launch();
@@ -37,6 +37,13 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  
   for (const [n, s] of Object.entries(res.amb)) check(s.bad === 0 && s.clip === 0 && s.peak > .003 && s.peak < .6, `ambience ${n}: finite, audible, quiet (${db(s.peak)} dB peak)`);
   const lowRms = Math.max(...mrms) * .5; // measured at Music High; the default is Low (half the gain)
   check(lowRms < .03 && lowRms > .004, `at the default Music Low the music's average level (${db(lowRms)} dBFS) is background-quiet but audible`);
+  // the flight bed ("Softer flight sound"): about 40-50 % of the old level, a low rumble rather than a hiss, under the music, a soft short take-off
+  { const old = await page.evaluate(pageRender, { which: 'old', secs: 16, SR: 32000 }), nw = await page.evaluate(pageRender, { which: 'new', secs: 16, SR: 32000 }), ratio = nw.bedRms / old.bedRms;
+    console.log(`flight bed: rms ${db(old.bedRms)} -> ${db(nw.bedRms)} dBFS (${(ratio * 100).toFixed(0)} % of before), centroid ${old.bedCentroid.toFixed(0)} -> ${nw.bedCentroid.toFixed(0)} Hz, take-off peak ${db(old.takePeak)} -> ${db(nw.takePeak)} dBFS`);
+    check(ratio > .35 && ratio < .55, `flight bed is 35-55 % of the old level (${(ratio * 100).toFixed(0)} %)`);
+    check(nw.bedCentroid > 200 && nw.bedCentroid < 800 && nw.bedCentroid < old.bedCentroid / 3, `flight bed spectral centroid is a low rumble (${nw.bedCentroid.toFixed(0)} Hz, was ${old.bedCentroid.toFixed(0)})`);
+    check(nw.bedRms < lowRms, `flight bed (${db(nw.bedRms)} dBFS) is quieter than the music at Low (${db(lowRms)} dBFS)`);
+    check(nw.takePeak < old.takePeak * .4 && nw.takePeak < .1, `take-off burst is much softer (peak ${db(nw.takePeak)} dBFS, was ${db(old.takePeak)})`); }
   check(!log.errors.length, 'no page errors' + (log.errors.length ? ': ' + log.errors[0] : ''));
   await browser.close(); console.log(fails.length ? fails.length + ' failed' : 'all passed'); process.exit(fails.length ? 1 : 0);
 })();
