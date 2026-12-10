@@ -182,8 +182,8 @@ async function Eround3() {
   const H1 = await snap(host); ok('P2a: a full-power driver "hole in one" from the tee (' + Math.round(d) + ' yd to the pin, reach ' + Math.round(best) + ') is not accepted', !H1.done.g, { dist: d, reach: best });
   await E(host, () => { ONL.M.done.g = false; ONL.M.st.g = 0; ONL.M.ball.g = [0, 0]; ONL.M.turn = 'g'; });
   const bearing = Math.atan2(pin[0], pin[1]);
-  await E(guest, ([pin]) => { onlSend('shot', { hole: 0, n: 0, club: 0, res: 'rest', st: 1, yaw: 3, pw: 1, ac: 0, from: [0, 0], to: [pin[0], 200], end: [pin[0], 200], land: null }); }, [pin]); await sleep(500);
-  const H2 = await snap(host); ok('P2b: a shot whose reported aim direction (yaw 3 rad) points away from where the ball went is not accepted', H2.st.g === 0, { st: H2.st.g, bearing });
+  await E(guest, ([pin]) => { onlSend('shot', { hole: 0, n: 0, club: 0, res: 'rest', st: 1, yaw: 0, pw: 1, ac: 0, from: [0, 0], to: [pin[0], 200], end: [pin[0], 200], land: null }); }, [pin]); await sleep(500); // (yawTo(dx, dz) = atan2(-dx, -dz): a shot along +z has yaw about PI, so yaw 0 is the real "aimed away")
+  const H2 = await snap(host); ok('P2b: a shot whose reported aim (yaw 0, the opposite of the way the ball went) points away from where the ball went is not accepted', H2.st.g === 0, { st: H2.st.g, bearing });
   await E(host, () => { ONL.M.done.g = false; ONL.M.st.g = 0; ONL.M.ball.g = [0, 0]; ONL.M.turn = 'g'; });
   await E(guest, () => { for (let i = 0; i < 3; i++) onlSend('shot', { hole: 0, n: i, club: 7, res: 'rest', st: i + 1, yaw: 0, pw: 1, ac: 0, from: [0, 0], to: [0, 0], end: [0, 0], land: null }); }); await sleep(500);
   const H3 = await snap(host); ok('P2c: repeated zero-length shots cannot burn or skip strokes (n must follow the record)', H3.st.g <= 1, { st: H3.st.g });
@@ -205,6 +205,28 @@ async function Eround3() {
 }
 const onlDistArr = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+async function Ffresh() {
+  console.log('F. fresh variations on the final head');
+  const bus = new Bus(); const { host, guest, code } = await startMatch(bus, 'Sam', 'Kim'); const all = [host, guest];
+  const M0 = await snap(guest), pin = await E(host, () => onlHolesOf(ONL.M.set)[0].pin);
+  const reset = () => E(host, () => { ONL.M.done.g = false; ONL.M.st.g = 0; ONL.M.ball.g = [0, 0]; ONL.M.turn = 'g'; });
+  const shot = (yaw, to, extra) => E(guest, ([yaw, to, extra]) => { onlSend('shot', Object.assign({ hole: 0, n: 0, club: 0, res: 'rest', st: 1, yaw, pw: 1, ac: 0, from: [0, 0], to, end: to, land: null }, extra || {})); }, [yaw, to, extra]);
+  await reset(); await shot(Math.PI, [0, 150]); await sleep(500); ok('F1 (control): an honest shot, aimed along +z (yaw PI), is accepted', (await snap(host)).st.g === 1, {});
+  const edge = async (dy, want, label) => { await reset(); await shot(Math.PI + dy, [0, 150]); await sleep(450); const st = (await snap(host)).st.g; ok(label, (st === 1) === want, { st }); };
+  await edge(0.7, true, 'F2a: a slice or hook 0.7 rad off the bearing is accepted'); await edge(0.95, false, 'F2b: 0.95 rad off the bearing is rejected'); await edge(-0.95, false, 'F2c: -0.95 rad off the bearing is rejected');
+  await reset(); await shot(null, [0, 150]); await sleep(450); ok('F2d: a missing or non-numeric yaw does not make a long shot valid', (await snap(host)).st.g === 0, {});
+  // a new epoch that skips ahead (hole 1, host score for me) must not be adopted either
+  const f = JSON.parse(JSON.stringify(M0)); f.e = M0.e + 1; f.seq = 1; f.hole = M0.n > 1 ? 1 : 0; f.sc.g = [M0.set.len === 'quick' ? 8 : 9]; f.sc.h = [3]; await E(host, f => onlSend('state', { m: f }), f); await sleep(600);
+  const G1 = await snap(guest); ok('F3: a new-epoch record that already holds finished scores is not adopted', G1.e === M0.e, { e: G1.e, sc: G1.sc });
+  // (the honest rematch path, an empty new epoch right after a finished match, is covered by tests/online_1v1.test.js)
+  // prototype keys inside payloads from the pinned peer
+  const before = await E(guest, () => Object.getPrototypeOf(ONL.M) === Object.prototype);
+  await E(host, () => { const m = JSON.parse(JSON.stringify(ONL.M)); const evil = JSON.parse('{"__proto__":{"polluted":1},"constructor":{"prototype":{"p2":1}}}'); m.seq += 1; m.nm = Object.assign(JSON.parse('{"__proto__":{"x":1}}'), m.nm); onlSend('state', { m: Object.assign(m, evil), x: evil }); onlSend('shot', JSON.parse('{"__proto__":{"polluted":1},"hole":0,"n":0,"club":0,"res":"rest","st":1,"yaw":3.14,"pw":1,"ac":0,"from":[0,0],"to":[0,10],"end":[0,10]}')); }); await sleep(600);
+  const pol = await E(guest, () => ({ obj: ({}).polluted === 1 || ({}).p2 === 1, mproto: Object.getPrototypeOf(ONL.M) === Object.prototype })); ok('F5: __proto__ and constructor keys in a state or shot do not pollute anything', !pol.obj && pol.mproto && before, pol);
+  ok('no JS errors (final)', all.every(p => !p.errors.length), all.map(p => p.errors));
+  for (const p of all) await p.ctx.close();
+}
+
 (async () => {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const only = process.argv[2];
@@ -213,5 +235,6 @@ const onlDistArr = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   if (!only || only === 'C') await C(new Bus());
   if (!only || only === 'D') await Dnullby();
   if (!only || only === 'E') await Eround3();
+  if (!only || only === 'F') await Ffresh();
   await browser.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

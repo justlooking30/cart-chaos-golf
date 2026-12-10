@@ -43,3 +43,15 @@ Verified closed: O1, O2 (a late joiner copying the host's or guest's whole prese
 | P2 shots inside the reach formula | **Closed for aces from the tee; one cheap gap (P2b, low)** | A full-power driver "ace" on the 376-yd hole is refused (reach 308). The reported aim direction is not checked: a shot with `yaw` 3 rad (backwards) that travelled forward is accepted. Fix: require the angle between `yaw` and the bearing `from` to `to` to be under about 0.6 rad (hooks and slices are far smaller). Short holes and par 3s can still be "aced" by an invented but plausible shot: **accepted**, not fixable without a server. |
 | P4 removed peer returns | **Closed** | A removed guest returning on a new peer label with the same `by` does not get the seat (ban is by peer and by `by:`); a different player can still take the free seat. Without `by` a new peer label is not banned: **accepted** (the live page declares `user`). |
 | P4 brute-forcing codes | **Closed (accepted residual)** | Codes are 6 letters from 20 (64 million). Enumerating active rooms by joining is not practical at the runtime's rate limits. `Math.random()` generates them (not a CSPRNG): fine for a short-lived invite, noted. |
+
+## Round 4 (final check, head `3dfdf0b` merged as `cc7055b` on the test branch)
+
+All of sections A to F pass (`node tests/redteam_online.test.js`, 50 checks). The earlier P2b failure was the test's own mistake: `yawTo(dx, dz) = atan2(-dx, -dz)`, so a shot along +z has yaw about PI and "aimed away" is yaw 0; the check now uses that convention and has an honest-shot control. Fresh variations that hold: honest shot accepted, 0.7 rad slice or hook accepted, 0.95 rad off (either side) rejected, missing yaw does not validate a long shot; a new-epoch record carrying finished scores is refused (a new epoch is adopted only as an empty match right after a finished one); `__proto__` and `constructor` keys in states and shots pollute nothing.
+
+| Item | Status |
+|---|---|
+| O1 to O7 (round 1) | CLOSED |
+| P1 host rewrites the guest's result (same epoch and epoch bump) | CLOSED |
+| P2 shot limits (reach scaled by power, direction within 0.8 rad) | CLOSED; an invented but plausible shot on short holes and par 3s stays **accepted** (needs a server) |
+| P3 null-`by` seat theft | CLOSED (no mid-match re-pin without `by`) |
+| P4 seat squatting, removed peer returning, code brute force | CLOSED; without `by` a new peer label is not banned: **accepted** (live page declares `user`) |
