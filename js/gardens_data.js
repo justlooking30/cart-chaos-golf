@@ -32,7 +32,7 @@ const GD_OUT = [[2.3, 6.6], [2.5, 8.0], [2.35, 9.3]]; // the lane bends toward +
 const GD_BEND = gdArc(7, 6, 7, 180, 90, 6);
 const GD_HOLES = [
   { name: 'Flowerpot Slalom', par: 2, tag: 'Thread the needle between the big flowerpots.', pin: [0, 16], green: [0, 16, 2.4], fw: 3, fairway: [[0, 6], [0, 12]], seed: 701,
-    poly: gdRect(-GD_W, -2.5, GD_W, 19), obs: [{ k: 'post', x: -.77, z: 9.5, r: .5, s: 'pot' }, { k: 'post', x: .77, z: 13, r: .5, s: 'pot' }] },
+    poly: gdRect(-GD_W, -2.5, GD_W, 19), obs: [{ k: 'post', x: -.74, z: 9.5, r: .5, s: 'pot' }, { k: 'post', x: .74, z: 13, r: .5, s: 'pot' }] },
   { name: 'Daisy Swell', par: 2, tag: 'A grassy swell rolls through the middle.', pin: [0, 19], green: [0, 19, 2.4], fw: 3, fairway: [[0, 8], [0, 14]], seed: 702, bumps: [[0, 10, 4.2, .62]],
     poly: gdRect(-GD_W, -2.5, GD_W, 22), obs: [{ k: 'post', x: 0, z: 15.4, r: .55, s: 'mushroom' }] },
   { name: 'Little Bridge', par: 2, tag: 'Cross the stream on the little wooden bridge.', pin: [0, 21], green: [0, 21, 2.4], fw: 3, fairway: [[0, 8], [0, 16]], seed: 703, water: gdStream(12), bridge: { z0: 6.5, z1: 17.5, x: 0, w: 4.1 },

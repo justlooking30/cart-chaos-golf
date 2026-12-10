@@ -268,8 +268,11 @@ async function exitTests(S, label, hole, how) {
     // 7b. Tuning (#164): hole 1 can be an ace but rarely, hole 13 is fair for par 4, no hole is a grind, and in landscape the sisters never stand under the hole-title banner
     { const S = await session(browser, port, { phone: false, mode: 'chaos' }); await enterByFlight(S); await S.frames(1);
       const pars = await S.ev(() => VOLC_HOLES.map(h => h.par));
-      const r1 = await botRounds(S, 0, 40, 4, seeded(164)), aces = r1.filter(x => x === 1).length;
-      check(aces >= 4 && aces <= 10 && mean(r1) <= pars[0] + 1, `hole 1: ${aces} of 40 seeded well-aimed putts (+-4 deg, +-8% power) were holes in one (10-25% wanted), average ${mean(r1).toFixed(2)} for par ${pars[0]}`);
+      const r1 = await botRounds(S, 0, 40, 1, seeded(164)), aces = r1.filter(x => x === 1).length;
+      check(aces <= 5 && mean(r1) <= pars[0] + 1, `hole 1: following the game's own aim (+-1 deg, +-8% power) holes ${aces} of 40 seeded putts in one (under 15% wanted), average ${mean(r1).toFixed(2)} for par ${pars[0]}`);
+      const rr = seeded(77), errs = Array.from({ length: 20 }, () => [(rr() * 2 - 1) * Math.PI / 180, 1 + (rr() * 2 - 1) * .08]);
+      const hand = await S.ev(es => { let n = 0; for (const [ye, pe] of es) { volcStartHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.state = 'aim'; G.aimYaw = yawTo(0, 1) + ye; G.strokes = 0; G.holed = false; hit(Math.min(1, (16 + .3) / clubCarry(PUTTER) * pe), 0); let k = 0; while (G.state === 'flight' && k++ < 900) stepBall(1 / 60); if (G.holed && G.strokes === 1) n++; } return n; }, errs);
+      check(hand >= 6, `hole 1: a deliberate line straight tee-to-cup (+-1 deg, +-8% power) can still ace: ${hand} of 20 seeded putts`);
       const r13 = await botRounds(S, 12, 40, 0, seeded(1313));
       check(mean(r13) >= pars[12] - .3 && mean(r13) <= pars[12] + .6, `hole 13: the seeded bot averages ${mean(r13).toFixed(2)} strokes for par ${pars[12]} (par to par + 0.6 wanted)`);
       const bad = []; for (let h = 1; h < 18; h++) { if (h === 12) continue; const r = await botRounds(S, h, 5, 0, seeded(900 + h)); if (mean(r) > pars[h] + 1) bad.push(`hole ${h + 1}: ${mean(r).toFixed(2)} for par ${pars[h]}`); }
