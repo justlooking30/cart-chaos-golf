@@ -202,6 +202,7 @@ function siCosmetics() {
 #isleSkip.on { display: block; }
 body.isleScene #hud .card, body.isleScene #drinkBtn { opacity: 0; pointer-events: none; }
 body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar, body.isleScene #hcHint, body.isleScene #hcLegend { display: none !important; }
+body.isleDrinks #isleBar, body.isleDrinks #msg { display: none !important; }
 body.isleScene #touch, body.isleFoot #touch { visibility: hidden; }
 body.isleFoot #driveHud, body.isleFoot .hcBar, body.isleFoot #hcBar, body.isleFoot #hcHint, body.isleFoot #hcLegend { display: none !important; }`;
   document.head.appendChild(css);
@@ -474,3 +475,11 @@ function siTick(dt) {
   if (SIP.phase === 'free' && SI.on && SIP.figs && SIP.figs.flo.visible) { const f = SIP.figs, now = performance.now() / 1000; siFigPose(f.flo, f.floCfg, 'stand', now, {}); siFigPose(f.ip, f.ipCfg, 'stand', now, {}); }
 }
 window.SIP = SIP;
+
+{ // ordering a drink on the island: the island buttons and the banner step aside, and the menu sits below Flo's bubble instead of under it
+  const baseShow = showDrinkMenu, baseHide = hideDrinkMenu;
+  const fit = () => { const m = $('drinkMenu'), b = $('bubble'), vis = SI.on && b && !b.classList.contains('hidden') && bubble.until > performance.now() / 1000; m.style.paddingTop = vis ? Math.ceil(b.getBoundingClientRect().bottom + 6) + 'px' : ''; };
+  const keep = () => { if (document.body.classList.contains('isleDrinks')) { fit(); requestAnimationFrame(keep); } }; // (Flo's bubble can grow after the menu opens)
+  showDrinkMenu = function () { baseShow(); if (SI.on) { document.body.classList.add('isleDrinks'); fit(); requestAnimationFrame(keep); } };
+  hideDrinkMenu = function () { baseHide(); document.body.classList.remove('isleDrinks'); $('drinkMenu').style.paddingTop = ''; };
+}
