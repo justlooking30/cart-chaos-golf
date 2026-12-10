@@ -28,7 +28,7 @@ async function player(bus, tag, o = {}) {
 const noRender = (page, on) => page.evaluate(on => { const r = __golf.renderer; if (!r.__orig) r.__orig = r.render.bind(r); r.render = on ? () => {} : r.__orig; }, on);
 const E = (p, fn, arg) => p.page.evaluate(fn, arg);
 const waitF = (p, fn, arg, t = 60000) => p.page.waitForFunction(fn, arg, { timeout: t });
-async function openLobby(p, name) { await waitF(p, () => ONL.avail === 'ok'); await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlSheet:not(.hidden)'); await p.page.fill('#onlName', name); }
+async function openLobby(p, name) { await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlSheet:not(.hidden)'); await p.page.fill('#onlName', name); }
 async function hostMatch(p, name) { if (process.env.DBG) console.log('  hosting'); await openLobby(p, name); await E(p, () => { ONL.hostWait = 150; }); await p.page.click('#onlHost'); await p.page.waitForSelector('#onlCodeShown'); return (await p.page.textContent('#onlCodeShown')).trim(); }
 async function joinMatch(p, name, code) { await openLobby(p, name); await p.page.click('#onlJoinGo'); await p.page.fill('#onlCode', code); await p.page.click('#onlJoin'); }
 async function setSettings(host, s) { for (const [k, v] of Object.entries(s)) await host.page.click(`#onlSheet .seg button[data-k="${v}"]`); }
@@ -95,7 +95,7 @@ async function lobby() {
   const host = await player(bus, 'H', { view: 'phone' }), guest = await player(bus, 'G', { view: 'small' }), third = await player(bus, 'T');
   await waitF(host, () => ONL.avail === 'ok');
   const code = await hostMatch(host, 'Sam');
-  ok('lobby: the host gets a 4-letter code without confusable letters', /^[A-HJKMNP-TW-Z]{4}$/.test(code) && !/[ILOQUV]/.test(code), code);
+  ok('lobby: the host gets a 6-letter code without confusable letters', /^[A-HJKMNP-TW-Z]{6}$/.test(code) && !/[ILOQUV]/.test(code), code);
   await E(host, () => { document.querySelector('#onlSheet .panel').scrollTop = 0; });
   await host.page.screenshot({ path: path.join(SHOTS, 'lobby-host-phone.png') });
   await joinMatch(guest, 'Kim', code.toLowerCase()); // (lower case is fine)
@@ -266,7 +266,7 @@ async function reload() {
   const rejoin = async (p, label) => {
     const before = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], code: ONL.code, e: ONL.M.e }));
     await reloadKeepStorage(p.page); await waitF(p, () => window.__golf); await noRender(p.page, true);
-    await waitF(p, () => ONL.avail === 'ok'); await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlRejoin');
+    await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlRejoin');
     const lbl = await p.page.textContent('#onlRejoin'); ok(`reload: after reloading the ${label} the title offers "${lbl}"`, lbl.includes(before.code), lbl);
     await p.page.click('#onlRejoin'); await waitF(p, () => G.online && G.state !== 'title' && G.state !== 'idle');
     const after = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], bx: [Math.round(G.ball.x * 100) / 100, Math.round(G.ball.z * 100) / 100], state: G.state, e: ONL.M.e }));
@@ -440,10 +440,34 @@ async function redteam() { // the red team's checklist for online play (docs/sec
   noErr('redteam', [host, guest]); await closeAll([host, guest]);
 }
 
+
+async function kick() { // P4: the host removes the other player, in the lobby and mid-match; they get a polite message and cannot come back; P1 / P2 / P3 are covered in tests/redteam_online.test.js
+  const bus = new Bus(); const host = await player(bus, 'H'), guest = await player(bus, 'G');
+  const code = await hostMatch(host, 'Sam'); await joinMatch(guest, 'Kim', code);
+  await waitF(host, () => !!document.getElementById('onlKick'));
+  await host.page.click('#onlKick');
+  await waitF(guest, () => document.querySelector('#onlSheet .onlStatus') && /removed you/.test(document.querySelector('#onlSheet .onlStatus').textContent), null, 20000);
+  ok('kick: a player removed in the lobby is told politely and is back at the menu', await E(guest, () => !ONL.role && /removed you/.test(ONL.status)), await E(guest, () => ONL.status));
+  await waitF(host, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 1); await sleep(800);
+  await joinMatch(guest, 'Kim', code); await sleep(1500);
+  const again = await E(host, () => ({ n: document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length, opp: !!ONL.opp }));
+  ok('kick: the removed player cannot take the seat again with the same code', again.n === 1 && !again.opp, again);
+  await closeAll([host, guest]);
+  const bus2 = new Bus(); const m = await startMatch(bus2, { settings: { len: 'quick' } });
+  await driveTo(m.both, () => E(m.host, () => G.state === 'aim' && G.meter.phase === 0), 60000);
+  await E(m.host, () => GOLFMENU.open()); const vis = await E(m.host, () => !document.getElementById('gmKick').hidden);
+  ok('kick: the host\'s pause menu has Remove player during a match', vis, 0);
+  await m.host.page.click('#gmKick');
+  await waitF(m.guest, () => G.state === 'title' && !G.online); await waitF(m.host, () => ONL.M && ONL.M.why === 'ended' && !document.getElementById('card').classList.contains('hidden'));
+  const g2 = await E(m.guest, () => ({ st: ONL.status, sheet: !document.getElementById('onlSheet').classList.contains('hidden') }));
+  ok('kick: mid-match the removed player is told, taken to the title, and the host\'s match ends ("Match ended")', /removed you/.test(g2.st) && g2.sheet, g2);
+  noErr('kick', m.both); await closeAll(m.both);
+}
+
 async function main() {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, layout };
+  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, kick, layout };
   const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SECTIONS);
   for (const k of want) { console.log('--- ' + k); try { await SECTIONS[k](); } catch (e) { fails++; console.log('FAIL ' + k + ' threw ' + (e && e.stack || e)); } }
   await browser.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

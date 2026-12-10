@@ -13,7 +13,7 @@
 #onlSheet .sheetClose { margin: 12px auto 0; }
 #onlSheet .onlStatus { min-height: 1.3em; margin: 6px 0 0; color: var(--gold); }
 #onlSheet .onlCodeBox { text-align: center; margin: 4px 0 6px; }
-#onlSheet .onlCode { display: block; font: 700 calc(44px * var(--ts, 1))/1.1 var(--display); letter-spacing: .2em; color: var(--gold); padding-left: .2em; }
+#onlSheet .onlCode { display: block; font: 700 calc(34px * var(--ts, 1))/1.1 var(--display); letter-spacing: .12em; color: var(--gold); padding-left: .12em; overflow-wrap: anywhere; }
 #onlSheet .onlPlayers { display: grid; gap: 6px; margin: 8px 0; }
 #onlSheet .onlPlayer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.07); }
 #onlSheet .onlPlayer.empty { opacity: .65; border-style: dashed; }
