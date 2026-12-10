@@ -452,6 +452,8 @@ async function kick() { // P4: the host removes the other player, in the lobby a
   await joinMatch(guest, 'Kim', code); await sleep(1500);
   const again = await E(host, () => ({ n: document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length, opp: !!ONL.opp }));
   ok('kick: the removed player cannot take the seat again with the same code', again.n === 1 && !again.opp, again);
+  const rj = await E(guest, () => ({ st: document.querySelector('#onlSheet .onlStatus').textContent, dis: !!document.getElementById('onlReady') && document.getElementById('onlReady').disabled }));
+  ok('kick: the removed player who re-enters the code is told "You can\'t rejoin this match" and Ready is disabled', /can.t rejoin this match/.test(rj.st) && rj.dis, rj);
   await closeAll([host, guest]);
   const bus2 = new Bus(); const m = await startMatch(bus2, { settings: { len: 'quick' } });
   await driveTo(m.both, () => E(m.host, () => G.state === 'aim' && G.meter.phase === 0), 60000);
@@ -493,10 +495,57 @@ async function ux() { // lobby buttons in view at 375x667 XL text; Leave on the 
   noErr('ux', [g3]); await closeAll([g3]);
 }
 
+
+async function reach() { // the shot limit must never reject a real shot: every club, power, level and tee / fairway point on all 18 holes through the real physics, then asked of onlShotOk
+  const bus = new Bus(), p = await player(bus, 'S');
+  const r = await E(p, () => {
+    const savedStop = ballStop; let cap = null; ballStop = function (res) { cap = res; };
+    const r2 = v => Math.round(v * 100) / 100, bad = [], forged = { n: 0, accepted: 0 }; let n = 0, holed = 0;
+    for (const course of ['coast', 'parkland']) { G.course = course; G.len = 'full9';
+      for (const diff of ['easy', 'normal', 'pro']) { G.diff = diff;
+        for (let hi = 0; hi < 9; hi++) { G.hole = hi; loadHole(hi); holeEnv(course, hi);
+          const pts = [[0, 0]]; (H.fairway || []).forEach(f => pts.push([f[0], f[1]]));
+          for (const [x, z] of pts) { const sf = surfAt(x, z); if (sf === 'water' || sf === 'ob') continue;
+            for (let club = 0; club < CLUBS.length; club++) for (const pw of [.2, .35, .5, .6, .7, .8, .9, 1]) for (const acc of [0, .1, -.1]) {
+              if (club === PUTTER && pw > .6) continue;
+              G.ball.set(x, heightAt(x, z) + BALL_R, z); G.club = club; G.strokes = 0; G.aimYaw = yawTo(H.pin[0] - x, H.pin[1] - z); cap = null; G.perks.steady = false; hit(pw, acc);
+              for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
+              const M = { set: { course, len: 'full9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
+              const to = [r2(G.ball.x), r2(G.ball.z)], pen = cap === 'water' || cap === 'ob' ? 1 : 0, end = pen ? to : to;
+              const s = { hole: hi, n: 0, st: 1 + pen, from: [r2(x), r2(z)], to, end, club, pw, yaw: G.aimYaw, res: cap };
+              n++; if (cap === 'holed') holed++; if (!onlShotOk(M, 'h', s)) bad.push({ c: course[0], d: diff[0], h: hi, club, pw, acc, res: cap, dist: Math.round(Math.hypot(to[0] - x, to[1] - z)) });
+            } } } } }
+    // the red team's forged aces must still be refused: a 5% driver swing and a full driver from the tee of every hole holing out
+    for (const course of ['coast', 'parkland']) { G.course = course; G.len = 'full9'; for (let hi = 0; hi < 9; hi++) { G.hole = hi; loadHole(hi); const pin = H.pin;
+      if (Math.hypot(pin[0], pin[1]) < 200) continue; // (a short hole's ace from the tee is within a driver's reach)
+      for (const pw of [.05, 1]) { if (pw === 1 && Math.hypot(pin[0], pin[1]) < 360) continue; /* (a full driver can honestly cover 340 yd downhill) */ const M = { set: { course, len: 'full9', diff: 'normal' }, hole: hi, ball: { h: [0, 0], g: [0, 0] }, st: { h: 0, g: 0 } }; forged.n++; if (onlShotOk(M, 'h', { hole: hi, n: 0, st: 1, from: [0, 0], to: pin, end: pin, club: 0, pw, yaw: yawTo(pin[0], pin[1]), res: 'holed' })) forged.accepted++; } } }
+    ballStop = savedStop; return { n, holed, bad: bad.slice(0, 8), nbad: bad.length, forged };
+  });
+  ok(`reach: ${r.n} real shots (every club, power, level, and tee / fairway point on all 18 holes) all pass the shot check`, r.nbad === 0 && r.n > 20000, { n: r.n, nbad: r.nbad, first: r.bad });
+  ok(`reach: the forged aces (a 5% swing holing out from the tee of every hole over 200 yd, and a full driver on every hole over 360 yd, ${r.forged.n} tries) are all refused`, r.forged.accepted === 0 && r.forged.n > 8, r.forged);
+  noErr('reach', [p]); await closeAll([p]);
+}
+
+async function resync() { // a rejected shot never locks the match: the shooter goes back to the last agreed spot and plays on
+  for (const side of (process.env.SIDE ? [process.env.SIDE] : ['guest', 'host'])) {
+    const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
+    await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g' && ONL.M.st.g === 0), 90000);
+    if (side === 'guest') await E(guest, () => { const o = onlShotOk; onlShotOk = () => { onlShotOk = o; return false; }; });   // my own check refuses my shot
+    else await E(host, () => { const o = onlShotOk; onlShotOk = () => { onlShotOk = o; return false; }; });                      // the host refuses the guest's shot
+    await E(guest, () => { hit(.8, 0); });
+    await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && G.strokes === 0 && ONL.M.st.g === 0 && ONL.notes >= 1), 90000);
+    const g = await E(guest, () => ({ strokes: G.strokes, st: ONL.M.st.g, ball: ONL.M.ball.g, state: G.state, notes: ONL.notes }));
+    ok(`resync (${side} refuses): the shooter gets the "Shot didn't sync" note and is sent back to the last agreed spot (strokes 0, ball at the tee)`, g.notes >= 1 && g.strokes === 0 && g.st === 0 && Math.abs(g.ball[0]) < 1 && Math.abs(g.ball[1]) < 1, g);
+    const done = await driveUntil(both, bothFinal, 300000); const [a, b] = await Promise.all(both.map(snapM));
+    ok(`resync (${side} refuses): the match carries on to the final card with identical records`, done && JSON.stringify(a.sc) === JSON.stringify(b.sc), [a.sc, b.sc]);
+    noErr('resync ' + side, both); await closeAll(both);
+  }
+}
+
 async function main() {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, kick, ux, layout };
+  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, kick, ux, reach, resync, layout };
   const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SECTIONS);
   for (const k of want) { console.log('--- ' + k); try { await SECTIONS[k](); } catch (e) { fails++; console.log('FAIL ' + k + ' threw ' + (e && e.stack || e)); } }
   await browser.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

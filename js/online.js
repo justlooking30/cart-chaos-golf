@@ -17,7 +17,7 @@ const ONL = {
   root: null, room: null, code: '', role: '', sid: '', gid: '', name: '', view: 'menu', status: '', full: false,
   q: 0, lastQ: Object.create(null), peers: [], conn: true, M: null, slot: '', joinedAt: 0, saved: null,
   rep: null, q2: [], vb: new V3(), vbOn: false, oppGoneAt: 0, afterEnc: false, counted: -1, lastSync: 0, lastShot: null, swing: null, banned: Object.create(null), mismatch: false, prev: null, rm: false,
-  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, opp: null, seenN: 0, seen: Object.create(null), lastSyncReply: 0, lastStateAt: 0, stateTimer: 0, rejects: 0, endMs: 60000, exitMs: 300000, stallMs: 120000, heardAt: 0, flood: 0, rate: Object.create(null),
+  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, opp: null, seenN: 0, seen: Object.create(null), lastSyncReply: 0, lastStateAt: 0, stateTimer: 0, rejects: 0, notes: 0, rejectedNow: false, rollback: false, forceNext: 0, removedMe: false, endMs: 60000, exitMs: 300000, stallMs: 120000, heardAt: 0, flood: 0, rate: Object.create(null),
 };
 const onlIsObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const onlRand = (n, a) => { let s = ''; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
@@ -88,7 +88,11 @@ function onlSettle(M) { // both done: record the hole and move on (or end the ma
 }
 const onlD = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function onlShotOk(M, who, s) { // a shot must be possible from the record: it starts where the ball is, goes no farther than the club can, and only a ball that ends in the cup can be holed. Real play always passes; anything else is ignored (and counted).
-  const h = onlHolesOf(M.set)[M.hole], par = h.par, pen = s.res === 'water' || s.res === 'ob' ? 1 : 0, reach = Math.max(.1, s.pw) * CLUBS[s.club].carry * 1.3 + 15; // (a swing of power pw carries about pw x the club's carry; roll and wind are the margin)
+  const h = onlHolesOf(M.set)[M.hole], par = h.par, pen = s.res === 'water' || s.res === 'ob' ? 1 : 0, C = CLUBS[s.club], carry = C.carry * (s.club === PUTTER ? 1 : (DIFFS[M.set.diff] || DIFFS.easy).dist);
+  // How far a swing of power pw can send the ball, from a sweep of every club, power, level and tee / fairway point on all 18 holes through the real physics (tests/online_1v1.test.js, section reach):
+  // about pw x carry (x 1.3 for wind), the roll (a good part of the carry, more at full power), the drop (a ball that comes down lower than it left flies farther by drop / tan(loft)) and a margin.
+  let drop = 0; if (G.hole === s.hole && typeof H !== 'undefined' && H) drop = Math.max(0, heightAt(s.from[0], s.from[1]) - heightAt(s.to[0], s.to[1])); else drop = 20; // (a hole that is not loaded here: the ground is not known, so allow for a drop)
+  const cot = C.loft > 0 ? Math.min(8, 1 / Math.tan(C.loft * Math.PI / 180)) : 0, reach = Math.max(.1, s.pw) * carry * 1.3 + clamp(.55 - (s.pw - .5) * 1.2, .12, .55) * carry + 15 + drop * 1.3 * cot; // (roll: a big share of a soft shot's distance, little of a full one's)
   if (s.n < M.st[who] || s.n > M.st[who] + 1 || s.st !== s.n + 1 + pen) return false; // (one missed run-over stroke is allowed for)
   if (onlD(s.from, M.ball[who]) > 8) return false; // (a free drop from a trunk can move the ball a few yards)
   if (onlD(s.from, s.to) > reach || onlD(s.from, s.end) > reach + 10) return false;
@@ -99,7 +103,7 @@ function onlShotOk(M, who, s) { // a shot must be possible from the record: it s
 }
 function onlApplyShot(M, who, s) { // true if it changed the record. Stale, out-of-turn or impossible shots change nothing.
   if (M.phase !== 'play' || s.hole !== M.hole || M.done[who] || M.turn !== who) return false;
-  if (!onlShotOk(M, who, s)) { if (s.n >= M.st[who]) { ONL.rejects++; console.debug('online: ignored an impossible shot', who, s.res, s.st); } return false; }
+  if (!onlShotOk(M, who, s)) { if (s.n >= M.st[who]) { ONL.rejectedNow = true; ONL.rejects++; console.debug('online: ignored an impossible shot', who, s.res, s.st); } return false; }
   const par = onlPar(M, M.hole);
   M.st[who] = onlInt(s.st, M.st[who] + 1, Math.min(par + 8, M.st[who] + 3), M.st[who] + 1);
   M.ball[who] = s.end;
@@ -148,7 +152,7 @@ function onlPeerList() { try { return ONL.room ? Array.from(ONL.room.peers() || 
 function onlPres() { // everyone's presence, as clean records. peer / by come from the runtime (never from the sender's own claims); role, gid, sid and at are only what a peer says about itself
   const out = []; for (const p of onlPeerList()) { const x = p && p.presence; if (!p || typeof p.peer !== 'string' || !onlIsObj(x) || (x.role !== 'host' && x.role !== 'guest') || typeof x.sid !== 'string' || typeof x.gid !== 'string') continue;
     if (!ONL.seen[p.peer]) { if (Object.keys(ONL.seen).length > 40) ONL.seen = Object.create(null); ONL.seen[p.peer] = ++ONL.seenN; }
-    out.push({ peer: p.peer.slice(0, 64), by: typeof p.by === 'string' ? p.by.slice(0, 64) : '', sid: x.sid.slice(0, 24), gid: x.gid.slice(0, 24), role: x.role, name: onlCleanName(x.name, x.gid), ready: x.ready === true, fam: x.fam === true, rm: x.rm === true, at: onlInt(x.at, 0, 4e12, 0), g: typeof x.g === 'string' ? x.g.slice(0, 24) : '', set: onlSet(x.set), sq: onlInt(x.sq, 0, 1e9, 0), e: onlInt(x.e, 0, 1e9, 0), me: p.isMe === true && x.sid === ONL.sid, first: ONL.seen[p.peer] }); }
+    out.push({ peer: p.peer.slice(0, 64), by: typeof p.by === 'string' ? p.by.slice(0, 64) : '', sid: x.sid.slice(0, 24), gid: x.gid.slice(0, 24), role: x.role, name: onlCleanName(x.name, x.gid), ready: x.ready === true, fam: x.fam === true, rm: x.rm === true, at: onlInt(x.at, 0, 4e12, 0), g: typeof x.g === 'string' ? x.g.slice(0, 24) : '', set: onlSet(x.set), bn: Array.isArray(x.bn) ? x.bn.filter(v => typeof v === 'string').slice(0, 8).map(v => v.slice(0, 70)) : [], sq: onlInt(x.sq, 0, 1e9, 0), e: onlInt(x.e, 0, 1e9, 0), me: p.isMe === true && x.sid === ONL.sid, first: ONL.seen[p.peer] }); }
   return out;
 }
 const onlByFirst = (a, b) => a.first - b.first; // who the runtime showed us first (a local count: nobody can claim to be earlier)
@@ -164,7 +168,7 @@ const onlOppP = () => (ONL.role === 'host' ? onlGuestP() : onlHostP());
 const onlOppName = () => (ONL.M ? ONL.M.nm[onlOpp(onlMe())] : (onlOppP() || {}).name || 'Friend');
 function onlMyPresence(extra) {
   const base = { sid: ONL.sid, role: ONL.role, gid: ONL.gid, name: ONL.name, ready: !!ONL.ready, fam: famOn(), rm: !!ONL.rm, at: ONL.joinedAt };
-  if (ONL.role === 'host') Object.assign(base, { g: ONL.slot || null, set: ONL.set, sq: ONL.M ? ONL.M.seq : 0, e: ONL.M ? ONL.M.e : 0 });
+  if (ONL.role === 'host') Object.assign(base, { bn: Object.keys(ONL.banned).slice(-8), g: ONL.slot || null, set: ONL.set, sq: ONL.M ? ONL.M.seq : 0, e: ONL.M ? ONL.M.e : 0 });
   onlPresence(Object.assign(base, extra || {}));
 }
 function onlRecv(topic, m) {
@@ -198,6 +202,7 @@ function onlOnSync(d) { // the guest asks for the record: answered at most once 
 }
 function onlOnState(d) { // the host's record (guest side)
   if (ONL.role !== 'guest') return; const M = onlSanitizeM(d.m); if (!M) return;
+  if (ONL.forceNext && performance.now() - ONL.forceNext < 5000 && ONL.M && M.e === ONL.M.e && onlOwnOk(ONL.M, M, onlMe())) { ONL.forceNext = 0; ONL.M = M; ONL.rollback = true; onlPersist(); return; } // (the host refused my last shot: take its record, which can only be behind mine)
   if (ONL.M && (M.e < ONL.M.e || (M.e === ONL.M.e && M.seq <= ONL.M.seq))) { if (M.e === ONL.M.e && M.seq < ONL.M.seq && ONL.lastShot && performance.now() - (ONL.resentAt || 0) > 1500) { ONL.resentAt = performance.now(); onlSend('shot', ONL.lastShot); } return; } // (ahead of the host: my last shot may not have got there)
   if (M.phase === 'over' && !G.online) return; // (a match that is already finished: nothing to join)
   if (M.e > (ONL.M ? ONL.M.e + 3 : 50) || M.seq > (ONL.M && ONL.M.e === M.e ? ONL.M.seq + 400 : 2000)) return; // (a record that jumps far ahead is not a real one: it would lock out the real host)
@@ -217,11 +222,13 @@ function onlOwnOk(old, M, me) { // my own strokes, finished holes, done flag and
 }
 function onlOnShot(d, who) { // the other player's shot: record it and queue the replay
   const M = ONL.M; if (!M) return; const s = onlSanitizeShot(d, M); if (!s) return;
-  const ok = onlApplyShot(M, who, s); if (!ok) return;
+  ONL.rejectedNow = false; const ok = onlApplyShot(M, who, s);
+  if (!ok) { if (ONL.rejectedNow && ONL.role === 'host') { onlSend('cue', { k: 'resync' }); ONL.lastStateAt = 0; onlSendState(); } return; } // (an impossible shot: the shooter is told to go back to the agreed spot)
   ONL.q2.push({ who, s, hole: s.hole }); if (ONL.q2.length > 6) ONL.q2.shift();
   onlPersist(); if (ONL.role === 'host') onlSendState();
 }
 function onlOnCue(d, who) {
+  if (d.k === 'resync' && who === 'h') { ONL.forceNext = performance.now(); return; }
   if (d.k === 'removed' && who === 'h') { const was = G.online; onlLeave(true); if (was) backToTitle(); ONL.status = 'The host removed you from the match.'; ONL.view = 'menu'; onlOpen(); return; } // (in the lobby or mid-match)
   const M = ONL.M; if (!M || typeof d.k !== 'string') return; const n = onlOppName();
   const fam = famOn() && (d.k === 'chase' || d.k === 'runover'); // a Family player never sees chase or run-over content, whatever the other side sends: each client words its own captions from enums
@@ -285,6 +292,7 @@ function onlPeersChanged() {
   } else if (ONL.role === 'guest') {
     const claim = pres.filter(p => p.role === 'host' && !p.me).sort(onlByFirst), here = ONL.opp && claim.some(p => p.peer === ONL.opp.peer);
     if (!here) { const c = onlCandidate(claim, playing); if (c) { onlPin(c); ONL.hostPeer = ''; } }
+    { const hp0 = onlHostP(), me0 = pres.find(p => p.me); ONL.removedMe = !!(hp0 && me0 && (hp0.bn.includes(me0.peer) || (me0.by && hp0.bn.includes('by:' + me0.by)))); if (ONL.removedMe) ONL.status = "You can't rejoin this match."; }
     const hp = onlHostP(); if (hp && !ONL.full) { clearTimeout(ONL.guestWait); if (ONL.status.startsWith('Looking') || ONL.status.startsWith('No match')) ONL.status = ''; }
     if (hp && hp.g && hp.g !== ONL.gid && pres.some(p => p.role === 'guest' && p.gid === hp.g && !p.me)) { if (!ONL.full) { ONL.full = true; ONL.status = 'This match is full: two players are already in. Try another code.'; onlPresence({ role: null, sid: null, gid: null, name: null, ready: null }); setTimeout(onlDropRoom, 0); } }
     if (hp && hp.peer !== ONL.hostPeer) { ONL.hostPeer = hp.peer; ONL.lastSync = 0; if (!ONL.full) onlAskSync(); } // a (re)joining host: ask for its record
@@ -350,7 +358,7 @@ function onlRenderLobby(panel, status) {
   if (S) { panel.append(onlEl('p', 'sub', host ? 'You choose the course and level; your friend\'s game follows.' : 'The host chooses the course, round and level; your game follows.')); panel.append(setRow('Course', 'course', ONL_COURSES), setRow('Round', 'len', ONL_LENS), setRow('Level', 'diff', ONL_DIFFS)); }
   panel.append(status);
   const foot = onlEl('div', 'onlFoot'); panel.append(foot); // (Ready, Start and Leave stay in view at any text size)
-  const rd = onlEl('button', ready ? 'go alt' : 'go', ready ? 'Not ready' : 'Ready'); rd.type = 'button'; rd.id = 'onlReady'; rd.setAttribute('aria-pressed', ready ? 'true' : 'false'); rd.disabled = ONL.full || (!host && !hp); rd.onclick = () => { ONL.ready = !ONL.ready; onlMyPresence(); onlRender(); }; foot.append(rd);
+  const rd = onlEl('button', ready ? 'go alt' : 'go', ready ? 'Not ready' : 'Ready'); rd.type = 'button'; rd.id = 'onlReady'; rd.setAttribute('aria-pressed', ready ? 'true' : 'false'); rd.disabled = ONL.full || ONL.removedMe || (!host && !hp); rd.onclick = () => { ONL.ready = !ONL.ready; onlMyPresence(); onlRender(); }; foot.append(rd);
   if (host && gp) { const kk = onlEl('button', 'go alt', 'Remove player'); kk.type = 'button'; kk.id = 'onlKick'; kk.onclick = () => onlKick(); panel.append(kk); }
   if (host) { const ok = !!gp && gp.ready && ONL.ready; const st = onlEl('button', 'go', 'Start match'); st.type = 'button'; st.id = 'onlStart'; st.disabled = !ok; st.onclick = () => onlHostStart(); foot.append(st); if (!ok) foot.append(onlEl('p', 'sub onlHint', gp ? 'Both of you press Ready, then start.' : 'Waiting for your friend to join.')); }
   else if (!ONL.full) foot.append(onlEl('p', 'sub onlHint', 'Press Ready. The host starts the match.'));
@@ -394,7 +402,7 @@ function onlRematchCheck() { // both asked for a rematch: the host starts it
 function onlLeave(silent) { // leave the match (and the lobby)
   if (ONL.M && ONL.M.phase === 'play' && ONL.room) { if (ONL.role === 'host') { ONL.M.phase = 'over'; ONL.M.why = 'left'; ONL.M.seq++; onlSendState(); } else onlSend('cue', { k: 'left' }); }
   else if (ONL.M && ONL.M.phase === 'over' && !ONL.M.why && ONL.room) onlSend('cue', { k: 'left' }); // (leaving the final card: the other player's card drops Rematch)
-  onlForget(); const wasOn = G.online; ONL.M = null; ONL.opp = null; ONL.restoring = false; ONL.mismatch = false; ONL.banned = Object.create(null); ONL.role = ''; ONL.code = ''; ONL.slot = ''; ONL.ready = false; ONL.rm = false; ONL.status = ''; ONL.view = 'menu'; ONL.full = false; ONL.q2 = []; ONL.rep = null; ONL.saved = null;
+  onlForget(); const wasOn = G.online; ONL.M = null; ONL.opp = null; ONL.restoring = false; ONL.mismatch = false; ONL.removedMe = false; ONL.banned = Object.create(null); ONL.role = ''; ONL.code = ''; ONL.slot = ''; ONL.ready = false; ONL.rm = false; ONL.status = ''; ONL.view = 'menu'; ONL.full = false; ONL.q2 = []; ONL.rep = null; ONL.saved = null;
   const room = ONL.room; setTimeout(() => { onlDropRoom(); }, room ? 150 : 0); // (let the goodbye out first)
   G.online = false; onlRestoreSettings(); document.body.classList.remove('onlPlay'); $('onlBanner').hidden = true;
   if (!silent) { if (wasOn) backToTitle(); else closeSheets(); }
@@ -422,6 +430,11 @@ function onlHoleStarted() { // wraps startHole: put my ball where the record say
   if (M.phase === 'over' || M.done[me] || M.turn !== me) onlWait(); else document.body.classList.remove('onlWatch');
   ONL.rep = null;
 }
+function onlRollbackNow() { // back to the last agreed spot (strokes, ball), with a short note
+  ONL.rollback = false; const M = ONL.M, me = onlMe(); if (!M || M.hole !== G.hole) return; const b = M.ball[me];
+  G.strokes = M.st[me]; G.ball.set(b[0], heightAt(b[0], b[1]) + BALL_R, b[1]); G.holed = false; G.pickUp = false; G.ballHidden = M.done[me]; G.sim = null;
+  ONL.notes++; showMsg("Shot didn't sync", 'Replaying from the last agreed spot', 3.5);
+}
 function onlWait() { G.state = 'onl'; G.meter.phase = 0; touchMode('none'); document.body.classList.add('onlWatch'); $('meterWrap').classList.add('hidden'); }
 function onlChanged() { /* the record changed under us (a resync): the per-frame flow picks it up */ }
 const onlMyTurn = () => { const M = ONL.M; return !!M && M.phase === 'play' && M.hole === G.hole && M.turn === onlMe() && !M.done[onlMe()]; };
@@ -446,7 +459,9 @@ function onlReportShot(x) { // my shot has just finished: tell the other side, a
   const n = M.st[me], st = G.strokes, rd = p => [onlR2(p.x), onlR2(p.z)];
   const s = { hole: G.hole, n, club: x.club, yaw: Math.round(x.yaw * 1000) / 1000, pw: onlR2(clamp(x.sw.power || 0, 0, 1)), ac: onlR2(clamp(x.sw.acc || 0, -1, 1)), from: rd(x.from), land: x.land ? rd(x.land) : null, to: rd(x.pre), end: rd(G.ball), res: x.res, st, pen: Math.max(0, st - n - 1) };
   const clean = onlSanitizeShot(s, M); if (!clean) return;
-  ONL.lastShot = clean; onlApplyShot(M, me, clean); onlPersist(); onlSend('shot', clean);
+  ONL.lastShot = clean; ONL.rejectedNow = false;
+  if (!onlApplyShot(M, me, clean)) { if (ONL.rejectedNow) ONL.rollback = true; return; } // (my own shot does not pass the same check the other side would make: go back to the last agreed spot instead of sending it, so the match can never lock up)
+  onlPersist(); onlSend('shot', clean);
   if (ONL.role === 'host') onlSendState();
   const cue = G.state === 'chase' ? 'chase' : G.state === 'cart' && G.enc && G.enc.type === 'good' ? (famOn() && LINES.bad.includes(G.enc.line) ? 'pep' : 'cheer') : '';
   if (cue) onlSend('cue', { k: cue });
@@ -553,6 +568,7 @@ function onlTick(dt) {
   if (!on) { onlBallMesh.visible = false; onlBeacon.visible = false; $('onlHud').style.display = 'none'; $('oMark').style.display = 'none'; if (!G.online) $('onlBanner').hidden = true; return; }
   const me = onlMe(), op = onlOpp(me), now = performance.now() / 1000;
   ONL.here = onlOppHere(); onlPump(dt);
+  if (ONL.rollback && (G.state === 'onl' || (G.state === 'aim' && G.meter.phase === 0))) { const was = G.state; onlRollbackNow(); if (was === 'aim' && onlMyTurn()) enterAim(); }
   if (G.state === 'onl') onlIdle(dt);
   else if (G.state === 'aim' && (M.hole !== G.hole || M.turn !== me || M.phase !== 'play') && G.meter.phase === 0) onlWait(); // the record moved on (a resync): stop aiming
   // the other player's ball
