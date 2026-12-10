@@ -79,3 +79,13 @@ Sections A to H of `tests/redteam_online.test.js`: 51 checks pass, 1 fails.
 | Q4 forced rollback | **CLOSED.** A `resync` cue plus an older record is refused without an unacknowledged shot; normal-path records that lower strokes, clear `done`, erase or change a score, move the ball or reopen the match are refused (six variants). A host can still undo the guest's single unacknowledged shot (one at a time): **accepted**, the host is authoritative and could just as well end the match. |
 | Run-over cue | **CLOSED.** 40 cues in a row only raise the sender's own strokes, up to the hole limit; nothing of the opponent's moves. |
 | H1 putter reach | **OPEN, low.** The putter's reach is `min(1.3 x 40 + 5 + 15, 1.5 x 40 + 10) = 70` yd, but a full-power putt travels exactly its carry (40 yd, putts have no air time or roll beyond that). A putter shot from 60 yd straight into the cup is accepted. Fix: for `club === PUTTER` use `reach = pw x carry x 1.15 + 3`, which is still above any real putt (slopes add little). Other clubs: slack to 1.5 x carry is acceptable. |
+
+## Round 7 (head `da831cb`: putter reach on the green `pw x carry x 1.15 + 10`, elsewhere `min(pw x carry x 2.5 + 10, 1.45 x carry)`, putts exempt from the yaw check)
+
+Sections A to H: 52 checks pass, 0 fail. **H1 CLOSED** (a 60-yd putter shot from off the green is refused; the off-green cap is 58 yd).
+
+Putt exemptions, looked at for a cheap cheat: none beyond what other clubs already allow.
+- *Putter from the tee:* the shortest tee-to-pin distance on either course is 142 yd and the off-green putter cap is 58 yd, so a putter ace from a tee is impossible.
+- *Holed "putt" from off the green or a faked chip-in:* limited to 58 yd, less than a wedge's allowance (1.5 x 85 + 10), so it is nothing a wedge could not already claim; a short chip-in is indistinguishable from a putt without a server (**accepted**).
+- *On the green:* the 56-yd cap exceeds the largest green (about 30 yd across), so every spot on a green can hole out; honest putts are limited by the green's size, not the formula.
+- *No yaw check for putts:* a putt can report any aim, but its reach is still capped, so the exemption only lets a cheater choose a direction label, not a position.
