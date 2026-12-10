@@ -92,6 +92,7 @@ function onlShotOk(M, who, s) { // a shot must be possible from the record: it s
   if (s.n < M.st[who] || s.n > M.st[who] + 1 || s.st !== s.n + 1 + pen) return false; // (one missed run-over stroke is allowed for)
   if (onlD(s.from, M.ball[who]) > 8) return false; // (a free drop from a trunk can move the ball a few yards)
   if (onlD(s.from, s.to) > reach || onlD(s.from, s.end) > reach + 10) return false;
+  { const dx = s.to[0] - s.from[0], dz = s.to[1] - s.from[1]; if (Math.hypot(dx, dz) > 12) { const bearing = yawTo(dx, dz), d = Math.abs(((s.yaw - bearing + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); if (d > .8) return false; } } // the ball goes about where it was aimed (hooks, slices and wind bend it by well under .8 rad)
   if ((s.res === 'rest' || s.res === 'holed') && onlD(s.to, s.end) > .5) return false;
   if (s.res === 'holed' && (onlD(s.to, h.pin) > 1.5 || onlD(s.end, h.pin) > 1.5)) return false;
   void par; return true;
@@ -200,12 +201,15 @@ function onlOnState(d) { // the host's record (guest side)
   if (ONL.M && (M.e < ONL.M.e || (M.e === ONL.M.e && M.seq <= ONL.M.seq))) { if (M.e === ONL.M.e && M.seq < ONL.M.seq && ONL.lastShot && performance.now() - (ONL.resentAt || 0) > 1500) { ONL.resentAt = performance.now(); onlSend('shot', ONL.lastShot); } return; } // (ahead of the host: my last shot may not have got there)
   if (M.phase === 'over' && !G.online) return; // (a match that is already finished: nothing to join)
   if (M.e > (ONL.M ? ONL.M.e + 3 : 50) || M.seq > (ONL.M && ONL.M.e === M.e ? ONL.M.seq + 400 : 2000)) return; // (a record that jumps far ahead is not a real one: it would lock out the real host)
+  if (ONL.M ? (ONL.M.e !== M.e && !(ONL.M.phase === 'over' && !ONL.M.why && M.e === ONL.M.e + 1 && onlIsFresh(M) && JSON.stringify(M.set) === JSON.stringify(ONL.M.set))) : (!ONL.restoring && !onlIsFresh(M))) { ONL.mismatch = true; ONL.status = 'Score mismatch, match paused'; return; } // (a new match is only ever an empty one, right after a finished match or at the start)
   if (ONL.M && ONL.M.e === M.e && !onlOwnOk(ONL.M, M, onlMe())) { ONL.mismatch = true; ONL.status = 'Score mismatch, match paused'; return; } // the host may not rewrite what I played
   const fresh = !ONL.M || ONL.M.e !== M.e;
   ONL.M = M; ONL.status = ''; onlPersist();
   if (!G.online || fresh) onlBeginLocal(); else onlChanged();
 }
+const onlIsFresh = M => M.phase === 'play' && M.hole === 0 && !M.why && M.st.h === 0 && M.st.g === 0 && !M.done.h && !M.done.g && M.sc.h.every(v => v == null) && M.sc.g.every(v => v == null) && M.ball.h[0] === 0 && M.ball.h[1] === 0 && M.ball.g[0] === 0 && M.ball.g[1] === 0; // exactly what onlNewM makes
 function onlOwnOk(old, M, me) { // my own strokes, finished holes, done flag and ball are what I played: a record may lag behind me (a lost message) but never say more than I did
+  if (JSON.stringify(M.set) !== JSON.stringify(old.set)) return false; // the course, round and level never change inside a match
   for (let i = 0; i < old.n; i++) if (M.sc[me][i] != null && M.sc[me][i] !== old.sc[me][i]) return false;
   if (M.hole > old.hole && !old.done[me]) return false;
   if (M.hole === old.hole) { if (M.st[me] > old.st[me]) return false; if (M.done[me] && !old.done[me]) return false; if (M.st[me] === old.st[me] && onlD(M.ball[me], old.ball[me]) > .05) return false; }
