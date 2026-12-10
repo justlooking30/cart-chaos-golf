@@ -507,7 +507,6 @@ async function reach() { // the shot limit must never reject a real shot: every 
           const pts = [[0, 0]]; (H.fairway || []).forEach(f => pts.push([f[0], f[1]]));
           for (const [x, z] of pts) { const sf = surfAt(x, z); if (sf === 'water' || sf === 'ob') continue;
             for (let club = 0; club < CLUBS.length; club++) for (const pw of [.2, .35, .5, .6, .7, .8, .9, 1]) for (const acc of [0, .1, -.1]) {
-              if (club === PUTTER && pw > .6) continue;
               G.ball.set(x, heightAt(x, z) + BALL_R, z); G.club = club; G.strokes = 0; G.aimYaw = yawTo(H.pin[0] - x, H.pin[1] - z); cap = null; G.perks.steady = false; hit(pw, acc);
               for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
               const M = { set: { course, len: 'full9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
@@ -515,6 +514,13 @@ async function reach() { // the shot limit must never reject a real shot: every 
               const s = { hole: hi, n: 0, st: 1 + pen, from: [r2(x), r2(z)], to, end, club, pw, yaw: G.aimYaw, res: cap };
               n++; if (cap === 'holed') holed++; if (!onlShotOk(M, 'h', s)) bad.push({ c: course[0], d: diff[0], h: hi, club, pw, acc, res: cap, dist: Math.round(Math.hypot(to[0] - x, to[1] - z)) });
             } } } } }
+    // putts from rings round every pin (slopes and the green's tilt included), full range of powers
+    for (const course of ['coast', 'parkland']) { G.course = course; G.len = 'full9'; for (const diff of ['easy', 'normal', 'pro']) { G.diff = diff; for (let hi = 0; hi < 9; hi++) { G.hole = hi; loadHole(hi); holeEnv(course, hi);
+      for (const rad of [2, 6, 12, 20, 30, 40]) for (let a = 0; a < 8; a++) { const x = H.pin[0] + Math.cos(a * Math.PI / 4) * rad, z = H.pin[1] + Math.sin(a * Math.PI / 4) * rad, sf = surfAt(x, z); if (sf !== 'green' && sf !== 'fringe') continue;
+        for (const pw of [.1, .2, .35, .5, .7, .85, 1]) { G.ball.set(x, heightAt(x, z) + BALL_R, z); G.club = PUTTER; G.strokes = 0; G.aimYaw = yawTo(H.pin[0] - x, H.pin[1] - z); cap = null; hit(pw, 0);
+          for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
+          const M = { set: { course, len: 'full9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } }, to = [r2(G.ball.x), r2(G.ball.z)];
+          n++; if (cap === 'holed') holed++; if (!onlShotOk(M, 'h', { hole: hi, n: 0, st: cap === 'water' || cap === 'ob' ? 2 : 1, from: [r2(x), r2(z)], to, end: to, club: PUTTER, pw, yaw: G.aimYaw, res: cap })) bad.push({ putt: 1, c: course[0], d: diff[0], h: hi, pw, res: cap, rad, dist: Math.round(Math.hypot(to[0] - x, to[1] - z) * 10) / 10 }); } } } } }
     // the red team's forged aces must still be refused: a 5% driver swing and a full driver from the tee of every hole holing out
     for (const course of ['coast', 'parkland']) { G.course = course; G.len = 'full9'; for (let hi = 0; hi < 9; hi++) { G.hole = hi; loadHole(hi); const pin = H.pin;
       if (Math.hypot(pin[0], pin[1]) < 200) continue; // (a short hole's ace from the tee is within a driver's reach)
