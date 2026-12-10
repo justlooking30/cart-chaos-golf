@@ -11,10 +11,11 @@ setAudioVol('music', audioVol.music, false); setAudioVol('fx', audioVol.fx, fals
 document.addEventListener('pointerdown', e => { if (AC && !muted && e.target.closest && e.target.closest('.sheet button, .overlay button, #title button, .panel button') && !e.target.closest('.volBtn')) sfx.tap(); }, true);
 let voice = null, voices = [];
 /* Daisy's recorded voices: one script per voice holds every line as an MP3 clip, keyed by voiceKey(spoken text). */
-let daisyVoice = 'heart'; try { daisyVoice = localStorage.getItem('ccg-daisy-voice') || 'heart'; } catch (e) {}
+let daisyVoice = 'heart'; try { const v = localStorage.getItem('ccg-daisy-voice'); if (v && /^[a-z0-9]{1,16}$/.test(v)) daisyVoice = v; } catch (e) {} // (saved value is a file name part: letters and digits only)
 function voiceKey(t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
 const voicePacks = {};
 function loadVoicePack(id, done) {
+  if (typeof id !== 'string' || !/^[a-z0-9]{1,16}$/.test(id)) { if (done) done(); return; } // never build a script URL from anything else
   if (id === 'browser') { if (done) done(); return; }
   if (window.DAISY_CLIPS && window.DAISY_CLIPS[id]) { if (done) done(); return; }
   const p = voicePacks[id] || (voicePacks[id] = { cbs: [], el: null });

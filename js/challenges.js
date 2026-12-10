@@ -9,6 +9,18 @@ const CH_KEY = 'ccg-chal';
 // saved JSON is untrusted: copy only own, non-prototype keys of plain objects (a stored "__proto__" key must not swap an object's prototype)
 const chMerge = (dst, src) => { if (src && typeof src === 'object' && !Array.isArray(src)) for (const k of Object.keys(src)) if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') dst[k] = src[k]; };
 try { const o = JSON.parse(localStorage.getItem(CH_KEY) || 'null'); if (o && typeof o === 'object') { chMerge(CHS.done, o.done); chMerge(CHS.sel, o.sel); chMerge(CHS.tt, o.tt); chMerge(CHS.best, o.best); chMerge(CHS.ghost, o.ghost); CHS.name = (typeof NameFilter === 'undefined' || NameFilter.isClean(o.name || '')) ? (o.name || '') : ''; } } catch (e) {}
+// red team (docs/security/REDTEAM.md): everything read back from localStorage is clamped to the types and ranges the game itself writes, so a damaged or hand-edited ccg-chal can never crash the leaderboard, the radio, the horn or the paint shop
+function chClean() {
+  const num = (v, lo, hi, d) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : d, int = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
+  const known = new Set(['splash', 'bigair', 'tonup', 'stunt', 'fish', 'survivor', 'lap', 'aloha']); for (const k of Object.keys(CHS.done)) if (!known.has(k) || !CHS.done[k]) delete CHS.done[k]; for (const k of known) if (CHS.done[k]) CHS.done[k] = 1;
+  CHS.sel = { radio: int(CHS.sel.radio, 4), horn: int(CHS.sel.horn, 5), paint: int(CHS.sel.paint, 5), trail: Number.isInteger(CHS.sel.trail) && CHS.sel.trail >= 0 && CHS.sel.trail < 3 ? CHS.sel.trail : 1 };
+  const tt = {}; for (const k of ['fairway', 'beach']) { const a = Array.isArray(CHS.tt[k]) ? CHS.tt[k] : []; tt[k] = a.filter(e => e && typeof e === 'object' && typeof e.t === 'number' && isFinite(e.t) && e.t > 1 && e.t < 36000).slice(0, 20)
+    .map(e => ({ t: e.t, name: typeof e.name === 'string' ? e.name.slice(0, 12) : '', date: typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) ? e.date : '', splits: Array.isArray(e.splits) ? e.splits.filter(x => typeof x === 'number' && isFinite(x)).slice(0, 20) : [] })); } CHS.tt = tt;
+  CHS.best = { air: num(CHS.best.air, 0, 600, 0), mph: num(CHS.best.mph, 0, 2000, 0) };
+  const gh = {}; for (const k of ['fairway', 'beach']) { const a = CHS.ghost[k]; if (Array.isArray(a) && a.length <= 6000 && a.every(p => Array.isArray(p) && p.length >= 4 && p.every(x => typeof x === 'number' && isFinite(x)))) gh[k] = a; } CHS.ghost = gh;
+  if (typeof CHS.name !== 'string') CHS.name = '';
+}
+try { chClean(); } catch (e) { CHS.done = {}; CHS.sel = { radio: 0, horn: 0, paint: 0, trail: 1 }; CHS.tt = {}; CHS.best = { air: 0, mph: 0 }; CHS.ghost = {}; CHS.name = ''; }
 function chSave() { try { localStorage.setItem(CH_KEY, JSON.stringify(CHS)); } catch (e) {} }
 
 const CHAL = [
@@ -282,7 +294,7 @@ async function chSharedInit() { // once, at load; never writes
     SB.db = db; SB.uid = uid; SB.status = 'loading';
     SB.timer = setTimeout(() => { if (SB.status === 'loading') { SB.status = 'offline'; chLbRefresh(); } }, 10000);
     SB.unsub = db.collection('laps').onSnapshot(snap => {
-      const next = {}; for (const d of snap.docs) { const v = d.data(); if (v) next[d.id] = v; }
+      const next = Object.create(null); for (const d of snap.docs) { const v = d.data(); if (v && typeof v === 'object' && typeof d.id === 'string') next[d.id] = v; } // null prototype: a document id of "__proto__" is just a key
       SB.docs = next; if (!snap.metadata || !snap.metadata.fromCache) { SB.loaded = true; SB.status = 'live'; clearTimeout(SB.timer); } else if (SB.status === 'loading') SB.status = 'cached';
       chLbRefresh();
     }, () => { SB.status = 'offline'; clearTimeout(SB.timer); chLbRefresh(); });
@@ -290,8 +302,9 @@ async function chSharedInit() { // once, at load; never writes
 }
 // a shared doc is written by another player's client, so its timestamp may be anything: only a real, in-range number may reach Date#toISOString (which throws RangeError otherwise and would blank the board for everyone)
 function chSafeAt(at) { return typeof at === 'number' && isFinite(at) && at > 0 && at <= 8.64e15 ? at : 0; }
+const CH_MS_MIN = 5000, CH_MS_MAX = 3600000; // a lap time another player's client could write: anything outside 5 s to 1 h is not a lap
 function chSharedEntries(course) { // everyone's best for a course, fastest first (names are untrusted: only ever shown with textContent)
-  const out = []; for (const id in SB.docs) { const d = SB.docs[id], c = d && d[course]; if (c && typeof c.ms === 'number' && isFinite(c.ms) && c.ms > 0) out.push({ id, name: NameFilter.display(d.name, id), t: c.ms / 1000, at: chSafeAt(c.at), me: id === SB.uid }); }
+  const out = []; for (const id in SB.docs) { const d = SB.docs[id], c = d && d[course]; if (c && typeof c.ms === 'number' && isFinite(c.ms) && c.ms >= CH_MS_MIN && c.ms <= CH_MS_MAX) out.push({ id, name: NameFilter.display(d.name, id), t: c.ms / 1000, at: chSafeAt(c.at), me: id === SB.uid }); }
   return out.sort((a, b) => a.t - b.t);
 }
 function chShNote(text) { SB.note = text; SB.noteT = performance.now(); document.querySelectorAll('[data-shnote]').forEach(e => { e.textContent = text; }); }
@@ -299,6 +312,7 @@ function chShNote(text) { SB.note = text; SB.noteT = performance.now(); document
 function chSharedSubmit(course, ms, name) {
   if (!SB.db || !SB.uid) return Promise.resolve('local');
   SB.chain = SB.chain.then(async () => {
+    if (!(typeof ms === 'number' && isFinite(ms) && ms >= CH_MS_MIN && ms <= CH_MS_MAX)) return 'kept'; // a time that is not a lap is never written (the board would not list it anyway)
     if (!NameFilter.isClean(name)) name = NameFilter.fallback(SB.uid);
     const ref = SB.db.collection('laps').doc(SB.uid); let cur = SB.docs[SB.uid];
     if (!SB.loaded) { try { const sn = await ref.get(); cur = sn.exists ? sn.data() : undefined; } catch (e) {} }

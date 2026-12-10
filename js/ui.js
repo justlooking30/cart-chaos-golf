@@ -44,6 +44,13 @@ function roundLoad() { // a saved round that is still valid, else null
     const hs = o.course === 'coast' ? COAST_HOLES : o.course === 'parkland' ? HOLES : null;
     if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= Math.min(hs.length, roundCount(o.len)) || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
+    // red team: a hand-edited save must not carry more scores than holes (the scorecard indexes the hole list), absurd strokes or tab, or a ball far outside the world
+    const sc = v => v == null || (Number.isInteger(v) && v >= 1 && v <= 40);
+    if (o.strokes > 60 || o.scores.length > hs.length || !o.scores.every(sc)) return null;
+    if (o.tab != null && !(typeof o.tab === 'number' && isFinite(o.tab) && o.tab >= 0 && o.tab < 1e6)) o.tab = 0;
+    const xy = v => Array.isArray(v) && v.length >= 2 && v.slice(0, 2).every(n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 4000);
+    if (o.ball != null && !xy(o.ball)) o.ball = null; if (o.pball != null && !xy(o.pball)) o.pball = null;
+    if (o.pscores != null && !(Array.isArray(o.pscores) && o.pscores.length <= hs.length && o.pscores.every(sc))) o.pscores = []; if (!(Number.isInteger(o.pstrokes) && o.pstrokes >= 0 && o.pstrokes <= 60)) o.pstrokes = 0;
     return o;
   } catch (e) { return null; }
 }
@@ -59,7 +66,7 @@ function resumeRound() {
   setDiff(o.diff); setPartner(o.vsPaul ? 'paul' : 'solo'); G.tab = Math.max(0, +o.tab || 0);
   G.hole = o.hole; G.scores = o.scores.slice(); startHole();
   if (o.vsPaul) { G.pscores = Array.isArray(o.pscores) ? o.pscores.slice() : []; G.pstrokes = o.pstrokes | 0; G.pdone = !!o.pdone; }
-  if (o.ball && Number.isFinite(o.ball[0]) && Number.isFinite(o.ball[1]) && (o.strokes > 0 || o.ball[0] || o.ball[1])) {
+  if (Array.isArray(o.ball) && Number.isFinite(o.ball[0]) && Number.isFinite(o.ball[1]) && (o.strokes > 0 || o.ball[0] || o.ball[1])) {
     G.strokes = o.strokes; G.ball.set(o.ball[0], heightAt(o.ball[0], o.ball[1]) + BALL_R, o.ball[1]); enterAim(); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
     if (o.vsPaul && o.pball && Number.isFinite(o.pball[0])) { G.pball.set(o.pball[0], heightAt(o.pball[0], o.pball[1]) + BALL_R, o.pball[1]); PAUL.spot.copy(G.pball); }
   }
