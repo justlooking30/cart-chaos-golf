@@ -1,0 +1,1 @@
+Before/after flight sound, 16 s each: take-off at 0.5 s, then flight with speed climbing 30 to 54 m/s. Both files are boosted by the same +6 dB so quiet parts are audible; the level difference between them is the real one. Preview only, do not merge. Regenerate with node tools/render_flight_preview.js.
