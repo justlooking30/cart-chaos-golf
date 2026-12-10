@@ -32,6 +32,15 @@ function famApply() {
 {
   const pick = m => { setMode(m, true); $('modePick').classList.add('hidden'); try { const b = $('quickBtn'); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) {} };
   $('pickChaos').onclick = () => pick('chaos'); $('pickFamily').onclick = () => pick('family');
-  if (FAMILY.chosen) $('modePick').classList.add('hidden'); else $('modePick').classList.remove('hidden');
+  // red team: until a mode is chosen the game defaults to Classic content, so nothing behind the choice may start (Space / Enter used to start a Classic round under the dialog, and Tab could reach the buttons behind it)
+  const pickOpen = () => !$('modePick').classList.contains('hidden');
+  const pickLock = () => { for (const c of $('title').children) if (c.id !== 'modePick') { if (pickOpen()) c.setAttribute('inert', ''); else c.removeAttribute('inert'); } };
+  addEventListener('keydown', e => {
+    if (!pickOpen() || e.target && e.target.closest && e.target.closest('#modePick')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); try { $('pickFamily').focus({ preventScroll: true }); } catch (x) {} // the safe choice takes the focus: Enter then picks Family, never Classic by accident
+  }, true);
+  new MutationObserver(pickLock).observe($('modePick'), { attributes: true, attributeFilter: ['class'] });
+  const showPick = () => { if (FAMILY.chosen) $('modePick').classList.add('hidden'); else $('modePick').classList.remove('hidden'); pickLock(); };
+  showPick();
 }
 famApply();

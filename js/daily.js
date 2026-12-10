@@ -7,7 +7,7 @@ const DAILY = { shown: null, watchKey: null, unsub: null, docs: {}, status: 'loc
 const dailyToday = () => DailyCore.dayKey();
 const dailyToday_challenge = () => DailyCore.challenge(dailyToday(), Object.keys(TRACKS));
 function dailyStore() { try { return JSON.parse(localStorage.getItem(DAILY_KEY) || '{}') || {}; } catch (e) { return {}; } }
-function dailyLocalBest(key) { const v = dailyStore()[key]; return typeof v === 'number' ? v : null; }
+function dailyLocalBest(key) { const st = dailyStore(), v = Object.prototype.hasOwnProperty.call(st, key) ? st[key] : null; return typeof v === 'number' && isFinite(v) && v >= DailyCore.MS_MIN && v <= DailyCore.MS_MAX ? v : null; } // (an edited save outside a real lap time is ignored)
 function dailySaveLocal(key, ms) { try { localStorage.setItem(DAILY_KEY, JSON.stringify(DailyCore.withBest(dailyStore(), key, ms))); } catch (e) {} }
 
 // ---- shared board: collection "daily-<day>", one document per player { name, ms, at }, a player writes only their own document and only when the run beats it ----
@@ -18,7 +18,7 @@ function dailyWatch(key) {
   DAILY.watchKey = key; DAILY.docs = {}; DAILY.status = 'loading';
   try {
     DAILY.unsub = dailyCol(key).onSnapshot(snap => {
-      const next = {}; for (const d of snap.docs) { const v = d.data(); if (v) next[d.id] = v; }
+      const next = Object.create(null); for (const d of snap.docs) { const v = d.data(); if (v && typeof v === 'object' && typeof d.id === 'string') next[d.id] = v; } // null prototype: a document id of "__proto__" is just a key
       DAILY.docs = next; DAILY.status = 'live'; dailyRefresh();
     }, () => { DAILY.status = 'offline'; dailyRefresh(); });
   } catch (e) { DAILY.status = 'offline'; }

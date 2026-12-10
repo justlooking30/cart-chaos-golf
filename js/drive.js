@@ -27,7 +27,7 @@ function startDrive() {
   seatGirl(); cart.girl.position.set(seatX(-1), 0, -.12); // Daisy rides shotgun (or Paul, see paulFrame)
   cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
   cart.pos.y = heightAt(0, 10); flightReset(); Object.assign(DRV, { eject: null, ejectCd: 0, air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
-  try { DRV.bestFish = JSON.parse(localStorage.getItem('ccg-best-fish') || 'null'); } catch (e) {}
+  try { const f = JSON.parse(localStorage.getItem('ccg-best-fish') || 'null'); DRV.bestFish = f && typeof f.name === 'string' && typeof f.wt === 'number' && isFinite(f.wt) && f.wt > 0 && f.wt < 1000 ? { name: f.name.replace(/[^A-Za-z '-]/g, '').slice(0, 30), wt: f.wt } : null; } catch (e) { DRV.bestFish = null; } // saved data is untrusted: showMsg() takes HTML, so the name keeps letters only
   try { DRV.best = +localStorage.getItem('ccg-best-air') || 0; } catch (e) {}
   cam.pos.set(0, cart.pos.y + 4, 2); cam.roll = 0;
   scatterGrass(cart.pos); touchMode('drive');

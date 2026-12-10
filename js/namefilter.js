@@ -77,7 +77,9 @@
   function hash(s) { let h = 2166136261; s = String(s == null ? '' : s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function fallback(uid) { return 'Golfer ' + String(1000 + hash(uid) % 9000); } // stable per user id
   function isClean(name) { return check(name).ok; }
-  function display(name, uid) { if (typeof name !== 'string' || !name) return ''; const n = name.slice(0, 12); return isClean(n) ? n : fallback(uid); }
+  // invisible and direction-changing characters (zero-width, bidi override / isolate, soft hyphen, BOM) are removed from a name another player's client wrote: they can reorder the text or hide it, so a name could pose as someone else
+  const INVIS = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\u{e0000}-\u{e007f}]/gu, CTRL = /[\u0000-\u001f\u007f-\u009f]/g;
+  function display(name, uid) { if (typeof name !== 'string' || !name) return ''; const n = name.replace(INVIS, '').replace(CTRL, '').replace(/[<>&"]/g, '').slice(0, 12).trim(); return isClean(n) ? n : fallback(uid); }
   const PRESETS = ['Birdy Bandit', 'Cart Crasher', 'Birdie Boss', 'Par Panda', 'Eagle Eye', 'Divot Duke', 'Chip Champ', 'Fairway Fox', 'Putt Pirate', 'Sand Shark', 'Mulligan Max', 'Bogey Buddy', 'Tee Tornado', 'Hole In One', 'Cart Kid', 'Green Ghost'];
   function random(not) { let n; do { n = PRESETS[Math.floor(Math.random() * PRESETS.length)]; } while (n === not && PRESETS.length > 1); return n; }
   const api = { check, isClean, display, fallback, random, normalize: variants, PRESETS, wordCount: BAD.length };
