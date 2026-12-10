@@ -227,6 +227,36 @@ async function Ffresh() {
   for (const p of all) await p.ctx.close();
 }
 
+async function Gfive() {
+  console.log('G. round 5: elevation allowance, unloaded hole, resync spam and forced rollback');
+  const bus = new Bus(); const { host, guest, code } = await startMatch(bus, 'Sam', 'Kim'); const all = [host, guest];
+  const pin = await E(host, () => onlHolesOf(ONL.M.set)[0].pin);
+  // G1: the receiver is still on another hole (reading the card): the hole is "not loaded" and the allowance assumes a 20 m drop
+  const r = await E(guest, ([pin]) => {
+    const M = ONL.M, mk = (to, res) => ({ hole: 0, n: 0, club: 0, res, st: 1, yaw: Math.PI, pw: 1, ac: 0, from: [0, 0], to, end: to, land: null });
+    const far = (g) => { const keep = G.hole; G.hole = g; let best = 0; for (let z = 100; z <= 700; z += 5) if (onlShotOk(M, 'h', mk([0, z], 'rest'))) best = z; const ace = onlShotOk(M, 'h', mk(pin, 'holed')); G.hole = keep; return { best, ace }; };
+    return { loaded: far(0), lagging: far(M.n > 1 ? 1 : 5) };
+  }, [pin]);
+  ok('G1: while the receiver is on another hole (hole data not loaded) a full-power driver cannot ace the tee-to-pin hole or reach farther than when it is loaded', !r.lagging.ace && r.lagging.best <= r.loaded.best + 10, r);
+  // G2: elevation: how far can a driver "go" if the reported landing spot is the lowest ground of the hole?
+  const e = await E(guest, () => { const M = ONL.M; let lo = [0, 100], lh = 1e9; for (let x = -150; x <= 150; x += 10) for (let z = 60; z <= 420; z += 10) { const h = heightAt(x, z); if (h < lh) { lh = h; lo = [x, z]; } }
+    const mk = to => ({ hole: 0, n: 0, club: 0, res: 'rest', st: 1, yaw: Math.atan2(-(to[0]), -(to[1])), pw: 1, ac: 0, from: [0, 0], to, end: to, land: null });
+    const dir = Math.atan2(lo[0], lo[1]); let best = 0; for (let d = 100; d <= 700; d += 5) { const to = [Math.sin(dir) * d, Math.cos(dir) * d]; if (onlShotOk(M, 'h', mk(to))) best = d; }
+    return { lowest: lo, drop: heightAt(0, 0) - lh, bestAlongThatLine: best, carry: CLUBS[0].carry, loft: CLUBS[0].loft }; });
+  ok('G2: a driver teleport along the steepest line stays within about 1.7x the club carry (the elevation bonus is bounded)', e.bestAlongThatLine <= e.carry * 1.7 + 15, e);
+  // G3: resync spam: 80 impossible shots in a burst from the guest
+  await E(host, () => { ONL.M.turn = 'g'; ONL.M.ball.g = [0, 0]; ONL.M.st.g = 0; ONL.M.done.g = false; }); bus.log.length = 0;
+  await E(guest, () => { for (let i = 0; i < 80; i++) onlSend('shot', { hole: 0, n: 0, club: 0, res: 'holed', st: 1, yaw: 0, pw: 1, ac: 0, from: [0, 0], to: [300, 300], end: [300, 300], land: null }); }); await sleep(900);
+  const fromHost = bus.log.filter(l => l.from === host.id && (l.topic === 'cue' || l.topic === 'state')).length;
+  ok('G3: 80 rejected shots in a burst do not make the host broadcast 80 resyncs and records (at most about 6)', fromHost <= 6, { fromHost });
+  // G4: a hostile host rewinding the guest with a resync cue plus an older record
+  await E(guest, () => { ONL.M.st.g = 3; ONL.M.done.g = true; ONL.M.sc.g[0] = 4; }); const seq = await E(guest, () => ONL.M.seq);
+  await E(host, ([seq]) => { const m = JSON.parse(JSON.stringify(ONL.M)); m.st.g = 0; m.done.g = false; m.sc.g = m.sc.g.map(() => null); m.seq = seq + 1; onlSend('cue', { k: 'resync' }); onlSend('state', { m }); }, [seq]); await sleep(700);
+  const g4 = await snap(guest); ok('G4: a resync cue from the host cannot undo a hole the guest has finished (no unacknowledged shot of its own)', g4.done.g === true && g4.st.g === 3, { st: g4.st, done: g4.done });
+  ok('no JS errors (round 5)', all.every(p => !p.errors.length), all.map(p => p.errors));
+  for (const p of all) await p.ctx.close();
+}
+
 (async () => {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const only = process.argv[2];
@@ -236,5 +266,6 @@ async function Ffresh() {
   if (!only || only === 'D') await Dnullby();
   if (!only || only === 'E') await Eround3();
   if (!only || only === 'F') await Ffresh();
+  if (!only || only === 'G') await Gfive();
   await browser.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();
