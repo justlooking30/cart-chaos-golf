@@ -17,7 +17,7 @@ const ONL = {
   root: null, room: null, code: '', role: '', sid: '', gid: '', name: '', view: 'menu', status: '', full: false,
   q: 0, lastQ: Object.create(null), peers: [], conn: true, M: null, slot: '', joinedAt: 0, saved: null,
   rep: null, q2: [], vb: new V3(), vbOn: false, oppGoneAt: 0, afterEnc: false, counted: -1, lastSync: 0, lastShot: null, swing: null, banned: Object.create(null), mismatch: false, prev: null, rm: false,
-  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, opp: null, seenN: 0, seen: Object.create(null), lastSyncReply: 0, lastStateAt: 0, stateTimer: 0, rejects: 0, notes: 0, rejectedNow: false, rollback: false, forceNext: 0, removedMe: false, endMs: 60000, exitMs: 300000, stallMs: 120000, heardAt: 0, flood: 0, rate: Object.create(null),
+  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, opp: null, seenN: 0, seen: Object.create(null), lastSyncReply: 0, lastStateAt: 0, stateTimer: 0, rejects: 0, lastResync: 0, notes: 0, rejectedNow: false, rollback: false, forceNext: 0, removedMe: false, endMs: 60000, exitMs: 300000, stallMs: 120000, heardAt: 0, flood: 0, rate: Object.create(null),
 };
 const onlIsObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const onlRand = (n, a) => { let s = ''; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
@@ -223,7 +223,7 @@ function onlOwnOk(old, M, me) { // my own strokes, finished holes, done flag and
 function onlOnShot(d, who) { // the other player's shot: record it and queue the replay
   const M = ONL.M; if (!M) return; const s = onlSanitizeShot(d, M); if (!s) return;
   ONL.rejectedNow = false; const ok = onlApplyShot(M, who, s);
-  if (!ok) { if (ONL.rejectedNow && ONL.role === 'host') { onlSend('cue', { k: 'resync' }); ONL.lastStateAt = 0; onlSendState(); } return; } // (an impossible shot: the shooter is told to go back to the agreed spot)
+  if (!ok) { if (ONL.rejectedNow && ONL.role === 'host' && performance.now() - ONL.lastResync > 1500) { ONL.lastResync = performance.now(); onlSend('cue', { k: 'resync' }); ONL.lastStateAt = 0; onlSendState(); } return; } // (at most one resync every 1.5 s, like sync: a guest spamming bad shots cannot flood the host) // (an impossible shot: the shooter is told to go back to the agreed spot)
   ONL.q2.push({ who, s, hole: s.hole }); if (ONL.q2.length > 6) ONL.q2.shift();
   onlPersist(); if (ONL.role === 'host') onlSendState();
 }
