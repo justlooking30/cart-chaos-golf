@@ -464,10 +464,39 @@ async function kick() { // P4: the host removes the other player, in the lobby a
   noErr('kick', m.both); await closeAll(m.both);
 }
 
+
+async function ux() { // lobby buttons in view at 375x667 XL text; Leave on the final card drops the other side's Rematch; a spinner and Cancel while an unknown code is searched
+  let bus = new Bus();
+  const host = await player(bus, 'H', { view: 'small' }), guest = await player(bus, 'G', { view: 'small' });
+  for (const p of [host, guest]) { await E(p, () => localStorage.setItem('ccg-textsize', 'xl')); await reloadKeepStorage(p.page); await waitF(p, () => window.__golf); await noRender(p.page, true); }
+  const code = await hostMatch(host, 'Sam'); await joinMatch(guest, 'Kim', code);
+  await waitF(host, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2); await waitF(guest, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2);
+  const vis = p => E(p, () => ['onlReady', 'onlStart', 'onlClose'].map(id => { const e = document.getElementById(id); if (!e) return null; const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }));
+  const hv = await vis(host), gv = await vis(guest);
+  ok('ux: at 375x667 with Extra large text the host sees Ready, Start and Leave without scrolling', hv.every(v => v === true), hv);
+  ok('ux: and so does the guest (Ready and Leave)', gv[0] === true && gv[2] === true, gv);
+  await closeAll([host, guest]);
+  const m = await startMatch(bus = new Bus(), { settings: { len: 'quick' } });
+  ok('ux: the match starts', true, 0);
+  const done = await driveUntil(m.both, bothFinal, 300000); ok('ux: the match finishes', done, 0);
+  await m.host.page.click('#cardLeave');
+  await waitF(m.guest, () => !document.getElementById('cardBtn') || !/Rematch|Waiting/.test(document.getElementById('cardBtn').textContent), null, 20000);
+  const c = await E(m.guest, () => ({ txt: document.querySelector('#cardBody p.match').textContent, rematch: !!document.getElementById('cardBtn'), leave: !!document.getElementById('cardLeave') }));
+  ok('ux: when the host leaves the final card, the guest sees "Sam left the match" and only Leave', /Sam left/.test(c.txt) && !c.rematch && c.leave, c);
+  await closeAll(m.both);
+  const b3 = new Bus(), g3 = await player(b3, 'G');
+  await openLobby(g3, 'Kim'); await g3.page.click('#onlJoinGo'); await g3.page.fill('#onlCode', 'BBBBBB'); await g3.page.click('#onlJoin');
+  await waitF(g3, () => !!document.getElementById('onlSpin') && document.getElementById('onlClose').textContent === 'Cancel', null, 10000);
+  ok('ux: searching for an unknown code shows a spinner and a Cancel button', true, 0);
+  await g3.page.click('#onlClose'); await waitF(g3, () => !ONL.role && document.getElementById('onlSheet').classList.contains('hidden'), null, 10000);
+  ok('ux: Cancel leaves the search and closes the sheet', true, 0);
+  noErr('ux', [g3]); await closeAll([g3]);
+}
+
 async function main() {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, kick, layout };
+  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, kick, ux, layout };
   const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SECTIONS);
   for (const k of want) { console.log('--- ' + k); try { await SECTIONS[k](); } catch (e) { fails++; console.log('FAIL ' + k + ' threw ' + (e && e.stack || e)); } }
   await browser.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

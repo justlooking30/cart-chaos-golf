@@ -5,7 +5,15 @@
 #title .tSecondary #onlineBtn:disabled { opacity: .6; cursor: default; }
 
 /* lobby */
-#onlSheet .panel { max-width: 460px; }
+#onlSheet .panel { max-width: 460px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+#onlSheet .onlFoot { position: sticky; bottom: -1px; z-index: 1; margin: 8px -4px 0; padding: 2px 4px 4px; background: linear-gradient(to bottom, rgba(10,30,20,0), rgba(10,30,20,.96) 14px); }
+#onlSheet .onlFoot .go { margin-top: 6px; }
+#onlSheet .onlFoot .onlHint { margin: 4px 0 0; text-align: center; }
+#onlSheet .onlWait { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0 6px; }
+#onlSheet .onlWait .onlStatus { margin: 0; }
+#onlSheet .onlSpin { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 4px solid rgba(255,255,255,.25); border-top-color: var(--gold); animation: onlspin 1s linear infinite; }
+@keyframes onlspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #onlSheet .onlSpin { animation-duration: 3s; } }
 #onlSheet input { font: 700 calc(16px * var(--ts, 1)) var(--body); min-width: 0; flex: 1 1 140px; min-height: 40px; box-sizing: border-box; padding: 4px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.92); color: #1b2b20; }
 #onlSheet input.onlCodeIn { text-transform: uppercase; letter-spacing: .3em; text-align: center; font-size: calc(22px * var(--ts, 1)); }
 #onlSheet .go { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 0; padding: 8px 14px; min-height: 48px; font-size: calc(18px * var(--ts, 1)); }

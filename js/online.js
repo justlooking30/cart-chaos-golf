@@ -229,6 +229,7 @@ function onlOnCue(d, who) {
   else if (d.k === 'chase') { if (!fam) onlCaption(`Daisy is chasing ${n}!`); }
   else if (d.k === 'cheer') onlCaption(`Daisy is cheering for ${n}`);
   else if (d.k === 'pep') onlCaption(`Daisy is cheering ${n} up`);
+  else if (d.k === 'left' && M.phase === 'over' && !M.why) { M.why = 'left'; onlPersist(); if (G.state === 'card') onlCard(true); }
   else if (d.k === 'left' && M.phase === 'play') { M.phase = 'over'; M.why = 'left'; M.seq++; onlPersist(); if (ONL.role === 'host') onlSendState(); onlChanged(); }
 }
 function onlCaption(text) { ONL.cap.text = text; ONL.cap.until = performance.now() + 5000; if (G.state === 'onl') showMsg(onlEsc(text), '', 2.8); }
@@ -329,13 +330,15 @@ function onlRender() {
     const back = onlEl('button', 'go alt', 'Back'); back.type = 'button'; back.onclick = () => { ONL.view = 'menu'; ONL.status = ''; onlRender(); };
     panel.append(go, back);
   } else onlRenderLobby(panel, status);
-  const close = onlEl('button', 'go alt sheetClose', ONL.role ? 'Leave' : 'Close'); close.type = 'button'; close.id = 'onlClose'; close.onclick = () => { if (ONL.role) onlLeave(); else closeSheets(); }; panel.append(close);
+  const waiting = ONL.role === 'guest' && ONL.view === 'lobby' && !ONL.full && !onlHostP();
+  const close = onlEl('button', 'go alt sheetClose', ONL.role ? (waiting ? 'Cancel' : 'Leave') : 'Close'); close.type = 'button'; close.id = 'onlClose'; close.onclick = () => { if (ONL.role) onlLeave(); else closeSheets(); }; (panel.querySelector('.onlFoot') || panel).append(close);
   if (focusId) { const f = document.getElementById(focusId); if (f && f !== document.activeElement) try { f.focus({ preventScroll: true }); } catch (e) {} }
 }
 function onlRenderLobby(panel, status) {
   if (ONL.full) { panel.append(onlEl('p', 'sub', 'Code ' + ONL.code), status); return; }
   const hp = onlHostP(), gp = onlGuestP(), host = ONL.role === 'host', S = host ? ONL.set : (hp && hp.set) || null, ready = host ? ONL.ready : ONL.ready;
   const codeBox = onlEl('div', 'onlCodeBox'); codeBox.append(onlEl('span', 'sub', host ? 'Share this code with your friend' : 'Match code'), onlEl('b', 'onlCode', ONL.code)); codeBox.firstChild.id = 'onlCodeLbl'; codeBox.querySelector('b').id = 'onlCodeShown'; panel.append(codeBox);
+  if (!host && !hp) { const sp = onlEl('div', 'onlWait'); const ring = onlEl('i', 'onlSpin'); ring.id = 'onlSpin'; ring.setAttribute('aria-hidden', 'true'); sp.append(ring, status); panel.append(sp); return; } // (looking for the match: a spinner, and the button below says Cancel)
   if (host) { const cp = onlEl('button', 'go alt', 'Copy invite'); cp.type = 'button'; cp.id = 'onlCopy'; cp.onclick = () => onlCopy(cp); panel.append(cp); }
   const list = onlEl('div', 'onlPlayers'); list.id = 'onlPlayers';
   const row = (p, label, fallback) => { const r = onlEl('div', 'onlPlayer' + (p ? '' : ' empty')); r.append(onlEl('span', 'onlWho', p ? p.name : fallback), onlEl('small', 'onlTag', p ? `${label} · ${p.fam ? 'Family' : 'Classic'}` : ''), onlEl('b', 'onlRdy' + (p && p.ready ? ' on' : ''), p ? (p.ready ? 'Ready ✓' : 'Not ready') : '')); return r; };
@@ -346,10 +349,11 @@ function onlRenderLobby(panel, status) {
     r.append(seg); return r; };
   if (S) { panel.append(onlEl('p', 'sub', host ? 'You choose the course and level; your friend\'s game follows.' : 'The host chooses the course, round and level; your game follows.')); panel.append(setRow('Course', 'course', ONL_COURSES), setRow('Round', 'len', ONL_LENS), setRow('Level', 'diff', ONL_DIFFS)); }
   panel.append(status);
-  const rd = onlEl('button', ready ? 'go alt' : 'go', ready ? 'Not ready' : 'Ready'); rd.type = 'button'; rd.id = 'onlReady'; rd.setAttribute('aria-pressed', ready ? 'true' : 'false'); rd.disabled = ONL.full || (!host && !hp); rd.onclick = () => { ONL.ready = !ONL.ready; onlMyPresence(); onlRender(); }; panel.append(rd);
+  const foot = onlEl('div', 'onlFoot'); panel.append(foot); // (Ready, Start and Leave stay in view at any text size)
+  const rd = onlEl('button', ready ? 'go alt' : 'go', ready ? 'Not ready' : 'Ready'); rd.type = 'button'; rd.id = 'onlReady'; rd.setAttribute('aria-pressed', ready ? 'true' : 'false'); rd.disabled = ONL.full || (!host && !hp); rd.onclick = () => { ONL.ready = !ONL.ready; onlMyPresence(); onlRender(); }; foot.append(rd);
   if (host && gp) { const kk = onlEl('button', 'go alt', 'Remove player'); kk.type = 'button'; kk.id = 'onlKick'; kk.onclick = () => onlKick(); panel.append(kk); }
-  if (host) { const ok = !!gp && gp.ready && ONL.ready; const st = onlEl('button', 'go', 'Start match'); st.type = 'button'; st.id = 'onlStart'; st.disabled = !ok; st.onclick = () => onlHostStart(); panel.append(st); if (!ok) panel.append(onlEl('p', 'sub', gp ? 'Both of you press Ready, then start.' : 'Waiting for your friend to join.')); }
-  else if (!ONL.full) panel.append(onlEl('p', 'sub', 'Press Ready. The host starts the match.'));
+  if (host) { const ok = !!gp && gp.ready && ONL.ready; const st = onlEl('button', 'go', 'Start match'); st.type = 'button'; st.id = 'onlStart'; st.disabled = !ok; st.onclick = () => onlHostStart(); foot.append(st); if (!ok) foot.append(onlEl('p', 'sub onlHint', gp ? 'Both of you press Ready, then start.' : 'Waiting for your friend to join.')); }
+  else if (!ONL.full) foot.append(onlEl('p', 'sub onlHint', 'Press Ready. The host starts the match.'));
 }
 function onlCopy(btn) {
   const line = `Join my Cart Chaos Golf match! Open the game page, tap Online match, then Join, and enter the code ${ONL.code}.`;
@@ -389,6 +393,7 @@ function onlRematchCheck() { // both asked for a rematch: the host starts it
 }
 function onlLeave(silent) { // leave the match (and the lobby)
   if (ONL.M && ONL.M.phase === 'play' && ONL.room) { if (ONL.role === 'host') { ONL.M.phase = 'over'; ONL.M.why = 'left'; ONL.M.seq++; onlSendState(); } else onlSend('cue', { k: 'left' }); }
+  else if (ONL.M && ONL.M.phase === 'over' && !ONL.M.why && ONL.room) onlSend('cue', { k: 'left' }); // (leaving the final card: the other player's card drops Rematch)
   onlForget(); const wasOn = G.online; ONL.M = null; ONL.opp = null; ONL.restoring = false; ONL.mismatch = false; ONL.banned = Object.create(null); ONL.role = ''; ONL.code = ''; ONL.slot = ''; ONL.ready = false; ONL.rm = false; ONL.status = ''; ONL.view = 'menu'; ONL.full = false; ONL.q2 = []; ONL.rep = null; ONL.saved = null;
   const room = ONL.room; setTimeout(() => { onlDropRoom(); }, room ? 150 : 0); // (let the goodbye out first)
   G.online = false; onlRestoreSettings(); document.body.classList.remove('onlPlay'); $('onlBanner').hidden = true;
