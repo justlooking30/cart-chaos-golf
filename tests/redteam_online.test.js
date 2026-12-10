@@ -89,10 +89,75 @@ async function Bfam(bus) {
   for (const p of [host, guest]) await p.ctx.close();
 }
 
+
+// ---- round 2: the head with identity pinned to the runtime's peer / by ----
+const pinned = p => E(p, () => ONL.opp && { peer: ONL.opp.peer, by: ONL.opp.by });
+async function C(bus) {
+  console.log('C. after pinning: spoofing, hostile host, shots inside the limits, payloads, soak');
+  const { host, guest, code } = await startMatch(bus, 'Sam', 'Kim'); const all = [host, guest];
+  const gid = await E(guest, () => ONL.gid), hsid = await E(host, () => ONL.sid), hgid = await E(host, () => ONL.gid);
+  const M0 = await snap(guest), pin = await E(host, () => onlHolesOf(ONL.M.set)[0].pin);
+  // copy everything the real host says about itself, join later, and speak
+  const x = await rogue(bus, code, { sid: hsid, role: 'host', gid: hgid, name: 'Sam', at: 1, ready: true, fam: false, rm: false, g: gid, e: M0.e, sq: M0.seq + 9 });
+  const forged = JSON.parse(JSON.stringify(M0)); forged.seq += 9; forged.sc.g = [9]; forged.done = { h: true, g: true }; forged.phase = 'over';
+  await x.send('state', { v: 1, s: hsid, q: 5, c: code, r: 'h', m: forged }); await sleep(500);
+  ok('a late joiner copying the host\'s whole presence still cannot speak as the host', (await snap(guest)).seq === M0.seq, {});
+  const x2 = await rogue(bus, code, { sid: 'x2', role: 'guest', gid, name: 'Kim', at: 1, ready: true, fam: false, rm: false }); await E(host, () => { ONL.M.turn = 'g'; });
+  await x2.send('shot', { v: 1, s: 'x2', q: 1, c: code, r: 'g', hole: 0, n: 0, club: 0, res: 'rest', st: 1, yaw: 0, pw: 1, ac: 0, from: [0, 0], to: [0, 200], end: [0, 200], land: null }); await sleep(500);
+  ok('a late joiner copying the guest\'s id cannot play the guest\'s shot', (await snap(host)).st.g === 0, {});
+  await x.ctx.close(); await x2.ctx.close();
+
+  // a hostile HOST (the real pinned peer) writing the guest's own result
+  await E(host, () => { ONL.M.done.g = true; ONL.M.st.g = 9; ONL.M.sc.g[0] = 9; ONL.M.seq += 1; onlSend('state', { m: ONL.M }); }); await sleep(600);
+  const Mg = await snap(guest); ok('a host cannot rewrite the guest\'s own strokes and result (the guest knows its own count)', Mg.st.g === 0 && !Mg.done.g, { st: Mg.st, done: Mg.done });
+  await E(host, () => { ONL.M.done.g = false; ONL.M.st.g = 0; ONL.M.sc.g[0] = null; ONL.M.seq += 1; ONL.M.turn = 'g'; onlSend('state', { m: ONL.M }); }); await sleep(500);
+
+  // shots just inside the limits: the real guest, a hole in one from the tee of a 352-yard par 4, with almost no power
+  await E(host, () => { ONL.M.turn = 'g'; });
+  await E(guest, ([pin]) => { onlSend('shot', { hole: 0, n: 0, club: 0, res: 'holed', st: 1, yaw: 0, pw: 0.05, ac: 0, from: [0, 0], to: pin, end: pin, land: null }); }, [pin]); await sleep(600);
+  const H = await snap(host); ok('a hole in one with a 5% swing from the tee of a par 4 is rejected (reach must scale with the reported power)', !H.done.g, { done: H.done, pin });
+  await E(host, () => { ONL.M.done.g = false; ONL.M.st.g = 0; ONL.M.ball.g = [0, 0]; ONL.M.turn = 'g'; });
+
+  // payloads that reach the handler from the pinned peer: very deep and very large
+  const pr = await pinned(guest);
+  const t0 = Date.now(); const r = await E(guest, ([pr]) => { const t = performance.now(); let deep = {}, c = deep; for (let i = 0; i < 100000; i++) { c.a = {}; c = c.a; } const big = { v: 1, c: ONL.code, q: 9e8, m: 'x'.repeat(3e6) };
+    for (const d of [Object.assign({ v: 1, c: ONL.code, q: 9e8 - 1 }, { m: deep }), big]) { try { onlRecv('state', { data: d, peer: pr.peer, by: pr.by }); } catch (e) { return 'threw ' + e.message; } } return Math.round(performance.now() - t); }, [pr]);
+  ok('a 100 000-level and a 3 MB payload from the pinned peer are dropped quickly without throwing', typeof r === 'number' && r < 1500, { r });
+  // epoch and sequence edges from the pinned host
+  const e0 = await E(guest, () => ONL.M.e);
+  await E(guest, () => { for (const [e, sq] of [[1e9, 1e9], [-1, 5], [NaN, 1], [ONL.M.e + 4, 3], [ONL.M.e, 1e9]]) { const m = JSON.parse(JSON.stringify(ONL.M)); m.e = e; m.seq = sq; ONL.lastQ[ONL.opp.peer] = (ONL.lastQ[ONL.opp.peer] || 0) + 1; onlRecv('state', { data: { v: 1, c: ONL.code, q: ONL.lastQ[ONL.opp.peer] + 1, m }, peer: ONL.opp.peer, by: ONL.opp.by }); } }); await sleep(300);
+  ok('far-ahead, negative and NaN epochs and sequences are ignored', (await E(guest, () => ONL.M.e)) === e0, {});
+
+  // soak: floods and presence churn for a while, then check what grew
+  const x3 = await rogue(bus, code, { sid: 'churn', role: 'guest', gid: 'churn', name: 'Churn', at: 1, ready: false, fam: false, rm: false });
+  const h0 = await E(host, () => performance.memory ? performance.memory.usedJSHeapSize : 0);
+  for (let i = 0; i < 25; i++) {
+    await E(guest, () => { for (let j = 0; j < 60; j++) { ONL.lastSync = 0; onlSend('sync', { e: 0, seq: 0 }); onlSend('cue', { k: 'cheer' }); } });
+    await x3.page.evaluate(async i => { for (let j = 0; j < 20; j++) await window.__room.presence({ sid: 's' + i + '-' + j, name: 'N' + j, at: j }); }, i); await sleep(120);
+  }
+  const g = await E(host, () => ({ seen: Object.keys(ONL.seen).length, rate: Object.keys(ONL.rate).length, lastQ: Object.keys(ONL.lastQ).length, q2: ONL.q2.length, heap: performance.memory ? performance.memory.usedJSHeapSize : 0, flood: ONL.flood, st: G.state }));
+  ok('after 25 rounds of floods and presence churn the per-peer tables are bounded and the host still plays', g.seen <= 41 && g.rate <= 3 && g.lastQ <= 3 && g.q2 <= 6 && (!h0 || g.heap < h0 + 60e6), { g, h0 });
+  ok('no JS errors (round 2)', all.every(p => !p.errors.length), all.map(p => p.errors));
+  for (const p of [...all, x3]) await p.ctx.close();
+}
+async function Dnullby() {
+  console.log('D. the null-`by` path (a page without the user capability): a copied guest id during a blip');
+  const bus = new Bus(), push = bus.push.bind(bus); bus.push = (id, evt) => { if (evt.t === 'peers') evt = Object.assign({}, evt, { peers: evt.peers.map(p => Object.assign({}, p, { by: null })) }); if (evt.t === 'msg') evt = Object.assign({}, evt, { msg: Object.assign({}, evt.msg, { by: null }) }); push(id, evt); };
+  const { host, guest, code } = await startMatch(bus, 'Sam', 'Kim'); const gid = await E(guest, () => ONL.gid);
+  bus.setDown(guest.id, true, true); await sleep(800);           // the real guest drops out of the room for a moment
+  const x = await rogue(bus, code, { sid: 'x', role: 'guest', gid, name: 'Kim', at: 1, ready: true, fam: false, rm: false }); await sleep(600);
+  await E(host, () => { ONL.M.turn = 'g'; });
+  await x.send('shot', { v: 1, s: 'x', q: 1, c: code, r: 'g', hole: 0, n: 0, club: 0, res: 'rest', st: 1, yaw: 0, pw: 1, ac: 0, from: [0, 0], to: [0, 150], end: [0, 150], land: null }); await sleep(500);
+  ok('without `by`, a third page copying the guest\'s id during a reconnect blip does not take the guest\'s seat mid-match', (await snap(host)).st.g === 0, { st: (await snap(host)).st });
+  for (const p of [host, guest, x]) await p.ctx.close();
+}
+
 (async () => {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const only = process.argv[2];
   if (!only || only === 'A') await A(new Bus());
   if (!only || only === 'B') await Bfam(new Bus());
+  if (!only || only === 'C') await C(new Bus());
+  if (!only || only === 'D') await Dnullby();
   await browser.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();
