@@ -297,7 +297,7 @@ function gdRecolour(root, d, on) {
   });
 }
 function gdAccessory(fig, d) {
-  const head = fig.userData.head;
+  const head = fig.userData.head; fig.userData.spine.add(siTunic(d._tex || (d._tex = GD_TOPS[d.top]()))); // a longer top for all three sisters: no midriff in any pose
   if (d.id === 'flo') head.add(siHairFlower());
   else if (d.id === 'pippa') { const bow = new THREE.Group(), red = M(lin(0xe8344e), { roughness: .6 }); for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), red); w.scale.set(1.5, 1, .6); w.position.set(sd * .036, 0, 0); bow.add(w); } const kn = new THREE.Mesh(new THREE.SphereGeometry(.02, 8, 6), red); bow.add(kn); bow.position.set(.0, .125, -.045); head.add(bow); }
   else { const hat = new THREE.Mesh(new THREE.SphereGeometry(.108, 18, 10, 0, 6.283, 0, Math.PI * .55), M(lin(0xf0b73a), { roughness: .9 })); hat.position.set(0, .045, .005); hat.scale.y = .85; head.add(hat); const pom = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 6), M(lin(0xffffff))); pom.position.set(0, .135, .005); head.add(pom); }

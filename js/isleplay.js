@@ -96,12 +96,14 @@ function siRecolour(root, kind, on) { // kind 'flo' on Daisy's materials, 'paul'
   });
 }
 SIP.tex = {};
-function siStrawHat() {
-  const g = new THREE.Group(), straw = M(lin(0xe2c46a), { roughness: .95 }), band = M(lin(0xd23a2a), { roughness: .8 });
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(.075, .092, .09, 20), straw); crown.position.y = .1; g.add(crown);
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(.21, .21, .012, 28), straw); brim.position.y = .058; brim.scale.set(1, 1, 1.08); g.add(brim);
-  const rib = new THREE.Mesh(new THREE.TorusGeometry(.093, .011, 6, 22), band); rib.rotation.x = Math.PI / 2; rib.position.y = .075; g.add(rib);
-  g.position.set(0, .055, .005); return g;
+function siStrawHat() { // a cartoon sun hat: a rounded crown that wraps the head, a gently drooping brim, a red band; it hangs off the head bone so it turns and bobs with him
+  const g = new THREE.Group(), straw = M(lin(0xe2c46a), { roughness: .95, side: THREE.DoubleSide }), band = M(lin(0xd23a2a), { roughness: .8 });
+  const crownP = [[0, .125], [.045, .122], [.082, .105], [.108, .072], [.116, .03], [.118, 0], [.0, 0]].map(([x, y]) => new THREE.Vector2(x, y));
+  const crown = new THREE.Mesh(new THREE.LatheGeometry(crownP, 28), straw); crown.position.y = .0; g.add(crown);
+  const brimP = [[.112, .004], [.17, -.004], [.225, -.022], [.232, -.03], [.225, -.034], [.17, -.014], [.112, -.01]].map(([x, y]) => new THREE.Vector2(x, y));
+  const brim = new THREE.Mesh(new THREE.LatheGeometry(brimP, 36), straw); brim.scale.set(1, 1, 1.1); g.add(brim);
+  const rib = new THREE.Mesh(new THREE.CylinderGeometry(.1215, .1235, .03, 28, 1, true), band); rib.position.y = .02; g.add(rib);
+  g.position.set(0, .078, -.012); g.rotation.x = -.08; g.scale.setScalar(.92); return g; // (just above the brow, tipped back a hair so the face stays in the light)
 }
 function siHairFlower() { // a hibiscus tucked behind the ear
   const g = new THREE.Group(), pet = M(lin(0xff4f86), { roughness: .6 });
@@ -112,11 +114,15 @@ function siSarong() { // a floral wrap skirt over her stand-in's legs, for the s
   const prof = [[0, 0], [.205, 0], [.23, -.1], [.27, -.3], [.31, -.48], [0, -.48]].map(([x, y]) => new THREE.Vector2(x, y));
   const m = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), new THREE.MeshStandardMaterial({ map: FLO_TOP(), roughness: .9, side: THREE.DoubleSide })); m.scale.z = .8; m.position.y = .98; m.castShadow = true; return m;
 }
+function siTunic(tex) { // the longer top: a flared floral blouse from the chest down over the skirt's waistband, so no midriff shows in any pose (it rides the spine, so it follows every lean)
+  const prof = [[0, -.13], [.2, -.13], [.192, -.02], [.194, .06], [.188, .15], [.178, .27], [.15, .31], [0, .31]].map(([x, y]) => new THREE.Vector2(x, y)); // (the hem stays inside the skirt's flare, so the two never share a surface: no z-fighting seam)
+  const m = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), new THREE.MeshStandardMaterial({ map: tex, roughness: .9, side: THREE.DoubleSide })); m.scale.z = .88; m.position.y = .0; m.castShadow = true; m.name = 'tunic'; return m;
+}
 function siMakeFigs() {
   if (SIP.figs) return SIP.figs;
   const flo = makeGirl(), ip = makeGuy(), figs = { flo, ip, floCfg: Object.assign({}, DAISY, { glb: null, modelRequested: false }), ipCfg: Object.assign({}, PAUL, { glb: null, modelRequested: false }), ready: 0 };
   for (const f of [flo, ip]) { f.visible = false; f.userData.standing = true; scene.add(f); }
-  flo.userData.head.add(siHairFlower()); flo.userData.pelvis.add(siSarong()); ip.userData.head.add(siStrawHat());
+  flo.userData.head.add(siHairFlower()); flo.userData.pelvis.add(siSarong()); flo.userData.spine.add(siTunic(FLO_TOP())); ip.userData.head.add(siStrawHat());
   const load = (fig, cfg, kind) => { // a second copy of the character model, parsed from the same file, then recoloured
     const key = cfg.GLB_URL.replace(/^.*\//, '').replace(/\.glb$/, ''); if (!THREE.GLTFLoader) return;
     const s = document.createElement('script'); s.src = cfg.GLB_URL + '.js';
@@ -132,7 +138,13 @@ function siFloLook(on) { // Daisy's cart girl wears Flo's look while Flo is the 
   siRecolour(g.root, 'flo', on); const hat = cart.girl.userData.head;
   if (on) { SIP.cgFlower = siHairFlower(); hat.add(SIP.cgFlower); } else if (SIP.cgFlower) { hat.remove(SIP.cgFlower); SIP.cgFlower = null; }
 }
-function siFigPose(fig, cfg, mode, t, ctx) { poseGirl(fig, mode, t, ctx); glbSync(fig, cfg); }
+function siFigPose(fig, cfg, mode, t, ctx, over) { // (over: arm overrides such as the wave, applied BEFORE the model's bones copy the pose, or the model never shows them)
+  poseGirl(fig, mode, t, ctx); if (over) over();
+  const now = clock.elapsedTime, u = fig.userData, dt = Math.min(.1, Math.max(0, now - (u.siArmT || now))); u.siArmT = now; // arms ease between poses (rest, wave, both up for the lei) instead of snapping
+  const k = 1 - Math.exp(-dt * 6), cur = u.siArm || (u.siArm = []); let j = 0;
+  for (const a of u.arms) for (const b of [a.sh, a.elbow]) { const q = new THREE.Quaternion().setFromEuler(b.rotation), p = cur[j]; if (!p) cur[j] = q.clone(); else { p.slerp(q, k); b.quaternion.copy(p); } j++; }
+  glbSync(fig, cfg);
+}
 function siWave(fig, now) { const A = fig.userData.arms[1]; A.sh.rotation.set(-.2, 0, 2.55 + Math.sin(now * 6) * .12); A.elbow.rotation.set(-.4 + Math.sin(now * 9) * .35, 0, 0); } // an arm up and waving, after poseGirl
 
 /* ---------------- The lei: a ring of hibiscus on the camera (first person) and a chip on the HUD ---------------- */
@@ -266,10 +278,11 @@ function siGreetTick(dt) {
   const talking = S.lines.find(l => l.done && t < l.t + l.d);
   if (!SIP.back && t >= S.leiAt && !SIP.leiOn) { SIP.leiOn = true; SIP.leiShow = 1; siLeiChip(true); sfx.cheer(); tone(880, .3, 'sine', .08, 0, .05); }
   poseGirl(paxFig(), 'wave', now, {}); // the passenger waves to her sister
-  siFigPose(f.flo, f.floCfg, walkF ? 'walk' : 'stand', t, {}); siFigPose(f.ip, f.ipCfg, walkP ? 'walk' : 'stand', t, {});
-  if (!walkF && t < S.leiAt - 1.6) siWave(f.flo, now);
-  if (!walkF && leiNear) { const A = f.flo.userData.arms; for (const a of A) { a.sh.rotation.set(-2.1, 0, a === A[1] ? .35 : -.35); a.elbow.rotation.set(-.6, 0, 0); } } // both hands up to lower the lei over your head
-  if (!walkP && talking && talking.who === 'ip') siWave(f.ip, now + 1);
+  siFigPose(f.flo, f.floCfg, walkF ? 'walk' : 'stand', t, {}, () => {
+    if (!walkF && t < S.leiAt - 1.6) siWave(f.flo, now);
+    if (!walkF && leiNear) { const A = f.flo.userData.arms; for (const a of A) { a.sh.rotation.set(-2.1, 0, a === A[1] ? .35 : -.35); a.elbow.rotation.set(-.6, 0, 0); } } // both hands up to lower the lei over your head
+  });
+  siFigPose(f.ip, f.ipCfg, walkP ? 'walk' : 'stand', t, {}, () => { if (!walkP && talking && talking.who === 'ip') siWave(f.ip, now + 1); });
   f.flo.userData.lookT = now; f.flo.userData.lookYaw = 0;
   // camera: from the seat, stepping out to the spot beside the cart, then an eye-level look at the two of them (the cart is behind you, nothing between)
   const seat = new V3(.3, 1.62, -.05).applyEuler(cart.group.rotation).add(c), k = clamp((t - .2) / 1.2, 0, 1), e = k * k * (3 - 2 * k), at = seat.clone().lerp(P, e); at.y += Math.sin(k * Math.PI) * .08;
@@ -277,17 +290,23 @@ function siGreetTick(dt) {
   SIP.footPos = P.clone(); SIP.leiShow = SIP.leiOn && t < S.leiAt + 2.4 ? 1 : 0.0001;
   if (t >= S.end) { SIP.phase = 'walk'; SIP.t = 0; SIP.walkFrom = P.clone(); pax.visible = true; }
 }
-function siWalkTick(dt) { // on foot to the tee
-  const f = siMakeFigs(), T = new V3(0, heightAt(0, -1) + 1.65, -1), D = 3.4, k = clamp(SIP.t / D, 0, 1), e = k * k * (3 - 2 * k), now = performance.now() / 1000;
+const SI_PARK = { flo: [8, -2], ip: [12, -5] }; // where they wait while you tee off
+function siWalkTick(dt) { // on foot to the tee; Flo and Island Paul stroll off to their spots beside it (no jump when the scene ends)
+  const f = siMakeFigs(), T = new V3(0, heightAt(0, -1) + 1.65, -1), D = 4.6, k = clamp(SIP.t / D, 0, 1), e = k * k * (3 - 2 * k), now = performance.now() / 1000;
   if (SIP.skip) { SIP.skip = false; SIP.t = D; }
   const at = SIP.walkFrom.clone().lerp(T, e); at.y += Math.abs(Math.sin(SIP.t * 5.2)) * .05 * (1 - k);
   const aim = new V3(H.aim[0], 0, H.aim[1]); cam.pos.copy(at); cam.yaw = lerpAngle(cam.yaw, yawTo(aim.x - at.x, aim.z - at.z), Math.min(1, dt * 3)); cam.pitch = lerp(cam.pitch, -.12, Math.min(1, dt * 3)); cam.roll = 0;
-  for (const g of [f.flo, f.ip]) { siFacing(g, T, dt, 4); siFigPose(g, g === f.flo ? f.floCfg : f.ipCfg, 'stand', now, {}); } siWave(f.flo, now);
+  if (!SIP.parkFrom) SIP.parkFrom = { flo: f.flo.position.clone(), ip: f.ip.position.clone() };
+  for (const [key, g, cfg] of [['flo', f.flo, f.floCfg], ['ip', f.ip, f.ipCfg]]) {
+    const goal = new V3(SI_PARK[key][0], 0, SI_PARK[key][1]), from = SIP.parkFrom[key], sp = Math.max(1.2, Math.hypot(goal.x - from.x, goal.z - from.z) / (D * .8)), moving = siStepTo(g, goal, sp, dt);
+    if (!moving) g.rotation.y = lerpAngle(g.rotation.y, -1.6, Math.min(1, dt * 3));
+    siFigPose(g, cfg, moving ? 'walk' : 'stand', now, {}, key === 'flo' && !moving ? () => siWave(f.flo, now) : null);
+  }
   poseGirl(paxFig(), 'sit', now, {});
   if (k >= 1) siGreetEnd();
 }
 function siGreetEnd() {
-  SIP.phase = 'free'; SIP.script = false; SIP.foot = true; SIP.footPos = new V3(0, heightAt(0, -1) + 1.65, -1); SIP.footYaw = yawTo(H.aim[0], H.aim[1]); $('isleSkip').classList.remove('on'); document.body.classList.remove('isleScene'); document.body.classList.add('isleFoot'); SIP.back = false; SIP.leiShow = 0; bubble.until = 0; PAUL.pb.until = 0;
+  SIP.parkFrom = null; SIP.phase = 'free'; SIP.script = false; SIP.foot = true; SIP.footPos = new V3(0, heightAt(0, -1) + 1.65, -1); SIP.footYaw = yawTo(H.aim[0], H.aim[1]); $('isleSkip').classList.remove('on'); document.body.classList.remove('isleScene'); document.body.classList.add('isleFoot'); SIP.back = false; SIP.leiShow = 0; bubble.until = 0; PAUL.pb.until = 0;
   const f = siMakeFigs(); f.flo.position.set(8, heightAt(8, -2), -2); f.ip.position.set(12, heightAt(12, -5), -5); f.flo.rotation.y = f.ip.rotation.y = -1.6; poseGirl(paxFig(), 'sit', 0, {});
   showMsg('Lava Lagoon · Par 3', 'Tee off, or fly home after the hole.', 4);
 }
