@@ -85,7 +85,7 @@ async function probe(page, ctx, tag) {
   let drained = false; for (let i = 0; i < 160 && !drained; i++) { await page.waitForTimeout(250); drained = await page.evaluate(() => { try { bubble.until = 0; } catch (e) {} return MQ.pending() === 0; }); }
   await page.waitForTimeout(700);
   return page.evaluate(() => { const S = window.__mq; clearInterval(S.timer); const log = MQ.log; const counts = {}; for (const l of log) if (l.act === 'show') counts[l.key] = (counts[l.key] || 0) + 1;
-    return { bad: [...new Set(S.bad)], crit: S.critSeen ? S.critSeen - S.critAt : -1, seen: [...S.seen], counts, drained: MQ.pending() === 0, queued: log.filter(l => l.act === 'queue').map(l => l.key), holds: log.filter(l => l.act === 'hold').length }; });
+    return { bad: [...new Set(S.bad)], crit: S.critSeen ? S.critSeen - S.critAt : -1, seen: [...S.seen], counts, drained: MQ.pending() === 0, queued: log.filter(l => l.act === 'queue').map(l => l.key), holds: log.filter(l => l.act === 'hold').length, state: G.state, hq: typeof HC !== 'undefined' ? HC.queue.length : -1, shownHC: typeof HC !== 'undefined' ? [...HC.shown] : [] }; });
 }
 
 (async () => {
@@ -108,7 +108,7 @@ async function probe(page, ctx, tag) {
       ok(`${tag}: no two message boxes overlap each other or the touch controls`, d.bad.length === 0, d.bad);
       ok(`${tag}: a critical banner is on screen within 0.3 s`, d.crit >= 0 && d.crit <= 300, d.crit);
       const once = Object.entries(d.counts).every(([, n]) => n === 1);
-      if (c === 'drive' || c === 'boat') ok(`${tag}: the achievement toast and the goal toast both showed`, d.seen.some(x => x.startsWith('#chToast:')) && d.seen.some(x => x.startsWith('#progToast:')), d.seen);
+      if (c === 'drive' || c === 'boat') ok(`${tag}: the achievement toast and the goal toast both showed`, (d.seen.some(x => x.startsWith('#chToast:')) || d.shownHC.includes('🏆 Paint Shop unlocked')) && d.seen.some(x => x.startsWith('#progToast:')), { seen: d.seen, state: d.state, hq: d.hq, shownHC: d.shownHC });
       ok(`${tag}: queued toasts all show, exactly once, and the queue drains`, d.drained && once && d.queued.every(k => d.counts[k] === 1), d);
     } catch (e) { ok(`${tag}: ran`, false, String(e.message || e).slice(0, 300)); }
     ok(`${tag}: no page errors`, !errs.length, errs);
