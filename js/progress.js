@@ -6,7 +6,7 @@
 
 const PROG_KEY = 'ccg-progress', PROG_VERSION = 1;
 const PROG_STATS0 = { started: 0, finished: 0, relSum: 0, relRounds: 0, holes: 0, birdies: 0, eagles: 0, aces: 0, longDrive: 0, longPutt: 0, fwAtt: 0, fwHit: 0, girAtt: 0, girHit: 0,
-  water: 0, chased: 0, escaped: 0, runover: 0, stolen: 0, drinks: 0, mWin: 0, mLose: 0, mTie: 0, daily: 0, bestStreak: 0, holeouts: 0 };
+  water: 0, chased: 0, escaped: 0, runover: 0, stolen: 0, drinks: 0, mWin: 0, mLose: 0, mTie: 0, oWin: 0, oLose: 0, oTie: 0, daily: 0, bestStreak: 0, holeouts: 0 };
 const PROG_MAXKEYS = 300;
 
 /* ---------------- Cosmetic catalogue (cosmetics only: nothing changes how the game plays) ---------------- */
@@ -60,7 +60,8 @@ const progHas = goalId => !!PROG.goals[goalId];
 
 /* ---------------- Per round and per hole bookkeeping (not saved) ---------------- */
 let PR = { water: 0, runover: 0, escapes: 0, partial: false, last: false }, PH = { first: false, onGreen: false, gir: false }, progInHole = false, progNewly = [];
-const progActive = () => (G.course === 'coast' || G.course === 'parkland') && !G.range && !G.volc && !G.secret;
+const progActive = () => (G.course === 'coast' || G.course === 'parkland') && !G.range && !G.volc && !G.secret && !G.online; // (an online match is not a solo round: it only counts as a match, see progOnlineMatch)
+function progOnlineMatch(kind) { try { progStat(kind === 'win' ? 'oWin' : kind === 'lose' ? 'oLose' : 'oTie'); progSave(); } catch (e) {} } // online.js: one finished 1 v 1 match
 const progStat = (k, n = 1) => { PROG.stats[k] = progNum(PROG.stats[k], 0) + n; };
 const progMax = (k, v) => { if (v > PROG.stats[k]) PROG.stats[k] = v; };
 const progRel = v => (v > 0 ? '+' : v < 0 ? '−' : '') + (v === 0 ? 'E' : Math.abs(v));
@@ -228,7 +229,7 @@ function progStatsPane() {
     ['Holes played', S.holes], ['Birdies', S.birdies], ['Eagles', S.eagles], ['Holes in one', S.aces], ['Longest drive', S.longDrive ? Math.round(S.longDrive) + ' yds' : '–'], ['Longest putt holed', S.longPutt ? Math.round(S.longPutt) + ' ft' : '–'],
     ['Fairways hit', S.fwAtt ? `${S.fwHit} of ${S.fwAtt}` : '–'], ['Greens in regulation', S.girAtt ? `${S.girHit} of ${S.girAtt}` : '–'], ['Holed from off the green', S.holeouts], ['Balls in the water', S.water]];
   if (!snack || S.chased || S.runover || S.stolen) rows.push(['Chased by Daisy', S.chased], ['Escaped', S.escaped], ['Run over', S.runover], ['Carts stolen', S.stolen]);
-  rows.push([snack ? 'Snacks ordered' : 'Drinks ordered', S.drinks], ['Match record vs Paul', `${S.mWin}–${S.mLose}–${S.mTie}`], ['Daily challenges played', S.daily], ['Daily streak', `${st.current} (best ${st.best})`]);
+  rows.push([snack ? 'Snacks ordered' : 'Drinks ordered', S.drinks], ['Match record vs Paul', `${S.mWin}–${S.mLose}–${S.mTie}`], ['Online matches (won–lost–halved)', `${S.oWin}–${S.oLose}–${S.oTie}`], ['Daily challenges played', S.daily], ['Daily streak', `${st.current} (best ${st.best})`]);
   pane.append(progRows(rows)); return pane;
 }
 function progBestsPane() {

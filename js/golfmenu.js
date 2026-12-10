@@ -4,7 +4,7 @@
 // The island, the secret course, the range, Free Drive and Time Trial keep their own menus: nothing here shows in those.
 
 const GM = { open: false, armed: false };
-const golfRound = () => !SI.on && !G.secret && !G.volc && !G.range && ['aim', 'flight', 'cart', 'chase', 'walk', 'wait', 'idle', 'paul'].includes(G.state) && !$('hud').classList.contains('hidden');
+const golfRound = () => !SI.on && !G.secret && !G.volc && !G.range && ['aim', 'flight', 'cart', 'chase', 'walk', 'wait', 'idle', 'paul', 'onl'].includes(G.state) && !$('hud').classList.contains('hidden');
 const gmModalUp = () => G.drinksMenu || (typeof MIX !== 'undefined' && MIX.asking) || !$('card').classList.contains('hidden') || !$('premise').classList.contains('hidden');
 
 const gmBtn = document.createElement('button'); gmBtn.id = 'golfMenuBtn'; gmBtn.type = 'button'; gmBtn.className = 'hidden';
@@ -14,6 +14,7 @@ const gmEl = document.createElement('div'); gmEl.id = 'golfMenu'; gmEl.className
 gmEl.innerHTML = '<div class="panel"><h2>Paused</h2><p class="sub" id="gmSub"></p>' +
   '<button class="go" id="gmResume" type="button">Resume <kbd>Esc</kbd></button>' +
   '<button class="go alt" id="gmRestart" type="button">Restart hole</button>' +
+  '<button class="go alt" id="gmKick" type="button" hidden>Remove player</button>' +
   '<button class="go alt" id="gmQuit" type="button">Quit to title</button></div>';
 document.body.appendChild(gmEl);
 
@@ -23,7 +24,8 @@ function golfMenuOpen() {
   for (const k in keys) keys[k] = false; joyReset(); drag = null; // nothing stays held while paused
   if (typeof bagOpen !== 'undefined' && bagOpen) bagToggle(false);
   $('gmSub').textContent = G.quick ? 'Quick round' : `Hole ${G.hole + 1} · ${G.strokes} stroke${G.strokes === 1 ? '' : 's'}${G.vsPaul ? ' · match vs Paul' : ''}`;
-  gmEl.classList.remove('hidden'); $('gmQuit').textContent = 'Quit to title'; $('gmResume').focus({ preventScroll: true });
+  gmEl.classList.remove('hidden'); $('gmQuit').textContent = G.online ? 'Leave match' : 'Quit to title'; $('gmRestart').hidden = !!G.online; $('gmKick').hidden = !(G.online && typeof ONL !== 'undefined' && ONL.role === 'host' && !!ONL.opp); // (an online match cannot be restarted or saved: leaving ends it)
+  if (G.online) $('gmSub').textContent = `Online match · Hole ${G.hole + 1}`; $('gmResume').focus({ preventScroll: true });
 }
 function golfMenuClose() {
   if (!GM.open) return; GM.open = false; G.paused = false; GM.armed = false; gmEl.classList.add('hidden');
@@ -43,10 +45,10 @@ function golfQuit() { // same tidy-up as the scorecard's Back to title; an unfin
   golfMenuClose(); golfCleanup(); $('meterWrap').classList.add('hidden'); backToTitle();
 }
 gmBtn.addEventListener('click', e => { e.stopPropagation(); golfMenuOpen(); });
-$('gmResume').onclick = golfMenuClose; $('gmRestart').onclick = golfRestartHole;
+$('gmKick').onclick = () => { golfMenuClose(); onlKick(); }; $('gmResume').onclick = golfMenuClose; $('gmRestart').onclick = golfRestartHole;
 $('gmQuit').onclick = () => {
-  const risky = G.strokes > 0 || G.quick; // one tap more if something would be lost / left half way
-  if (risky && !GM.armed) { GM.armed = true; $('gmQuit').textContent = G.quick ? 'Tap again to quit (not saved)' : 'Tap again · round is saved'; return; }
+  const risky = G.strokes > 0 || G.quick || G.online; // one tap more if something would be lost / left half way
+  if (risky && !GM.armed) { GM.armed = true; $('gmQuit').textContent = G.online ? 'Tap again to leave the match' : G.quick ? 'Tap again to quit (not saved)' : 'Tap again · round is saved'; return; }
   golfQuit();
 };
 
