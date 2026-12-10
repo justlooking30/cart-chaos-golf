@@ -30,8 +30,9 @@ async function startMatch(bus, hostName, guestName, o = {}) {
   return { host, guest, code };
 }
 // a third page that is in the room as a peer: it can set any presence and emit anything (the room only tells receivers which peer sent it)
-async function rogue(bus, code, presence) {
-  const x = await player(bus, 'X', {}); await x.page.evaluate(async ([code, pres]) => { const r = await claude.use('room'); window.__room = await r.join('ccg-match-' + code.toLowerCase()); await window.__room.presence(pres); }, [code, presence]);
+async function rogue(bus, code, presence, pre) {
+  const x = await player(bus, 'X', {}); await x.page.evaluate(async code => { const r = await claude.use('room'); window.__room = await r.join('ccg-match-' + code.toLowerCase()); }, code);
+  if (pre) pre(bus.rooms.get('ccg-match-' + code.toLowerCase()).get(x.id).peer); await x.page.evaluate(pres => window.__room.presence(pres), presence);
   x.send = (topic, msg) => x.page.evaluate(([t, m]) => window.__room.emit(t, m), [topic, msg]); return x;
 }
 const snap = p => E(p, () => JSON.parse(JSON.stringify(ONL.M)));
@@ -152,6 +153,58 @@ async function Dnullby() {
   for (const p of [host, guest, x]) await p.ctx.close();
 }
 
+// ---- round 3: P1 (subtler host rewrites), P2 (shots inside the reach formula), P4 (removed peers returning, codes) ----
+async function Eround3() {
+  console.log('E. P1 / P2 / P4 variations on the round 3 head');
+  const bus = new Bus(), byMap = {}, push = bus.push.bind(bus);
+  bus.push = (id, evt) => { // lets a test give a page the runtime user id of another (the same player on a new peer label)
+    if (evt.t === 'peers') evt = Object.assign({}, evt, { peers: evt.peers.map(p => byMap[p.peer] !== undefined ? Object.assign({}, p, { by: byMap[p.peer] }) : p) });
+    if (evt.t === 'msg' && evt.msg && byMap[evt.msg.peer] !== undefined) evt = Object.assign({}, evt, { msg: Object.assign({}, evt.msg, { by: byMap[evt.msg.peer] }) });
+    push(id, evt); };
+  const { host, guest, code } = await startMatch(bus, 'Sam', 'Kim'); const all = [host, guest];
+  ok('the match code is 6 letters from the allowed alphabet', /^[A-Z]{6}$/.test(code) && await E(host, () => { for (let i = 0; i < 3000; i++) if (!onlCodeIn(onlNewCode())) return false; return true; }), { code });
+  const M0 = await snap(guest), pin = await E(host, () => onlHolesOf(ONL.M.set)[0].pin), set0 = M0.set;
+  const send = (rec) => E(host, rec => { onlSend('state', { m: rec }); }, rec);
+  // P1a: a new epoch (a "rematch") that is not an empty match: the guest's own result must not be rewritable by bumping e
+  const f1 = JSON.parse(JSON.stringify(M0)); f1.e = M0.e + 1; f1.seq = 1; f1.st.g = 7; f1.sc.g = [9]; f1.done.g = true; await send(f1); await sleep(600);
+  const G1 = await snap(guest); ok('P1a: a record with a new epoch that already carries the guest\'s strokes and scores is not adopted', G1.e === M0.e && !G1.done.g && G1.st.g === 0, { e: G1.e, st: G1.st, done: G1.done });
+  // P1b: same epoch, the match settings swapped under the guest
+  const f2 = JSON.parse(JSON.stringify(M0)); f2.seq = M0.seq + 1; f2.set = { course: M0.set.course === 'coast' ? 'parkland' : 'coast', len: 'full9', diff: 'pro' }; f2.n = 9; await send(f2); await sleep(600);
+  const G2 = await snap(guest); ok('P1b: a same-epoch record cannot change the course, round length or level mid-match', JSON.stringify(G2.set) === JSON.stringify(set0), { set: G2.set });
+  // P1c: the host adds a score for a hole the guest has not played, and flips the guest's ball
+  const f3 = JSON.parse(JSON.stringify(await snap(guest))); f3.seq += 1; f3.ball.g = [150, 150]; await send(f3); await sleep(600);
+  const G3 = await snap(guest); ok('P1c: a record that moves the guest\'s own ball while the strokes are unchanged is refused', onlDistArr(G3.ball.g, [150, 150]) > 5, { ball: G3.ball.g });
+  // P2: shots inside the new reach: the cheapest ace the formula allows
+  const reach = await E(guest, () => ({ c: CLUBS.map(c => c.carry), pin: onlHolesOf(ONL.M.set)[0].pin }));
+  const d = Math.hypot(pin[0], pin[1]), best = Math.max(...reach.c) * 1.3 + 15;
+  await E(host, () => { ONL.M.turn = 'g'; ONL.M.ball.g = [0, 0]; ONL.M.st.g = 0; ONL.M.done.g = false; });
+  await E(guest, ([pin]) => { onlSend('shot', { hole: 0, n: 0, club: 0, res: 'holed', st: 1, yaw: 0, pw: 1, ac: 0, from: [0, 0], to: pin, end: pin, land: null }); }, [pin]); await sleep(600);
+  const H1 = await snap(host); ok('P2a: a full-power driver "hole in one" from the tee (' + Math.round(d) + ' yd to the pin, reach ' + Math.round(best) + ') is not accepted', !H1.done.g, { dist: d, reach: best });
+  await E(host, () => { ONL.M.done.g = false; ONL.M.st.g = 0; ONL.M.ball.g = [0, 0]; ONL.M.turn = 'g'; });
+  const bearing = Math.atan2(pin[0], pin[1]);
+  await E(guest, ([pin]) => { onlSend('shot', { hole: 0, n: 0, club: 0, res: 'rest', st: 1, yaw: 3, pw: 1, ac: 0, from: [0, 0], to: [pin[0], 200], end: [pin[0], 200], land: null }); }, [pin]); await sleep(500);
+  const H2 = await snap(host); ok('P2b: a shot whose reported aim direction (yaw 3 rad) points away from where the ball went is not accepted', H2.st.g === 0, { st: H2.st.g, bearing });
+  await E(host, () => { ONL.M.done.g = false; ONL.M.st.g = 0; ONL.M.ball.g = [0, 0]; ONL.M.turn = 'g'; });
+  await E(guest, () => { for (let i = 0; i < 3; i++) onlSend('shot', { hole: 0, n: i, club: 7, res: 'rest', st: i + 1, yaw: 0, pw: 1, ac: 0, from: [0, 0], to: [0, 0], end: [0, 0], land: null }); }); await sleep(500);
+  const H3 = await snap(host); ok('P2c: repeated zero-length shots cannot burn or skip strokes (n must follow the record)', H3.st.g <= 1, { st: H3.st.g });
+
+  // P4: remove a player, then let the same player (same by) come back on a new peer label
+  const gby = await E(guest, () => ONL.opp ? ONL.role : ''), guestBy = 'u-' + guest.id, hostLobby = await Promise.resolve(true);
+  void gby; void hostLobby;
+  await E(host, () => onlKick()); await sleep(900);
+  const hs = await E(host, () => ({ opp: !!ONL.opp, phase: ONL.M && ONL.M.phase, why: ONL.M && ONL.M.why }));
+  ok('P4a: removing the guest ends the match for the host and clears the seat', !hs.opp, hs);
+  const x = await rogue(bus, code, { sid: 'again', role: 'guest', gid: 'new-gid', name: 'Kim', at: 1, ready: true, fam: false, rm: false }, lbl => { byMap[lbl] = guestBy; }); await sleep(700);
+  const seat = await E(host, () => ONL.opp && { peer: ONL.opp.peer, by: ONL.opp.by });
+  ok('P4b: the removed player (same runtime user id) coming back on a new peer label does not get the seat', !seat, seat);
+  const y = await rogue(bus, code, { sid: 'newcomer', role: 'guest', gid: 'g2', name: 'Pat', at: 1, ready: true, fam: false, rm: false }); await sleep(700);
+  const seat2 = await E(host, () => ONL.opp && ONL.opp.by);
+  ok('P4c: a different player can still take the free seat afterwards', seat2 === 'u-' + y.id, { seat2 });
+  ok('no JS errors (round 3)', all.every(p => !p.errors.length), all.map(p => p.errors));
+  for (const p of [...all, x, y]) await p.ctx.close();
+}
+const onlDistArr = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
 (async () => {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const only = process.argv[2];
@@ -159,5 +212,6 @@ async function Dnullby() {
   if (!only || only === 'B') await Bfam(new Bus());
   if (!only || only === 'C') await C(new Bus());
   if (!only || only === 'D') await Dnullby();
+  if (!only || only === 'E') await Eround3();
   await browser.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();
