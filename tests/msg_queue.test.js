@@ -79,7 +79,7 @@ async function probe(page, ctx, tag) {
   await page.waitForTimeout(600);
   if (SHOTS) { try { require('fs').mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, tag.replace(/\//g, '-') + '.png') }); } catch (e) {} }
   // let the queue drain: the encounter / chase / flight ends first (a toast waits for it), and nothing speaks
-  if (ctx === 'boat') await page.evaluate(() => { try { DRV.fish.phase = 'idle'; fishCoachHide(); } catch (e) {} });
+  if (ctx === 'boat') await page.evaluate(() => { try { DRV.fish.phase = 'idle'; FT.on = false; FT.seen = true; fishCoachHide(); document.body.classList.remove('fcOn'); } catch (e) {} });
   if (ctx === 'encounter' || ctx === 'chase') await page.evaluate(() => { try { endEncounter(); } catch (e) {} });
   await page.evaluate(() => { try { bubble.until = 0; if (typeof PAUL !== 'undefined') PAUL.pb.until = 0; } catch (e) {} });
   let drained = false; for (let i = 0; i < 160 && !drained; i++) { await page.waitForTimeout(250); drained = await page.evaluate(() => { try { bubble.until = 0; } catch (e) {} return MQ.pending() === 0; }); }
