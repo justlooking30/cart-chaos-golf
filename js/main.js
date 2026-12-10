@@ -123,12 +123,14 @@ function frameStep() {
    limit is pushed on to where it was heading: back to aiming, or the end of the encounter. */
 /* Red team: a NaN or Infinity anywhere in the cart, ball or camera spreads to every later frame (and to the audio graph, which throws on non-finite values), and the world is not
    meant to be driven 200 km out. Whatever the cause, put the thing back at a known place the next frame. */
-const SANE = { lim: 2e5, warned: 0 };
+const SANE = { lim: 2e5, warned: 0, ball: null, yaw: 0 };
 function sanityGuard() {
   const bad = v => !Number.isFinite(v) || Math.abs(v) > SANE.lim, v3 = o => bad(o.x) || bad(o.y) || bad(o.z);
   let hit = '';
   if (cart.active && (v3(cart.pos) || bad(cart.v) || bad(cart.h) || bad(cart.vy))) { hit = 'cart'; cart.pos.set(0, heightAt(0, 10), 10); cart.v = 0; cart.vy = 0; cart.h = 0; if (typeof DRV !== 'undefined') { DRV.pitch = 0; DRV.roll = 0; } if (typeof FL !== 'undefined' && FL.on && typeof flightReset === 'function') flightReset(); cart.group.position.copy(cart.pos); cart.group.rotation.set(0, 0, 0); }
   else if (G.state === 'flight' && v3(G.ball)) { hit = 'ball'; G.ball.copy(G.shotFrom || H.teeV || G.ball.set(0, 0, 0)); if (G.sim) ballStop('rest'); else enterAim(); }
+  // aiming (and every other state that is not the ball in flight): the ball and the aim direction go back to the last good values
+  if (G.state !== 'flight') { if (v3(G.ball) || !Number.isFinite(G.aimYaw)) { hit = hit || 'aim'; if (SANE.ball) G.ball.copy(SANE.ball); else G.ball.set(0, 0, 0); G.aimYaw = Number.isFinite(SANE.yaw) ? SANE.yaw : 0; } else { if (!SANE.ball) SANE.ball = new V3(); SANE.ball.copy(G.ball); SANE.yaw = G.aimYaw; } }
   if (v3(cam.pos) || bad(cam.yaw) || bad(cam.pitch) || bad(cam.roll)) { hit = hit || 'camera'; cam.pos.set(cart.pos.x, cart.pos.y + 4, cart.pos.z + 6); cam.yaw = 0; cam.pitch = -.2; cam.roll = 0; }
   if (hit && SANE.warned++ < 5) console.warn('non-finite ' + hit + ' state - reset');
 }

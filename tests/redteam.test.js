@@ -154,5 +154,27 @@ const base = { 'ccg-mode': 'chaos', 'ccg-guided': 'done' };
     check(r.noAC || (r.made <= 110 && r.noises <= 50), '12 000 horn / tone / noise calls in one go make a bounded number of audio nodes', r);
     check(!errors.length, 'no JS errors (non-finite arguments are ignored, not thrown)', errors); await ctx.close(); }
 
+  console.log('7. Follow-ups: emoji names, blank-looking characters, aim-state guard, lap times on write');
+  if (run(7)) { const NF = require(path.join(root, 'js/namefilter.js')), ch = (...c) => String.fromCharCode(...c);
+    const fam = '\u{1F468}' + ch(0x200d) + '\u{1F469}' + ch(0x200d) + '\u{1F467}', golf = '\u{1F3CC}' + ch(0xfe0f);
+    check(NF.tidy(fam + ' Fam') === fam + ' Fam', 'a ZWJ family emoji keeps its joiners');
+    check(NF.tidy(golf + ' Golf') === golf + ' Golf', 'VS16 styling on an emoji is kept');
+    check(NF.tidy('A' + ch(0x200d) + 'B') === 'AB' && NF.tidy('x' + ch(0xfe0f) + 'y') === 'xy', 'ZWJ and VS16 between ordinary letters are still removed');
+    for (const [nm, c] of [['blank braille', 0x2800], ['Hangul filler', 0x3164], ['Hangul choseong filler', 0x115f], ['halfwidth filler', 0xffa0], ['ideographic space', 0x3000], ['no-break space', 0xa0]]) {
+      check(NF.tidy('Bob' + ch(c, c, c) + 'Ray') === 'Bob Ray', nm + ' counts as one space'); check(!NF.check(ch(c, c, c, c)).ok && NF.display(ch(c, c, c, c), 'u1') === NF.fallback('u1'), nm + ' alone is not a name'); }
+    check(NF.check(fam + ' Fam').ok && NF.display(golf + ' Golfer', 'u') === golf + ' Golfer', 'an emoji nickname passes and displays whole');
+    const { ctx, page, errors } = await open(browser, { storage: { ...base }, fake: true });
+    await page.waitForFunction(() => SB.status === 'live', null, { timeout: 20000 });
+    const w = await page.evaluate(async () => { __fake.writes.length = 0; const r = []; for (const ms of [1, 4999, 3600001, NaN, Infinity, '60000', 60000]) r.push(await chSharedSubmit('park', ms, 'Real Golfer')); const n = __fake.writes.length; const d = DailyCore.toWrite(null, 3, 'abc', 'u', NameFilter); return { r, n, d }; });
+    check(w.n === 1 && w.d === null, 'only a lap time from 5 s to 1 h is written to the shared board (1, 4999, 3 600 001, NaN, Infinity and a string are not)', w);
+    for (const [what, k] of [['G.ball NaN', 0], ['G.ball.y Infinity', 1], ['G.aimYaw NaN', 2], ['both', 3]]) {
+      await page.evaluate(() => { if (G.state === 'title') document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim'); await page.waitForTimeout(400);
+      const before = await page.evaluate(() => ({ x: G.ball.x, z: G.ball.z, yaw: G.aimYaw }));
+      await page.evaluate(k => { if (k === 0) G.ball.set(NaN, 1, 2); else if (k === 1) G.ball.y = Infinity; else if (k === 2) G.aimYaw = NaN; else { G.ball.x = 1e9; G.aimYaw = Infinity; } }, k);
+      await page.waitForTimeout(500);
+      const after = await page.evaluate(() => ({ ok: [G.ball.x, G.ball.y, G.ball.z, G.aimYaw].every(Number.isFinite) && Math.abs(G.ball.x) < 2e5, st: G.state, x: G.ball.x, z: G.ball.z, yaw: G.aimYaw }));
+      check(after.ok && after.st === 'aim' && Math.abs(after.x - before.x) < 1 && Math.abs(after.z - before.z) < 1, `aiming with ${what}: back to the last good ball and aim next frame`, { before, after }); }
+    check(!errors.length, 'no JS errors', errors); await ctx.close(); }
+
   await browser.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

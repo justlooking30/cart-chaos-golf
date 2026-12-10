@@ -319,7 +319,7 @@ function ambBuild() {
   A.rumble = mk('lowpass', 110, .8); { const o = AC.createOscillator(); o.frequency.value = 38; const g = AC.createGain(); g.gain.value = 0; o.connect(g); g.connect(ambBus); o.start(); A.rumbleOsc = g; lfo(.17, 8, o.frequency); }
   A.fly = mk('bandpass', 900, .6); A.skid = mk('bandpass', 1900, 3); A.boat = mk('lowpass', 380, .8);
 }
-function setAmb(node, v, tc = .4) { node.gain.setTargetAtTime(v, AC.currentTime, tc); }
+function setAmb(node, v, tc = .4) { if (!Number.isFinite(v) || !Number.isFinite(tc)) return; node.gain.setTargetAtTime(v, AC.currentTime, tc); } // (a non-finite value would throw out of the audio timer)
 function birdCall(vol) {
   SND.stats.chirps++; const n = 2 + (Math.random() * 3 | 0), base = 2400 + Math.random() * 1800, t0 = AC.currentTime + .02;
   for (let i = 0; i < n; i++) { const t = t0 + i * (.1 + Math.random() * .05), f = base * (1 + (Math.random() - .5) * .25), o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine';

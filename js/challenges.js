@@ -312,6 +312,7 @@ function chShNote(text) { SB.note = text; SB.noteT = performance.now(); document
 function chSharedSubmit(course, ms, name) {
   if (!SB.db || !SB.uid) return Promise.resolve('local');
   SB.chain = SB.chain.then(async () => {
+    if (!(typeof ms === 'number' && isFinite(ms) && ms >= CH_MS_MIN && ms <= CH_MS_MAX)) return 'kept'; // a time that is not a lap is never written (the board would not list it anyway)
     if (!NameFilter.isClean(name)) name = NameFilter.fallback(SB.uid);
     const ref = SB.db.collection('laps').doc(SB.uid); let cur = SB.docs[SB.uid];
     if (!SB.loaded) { try { const sn = await ref.get(); cur = sn.exists ? sn.data() : undefined; } catch (e) {} }
