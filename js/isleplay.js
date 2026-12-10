@@ -202,7 +202,7 @@ function siCosmetics() {
 #isleSkip.on { display: block; }
 body.isleScene #hud .card, body.isleScene #drinkBtn { opacity: 0; pointer-events: none; }
 body.isleScene #driveHud, body.isleScene .hcBar, body.isleScene #hcBar, body.isleScene #hcHint, body.isleScene #hcLegend { display: none !important; }
-body.isleDrinks #isleBar, body.isleDrinks #msg { display: none !important; }
+body.isleDrinks #isleBar, body.isleDrinks #msg, body.isleDrinks #hcNote, body.isleCard #isleLei { display: none !important; }
 body.isleScene #touch, body.isleFoot #touch { visibility: hidden; }
 body.isleFoot #driveHud, body.isleFoot .hcBar, body.isleFoot #hcBar, body.isleFoot #hcHint, body.isleFoot #hcLegend { display: none !important; }`;
   document.head.appendChild(css);
@@ -364,7 +364,7 @@ function siHoled() {
   const verdict = G.scores[0] === 1 ? 'A hole in one! The coconuts are going wild.' : rel <= -1 ? 'Under par over a volcano. Flo is making you a plaque.' : rel === 0 ? 'Par! The lagoon lets you leave.' : 'The lagoon got some practice balls. You are free to go!';
   $('cardBody').innerHTML = `<h2>🌺 Lava Lagoon · Aloha!</h2><table class="sc"><tr><th>Hole</th><th>Par</th><th>Score</th></tr><tr><td>1. Lava Lagoon</td><td>${H.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${G.scores[0]}</td></tr></table>
     <p>${verdict}</p><p class="sub">${first ? 'Unlocked: <b>Lei &amp; Hula Dashboard</b> for your cart. ' : ''}Wings are unlocked on the island, so you can fly home.</p><button class="go" id="cardBtn">Back to the island</button>`;
-  $('card').classList.remove('hidden'); $('cardBtn').onclick = () => siBackToIsland();
+  document.body.classList.add('isleCard'); $('card').classList.remove('hidden'); $('cardBtn').onclick = () => { document.body.classList.remove('isleCard'); siBackToIsland(); };
 }
 function siRestoreRound() { SIP.play = false; G.secret = false; if (SIP.prev) { G.course = SIP.prev.course; G.hole = SIP.prev.hole; G.scores = SIP.prev.scores; G.vsPaul = SIP.prev.vsPaul; } siFloLook(false); }
 function siBackToIsland() {
@@ -402,7 +402,7 @@ function siReset() {
   G.secret = false; siFloLook(false); if (SIP.figs) SIP.figs.flo.visible = SIP.figs.ip.visible = false;
   document.body.classList.remove('isleScene'); $('isleSkip').classList.remove('on'); $('isleMenuPop').classList.remove('on'); $('fade').style.opacity = 0; siLeiChip(false);
 }
-function siExitTitle() { // Exit to title from anywhere on the island (golf, drive, the welcome scene) goes cleanly to the title screen
+function siExitTitle() { document.body.classList.remove('isleCard', 'isleDrinks'); // Exit to title from anywhere on the island (golf, drive, the welcome scene) goes cleanly to the title screen
   const was = SI.on; siReset(); G.holed = false; G.pickUp = false; G.sim = null; G.enc = null; G.drinksMenu = false; try { hideDrinkMenu(); } catch (e) {} $('meterWrap').classList.add('hidden'); $('card').classList.add('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
   try { tracerEnd(); } catch (e) {} cart.v = 0; exitDrive(); void was;
 }
