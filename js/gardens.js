@@ -413,7 +413,7 @@ function gdTickLines(dt) {
   const baseEnter = volcEnter;
   volcEnter = function () { GD.introDone = false; GD.q = []; GD.cur = null; GD.t = 0; GD.t2 = 0; for (const d of GD_SIS) loadVoicePack(d.pack); gdLoadSisters(); baseEnter(); }; // (the sisters' voice packs and models load only now, when the gardens open)
   const baseLeave = volcLeave;
-  volcLeave = function () { baseLeave(); if (GD.sis) for (const o of GD.sis) { o.on = false; o.fig.visible = false; } if (GD.bubbleEl) GD.bubbleEl.classList.remove('on'); GD.q = []; GD.cur = null; G.fovOverride = 0; };
+  volcLeave = function () { baseLeave(); { const m = $('msg'); if (m) { m.style.left = ''; m.style.transform = ''; m.style.maxWidth = ''; m.style.top = ''; } } if (GD.sis) for (const o of GD.sis) { o.on = false; o.fig.visible = false; } if (GD.bubbleEl) GD.bubbleEl.classList.remove('on'); GD.q = []; GD.cur = null; G.fovOverride = 0; };
   const baseSay = say; say = function (t, s, a) { if (G.volc) return; return baseSay(t, s, a); }; // (Daisy's drive-by quips would have no recording here: the sisters do the cheering)
   const baseStop = ballStop;
   ballStop = function (res) {
@@ -432,11 +432,14 @@ function gdStack() { // top-down: HUD cards and the swing meter, the Exit button
   if (bar && bar.classList.contains('on') && document.body.classList.contains('touch') && !land) {
     let low = 0; for (const id of ['tl', 'tr', 'meterWrap', 'swingTut']) { const e = $(id); if (e && e.offsetParent !== null) { const r = e.getBoundingClientRect(); if (r.height && r.top < innerHeight * .4) low = Math.max(low, r.bottom); } } bar.style.top = (low ? low + 6 : 8) + 'px';
   }
-  if (!msg) return; msg.style.top = ''; const shown = msg.textContent && parseFloat(getComputedStyle(msg).opacity) > .05; if (!shown) return;
+  if (!msg) return; msg.style.top = ''; if (!land) { msg.style.left = ''; msg.style.transform = ''; msg.style.maxWidth = ''; } const shown = msg.textContent && parseFloat(getComputedStyle(msg).opacity) > .05; if (!shown && !land) return;
   let floor = 0; const mr = msg.getBoundingClientRect();
-  if (land) floor = Math.round(innerHeight * .56); // (the sisters stand under the meter on a phone on its side: the banner sits below them)
+  if (land) { // (a phone on its side: the three sisters stand in the middle of the screen, so the banner takes the left column, under the joke bubble, and never covers a sister)
+    const bb = GD.bubbleEl && GD.bubbleEl.classList.contains('on') ? GD.bubbleEl.getBoundingClientRect() : null, left = 8, right = Math.max(180, Math.min(300, Math.round(innerWidth * .36)));
+    msg.style.left = left + 'px'; msg.style.transform = 'none'; msg.style.maxWidth = (right - left) + 'px'; floor = Math.max(bb ? Math.round(bb.bottom + 8) : 0, Math.round(innerHeight * .46));
+  }
   else { for (const e of [bar && bar.classList.contains('on') ? bar : null, GD.bubbleEl && GD.bubbleEl.classList.contains('on') ? GD.bubbleEl : null]) if (e) { const r = e.getBoundingClientRect(); if (r.left < mr.right && r.right > mr.left && r.top < innerHeight * .6) floor = Math.max(floor, r.bottom + 8); } }
-  if (floor > mr.top) msg.style.top = floor + 'px';
+  if (land || floor > mr.top) msg.style.top = floor + 'px';
 }
 function gdTick(dt) {
   if (!VOLC.on) return;
