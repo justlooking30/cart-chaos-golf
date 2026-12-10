@@ -194,6 +194,7 @@ async function caption() {
   await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g' && ONL.M.st.g === 0), 90000);
   await E(guest, () => { hit(.06, 0); }); // a feeble tap: "barely moved it", a bad shot
   await waitF(guest, () => G.state === 'chase', null, 60000); await waitF(host, () => /chasing Kim/.test(ONL.cap.text), null, 20000);
+  await waitF(host, () => /Daisy is chasing Kim!/.test(document.getElementById('oTurn').textContent), null, 20000).catch(() => {});
   const hc = await E(host, () => ({ turn: document.getElementById('oTurn').textContent, state: G.state, msg: document.getElementById('msg').textContent }));
   ok('caption: the other side sees "Daisy is chasing Kim!" and nothing of the chase itself', /Daisy is chasing Kim!/.test(hc.turn) && (await E(host, () => !G.enc && G.state !== 'chase')), hc);
   ok('caption: the chase runs on the shooter\'s own device only', await E(guest, () => G.state === 'chase' && !!G.enc), 0);
@@ -217,6 +218,7 @@ async function family() {
   await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g' && ONL.M.st.g === 0), 90000);
   await E(guest, () => { hit(.06, 0); });
   await waitF(guest, () => G.state === 'cart', null, 60000); await waitF(host, () => /cheering Kim up/.test(ONL.cap.text), null, 20000);
+  await waitF(host, () => /Daisy is cheering Kim up/.test(document.getElementById('oTurn').textContent), null, 20000).catch(() => {});
   ok('family: a Family player\'s bad shot gives the pep talk (no chase) and the Classic side sees "Daisy is cheering Kim up"', await E(host, () => /Daisy is cheering Kim up/.test(document.getElementById('oTurn').textContent)), await E(host, () => ONL.cap.text));
   const done = await driveUntil(both, bothFinal, 300000);
   ok('family: the mixed Classic / Family match finishes with identical records', done && JSON.stringify((await snapM(host)).sc) === JSON.stringify((await snapM(guest)).sc), 0);
@@ -231,7 +233,7 @@ async function drop() {
   // 1. the guest's connection drops silently while it shoots: its shot is lost on the way, and resent after the reconnect
   await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g'), 90000);
   bus.setDown(guest.id, true);
-  await waitF(guest, () => !ONL.conn); const gb = await E(guest, () => ({ txt: document.getElementById('onlBannerText').textContent, hid: document.getElementById('onlBanner').hidden }));
+  await waitF(guest, () => !ONL.conn && !document.getElementById('onlBanner').hidden); const gb = await E(guest, () => ({ txt: document.getElementById('onlBannerText').textContent, hid: document.getElementById('onlBanner').hidden }));
   ok('drop: the player who lost the connection sees "Reconnecting…"', !gb.hid && /Reconnecting/.test(gb.txt), gb);
   const blocked = await E(guest, () => { swingPress(); return G.meter.phase; }); ok('drop: no new swing starts while the match is paused', blocked === 0, blocked);
   await sleep(500); await E(guest, () => { G.ff = true; });
