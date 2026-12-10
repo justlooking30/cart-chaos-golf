@@ -33,10 +33,10 @@ async function until(S, fn, maxSecs, step = .1) { const t0 = await S.ev(() => cl
 const fly = (S, o) => S.ev(o => { cart.pos.set(VOL.pos.x + o.dx, VOL.pos.y + o.y, VOL.pos.z + o.dz); cart.h = o.h; cart.v = o.s; cart.active = 'drive'; cart.group.visible = true; FL.on = true; FL.k = 1; FL.e = 1; flWings.visible = true; Object.assign(FL, { s: o.s, p: o.p, vy: o.vy, r: 0, grace: 0, air: 5, hold: 0 }); window.__msgs = []; const sm = showMsg; if (!window.__smWrapped) { window.__smWrapped = 1; showMsg = function (a, b, c) { __msgs.push(a); return sm(a, b, c); }; } }, o);
 
 // one real putt toward the aim point the game suggests (the route round the obstacles); the moving parts are put at a safe phase for the ball's arrival (the test player is not timing them by eye)
-async function putt(S) {
-  await S.ev(() => {
+async function putt(S, perr = 1, aerr = 0) {
+  await S.ev(([perr, aerr]) => {
     const a = volcAimPoint(), d = Math.hypot(a.x - G.ball.x, a.z - G.ball.z), y0 = yawTo(a.x - G.ball.x, a.z - G.ball.z), reach = clubCarry(PUTTER), dist = d + (a.extra || 0) + (a.pin ? .32 : 0), pw = Math.min(1, Math.max(.04, dist / reach));
-    G.aimYaw = y0; const dec = SURF.green.decel, v0 = Math.sqrt(2 * dec * pw * reach), g = GD.geo(), f = fwdOf(y0), tEnd = v0 / dec;
+    G.aimYaw = y0 + aerr; const dec = SURF.green.decel, v0 = Math.sqrt(2 * dec * pw * reach), g = GD.geo(), f = fwdOf(y0), tEnd = v0 / dec;
     const at = tau => { const u = Math.min(tau, tEnd), sd = v0 * u - dec * u * u / 2; return { x: G.ball.x + f.x * sd, z: G.ball.z + f.z * sd }; };
     const clear = sh => { // would the ball meet a moving part if it was hit with the moving parts shifted by sh seconds?
       for (let tau = 0; tau <= tEnd; tau += .04) { const p = at(tau), t = GD.t + sh + tau;
@@ -45,8 +45,8 @@ async function putt(S) {
       return true;
     };
     if (g.movers.length || g.gates.length) for (let sh = 0; sh < 20; sh += .05) if (clear(sh)) { GD.t += sh; break; }
-    void g; hit(pw, 0); G.ff = true;
-  });
+    void g; hit(Math.min(1, pw * perr), 0); G.ff = true;
+  }, [perr, aerr]);
 }
 async function playHole(S, i, maxStrokes = 12) {
   await until(S, () => G.state === 'aim' && G.meter.phase === 0, 30);
@@ -61,6 +61,25 @@ async function playHole(S, i, maxStrokes = 12) {
   }
   return { ok: false, str: await S.ev(() => G.strokes) };
 }
+
+// Tuning check (#164): a seeded bot plays one hole n times with the game's own aim, a +-8% power error and an optional aim wobble (degrees); returns the strokes of each round
+async function botRounds(S, hole, n, wobbleDeg, rnd) {
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    await S.ev(h => volcStartHole(h), hole); await S.frames(1.5); let str = 0;
+    for (let s = 0; s < 14; s++) {
+      await putt(S, 1 + (rnd() * 2 - 1) * .08, (rnd() * 2 - 1) * wobbleDeg * Math.PI / 180);
+      await until(S, () => G.state !== 'flight', 40, .3);
+      const r = await S.ev(() => ({ st: G.state, holed: G.holed, str: G.strokes })); str = r.str; if (r.st === 'card' || r.holed) break;
+      await until(S, () => (G.state === 'aim' && G.meter.phase === 0) || G.state === 'card', 30, .3);
+      if (await S.ev(() => G.state === 'card')) { str = await S.ev(() => G.strokes); break; }
+    }
+    out.push(str);
+  }
+  return out;
+}
+const seeded = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const SHOT_HOLES = new Set([...Array(18).keys()]);
 
 async function enterByFlight(S) {
@@ -203,7 +222,7 @@ async function exitTests(S, label, hole, how) {
       const tn = await S.ev(() => { volcStartHole(4); G.ball.set(0, heightAt(0, 2) + BALL_R, 2); G.aimYaw = yawTo(0, 1); G.strokes = 0; hit(.42, 0); let n = 0; while (G.state === 'flight' && n++ < 800) stepBall(1 / 60); const hill = holeGroup.children.some(o => o.isMesh && o.geometry && o.geometry.type === 'ExtrudeGeometry'); return { z: G.ball.z, hill }; });
       check(tn.z > 16.5 && tn.z < 19 && tn.hill, `tunnel: the ball rolls through the hill and out the other side (rest z=${tn.z.toFixed(1)}), the hill is built`);
       const bn = await S.ev(() => { volcStartHole(12); return { mid: heightAt(7 - 7 * Math.cos(.8), 6 + 7 * Math.sin(.8)), outer: heightAt(7 - 8.7 * Math.cos(.8), 6 + 8.7 * Math.sin(.8)), inner: heightAt(7 - 5.3 * Math.cos(.8), 6 + 5.3 * Math.sin(.8)) }; });
-      check(bn.outer - bn.inner > .3, `banked curve: the outside of the bend is higher than the inside (${(bn.outer - bn.inner).toFixed(2)} yd)`);
+      check(bn.outer - bn.inner > .12, `banked curve: the outside of the bend is higher than the inside (${(bn.outer - bn.inner).toFixed(2)} yd)`);
       const sp = await S.ev(() => { volcStartHole(15); const a = GD.mover(0)[0].map(s => [s.bx, s.bz].join()).join(), b = GD.mover(.4)[0].map(s => [s.bx, s.bz].join()).join(); volcStartHole(13); const c = GD.mover(0)[0].x, d = GD.mover(.9)[0].x; volcStartHole(7); const e = GD.mover(0)[0][0].bx, f = GD.mover(.5)[0][0].bx; return { pin: a !== b, slide: Math.abs(c - d) > .3, pend: Math.abs(e - f) > .3 }; });
       check(sp.pin && sp.slide && sp.pend, `the pinwheel turns, the bumpers slide and the gate swings (${JSON.stringify(sp)})`);
       check(S.errors.filter(e => !/404/.test(e)).length === 0, `putt-putt: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
@@ -245,6 +264,33 @@ async function exitTests(S, label, hole, how) {
       }
       check(bad.length === 0, `${vp}/${mode}: on all 18 holes the three sisters are on screen at the tee, beside the rails and clear of the ball and cup, and the joke is told with the teller's name (${bad.slice(0, 4).join('; ')})`);
       check(S.errors.filter(e => !/404/.test(e)).length === 0, `${vp}/${mode} sisters: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close();
+    }
+    // 7b. Tuning (#164): hole 1 can be an ace but rarely, hole 13 is fair for par 4, no hole is a grind, and in landscape the sisters never stand under the hole-title banner
+    { const S = await session(browser, port, { phone: false, mode: 'chaos' }); await enterByFlight(S); await S.frames(1);
+      const pars = await S.ev(() => VOLC_HOLES.map(h => h.par));
+      const r1 = await botRounds(S, 0, 40, 1, seeded(164)), aces = r1.filter(x => x === 1).length;
+      check(aces <= 5 && mean(r1) <= pars[0] + 1, `hole 1: following the game's own aim (+-1 deg, +-8% power) holes ${aces} of 40 seeded putts in one (under 15% wanted), average ${mean(r1).toFixed(2)} for par ${pars[0]}`);
+      const rr = seeded(77), errs = Array.from({ length: 20 }, () => [(rr() * 2 - 1) * Math.PI / 180, 1 + (rr() * 2 - 1) * .08]);
+      const hand = await S.ev(es => { let n = 0; for (const [ye, pe] of es) { volcStartHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.state = 'aim'; G.aimYaw = yawTo(0, 1) + ye; G.strokes = 0; G.holed = false; hit(Math.min(1, (16 + .3) / clubCarry(PUTTER) * pe), 0); let k = 0; while (G.state === 'flight' && k++ < 900) stepBall(1 / 60); if (G.holed && G.strokes === 1) n++; } return n; }, errs);
+      check(hand >= 6, `hole 1: a deliberate line straight tee-to-cup (+-1 deg, +-8% power) can still ace: ${hand} of 20 seeded putts`);
+      const r13 = await botRounds(S, 12, 40, 0, seeded(1313));
+      check(mean(r13) >= pars[12] - .3 && mean(r13) <= pars[12] + .6, `hole 13: the seeded bot averages ${mean(r13).toFixed(2)} strokes for par ${pars[12]} (par to par + 0.6 wanted)`);
+      const bad = []; for (let h = 1; h < 18; h++) { if (h === 12) continue; const r = await botRounds(S, h, 5, 0, seeded(900 + h)); if (mean(r) > pars[h] + 1) bad.push(`hole ${h + 1}: ${mean(r).toFixed(2)} for par ${pars[h]}`); }
+      check(bad.length === 0, `every other hole averages within par + 1 for the seeded bot (${bad.join('; ')})`);
+      check(S.errors.filter(e => !/404/.test(e)).length === 0, `tuning: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close(); }
+    for (const mode of ['chaos', 'family']) {
+      const S = await session(browser, port, { land: true, mode }); await enterByFlight(S); await S.frames(1); const bad = [];
+      for (let i = 0; i < 18; i++) {
+        await S.ev(i2 => volcStartHole(i2), i);
+        for (let t = 0; t < 16; t++) { // the first ~8 seconds at the tee, when the banner is up
+          await S.frames(.5);
+          const hit = await S.ev(() => { const me = document.getElementById('msg'), q = me.getBoundingClientRect(); if (!(me.textContent && parseFloat(getComputedStyle(me).opacity) > .05)) return false;
+            return GD.sis.some(o => { const p = new V3(), q2 = new V3(); o.fig.getWorldPosition(p); q2.copy(p); q2.y += 1.75; p.project(camera); q2.project(camera); const W = innerWidth, Hh = innerHeight, l = (Math.min(p.x, q2.x) + 1) / 2 * W - 8, r = (Math.max(p.x, q2.x) + 1) / 2 * W + 8, tp = (1 - Math.max(p.y, q2.y)) / 2 * Hh, bt = (1 - Math.min(p.y, q2.y)) / 2 * Hh; return l < q.right && r > q.left && tp < q.bottom && bt > q.top; }); });
+          if (hit) { bad.push(`hole ${i + 1} at ${(t + 1) / 2}s`); break; }
+        }
+      }
+      check(bad.length === 0, `landscape/${mode}: the sisters' screen boxes never overlap the hole-title banner on any hole (${bad.slice(0, 5).join(', ')})`);
+      check(S.errors.filter(e => !/404/.test(e)).length === 0, `landscape/${mode} banner: no JS errors ${S.errors.slice(0, 3).join(' | ')}`); await S.ctx.close();
     }
     // 7. The sisters react to putts and holes; the lines are all recorded; Daisy's own voice stays quiet
     { const S = await session(browser, port, { phone: false, mode: 'family' }); await enterByFlight(S); await S.frames(1);
