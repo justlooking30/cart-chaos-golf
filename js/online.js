@@ -17,7 +17,7 @@ const ONL = {
   root: null, room: null, code: '', role: '', sid: '', gid: '', name: '', view: 'menu', status: '', full: false,
   q: 0, lastQ: Object.create(null), peers: [], conn: true, M: null, slot: '', joinedAt: 0, saved: null,
   rep: null, q2: [], vb: new V3(), vbOn: false, oppGoneAt: 0, afterEnc: false, counted: -1, lastSync: 0, lastShot: null, swing: null, banned: Object.create(null), mismatch: false, prev: null, rm: false,
-  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, opp: null, seenN: 0, seen: Object.create(null), lastSyncReply: 0, lastStateAt: 0, stateTimer: 0, rejects: 0, notes: 0, rejectedNow: false, rollback: false, forceNext: 0, removedMe: false, endMs: 60000, exitMs: 300000, stallMs: 120000, heardAt: 0, flood: 0, rate: Object.create(null),
+  unsub: [], msgTimer: 0, cap: { text: '', until: 0 }, cardKey: '', hostWait: 0, here: true, opp: null, seenN: 0, seen: Object.create(null), lastSyncReply: 0, lastStateAt: 0, stateTimer: 0, rejects: 0, pendingShot: null, lastResync: 0, notes: 0, rejectedNow: false, rollback: false, forceNext: 0, removedMe: false, endMs: 60000, exitMs: 300000, stallMs: 120000, heardAt: 0, flood: 0, rate: Object.create(null),
 };
 const onlIsObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const onlRand = (n, a) => { let s = ''; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
@@ -91,8 +91,8 @@ function onlShotOk(M, who, s) { // a shot must be possible from the record: it s
   const h = onlHolesOf(M.set)[M.hole], par = h.par, pen = s.res === 'water' || s.res === 'ob' ? 1 : 0, C = CLUBS[s.club], carry = C.carry * (s.club === PUTTER ? 1 : (DIFFS[M.set.diff] || DIFFS.easy).dist);
   // How far a swing of power pw can send the ball, from a sweep of every club, power, level and tee / fairway point on all 18 holes through the real physics (tests/online_1v1.test.js, section reach):
   // about pw x carry (x 1.3 for wind), the roll (a good part of the carry, more at full power), the drop (a ball that comes down lower than it left flies farther by drop / tan(loft)) and a margin.
-  let drop = 0; if (G.hole === s.hole && typeof H !== 'undefined' && H) drop = Math.max(0, heightAt(s.from[0], s.from[1]) - heightAt(s.to[0], s.to[1])); else drop = 20; // (a hole that is not loaded here: the ground is not known, so allow for a drop)
-  const cot = C.loft > 0 ? Math.min(8, 1 / Math.tan(C.loft * Math.PI / 180)) : 0, reach = Math.max(.1, s.pw) * carry * 1.3 + clamp(.55 - (s.pw - .5) * 1.2, .12, .55) * carry + 15 + drop * 1.3 * cot; // (roll: a big share of a soft shot's distance, little of a full one's)
+  let drop = 0; if (G.hole === s.hole && typeof H !== 'undefined' && H) drop = Math.min(27, Math.max(0, heightAt(s.from[0], s.from[1]) - heightAt(s.to[0], s.to[1]))); // (the receiver's own terrain, never a reported drop; for a hole that is not loaded here there is no drop allowance at all: an honest downhill shot that fails is put right by the resync)
+  const cot = C.loft > 0 ? Math.min(8, 1 / Math.tan(C.loft * Math.PI / 180)) : 0; let reach = Math.max(.1, s.pw) * carry * 1.3 + clamp(.55 - (s.pw - .5) * 1.2, .12, .55) * carry + 15 + drop * 1.3 * cot; reach = Math.min(reach, 1.5 * carry + 10); // (a hard cap: even the longest real downhill shots in the sweep are about 1.4 x the carry (the sweep test checks it); roll: a big share of a soft shot's distance, little of a full one's)
   if (s.n < M.st[who] || s.n > M.st[who] + 1 || s.st !== s.n + 1 + pen) return false; // (one missed run-over stroke is allowed for)
   if (onlD(s.from, M.ball[who]) > 8) return false; // (a free drop from a trunk can move the ball a few yards)
   if (onlD(s.from, s.to) > reach || onlD(s.from, s.end) > reach + 10) return false;
@@ -202,13 +202,16 @@ function onlOnSync(d) { // the guest asks for the record: answered at most once 
 }
 function onlOnState(d) { // the host's record (guest side)
   if (ONL.role !== 'guest') return; const M = onlSanitizeM(d.m); if (!M) return;
-  if (ONL.forceNext && performance.now() - ONL.forceNext < 5000 && ONL.M && M.e === ONL.M.e && onlOwnOk(ONL.M, M, onlMe())) { ONL.forceNext = 0; ONL.M = M; ONL.rollback = true; onlPersist(); return; } // (the host refused my last shot: take its record, which can only be behind mine)
+  if (ONL.pendingShot && ONL.M && M.e === ONL.M.e && (M.hole !== ONL.pendingShot.hole || M.st[onlMe()] >= ONL.pendingShot.st || M.phase === 'over')) ONL.pendingShot = null; // (the record has my shot: acknowledged)
+  { const ps = ONL.pendingShot, me = onlMe(), old = ONL.M; // a rewind is honoured only for my own shot that the record does not have yet, and only inside the same hole with nothing finished moved back
+    if (ONL.forceNext && performance.now() - ONL.forceNext < 5000 && ps && old && M.e === old.e && M.hole === old.hole && M.hole === ps.hole && M.phase === old.phase && old.st[me] >= ps.st && M.st[me] < ps.st && JSON.stringify(M.sc) === JSON.stringify(old.sc) && onlOwnOk(old, M, me)) { ONL.forceNext = 0; ONL.pendingShot = null; ONL.M = M; ONL.rollback = true; onlPersist(); return; } } // (the host refused my last shot: take its record, which can only be behind mine)
   if (ONL.M && (M.e < ONL.M.e || (M.e === ONL.M.e && M.seq <= ONL.M.seq))) { if (M.e === ONL.M.e && M.seq < ONL.M.seq && ONL.lastShot && performance.now() - (ONL.resentAt || 0) > 1500) { ONL.resentAt = performance.now(); onlSend('shot', ONL.lastShot); } return; } // (ahead of the host: my last shot may not have got there)
   if (M.phase === 'over' && !G.online) return; // (a match that is already finished: nothing to join)
   if (M.e > (ONL.M ? ONL.M.e + 3 : 50) || M.seq > (ONL.M && ONL.M.e === M.e ? ONL.M.seq + 400 : 2000)) return; // (a record that jumps far ahead is not a real one: it would lock out the real host)
   if (ONL.M ? (ONL.M.e !== M.e && !(ONL.M.phase === 'over' && !ONL.M.why && M.e === ONL.M.e + 1 && onlIsFresh(M) && JSON.stringify(M.set) === JSON.stringify(ONL.M.set))) : (!ONL.restoring && !onlIsFresh(M))) { ONL.mismatch = true; ONL.status = 'Score mismatch, match paused'; return; } // (a new match is only ever an empty one, right after a finished match or at the start)
-  if (ONL.M && ONL.M.e === M.e && !onlOwnOk(ONL.M, M, onlMe())) { ONL.mismatch = true; ONL.status = 'Score mismatch, match paused'; return; } // the host may not rewrite what I played
+  if (ONL.M && ONL.M.e === M.e && (!onlOwnOk(ONL.M, M, onlMe()) || !onlNoRegress(ONL.M, M, onlMe()))) { ONL.mismatch = true; ONL.status = 'Score mismatch, match paused'; return; } // the host may not rewrite what I played
   const fresh = !ONL.M || ONL.M.e !== M.e;
+  if (ONL.pendingShot && (M.e !== (ONL.M ? ONL.M.e : M.e) || M.hole !== ONL.pendingShot.hole || M.st[onlMe()] >= ONL.pendingShot.st || M.phase === 'over')) ONL.pendingShot = null;
   ONL.M = M; ONL.status = ''; onlPersist();
   if (!G.online || fresh) onlBeginLocal(); else onlChanged();
 }
@@ -220,10 +223,16 @@ function onlOwnOk(old, M, me) { // my own strokes, finished holes, done flag and
   if (M.hole === old.hole) { if (M.st[me] > old.st[me]) return false; if (M.done[me] && !old.done[me]) return false; if (M.st[me] === old.st[me] && onlD(M.ball[me], old.ball[me]) > .05) return false; }
   return true;
 }
+function onlNoRegress(old, M, me) { // a newer record may not hold less of my own play than I have (only my one unacknowledged shot can be undone, and that goes through the rewind above)
+  for (let i = 0; i < old.n; i++) if (old.sc[me][i] != null && M.sc[me][i] == null) return false;
+  if (M.hole < old.hole) return false;
+  if (M.hole === old.hole && !(ONL.pendingShot && ONL.pendingShot.hole === M.hole)) { if (M.st[me] < old.st[me] || (old.done[me] && !M.done[me])) return false; }
+  return true;
+}
 function onlOnShot(d, who) { // the other player's shot: record it and queue the replay
   const M = ONL.M; if (!M) return; const s = onlSanitizeShot(d, M); if (!s) return;
   ONL.rejectedNow = false; const ok = onlApplyShot(M, who, s);
-  if (!ok) { if (ONL.rejectedNow && ONL.role === 'host') { onlSend('cue', { k: 'resync' }); ONL.lastStateAt = 0; onlSendState(); } return; } // (an impossible shot: the shooter is told to go back to the agreed spot)
+  if (!ok) { if (ONL.rejectedNow && ONL.role === 'host' && performance.now() - ONL.lastResync > 1500) { ONL.lastResync = performance.now(); onlSend('cue', { k: 'resync' }); onlSendState(); } return; } // (at most one resync every 1.5 s, like sync: a guest spamming bad shots cannot flood the host) // (an impossible shot: the shooter is told to go back to the agreed spot)
   ONL.q2.push({ who, s, hole: s.hole }); if (ONL.q2.length > 6) ONL.q2.shift();
   onlPersist(); if (ONL.role === 'host') onlSendState();
 }
@@ -402,7 +411,7 @@ function onlRematchCheck() { // both asked for a rematch: the host starts it
 function onlLeave(silent) { // leave the match (and the lobby)
   if (ONL.M && ONL.M.phase === 'play' && ONL.room) { if (ONL.role === 'host') { ONL.M.phase = 'over'; ONL.M.why = 'left'; ONL.M.seq++; onlSendState(); } else onlSend('cue', { k: 'left' }); }
   else if (ONL.M && ONL.M.phase === 'over' && !ONL.M.why && ONL.room) onlSend('cue', { k: 'left' }); // (leaving the final card: the other player's card drops Rematch)
-  onlForget(); const wasOn = G.online; ONL.M = null; ONL.opp = null; ONL.restoring = false; ONL.mismatch = false; ONL.removedMe = false; ONL.banned = Object.create(null); ONL.role = ''; ONL.code = ''; ONL.slot = ''; ONL.ready = false; ONL.rm = false; ONL.status = ''; ONL.view = 'menu'; ONL.full = false; ONL.q2 = []; ONL.rep = null; ONL.saved = null;
+  onlForget(); const wasOn = G.online; ONL.M = null; ONL.opp = null; ONL.restoring = false; ONL.mismatch = false; ONL.removedMe = false; ONL.pendingShot = null; ONL.banned = Object.create(null); ONL.role = ''; ONL.code = ''; ONL.slot = ''; ONL.ready = false; ONL.rm = false; ONL.status = ''; ONL.view = 'menu'; ONL.full = false; ONL.q2 = []; ONL.rep = null; ONL.saved = null;
   const room = ONL.room; setTimeout(() => { onlDropRoom(); }, room ? 150 : 0); // (let the goodbye out first)
   G.online = false; onlRestoreSettings(); document.body.classList.remove('onlPlay'); $('onlBanner').hidden = true;
   if (!silent) { if (wasOn) backToTitle(); else closeSheets(); }
@@ -459,7 +468,7 @@ function onlReportShot(x) { // my shot has just finished: tell the other side, a
   const n = M.st[me], st = G.strokes, rd = p => [onlR2(p.x), onlR2(p.z)];
   const s = { hole: G.hole, n, club: x.club, yaw: Math.round(x.yaw * 1000) / 1000, pw: onlR2(clamp(x.sw.power || 0, 0, 1)), ac: onlR2(clamp(x.sw.acc || 0, -1, 1)), from: rd(x.from), land: x.land ? rd(x.land) : null, to: rd(x.pre), end: rd(G.ball), res: x.res, st, pen: Math.max(0, st - n - 1) };
   const clean = onlSanitizeShot(s, M); if (!clean) return;
-  ONL.lastShot = clean; ONL.rejectedNow = false;
+  ONL.lastShot = clean; ONL.rejectedNow = false; ONL.pendingShot = { hole: clean.hole, st: clean.st };
   if (!onlApplyShot(M, me, clean)) { if (ONL.rejectedNow) ONL.rollback = true; return; } // (my own shot does not pass the same check the other side would make: go back to the last agreed spot instead of sending it, so the match can never lock up)
   onlPersist(); onlSend('shot', clean);
   if (ONL.role === 'host') onlSendState();
@@ -468,7 +477,7 @@ function onlReportShot(x) { // my shot has just finished: tell the other side, a
 }
 function onlSettleEnc() { // after Daisy's visit: a run-over adds a stroke the other side has not heard about
   const M = ONL.M, me = onlMe(); if (!M) return;
-  if (M.phase === 'play' && M.hole === G.hole && !M.done[me] && G.strokes === M.st[me] + 1) { onlSend('cue', { k: 'runover', hole: G.hole, st: G.strokes }); onlApplyStrokes(M, me, G.hole, G.strokes); onlPersist(); if (ONL.role === 'host') onlSendState(); }
+  if (M.phase === 'play' && M.hole === G.hole && !M.done[me] && G.strokes === M.st[me] + 1) { onlSend('cue', { k: 'runover', hole: G.hole, st: G.strokes }); ONL.pendingShot = { hole: G.hole, st: G.strokes }; onlApplyStrokes(M, me, G.hole, G.strokes); onlPersist(); if (ONL.role === 'host') onlSendState(); }
 }
 
 /* ---------------- The other player's shot: replay ---------------- */
