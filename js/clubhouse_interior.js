@@ -562,7 +562,8 @@ function ciHiss() { try { if (AC) sfx.hiss(); } catch (e) {} }
 function ciCreak() { try { if (AC) sfx.creak(); } catch (e) {} }
 
 /* ---------------- The relaxed bonus is read by enterAim above; the door in Free Drive; buttons and keys ---------------- */
-const ciDoorOk = () => !CLUBI.on && G.state === 'aim' && G.meter.phase === 0 && !G.range && !G.vsPaul && !G.online && !G.pturn && !G.paused && G.course === 'coast' && G.hole === 0 && !!H && !H.isle && Math.hypot(G.ball.x - CI_DOOR.x, G.ball.z - CI_DOOR.z) < CI_DOOR.r;
+const ciDoor = () => Object.assign({}, CI_DOOR, window.CCG_CLUBHOUSE_DOOR || {}); // the exterior (#183) sets the hook when its building is built and removes it when the hole changes
+const ciDoorOk = () => !CLUBI.on && G.state === 'aim' && G.meter.phase === 0 && !G.range && !G.vsPaul && !G.online && !G.pturn && !G.paused && G.course === 'coast' && G.hole === 0 && !!H && !H.isle && (() => { const d = ciDoor(); return Math.hypot(G.ball.x - d.x, G.ball.z - d.z) < Math.max(d.r, 40); })(); // (the tee counts as near)
 function ciDoorTick() { const near = ciDoorOk(); ciEl('ciDoor').classList.toggle('hidden', !near); CLUBI.doorNear = near; }
 {
   const bu = updateHud; updateHud = function (dt) {
