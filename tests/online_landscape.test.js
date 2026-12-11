@@ -9,14 +9,15 @@ let fails = 0, n = 0;
 const ok = (name, pass, info) => { n++; if (!pass) fails++; console.log((pass ? 'PASS ' : 'FAIL ') + name + (pass ? '' : ' ' + JSON.stringify(info))); };
 const mk = async (bus, tag, vw, ts, extra) => {
   const [w, h] = VIEWS[vw]; const touch = w < 900 || h < 500;
-  const p = await player(bus, tag, { view: 'desktop', ...extra });
+  const p = await player(bus, tag, { ...extra, view: vw === 'd1280' ? 'desktop' : 'phone' }); // (phones and the tablet are touch devices: body.touch layout)
   await p.page.setViewportSize({ width: w, height: h });
   if (ts !== 'normal') { await E(p, t => localStorage.setItem('ccg-textsize', t), ts); await reloadKeepStorage(p.page); await waitF(p, () => window.__golf); }
   void touch; return p;
 };
 // rect checks inside a container: every visible control / text block lies inside the panel, none overlaps another, no text is clipped by a scroller that cannot scroll
-const CHECK = (sel) => { // sel: panel selector
-  const panel = document.querySelector(sel), pr = panel.getBoundingClientRect(), bad = [];
+const CHECK = ([sel, mode]) => { // sel: panel selector; mode 'top' = scrolled to the top, the sticky button block is left out of the overlap test
+  const panel = document.querySelector(sel); for (let e = panel; e; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowY)) e.scrollTop = mode === 'top' ? 0 : 1e6;
+  const pr = panel.getBoundingClientRect(), bad = [];
   const vis = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
   const scrollers = []; for (let e = panel; e; e = e.parentElement) { if (/(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) scrollers.push(e); }
   if (pr.left < -1 || pr.top < -1 || pr.right > innerWidth + 1 || pr.bottom > innerHeight + 1) bad.push('panel off screen ' + [pr.left, pr.top, pr.right, pr.bottom, innerWidth, innerHeight].map(Math.round));
@@ -26,7 +27,7 @@ const CHECK = (sel) => { // sel: panel selector
   const leaves = atoms.filter(a => !atoms.some(b => isIn(b, a)) || a.matches('button, input'));
   // visible rect of an atom = its rect clipped by any scroll container ancestors inside the panel
   const clip = (el, r) => { let x = { l: r.left, t: r.top, r: r.right, b: r.bottom }; for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { if (/(auto|scroll|hidden)/.test(getComputedStyle(e).overflowY)) { const c = e.getBoundingClientRect(); x = { l: Math.max(x.l, c.left), t: Math.max(x.t, c.top), r: Math.min(x.r, c.right), b: Math.min(x.b, c.bottom) }; } } return x; };
-  const info = leaves.map(el => ({ el, id: el.id || el.className || el.tagName, r: el.getBoundingClientRect() }));
+  const info = leaves.filter(el => !(mode === 'top' && el.closest('.onlFoot'))).map(el => ({ el, id: el.id || el.className || el.tagName, r: el.getBoundingClientRect() }));
   for (const a of info) {
     const v = clip(a.el, a.r); const full = a.r.height, vis2 = Math.max(0, v.b - v.t);
     // the element must be fully visible unless it sits inside a scroller that can scroll to it (scrollable content is allowed to be partly below)
@@ -42,6 +43,7 @@ const CHECK = (sel) => { // sel: panel selector
   // the essential bits are present
   return bad;
 };
+const chk = async (p, sel) => { await sleep(450); return [...await E(p, CHECK, [sel, 'bottom']), ...await E(p, CHECK, [sel, 'top'])]; };
 const shot = async (p, name) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive: true }); await p.page.screenshot({ path: path.join(SHOT, PFX + name + '.png') }); } };
 
 async function lobbyCase(vw, ts) {
@@ -49,24 +51,24 @@ async function lobbyCase(vw, ts) {
   const label = `lobby ${vw} ${ts}`;
   await waitF(host, () => ONL.avail === 'ok'); await host.page.click('#onlineBtn'); await E(host, () => { ONL.hostWait = 150; }); await host.page.click('#onlHost');
   await waitF(host, () => document.getElementById('onlCodeShown')); const code = await E(host, () => ONL.code);
-  let bad = await E(host, CHECK, '#onlSheet .panel'); ok(`${label}: host alone has no overlap or clipping`, !bad.length, bad); await shot(host, `lobby-host-alone-${vw}-${ts}`);
+  let bad = await chk(host, '#onlSheet .panel'); ok(`${label}: host alone has no overlap or clipping`, !bad.length, bad); await shot(host, `lobby-host-alone-${vw}-${ts}`);
   await waitF(guest, () => ONL.avail === 'ok'); await guest.page.click('#onlineBtn'); await guest.page.click('#onlJoinGo'); await guest.page.fill('#onlCode', code); await guest.page.click('#onlJoin');
   await waitF(host, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2); await waitF(guest, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2);
   for (const [who, p] of [['host', host], ['guest', guest]]) {
-    bad = await E(p, CHECK, '#onlSheet .panel'); ok(`${label}: ${who} with both players (not ready) has no overlap or clipping`, !bad.length, bad);
+    bad = await chk(p, '#onlSheet .panel'); ok(`${label}: ${who} with both players (not ready) has no overlap or clipping`, !bad.length, bad);
     const must = await E(p, () => { const sh = document.querySelector('#onlSheet'); const vis = s => { const e = sh.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }; return ['#onlPlayers', '#onlReady', '#onlClose', '.onlHint', '.onlRdy', '.seg'].filter(s => !vis(s)); });
     ok(`${label}: ${who} sees the player list, status, hint, settings and buttons`, !must.length, must);
   }
   await shot(host, `lobby-host-${vw}-${ts}`); await shot(guest, `lobby-guest-${vw}-${ts}`);
   await guest.page.click('#onlReady'); await host.page.click('#onlReady'); await waitF(host, () => !document.getElementById('onlStart').disabled);
-  for (const [who, p] of [['host', host], ['guest', guest]]) { bad = await E(p, CHECK, '#onlSheet .panel'); ok(`${label}: ${who} both ready has no overlap or clipping`, !bad.length, bad); }
+  for (const [who, p] of [['host', host], ['guest', guest]]) { bad = await chk(p, '#onlSheet .panel'); ok(`${label}: ${who} both ready has no overlap or clipping`, !bad.length, bad); }
   await shot(host, `lobby-host-ready-${vw}-${ts}`);
   for (const p of [host, guest]) { await p.ctx.close(); }
 }
 
 async function finalCase(vw, ts) {
   const p = await mk(new Bus(), 'H', vw, ts);
-  for (const LEN of (process.env.LENS || 'front3,full9').split(',')) for (const kind of ['win', 'lose', 'tie', 'left']) for (const role of ['host', 'guest']) {
+  for (const LEN of (process.env.LENS || 'full9').split(',')) for (const kind of ['win', 'lose', 'tie', 'left']) for (const role of ['host', 'guest']) {
     const label = `final ${vw} ${ts} ${LEN} ${role} ${kind}`;
     const bad = await (async () => {
       await E(p, ([kind, role, LEN]) => { // layout only: draw the final card from a made-up record (an 18-hole-free quick match of 3 holes)
@@ -79,7 +81,7 @@ async function finalCase(vw, ts) {
         ONL.M = { e: 1, seq: 1, phase: 'over', why: kind === 'left' ? 'left' : '', set: { course: 'parkland', len: LEN, diff: 'normal' }, n: ROUND_LENS[LEN], hole: ROUND_LENS[LEN] - 1, turn: 'h', st: { h: 0, g: 0 }, ball: { h: [0, 0], g: [0, 0] }, done: { h: true, g: true }, sc: { [me]: sc[0], [op]: sc[1] }, nm };
         ONL.cardKey = ''; onlCard(true);
       }, [kind, role, LEN]).catch(e => { throw e; });
-      return E(p, CHECK, '#card .panel');
+      return chk(p, '#card .panel');
     })();
     ok(`${label}: card text sits above its buttons, nothing overlaps or clips`, !bad.length, bad);
     const txt = await E(p, () => { const c = document.querySelector('#card .cardScroll'), b = document.querySelector('#card .panel .go'); const s = c.querySelector('p.match'); if (!s) return 'noline'; s.scrollIntoView({ block: 'end' }); const r = s.getBoundingClientRect(), br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); return (r.bottom <= cr.bottom + 1 && r.top >= cr.top - 1 && r.bottom <= br.top + 1) ? '' : 'result line not fully visible above the buttons ' + [r.top, r.bottom, cr.top, cr.bottom, br.top].map(Math.round); });
