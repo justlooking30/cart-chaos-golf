@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="css/guided.css">
 <link rel="stylesheet" href="css/golfmenu.css">
 <link rel="stylesheet" href="css/online.css">
-<link rel="stylesheet" href="css/clubhouse.css">
+<link rel="stylesheet" href="css/clubhouse_interior.css">
 </head>
 <body>
 <div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
@@ -150,7 +150,7 @@
       <li><kbd>O</kbd> order a drink from Daisy (while aiming or driving)</li>
       <li><b>Free drive:</b> <kbd>W</kbd><kbd>S</kbd> gas / brake, <kbd>A</kbd><kbd>D</kbd> steer, <kbd>Shift</kbd> boost, <kbd>C</kbd> camera, <kbd>F</kbd> fish (in a boat), <kbd>Esc</kbd> menu. No golf, no getting run over.</li>
       <li><b>Driving range:</b> unlimited balls, <kbd>↑</kbd> <kbd>↓</kbd> picks a club, <kbd>Esc</kbd> for the menu</li>
-      <li><b>Clubhouse:</b> two golf simulators, a pro shop and a sauna. Tap <b>Clubhouse</b> on the title, or drive up to the golden ring behind the first tee in Free drive and press <kbd>E</kbd>.</li>
+      <li><b>Clubhouse:</b> two golf simulators, a pro shop and a sauna. Tap <b>Clubhouse</b> on the title, or press <kbd>E</kbd> at the door on the first Cliffside tee.</li>
       <li><kbd>V</kbd> Daisy's voice on/off · <kbd>M</kbd> mute</li>
     </ul>
     <ul class="touchHelp">
@@ -158,7 +158,7 @@
       <li><b>Swing:</b> tap <b>SWING</b> once to start, again to set power, and a third time in the white zone for accuracy. Early hooks, late slices.</li>
       <li><b>Running and driving:</b> use the <b>joystick</b> bottom left (up = forward or gas, down = back or brake, left / right = steer or turn). Drag the screen to look around. <b>SPRINT</b> / <b>BOOST</b> and <b>STEAL</b> are on the right.</li>
       <li><b>Drinks:</b> tap the <b>🍹</b> button (Order a drink) while aiming or driving. <b>Free drive:</b> stick to drive, <b>BOOST</b> for speed, <b>FISH</b> appears in a boat, <b>Menu</b> (top panel) to leave. <b>Driving range:</b> unlimited balls, <b>CLUB</b> picks a club, <b>Menu</b> to leave.</li>
-      <li><b>Clubhouse:</b> tap <b>Clubhouse</b> on the title, or drive up to the golden ring behind the first tee in Free drive and tap <b>Enter the clubhouse</b>.</li>
+      <li><b>Clubhouse:</b> tap <b>Clubhouse</b> on the title, or tap <b>Enter the clubhouse</b> on the first Cliffside tee.</li>
       <li>Rotate your phone to landscape if the controls feel cramped.</li>
     </ul>
     </div>
@@ -207,7 +207,7 @@
       <button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button>
       <button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button>
       <button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button>
-      <button class="go alt" id="clubBtn" type="button" title="Two golf simulators, a pro shop and a sauna. Also behind the first tee in Free drive.">🏌️ Clubhouse<small>Simulators · sauna</small></button>
+      <button class="go alt" id="ciBtn" type="button" title="Two golf simulators, a pro shop and a sauna. Also behind the first tee in Free drive.">🏌️ Clubhouse<small>Simulators · sauna</small></button>
       <button class="go alt" id="onlineBtn" type="button" hidden>🌐 Online match<small>Play a friend · 1 v 1</small></button>
       <button class="go alt" id="dailyBtn" type="button" title="One seeded Time Trial a day, the same for everyone. Post your time to today's board.">📅 Daily challenge<small></small></button>
     </div>
@@ -290,7 +290,7 @@
 <script src="js/titleui.js"></script>
 <script src="js/a11y.js"></script>
 <script src="js/golfmenu.js"></script>
-<script src="js/clubhouse.js"></script>
+<script src="js/clubhouse_interior.js"></script>
 <script src="js/main.js"></script>
 <script src="js/guided.js"></script>
 <script src="js/msgq.js"></script>

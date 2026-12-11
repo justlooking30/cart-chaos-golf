@@ -68,7 +68,7 @@ const progHas = goalId => !!PROG.goals[goalId];
 
 /* ---------------- Per round and per hole bookkeeping (not saved) ---------------- */
 let PR = { water: 0, runover: 0, escapes: 0, partial: false, last: false }, PH = { first: false, onGreen: false, gir: false }, progInHole = false, progNewly = [];
-const progActive = () => (G.course === 'coast' || G.course === 'parkland') && !G.range && !G.volc && !G.secret && !G.online && !(typeof CLUB !== 'undefined' && CLUB.on); // (the clubhouse simulator has its own bests; an online match is not a solo round: it only counts as a match, see progOnlineMatch)
+const progActive = () => (G.course === 'coast' || G.course === 'parkland') && !G.range && !G.volc && !G.secret && !G.online && !(typeof CLUBI !== 'undefined' && CLUBI.on); // (the clubhouse simulator has its own bests; an online match is not a solo round: it only counts as a match, see progOnlineMatch)
 function progOnlineMatch(kind) { try { progStat(kind === 'win' ? 'oWin' : kind === 'lose' ? 'oLose' : 'oTie'); progSave(); } catch (e) {} } // online.js: one finished 1 v 1 match
 const progStat = (k, n = 1) => { PROG.stats[k] = progNum(PROG.stats[k], 0) + n; };
 const progMax = (k, v) => { if (v > PROG.stats[k]) PROG.stats[k] = v; };

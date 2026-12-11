@@ -310,7 +310,7 @@ const g_ = () => (typeof G !== 'undefined' ? G : null), h_ = () => (typeof H !==
 function wantedTrack() {
   const G_ = g_(); if (!G_) return null; const st = G_.state;
   if (typeof RAD !== 'undefined' && RAD.timer && st === 'drive') return null; // the radio is on: it is the music
-  if (st === 'title' || (typeof CLUB !== 'undefined' && CLUB.on)) return 'menu'; // the clubhouse plays the menu track (js/clubhouse.js)
+  if (st === 'title' || (typeof CLUBI !== 'undefined' && CLUBI.on)) return 'menu'; // the clubhouse plays the menu track (js/clubhouse_interior.js)
   if (G_.volc) return 'gardens';
   if (G_.secret || (typeof SI !== 'undefined' && SI.on)) return 'island';
   if (st === 'chase') return 'chase';
@@ -360,7 +360,7 @@ function audioTick() {
   const vd = voiceActive() ? .28 : 1; if (vd !== _voiceDuck) { _voiceDuck = vd; musDuck.gain.setTargetAtTime(vd, AC.currentTime, vd < 1 ? .08 : .6); ambBus.gain.setTargetAtTime(AMB_BASE * VOL_STEPS[audioVol.fx] * (vd < 1 ? .5 : 1), AC.currentTime, vd < 1 ? .08 : .6); }
   SND.duck = vd;
   // ---- ambience ----
-  if (!VOL_STEPS[audioVol.fx] || muted || !G_ || !H_ || G_.state === 'title' || (typeof CLUB !== 'undefined' && CLUB.on)) { for (const k in lv) lv[k] = 0; }
+  if (!VOL_STEPS[audioVol.fx] || muted || !G_ || !H_ || G_.state === 'title' || (typeof CLUBI !== 'undefined' && CLUBI.on)) { for (const k in lv) lv[k] = 0; }
   else {
     const st = G_.state, drive = st === 'drive', isle = !!(H_.isle || G_.secret || G_.volc);
     let pos = drive ? cart.pos : (st === 'chase' ? player.pos : (typeof G_.ball !== 'undefined' ? G_.ball : cart.pos));

@@ -116,7 +116,7 @@ function frameStep() {
   tracerUpdate(dt);
   updateHud(dt); rideHudUpdate(); paulHud();
   updateGrassLight(camera);
-  if (typeof CLUB !== 'undefined' && CLUB.on) clubRender(dt, t); else renderer.render(scene, camera); // the clubhouse (js/clubhouse.js) draws its own room, with the course on the bay screens
+  if (typeof CLUBI !== 'undefined' && CLUBI.on) ciRender(dt, t); else renderer.render(scene, camera); // the clubhouse (js/clubhouse_interior.js) draws its own room, with the course on the bay screens
 }
 
 /* ---------------- Safety net: no state may hold the game for ever ---------------- */
