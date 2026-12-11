@@ -1,0 +1,604 @@
+'use strict';
+// Clubhouse (#185): a lobby with a pro-shop counter, two playable golf-simulator bays and a sauna, behind the first tee.
+// The interior is its own three.js scene (models/clubhouse_interior.glb, built by tools/build_clubhouse_interior.py), fetched the first time the player goes in.
+// The bays reuse the real engine: the course (or the range) is drawn into a render target that is the bay's impact screen, and the shot is the game's own
+// swing meter, physics and wind. Nothing here changes how a course round plays; the hooks in other files are small, guarded `typeof CLUB` checks.
+// Entry: the "Clubhouse" button on the title screen, or the door ring behind the first tee in Free Drive (CLUBHOUSE_DOOR below). Loaded after golfmenu.js.
+
+/* ---------------- Where the front door is (world coordinates). The exterior model may override it with window.CCG_CLUBHOUSE_DOOR = { x, z, yaw, r } ---------------- */
+const CLUBHOUSE_DOOR = Object.assign({ x: 0, z: -14, yaw: 0, r: 5 }, window.CCG_CLUBHOUSE_DOOR || {});
+
+const CLUB = { on: false, mode: 'off', view: 'lobby', ready: false, failed: false, loadMs: 0, from: 'title', bay: 1, zoomed: false, zoomAuto: true, direct: false, scene: null, cam: null, waiters: null, tw: null, save: null,
+  lines: 0, sim: null, last: null, relaxSet: false, t: 0 };
+const B = (x, y, z) => new V3(x, z, -y); // Blender (x, y, z up) -> glTF / three (x, y up, z)
+const SCR_W = 4.8, SCR_H = 3.0, BAY_X = { 1: -3.9, 2: 3.9 };
+const clubEl = id => document.getElementById(id);
+const clubPhone = () => innerWidth < 700 || innerHeight < 520;
+
+/* ---------------- DOM ---------------- */
+(function clubDom() {
+  const ui = document.createElement('div'); ui.id = 'clubUI'; ui.className = 'hidden';
+  ui.innerHTML = `
+  <div id="clubLoad" role="status" aria-live="polite" hidden><div class="lTitle">Clubhouse</div><div class="lTrack"><div id="clubLoadBar"></div></div><div class="lSub">Opening the doors…</div></div>
+  <div id="clubHead"><div id="clubTop"><button id="clubBack" type="button" aria-label="Back"><span aria-hidden="true">◀</span> <span id="clubBackTxt">Leave</span></button>
+    <div id="clubTitle"><b id="clubTitleMain">Clubhouse</b><small id="clubTitleSub"></small></div>
+    <button id="clubZoom" type="button" aria-label="Zoom the screen" hidden><span aria-hidden="true">🔍</span> <span id="clubZoomTxt">Zoom</span></button></div>
+  <div id="clubStack"><div id="clubInfo" class="card" hidden></div><div id="clubLaunch" class="card" hidden role="status" aria-live="polite"></div><div id="clubBubble" hidden><span class="who" id="cbWho"></span><span id="cbTxt"></span></div></div></div>
+  <div id="clubNav" role="group" aria-label="Clubhouse"><button type="button" data-go="bay1">Bay 1</button><button type="button" data-go="bay2">Bay 2</button><button type="button" data-go="sauna">Sauna</button><button type="button" data-go="shop">Pro shop</button><button type="button" data-go="scores">Scores</button></div>
+  <div id="clubPills" aria-hidden="false"></div>
+  <div id="clubSauna" class="card" hidden>
+    <div class="sHead"><b id="saTemp">60°C</b><span id="saState">Door open</span></div>
+    <div class="saBar" role="meter" aria-label="Heat" aria-valuemin="0" aria-valuemax="100"><i id="saFill"></i><u id="saZone"></u></div>
+    <div class="saRow"><span id="saTimer">Sit down to start the sand timer</span></div>
+    <div class="saBtns"><button type="button" id="saSit">Sit down</button><button type="button" id="saLadle" disabled>Ladle water 💦</button><button type="button" id="saLeave">Step out</button></div>
+  </div>
+  <div id="clubPanel" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clubPanelH"><div class="panel" id="clubPanelBody"></div></div>
+  <div id="clubHeat" aria-hidden="true"></div>`;
+  document.body.appendChild(ui);
+  const door = document.createElement('button'); door.id = 'clubDoor'; door.type = 'button'; door.className = 'hidden'; door.innerHTML = 'Enter the clubhouse <kbd>E</kbd>'; document.body.appendChild(door);
+})();
+
+/* ---------------- Loading the interior GLB (lazy) ---------------- */
+function clubLoad() {
+  return new Promise(res => {
+    if (CLUB.ready || CLUB.failed) return res(CLUB.ready);
+    if (CLUB.waiters) { CLUB.waiters.push(res); return; }
+    CLUB.waiters = [res]; const t0 = performance.now();
+    const done = ok => { CLUB.loadMs = Math.round(performance.now() - t0); CLUB.ready = ok; CLUB.failed = !ok; const w = CLUB.waiters; CLUB.waiters = null; w.forEach(f => f(ok)); };
+    try {
+      if (!THREE.GLTFLoader || window.CCG_NO_CLUBHOUSE_GLB) return done(false);
+      if (typeof ccgModel === 'function') { ccgModel('clubhouse_interior', gltf => { try { clubBuild(gltf.scene); done(true); } catch (e) { console.warn('clubhouse model not used:', e && e.message); done(false); } }, () => done(false)); return; } // the shared lazy model loader (core.js), once it is on main
+      const s = document.createElement('script'); s.src = 'models/clubhouse_interior.glb.js'; s.onerror = () => done(false);
+      s.onload = () => {
+        const M = window.CCG_MODELS || {}, b64 = M.clubhouse_interior; if (!b64) return done(false);
+        const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete M.clubhouse_interior; // (free the base64 copy)
+        new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { clubBuild(gltf.scene); done(true); } catch (e) { console.warn('clubhouse model not used:', e && e.message); done(false); } }, () => done(false));
+      };
+      document.head.appendChild(s);
+    } catch (e) { done(false); }
+  });
+}
+
+/* ---------------- Building the interior scene ---------------- */
+function clubCanvasTex(w, h, flipY) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.flipY = !!flipY; t.encoding = THREE.sRGBEncoding; return { c, t, g: c.getContext('2d') }; } // (glTF UVs have v flipped: flipY false)
+function clubBuild(root) {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x15110e); sc.add(root); CLUB.scene = sc; CLUB.root = root; CLUB.by = {};
+  root.traverse(o => {
+    CLUB.by[o.name] = o;
+    if (!o.isMesh) return; const m = o.material;
+    if (['window_view', 'screen_idle', 'tv_board'].includes(m.name)) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = .9; }
+    if (/^(led_|lamp_glow|stove_glow)/.test(m.name)) m.emissiveIntensity = 1;
+    if (m.name === 'glass' || /^beam_light/.test(m.name)) { m.transparent = true; m.depthWrite = false; if (/^beam_light/.test(m.name)) { m.side = THREE.DoubleSide; m.opacity = .06; } }
+  });
+  const by = CLUB.by;
+  CLUB.cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .05, 80); CLUB.camState = { pos: B(0, -4.55, 1.65), look: B(0, 2, 1.45), fov: 60 };
+  // lights: soft hemisphere, warm ceiling lights, one cool light in front of each screen, and the sauna's lamp and stove glow
+  sc.add(new THREE.HemisphereLight(0xfff0dc, 0x7c6650, .95));
+  const L = (col, i, p, d, dec = 2) => { const l = new THREE.PointLight(col, i, d, dec); l.position.copy(p); sc.add(l); return l; };
+  [[-5, -2.2], [0, -2.2], [5, -2.2], [-5, 1.8], [5, 1.8], [0, 1.8]].forEach(([x, y]) => L(0xffe4c0, .7, B(x, y, 3.4), 11));
+  CLUB.bayLight = { 1: L(0xdff0ff, 1.1, B(BAY_X[1], 2.4, 2.4), 9), 2: L(0xdff0ff, 1.1, B(BAY_X[2], 2.4, 2.4), 9) };
+  CLUB.lamp = L(0xffc07a, 1.3, B(9.0, 1.4, 2.0), 7); CLUB.stoveLight = L(0xff7a2a, .9, B(11.6, -1.2, 1.1), 5); CLUB.sauLight2 = L(0xffb066, .8, B(10.5, -.2, 1.9), 6);
+  CLUB.groups = { sauna: by.sauna, bay1: by.bay1, bay2: by.bay2, lobby: by.lobby };
+  // the bay screens, launch-monitor displays and the lobby scoreboard take canvases / the render targets
+  CLUB.bayD = {};
+  for (const n of [1, 2]) {
+    const scr = by['screen_bay' + n], lm = by['lm_bay' + n]; const rtW = LOWQ ? 512 : 768, rtH = LOWQ ? 320 : 480;
+    const rt = new THREE.WebGLRenderTarget(rtW, rtH, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); rt.texture.encoding = THREE.sRGBEncoding; rt.texture.repeat.y = -1; rt.texture.offset.y = 1; // (glTF UVs have v down)
+    const idle = clubCanvasTex(512, 320), mon = clubCanvasTex(256, 176);
+    scr.material = new THREE.MeshBasicMaterial({ map: idle.t, toneMapped: false }); lm.material = new THREE.MeshBasicMaterial({ map: mon.t, toneMapped: false });
+    CLUB.bayD[n] = { scr, lm, rt, idle, mon, live: false, ball: by['ball_bay' + n] };
+  }
+  const tv = by.board_lobby; CLUB.board = clubCanvasTex(512, 288); tv.material = new THREE.MeshBasicMaterial({ map: CLUB.board.t, toneMapped: false });
+  // sauna parts: scale-anchored sand and mercury, the ladle, the figures
+  const anchor = (n, bottom) => { const o = by[n]; if (!o) return null; o.geometry.computeBoundingBox(); const h = o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y; return { o, h, y0: o.position.y - h / 2 }; };
+  CLUB.sa = { sandTop: anchor('sand_top'), sandBot: anchor('sand_bot'), mercury: anchor('thermo_fill'), ladle: by.ladle, steamAt: by.steam_origin ? by.steam_origin.position.clone() : B(12.05, -1.25, 1.15), ladleHome: by.ladle ? by.ladle.position.clone() : null };
+  if (CLUB.sa.mercury) CLUB.sa.mercury.h0 = CLUB.sa.mercury.h;
+  for (const n of ['daisy', 'paul']) if (by[n]) by[n].visible = false;
+  // steam: a pool of soft sprites
+  const sp = clubCanvasTex(64, 64, true); { const g = sp.g, gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); sp.t.needsUpdate = true; }
+  const N = 140, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: .85, map: sp.t, transparent: true, opacity: .5, depthWrite: false, sizeAttenuation: true, color: 0xf2f6ff })); pts.frustumCulled = false; sc.add(pts);
+  CLUB.steam = { pts, geo, N, vel: new Float32Array(N * 3), life: new Float32Array(N), n: 0 }; geo.attributes.position.array.fill(-999);
+  clubDrawBoard(); for (const n of [1, 2]) { clubDrawIdle(n); clubDrawMonitor(n); }
+  by.sauna.visible = false;
+}
+
+/* ---------------- Canvas drawings: the idle screens, the launch monitors, the lobby scoreboard ---------------- */
+function clubRoundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function clubDrawIdle(n, line) {
+  const d = CLUB.bayD && CLUB.bayD[n]; if (!d) return; const { c, g, t } = d.idle, w = c.width, h = c.height;
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f7fd0'); gr.addColorStop(.6, '#9cd4f2'); gr.addColorStop(.61, '#4f9a3c'); gr.addColorStop(1, '#2c6a28'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.85)'; for (const [x, y, r] of [[90, 60, 26], [150, 52, 20], [380, 80, 30], [430, 70, 22]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(8,24,16,.55)'; clubRoundRect(g, 90, 108, w - 180, 104, 18); g.fill();
+  g.fillStyle = '#ffd24a'; g.font = '700 46px Fredoka, Trebuchet MS, sans-serif'; g.textAlign = 'center'; g.fillText('BAY ' + n, w / 2, 160);
+  g.fillStyle = '#fffdf6'; g.font = '600 26px Nunito, sans-serif'; g.fillText(line || 'Ready · step up and swing', w / 2, 196); t.needsUpdate = true;
+}
+function clubDrawMonitor(n, data) {
+  const d = CLUB.bayD && CLUB.bayD[n]; if (!d) return; const { c, g, t } = d.mon, w = c.width, h = c.height;
+  g.fillStyle = '#07140f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2e8f60'; g.lineWidth = 3; g.strokeRect(4, 4, w - 8, h - 8);
+  g.textAlign = 'left'; g.fillStyle = '#6cffb0'; g.font = '700 19px monospace'; g.fillText(data ? data.club.toUpperCase() : 'LAUNCH MONITOR', 14, 28);
+  const rows = data ? [['BALL SPEED', data.speed + ' mph'], ['LAUNCH', data.launch + '°'], ['SPIN', data.spin + ' rpm'], ['CARRY', data.carry + ' yd'], ['TOTAL', data.total + ' yd']] : [['BALL SPEED', '--'], ['LAUNCH', '--'], ['SPIN', '--'], ['CARRY', '--'], ['TOTAL', '--']];
+  rows.forEach(([k, v], i) => { g.fillStyle = '#3fbf84'; g.font = '600 15px monospace'; g.fillText(k, 14, 56 + i * 24); g.fillStyle = '#d8ffe9'; g.font = '700 19px monospace'; g.textAlign = 'right'; g.fillText(v, w - 14, 56 + i * 24); g.textAlign = 'left'; });
+  t.needsUpdate = true;
+}
+function clubDrawBoard() {
+  if (!CLUB.board) return; const { c, g, t } = CLUB.board, w = c.width, h = c.height; g.fillStyle = '#0c1a2a'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffd24a'; g.font = '700 34px Fredoka, Trebuchet MS, sans-serif'; g.textAlign = 'left'; g.fillText('SIMULATOR SCOREBOARD', 24, 46);
+  const S = PROG.sim, lines = [['Driving range · longest carry', S.range.best ? S.range.best + ' yd' : '–'], ['Long drive · best', S.long.best ? S.long.best + ' yd' : '–'], ['Closest to the pin · best', ctpBest() != null ? ctpBest() + ' ft' : '–'], ['Holes played', String(Object.keys(S.holes).length)]];
+  g.font = '600 25px Nunito, sans-serif'; lines.forEach(([k, v], i) => { g.fillStyle = '#cfe3f5'; g.textAlign = 'left'; g.fillText(k, 24, 98 + i * 40); g.fillStyle = '#7cf0a4'; g.textAlign = 'right'; g.fillText(v, w - 24, 98 + i * 40); });
+  const sim = CLUB.lastGame; g.textAlign = 'left'; g.fillStyle = '#ffd24a'; g.font = '700 22px Nunito, sans-serif';
+  g.fillText(sim && sim.rows && sim.rows.length ? 'Last game: ' + sim.title : 'Last game: none yet', 24, 98 + 4 * 40 + 8);
+  if (sim && sim.rows) { g.fillStyle = '#fffdf6'; g.font = '600 21px Nunito, sans-serif'; sim.rows.forEach((r, i) => g.fillText(`${r.name}: ${r.text}`, 24, 98 + 5 * 40 + i * 26)); }
+  t.needsUpdate = true;
+}
+const ctpBest = () => { const v = Object.values(PROG.sim.ctp); return v.length ? Math.min(...v) : null; };
+
+/* ---------------- Camera poses and the tween between them ---------------- */
+function clubPose(view) {
+  const a = innerWidth / innerHeight, rad = d => d * Math.PI / 180, vf = (hf, vmax) => Math.min(vmax, 2 * Math.atan(Math.tan(rad(hf) / 2) / a) * 180 / Math.PI);
+  if (view === 'lobby') return { pos: B(Math.sin(CLUB.t * .25) * .25, -4.55, 1.65), look: B(0, 2, 1.45), fov: vf(82, 80) };
+  if (view === 'shop') return { pos: B(-1.0, -1.3, 1.6), look: B(-6.5, -.6, 1.25), fov: vf(80, 70) };
+  if (view === 'scores') return { pos: B(5.4, 0.3, 1.7), look: B(8, 3.3, 2.1), fov: vf(70, 66) };
+  if (view === 'sauna') return { pos: B(8.7, -1.2, 1.5), look: B(12, .2, 1.0), fov: vf(84, 76) };
+  if (view === 'seat') return { pos: B(9.35, .95, 1.22), look: B(12.3, .15, 1.1), fov: vf(88, 78) };
+  const n = view === 'bay2' ? 2 : 1, cx = BAY_X[n], sy = 4.84;
+  if (!CLUB.zoomed) return { pos: B(cx, -.5, 2.3), look: B(cx, 4.6, 1.35), fov: vf(88, 76) };
+  const vfov = a < 1 ? 76 : 55, hf = 2 * Math.atan(Math.tan(rad(vfov) / 2) * a), dw = SCR_W * 1.03 / 2 / Math.tan(hf / 2), dh = SCR_H * 1.02 / 2 / Math.tan(rad(vfov) / 2);
+  const d = clamp(Math.max(dw, dh), 2.4, 7.6);
+  return { pos: B(cx, sy - d, 2.05), look: B(cx, sy, 2.0), fov: vfov };
+}
+function clubGo(view, dur) {
+  const cs = CLUB.camState; if (CLUB.ready) CLUB.tw = { from: { pos: cs.pos.clone(), look: cs.look.clone(), fov: cs.fov }, t: 0, dur: dur == null ? 1.1 : dur };
+  CLUB.view = view; clubSyncGroups();
+}
+function clubSyncGroups() { if (!CLUB.ready) return; const v = CLUB.view; CLUB.groups.sauna.visible = v === 'sauna' || v === 'seat' || (CLUB.tw && CLUB.tw.to === 'sauna'); }
+function clubCamStep(dt) {
+  const P = clubPose(CLUB.view), cs = CLUB.camState;
+  if (CLUB.tw) {
+    const w = CLUB.tw; w.t += dt; const k = clamp(w.t / w.dur, 0, 1), e = k * k * (3 - 2 * k);
+    cs.pos.lerpVectors(w.from.pos, P.pos, e); cs.look.lerpVectors(w.from.look, P.look, e); cs.fov = lerp(w.from.fov, P.fov, e); if (k >= 1) CLUB.tw = null;
+  } else { cs.pos.copy(P.pos); cs.look.copy(P.look); cs.fov = P.fov; }
+  const c = CLUB.cam; c.position.copy(cs.pos); c.lookAt(cs.look); c.fov = cs.fov; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix();
+}
+
+/* ---------------- Per-frame: animation, the screens, the render ---------------- */
+function clubRender(dt, t) {
+  CLUB.t += dt;
+  if (!CLUB.ready) { renderer.render(scene, camera); return; } // fallback: the course behind the panels
+  clubCamStep(dt); clubAnimate(dt);
+  if (CLUB.mode === 'bay' && CLUB.direct) { renderer.render(scene, camera); return; } // "full screen" view: the course itself, framed by the page
+  if (CLUB.mode === 'bay') {
+    const d = CLUB.bayD[CLUB.bay], a0 = camera.aspect; camera.aspect = d.rt.width / d.rt.height; camera.updateProjectionMatrix();
+    renderer.setRenderTarget(d.rt); renderer.render(scene, camera); renderer.setRenderTarget(null); camera.aspect = a0; camera.updateProjectionMatrix();
+    if (!d.live) { d.live = true; d.scr.material.map = d.rt.texture; d.scr.material.needsUpdate = true; }
+  }
+  renderer.render(CLUB.scene, CLUB.cam);
+}
+function clubAnimate(dt) {
+  const sa = CLUB.sa, S = CLUB.sauna; if (!sa) return;
+  // projector beams flicker a little with the screen; the stove light flickers
+  const f = .85 + .15 * Math.sin(CLUB.t * 9) * Math.sin(CLUB.t * 5.3);
+  if (S) { const heat = S.heat / 100; CLUB.stoveLight.intensity = (.7 + 1.4 * heat) * f; CLUB.lamp.intensity = 1.1 + .4 * heat; }
+  // steam
+  const st = CLUB.steam, p = st.geo.attributes.position.array; let live = 0;
+  for (let i = 0; i < st.N; i++) {
+    if (st.life[i] > 0) {
+      st.life[i] -= dt; live++; p[i * 3] += st.vel[i * 3] * dt; p[i * 3 + 1] += st.vel[i * 3 + 1] * dt; p[i * 3 + 2] += st.vel[i * 3 + 2] * dt; st.vel[i * 3 + 1] *= .992; st.vel[i * 3] += (Math.random() - .5) * dt * .4;
+      if (st.life[i] <= 0) { p[i * 3] = p[i * 3 + 1] = p[i * 3 + 2] = -999; }
+    }
+  }
+  st.geo.attributes.position.needsUpdate = true; st.pts.material.opacity = .46; CLUB.steamLive = live;
+  // the ladle swings over to the stones and back
+  if (sa.ladle && S && S.ladleT >= 0) {
+    S.ladleT += dt; const k = S.ladleT / 1.1, away = Math.sin(clamp(k, 0, 1) * Math.PI), home = sa.ladleHome, over = B(12.05 - .1, -1.25 + .1, 1.3);
+    sa.ladle.position.lerpVectors(home, over, away); sa.ladle.rotation.z = -.7 * away; if (S.ladleT > .45 && !S.poured) { S.poured = true; clubSteam(S.burst); }
+    if (k >= 1) { S.ladleT = -1; sa.ladle.position.copy(home); sa.ladle.rotation.z = 0; }
+  }
+  // thermometer and sand timer follow the sauna state
+  if (S) {
+    const m = sa.mercury; if (m) { const h = .02 + .62 * clamp((S.heat - 40) / 70, 0, 1); m.o.scale.y = h / m.h; m.o.position.y = m.y0 + h / 2; }
+    const sand = clamp(S.sit / S.timerLen, 0, 1); if (sa.sandTop) { const k = Math.max(.04, 1 - sand); sa.sandTop.o.scale.y = k; sa.sandTop.o.position.y = sa.sandTop.y0 + k * sa.sandTop.h / 2; }
+    if (sa.sandBot) { const k = Math.max(.08, sand); sa.sandBot.o.scale.y = k; sa.sandBot.o.position.y = sa.sandBot.y0 + k * sa.sandBot.h / 2; }
+  }
+  // the lobby's idle screens and the on-screen overlay hotspots
+  clubPillsUpdate();
+}
+function clubSteam(n) { // a burst of steam from the stones
+  const st = CLUB.steam, o = CLUB.sa.steamAt; CLUB.steamBursts = (CLUB.steamBursts || 0) + 1;
+  for (let k = 0; k < n; k++) {
+    const i = st.n++ % st.N, p = st.geo.attributes.position.array; p[i * 3] = o.x + (Math.random() - .5) * .35; p[i * 3 + 1] = o.y + Math.random() * .1; p[i * 3 + 2] = o.z + (Math.random() - .5) * .35;
+    st.vel[i * 3] = (Math.random() - .5) * .5 - .15; st.vel[i * 3 + 1] = .5 + Math.random() * .9; st.vel[i * 3 + 2] = (Math.random() - .5) * .5; st.life[i] = 2 + Math.random() * 1.6;
+  }
+}
+
+/* ---------------- Hotspots over the lobby (desktop and tablets; the bar below does the same on phones) ---------------- */
+const CLUB_PILLS = [['bay1', 'Bay 1', B(-3.9, 1.5, 3.1)], ['bay2', 'Bay 2', B(3.9, 1.5, 3.1)], ['sauna', 'Sauna', B(7.9, 0, 2.5)], ['shop', 'Pro shop', B(-7.6, -.2, 2.2)]];
+(function () { const box = clubEl('clubPills'); CLUB_PILLS.forEach(([go, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.go = go; b.textContent = label; b.tabIndex = -1; box.appendChild(b); }); })();
+const _pv = new V3();
+function clubPillsUpdate() {
+  const box = clubEl('clubPills'), show = CLUB.on && CLUB.mode === 'lobby' && CLUB.ready && !CLUB.tw && !clubPhone() && clubEl('clubPanel').classList.contains('hidden');
+  box.style.display = show ? '' : 'none'; if (!show) return;
+  [...box.children].forEach((b, i) => { _pv.copy(CLUB_PILLS[i][2]).project(CLUB.cam); const vis = _pv.z < 1 && _pv.z > -1; b.style.display = vis ? '' : 'none'; if (vis) b.style.transform = `translate(${Math.round((_pv.x + 1) / 2 * innerWidth)}px, ${Math.round((1 - _pv.y) / 2 * innerHeight)}px) translate(-50%, -50%)`; });
+}
+
+/* ---------------- Entering, leaving, moving around ---------------- */
+function clubShowUI(parts) { // which of the clubhouse widgets are up
+  for (const id of ['clubNav', 'clubInfo', 'clubLaunch', 'clubSauna', 'clubZoom']) { const e = clubEl(id); if (e) e.hidden = !parts.includes(id); }
+  clubEl('clubTop').hidden = !parts.includes('clubTop');
+}
+function clubTitle(main, sub) { clubEl('clubTitleMain').textContent = main; clubEl('clubTitleSub').textContent = sub || ''; }
+async function clubEnter(from) {
+  if (CLUB.on || CLUB.entering) return; if (G.state !== 'title' && G.state !== 'drive') return;
+  CLUB.entering = true; CLUB.from = from || (G.state === 'drive' ? 'drive' : 'title'); audioInit();
+  const ui = clubEl('clubUI'); ui.classList.remove('hidden'); const first = !CLUB.ready && !CLUB.failed; if (first) { clubEl('clubLoad').hidden = false; clubEl('clubLoadBar').style.width = '30%'; }
+  clubShowUI([]);
+  if (CLUB.from === 'drive') { exitDrive(); } // leaves Free Drive tidy (the title shows underneath, then hides)
+  G.state = 'club'; CLUB.on = true; CLUB.mode = 'lobby'; CLUB.view = 'lobby'; CLUB.t = 0;
+  CLUB.save = { course: G.course, len: G.len, camMode: DRV && DRV.camMode };
+  $('title').classList.add('hidden'); $('hud').classList.add('hidden'); document.body.classList.add('clubhouse'); touchMode('none');
+  clubEl('clubLoadBar').style.width = '65%';
+  const ok = await clubLoad(); clubEl('clubLoad').hidden = true; CLUB.entering = false;
+  if (!CLUB.on) return; // left again while it loaded
+  if (ok) { clubSyncGroups(); CLUB.camState.pos.copy(clubPose('lobby').pos); CLUB.camState.look.copy(clubPose('lobby').look); }
+  clubLobby(true);
+}
+function clubLobby(first) {
+  clubSimStop(); clubSaunaStop(); CLUB.mode = 'lobby'; CLUB.view = 'lobby'; G.state = 'club'; $('hud').classList.add('hidden'); document.body.classList.remove('clubbay', 'clubsauna'); touchMode('none');
+  clubShowUI(['clubTop', 'clubNav']); clubTitle('Clubhouse', CLUB.ready ? 'Pick a bay, the sauna or the pro shop' : 'Pick a bay, the sauna or the pro shop (simple view)'); clubEl('clubBackTxt').textContent = 'Leave'; clubEl('clubBack').setAttribute('aria-label', 'Leave the clubhouse');
+  clubEl('clubBubble').hidden = true; clubEl('clubHeat').style.opacity = 0; clubPanelClose(); clubSyncGroups();
+  if (CLUB.ready) { CLUB.groups.sauna.visible = false; if (!first) clubGo('lobby', 1); else CLUB.tw = null; }
+  clubDrawBoard(); if (first) clubBubbleSay(famOn() ? 'Welcome! Pick a bay, the sauna, or have a look round the pro shop.' : 'Welcome in, hon! Bays on the left and right, sauna down the side. Behave.', 'Daisy', 5);
+}
+function clubLeave() {
+  if (!CLUB.on) return; clubSimStop(); clubSaunaStop(); clubPanelClose();
+  CLUB.on = false; CLUB.mode = 'off'; clubEl('clubUI').classList.add('hidden'); document.body.classList.remove('clubhouse', 'clubbay', 'clubsauna'); clubEl('clubBubble').hidden = true;
+  renderer.setRenderTarget(null); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  if (CLUB.save) { G.course = CLUB.save.course; G.len = CLUB.save.len; CLUB.save = null; }
+  G.range = false; G.sim = null; G.enc = null; G.holed = false; tracerKill(); G.ballHidden = false; G.strokes = 0; G.paused = false; document.body.classList.remove('ranging');
+  loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
+  if (CLUB.from === 'drive') { startDrive(); cart.pos.set(CLUBHOUSE_DOOR.x + Math.sin(CLUBHOUSE_DOOR.yaw) * 9, 0, CLUBHOUSE_DOOR.z + Math.cos(CLUBHOUSE_DOOR.yaw) * 9); cart.pos.y = heightAt(cart.pos.x, cart.pos.z); cart.h = CLUBHOUSE_DOOR.yaw; cart.v = 0; cart.group.position.copy(cart.pos); }
+  else { G.state = 'title'; $('title').classList.remove('hidden'); $('hud').classList.add('hidden'); touchMode('none'); syncResume(); }
+}
+function clubGoTo(what) {
+  if (!CLUB.on) return; if (CLUB.mode === 'bay') clubSimStop(); if (CLUB.mode === 'sauna') clubSaunaStop();
+  if (what === 'bay1' || what === 'bay2') { CLUB.bay = what === 'bay2' ? 2 : 1; CLUB.mode = 'bay-menu'; clubGo(what); clubBayMenu(); }
+  else if (what === 'sauna') clubSaunaEnter();
+  else if (what === 'shop') clubShop();
+  else if (what === 'scores') clubScores();
+}
+function clubBack() { // the top-left button
+  if (!CLUB.on) return; if (CLUB.mode === 'lobby') { clubLeave(); return; }
+  if (CLUB.mode === 'sauna') { clubSaunaLeave(); return; }
+  clubLobby(false);
+}
+
+/* ---------------- Panels ---------------- */
+function clubPanelOpen(html, label) {
+  const p = clubEl('clubPanel'); clubEl('clubPanelBody').innerHTML = html; p.setAttribute('aria-label', label || 'Clubhouse'); p.classList.remove('hidden'); clubEl('clubUI').classList.add('panelOpen'); const b = clubEl('clubPanelBody').querySelector('button'); if (b) b.focus({ preventScroll: true });
+}
+function clubPanelClose() { clubEl('clubPanel').classList.add('hidden'); clubEl('clubUI').classList.remove('panelOpen'); }
+const clubEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function clubBubbleSay(text, who, secs = 4.5) {
+  const b = clubEl('clubBubble'); clubEl('cbWho').textContent = who || ''; clubEl('cbTxt').textContent = text; b.hidden = false; b.dataset.mqHold = ''; delete b.dataset.mqHold; CLUB.lines++;
+  clearTimeout(clubBubbleSay.t); clubBubbleSay.t = setTimeout(() => { b.hidden = true; }, secs * 1000);
+}
+function clubShop() {
+  CLUB.mode = 'shop'; clubGo('shop'); clubTitle('Pro shop', 'Browse, then pick a game'); clubEl('clubBackTxt').textContent = 'Lobby';
+  const S = PROG.sim, rows = [['Driving range · longest carry', S.range.best ? S.range.best + ' yds' : '–'], ['Long drive · best', S.long.best ? S.long.best + ' yds' : '–'], ['Closest to the pin · best', ctpBest() != null ? ctpBest() + ' ft' : '–'], ['Simulator games played', S.plays], ['Sauna visits', S.sauna.visits]];
+  clubPanelOpen(`<h2 id="clubPanelH">Pro shop</h2><p class="sub">${famOn() ? 'Friendly staff, tidy shelves, free tees in the bowl.' : "Free tees in the bowl. Daisy says the polos are 'very you'."}</p>
+    <div class="progRows">${rows.map(([k, v]) => `<div class="progRow"><span>${k}</span><b>${clubEsc(v)}</b></div>`).join('')}</div>
+    <p class="sub">Simulator bests are kept apart from your course scores.</p><button class="go" type="button" data-act="lobby">Back to the lobby</button>`, 'Pro shop');
+}
+function clubScores() {
+  CLUB.mode = 'scores'; clubGo('scores'); clubTitle('Scoreboard', 'The lobby screen'); clubEl('clubBackTxt').textContent = 'Lobby'; clubDrawBoard();
+  const sim = CLUB.lastGame; clubPanelOpen(`<h2 id="clubPanelH">Scoreboard</h2>${sim && sim.rows ? `<p class="sub">${clubEsc(sim.title)}</p>${clubBoardHtml(sim)}` : '<p class="sub">No game yet. Pick a bay to play one.</p>'}<button class="go" type="button" data-act="lobby">Back to the lobby</button>`, 'Scoreboard');
+}
+clubEl('clubPanel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const act = b.dataset.act;
+  if (act === 'lobby') { clubPanelClose(); clubLobby(false); } else if (act === 'close') clubPanelClose();
+  else if (act === 'mode') { CLUB.pick = { mode: b.dataset.mode, np: CLUB.pick ? CLUB.pick.np : 1 }; clubBayMenu(CLUB.pick); }
+  else if (act === 'np') { CLUB.pick = Object.assign(CLUB.pick || {}, { np: +b.dataset.np }); clubBayMenu(CLUB.pick); }
+  else if (act === 'hole') { CLUB.pick = Object.assign(CLUB.pick || {}, { course: b.dataset.course, idx: +b.dataset.idx }); clubBayMenu(CLUB.pick); }
+  else if (act === 'start') { clubSimStart(CLUB.pick); }
+  else if (act === 'again') { clubSimStart(CLUB.pick); } else if (act === 'menu') { CLUB.mode = 'bay-menu'; clubSimStop(); clubGo('bay' + CLUB.bay); clubBayMenu(CLUB.pick); }
+  else if (act === 'next') { clubPanelClose(); clubSimNextTurn(); }
+});
+
+/* ---------------- The simulator bays ---------------- */
+const SIM_MODES = [['range', 'Driving range', 'Unlimited balls, any club. Two players: six shots each.'], ['ctp', 'Closest to the pin', 'A par 3 of your choice. Three shots each, the closest counts.'], ['long', 'Long drive', 'Driver only. Three swings each, the longest counts.'], ['hole', 'Play a hole', 'Any hole from either course, wind and all.']];
+function simHoles() { const o = []; [['coast', COAST_HOLES, 'Cliffside'], ['parkland', HOLES, 'Parkland']].forEach(([c, hs, nm]) => hs.forEach((h, i) => { if (!h.range) o.push({ course: c, idx: i, name: h.name, par: h.par, len: Math.round(Math.hypot(h.pin[0], h.pin[1])), cn: nm }); })); return o; }
+function clubBayMenu(pick) {
+  pick = CLUB.pick = Object.assign({ mode: null, np: 1, course: 'coast', idx: 0 }, pick || CLUB.pick || {}); CLUB.mode = 'bay-menu';
+  clubTitle('Bay ' + CLUB.bay, 'Choose a game'); clubEl('clubBackTxt').textContent = 'Lobby'; clubShowUI(['clubTop']);
+  const list = simHoles(), needHole = pick.mode === 'ctp' || pick.mode === 'hole', holes = pick.mode === 'ctp' ? list.filter(h => h.par === 3) : list;
+  if (needHole && !holes.some(h => h.course === pick.course && h.idx === pick.idx)) { pick.course = holes[0].course; pick.idx = holes[0].idx; }
+  const modeCards = SIM_MODES.map(([k, n, d]) => `<button type="button" class="modeCard${pick.mode === k ? ' on' : ''}" data-act="mode" data-mode="${k}" aria-pressed="${pick.mode === k}"><b>${n}</b><span>${d}</span></button>`).join('');
+  const players = `<div class="seg" role="group" aria-label="Players"><button type="button" data-act="np" data-np="1" class="${pick.np === 1 ? 'on' : ''}" aria-pressed="${pick.np === 1}">1 player</button><button type="button" data-act="np" data-np="2" class="${pick.np === 2 ? 'on' : ''}" aria-pressed="${pick.np === 2}">2 players</button></div>${pick.np === 2 ? '<p class="sub">Take turns: Player 1 in Bay 1, Player 2 in Bay 2.</p>' : ''}`;
+  const holeBtns = needHole ? `<h3>${pick.mode === 'ctp' ? 'Pick a par 3' : 'Pick a hole'}</h3><div class="clubHoles">${holes.map(h => `<button type="button" data-act="hole" data-course="${h.course}" data-idx="${h.idx}" class="${h.course === pick.course && h.idx === pick.idx ? 'on' : ''}" aria-pressed="${h.course === pick.course && h.idx === pick.idx}">${clubEsc(h.cn)} ${h.idx + 1} · ${clubEsc(h.name)}<small>Par ${h.par} · ${h.len} yds</small></button>`).join('')}</div>` : '';
+  clubPanelOpen(`<h2 id="clubPanelH">Bay ${CLUB.bay}</h2><div class="modeCards">${modeCards}</div>${players}${holeBtns}
+    <button class="go" type="button" data-act="start" ${pick.mode ? '' : 'disabled'}>${pick.mode ? 'Start' : 'Pick a game'}</button><button class="go alt" type="button" data-act="lobby">Back to the lobby</button>`, 'Bay ' + CLUB.bay);
+}
+
+let SIMB = null; // the running game (also CLUB.sim)
+function clubSimStop() {
+  if (!CLUB.sim && !SIMB) { return; }
+  CLUB.sim = SIMB = null; clubDrawBoard();
+  G.range = false; G.sim = null; G.holed = false; G.pickUp = false; document.body.classList.remove('clubbay', 'ranging'); tracerKill(); G.ballHidden = false; G.state = CLUB.on ? 'club' : G.state; $('hud').classList.add('hidden'); touchMode('none'); $('meterWrap').classList.add('hidden');
+  clubEl('clubLaunch').hidden = true; clubEl('clubInfo').hidden = true; clubEl('clubZoom').hidden = true; CLUB.direct = false;
+}
+function clubSimStart(pick) {
+  if (!pick || !pick.mode) return; clubPanelClose(); audioInit();
+  const np = pick.np === 2 ? 2 : 1, mode = pick.mode, bay = CLUB.bay;
+  const players = np === 2 ? [{ name: 'Player 1', bay: 1 }, { name: 'Player 2', bay: 2 }] : [{ name: 'You', bay }];
+  players.forEach(p => { p.shots = []; p.best = null; p.strokes = null; p.done = false; });
+  const S = SIMB = CLUB.sim = { mode, np, players, turn: 0, shotNo: 0, perPlayer: mode === 'range' ? (np === 2 ? 6 : 0) : mode === 'hole' ? 1 : 3, course: pick.course, idx: pick.idx, over: false, rows: null, title: '', lock: mode === 'long' ? 0 : null, wait: 0, then: null };
+  document.body.classList.remove('driving'); document.body.classList.add('clubhouse', 'clubbay'); cart.active = false; cart.group.visible = false; seatGirl(); G.enc = null; G.quick = false; G.vsPaul = false; G.pturn = false; G.online = false; G.holed = false; G.pickUp = false; G.sim = null;
+  G.len = 'full9'; CLUB.mode = 'bay'; CLUB.bay = players[0].bay; $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); clubEl('clubLaunch').hidden = true;
+  const h = mode === 'range' || mode === 'long' ? null : simHoles().find(x => x.course === S.course && x.idx === S.idx); S.hole = h;
+  S.title = (mode === 'range' ? 'Driving range' : mode === 'long' ? 'Long drive' : mode === 'ctp' ? `Closest to the pin · ${h.name}` : `Play a hole · ${h.name}`) + (np === 2 ? ' · 2 players' : '');
+  clubSimLoad(); clubSimBeginTurn(true); clubShowUI(['clubTop', 'clubInfo', 'clubZoom']);
+}
+function clubSimLoad() { // the course (or the range) the bay shows
+  const S = SIMB;
+  if (S.mode === 'range' || S.mode === 'long') { G.range = true; document.body.classList.add('ranging'); G.rng = { shots: [], longest: 0, bestOff: null, sinceDaisy: 0, prevClub: 0 }; loadHole(0, { range: true }); }
+  else { G.range = false; document.body.classList.remove('ranging'); G.course = S.course; G.hole = S.idx; loadHole(S.idx); holeEnv(S.course, S.idx); }
+}
+function clubSimTee() { // a fresh ball on the tee (or the mat)
+  const S = SIMB; G.strokes = 0; G.ballHidden = false; G.holed = false; G.pickUp = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0;
+  G.aimYaw = S.mode === 'range' || S.mode === 'long' ? Math.PI : yawTo((H.aim || H.fairway[0])[0], (H.aim || H.fairway[0])[1]); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0; enterAim();
+  if (S.lock != null) G.club = S.lock;
+}
+function clubSimBeginTurn(first) {
+  const S = SIMB, p = S.players[S.turn]; CLUB.bay = p.bay; clubSimLoad(); clubSimTee();
+  clubTitle(`Bay ${p.bay} · ${p.name}`, S.title); clubEl('clubBackTxt').textContent = 'Lobby';
+  CLUB.zoomed = clubPhone(); CLUB.direct = !CLUB.ready; clubZoomLabel();
+  if (CLUB.ready) { clubGo('bay' + p.bay, first ? 1.1 : 1.3); const d = CLUB.bayD[p.bay]; d.live = false; d.scr.material.map = d.idle.t; d.scr.material.needsUpdate = true; clubDrawIdle(p.bay, p.name + ' · tee it up'); }
+  if (S.np === 2 || first) showMsg(S.np === 2 ? `${p.name}, you're up` : S.title, S.np === 2 ? `Bay ${p.bay}` : '', 2.2);
+  clubInfoUpdate(true);
+}
+function clubSimNextTurn() { // after a shot (or a finished hole): the next ball, which may be the other player's
+  const S = SIMB; if (!S || S.over) return;
+  if (S.mode === 'hole') {
+    const p = S.players[S.turn]; if (p.done) { if (S.turn < S.np - 1) { S.turn++; clubSimBeginTurn(false); } else clubSimFinish(); return; }
+    clubSimAim(); return;
+  }
+  if (S.mode === 'range' && S.np === 1) { clubSimTee(); return; }
+  const per = S.perPlayer * S.np; if (S.shotNo >= per) { clubSimFinish(); return; }
+  if (S.np === 2) { S.turn = S.shotNo % 2; clubSimBeginTurn(false); } else clubSimTee();
+}
+function clubSimAim() { G.holed = false; enterAim(); if (CLUB.zoomAuto && !clubPhone() && CLUB.zoomed) { CLUB.zoomed = false; clubZoomLabel(); if (CLUB.ready) clubGo(CLUB.view, .9); } }
+
+/* the real engine hooks: launch data at the swing, the result at the stop */
+{
+  const baseHit = hit; hit = function (power, acc) {
+    baseHit.apply(this, arguments);
+    try {
+      if (CLUB.on && SIMB && G.sim) {
+        const club = CLUBS[G.club], v = G.sim.vel, speed = Math.hypot(v.x, v.y, v.z) * 2.237, side = G.sim.err || 0;
+        const spin = Number.isFinite(G.sim.spinRpm) ? G.sim.spinRpm : club.loft ? Math.round((2300 + (club.loft - 12) * 175) / 10) * 10 : 0; // #179's real spin when the engine has it, else an estimate from the loft
+        G.sim.cl = { club: club.name, speed: Math.round(speed), launch: club.loft ? Math.round(Math.atan2(v.y, Math.hypot(v.x, v.z)) * 180 / Math.PI * 10) / 10 : 0, spin, side: Math.round(-side * 1800) };
+        SIMB.shotNo++; clubEl('clubLaunch').hidden = true;
+        if (CLUB.zoomAuto && CLUB.ready && !CLUB.zoomed && !clubPhone()) { CLUB.zoomed = true; clubZoomLabel(); clubGo(CLUB.view, .8); } // lean in to watch the shot on the screen
+        if (CLUB.bayD && CLUB.bayD[CLUB.bay]) CLUB.bayD[CLUB.bay].scr.material.opacity = 1;
+      }
+      if (CLUB.relaxSet) { CLUB.relaxSet = false; const r = PROG.sim; if (r.relax > 0) { r.relax--; progSave(); } }
+    } catch (e) { console.error('clubhouse hit', e); }
+  };
+  const baseStop = ballStop; ballStop = function (res) {
+    if (!(CLUB.on && SIMB && CLUB.mode === 'bay')) return baseStop.apply(this, arguments);
+    try { simStop(res); } catch (e) { console.error('clubhouse shot', e); SIMB.wait = 1.5; SIMB.then = 'next'; G.state = 'clubwait'; }
+  };
+  const baseAim = enterAim; enterAim = function () {
+    baseAim.apply(this, arguments);
+    if (!CLUB.on && !G.online && !G.range && PROG.sim.relax > 0) { G.perks.steady = true; CLUB.relaxSet = true; } // the sauna's "Relaxed" bonus (see clubSaunaBonus)
+    if (SIMB && CLUB.on && SIMB.lock != null) G.club = SIMB.lock;
+  };
+}
+function simStop(res) {
+  const S = SIMB, s = G.sim, p = S.players[S.turn]; s.result = res; tracerEnd();
+  const f = G.shotFrom, b = G.ball, rt = rightOf(G.aimYaw), dx = b.x - f.x, dz = b.z - f.z, total = Math.hypot(dx, dz), off = dx * rt.x + dz * rt.z, cl = s.cl || { club: CLUBS[G.club].name, speed: 0, launch: 0, spin: 0, side: 0 };
+  const carry = s.putt || !s.landed ? total : s.carry, out = res === 'ob' || res === 'water';
+  const d = Object.assign({}, cl, { carry: Math.round(carry), total: Math.round(total), off, res, dpin: H && H.pinV ? d2(b, H.pinV) : 0, shank: !!s.shank, player: S.turn }); CLUB.last = d;
+  clubShowLaunch(d); clubDrawMonitor(p.bay, d); const offTxt = Math.abs(off) < .5 ? 'on line' : Math.abs(off).toFixed(0) + ' yds ' + (off > 0 ? 'right' : 'left');
+  const sv = PROG.sim; let banner = '', sub = '', next = 'next', wait = 3;
+  if (S.mode === 'range') {
+    p.shots.push(d); p.best = Math.max(p.best || 0, d.carry); banner = `${d.carry} yd carry`; sub = `${d.total} total · ${offTxt}${out ? ' · out of bounds' : ''}`;
+    if (!out || res === 'ob') { sv.range.shots++; if (!out && d.carry > sv.range.best) { sv.range.best = d.carry; showMsg(`New best: ${d.carry} yds`, 'Simulator range record', 2.6); } }
+  } else if (S.mode === 'long') {
+    const val = out ? 0 : d.total; d.val = val; p.shots.push(d); p.best = Math.max(p.best || 0, val); banner = out ? 'Out of bounds' : `${d.total} yds`; sub = out ? 'No distance for that one' : `${d.carry} carry · ${offTxt}`;
+    sv.long.n++; if (val > sv.long.best) { sv.long.best = val; showMsg(`New best: ${val} yds`, 'Simulator long drive record', 2.6); }
+  } else if (S.mode === 'ctp') {
+    const ft = out ? null : Math.round(d.dpin * 3); d.ft = ft; p.shots.push(d); if (ft != null && (p.best == null || ft < p.best)) p.best = ft;
+    banner = out ? (res === 'water' ? 'SPLASH! 💦' : 'Out of bounds') : `${ft} ft from the pin`; sub = out ? 'No score for that one' : `${d.total} yds · ${offTxt}`;
+    const key = `${S.course}|${S.idx}`; if (ft != null && (sv.ctp[key] == null || ft < sv.ctp[key])) { sv.ctp[key] = ft; showMsg(`New best: ${ft} ft`, `Closest to the pin, ${S.hole.name}`, 2.6); }
+  } else { // a hole: the same rules as a round
+    if (res === 'holed') { G.holed = true; G.ballHidden = true; sfx.cup(); banner = holeScoreName(G.strokes - H.par, G.strokes); sub = `${G.strokes} stroke${G.strokes > 1 ? 's' : ''}`; p.done = true; p.strokes = G.strokes; }
+    else if (res === 'water') { sfx.splash(); G.strokes++; dropFromWater(); banner = 'SPLASH! 💦'; sub = 'Water hazard · +1 penalty stroke'; }
+    else if (res === 'ob') { G.strokes++; G.ball.copy(G.shotFrom); banner = 'Out of bounds!'; sub = 'Stroke and distance · +1'; }
+    else { banner = `${d.total} yds`; sub = `${Math.round(d2(G.ball, H.pinV))} to go`; }
+    if (!p.done && G.strokes >= H.par + 6) { p.done = true; p.strokes = H.par + 6; sub = 'Pick up: ' + (H.par + 6) + ' counts'; }
+    if (p.done) { const key = `${S.course}|${S.idx}`; if (sv.holes[key] == null || p.strokes < sv.holes[key]) { sv.holes[key] = p.strokes; showMsg(`New best: ${p.strokes}`, `${S.hole.name} on the simulator`, 2.6); } }
+  }
+  showMsg(banner, sub, 3); progSave(); clubDrawBoard();
+  G.state = 'clubwait'; S.wait = wait; S.then = next;
+}
+function clubShowLaunch(d) {
+  const el = clubEl('clubLaunch'), off = Math.abs(d.off) < .5 ? 'on line' : Math.abs(d.off).toFixed(0) + ' yd ' + (d.off > 0 ? 'right' : 'left');
+  el.innerHTML = `<div class="lcHead"><b>${clubEsc(d.club)}</b><span>${off}</span></div><div class="lcGrid"><div><b>${d.speed}</b><span>Ball speed mph</span></div><div><b>${d.launch}°</b><span>Launch</span></div><div><b>${d.spin}</b><span>Spin rpm</span></div><div><b>${d.carry}</b><span>Carry yds</span></div><div><b>${d.total}</b><span>Total yds</span></div></div>`;
+  el.hidden = false; CLUB.launchUntil = CLUB.t + 9;
+}
+function clubZoomLabel() { clubEl('clubZoomTxt').textContent = CLUB.zoomed ? 'Room' : 'Zoom'; clubEl('clubZoom').setAttribute('aria-pressed', CLUB.zoomed); clubEl('clubZoom').setAttribute('aria-label', CLUB.zoomed ? 'Show the whole bay' : 'Zoom in on the screen'); }
+clubEl('clubZoom').onclick = () => { CLUB.zoomAuto = false; CLUB.zoomed = !CLUB.zoomed; clubZoomLabel(); if (CLUB.ready) clubGo(CLUB.view, .8); };
+function clubInfoUpdate(force) {
+  const el = clubEl('clubInfo'); if (!SIMB || !CLUB.on || CLUB.mode !== 'bay') return;
+  const w = (typeof windOf === 'function' && H) ? windOf() : null, mph = w ? Math.round(w.mph) : 0, ang = w && mph ? Math.round((yawTo(w.x, w.z) - G.aimYaw) * 180 / Math.PI) : 0;
+  const S = SIMB, p = S.players[S.turn], dpin = H && H.pinV ? Math.round(d2(G.ball, H.pinV)) : 0, parts = [];
+  parts.push(`<b>${clubEsc(CLUBS[G.club].name)}</b>`);
+  if (S.mode === 'hole' || S.mode === 'ctp') parts.push(`${dpin} yds to pin`);
+  if (S.mode === 'hole') parts.push(`Stroke ${G.strokes + 1}`);
+  else if (S.mode === 'range' && S.np === 1) parts.push(`${p.shots.length} shots`);
+  else parts.push(`Shot ${Math.min(S.perPlayer, Math.floor(p.shots.length) + 1)} of ${S.perPlayer}`);
+  parts.push(`Wind ${mph} mph <span class="wArrow" style="display:inline-block;transform:rotate(${ang}deg)">↑</span>`);
+  const html = parts.join(' · '); if (force || el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } el.hidden = false;
+}
+function clubBoardHtml(S) {
+  const best = r => r.text; return `<div class="progRows">${S.rows.map(r => `<div class="progRow"><span>${clubEsc(r.name)}</span><b>${clubEsc(best(r))}</b></div>`).join('')}</div>`;
+}
+function clubSimFinish() {
+  const S = SIMB; S.over = true; G.state = 'club'; $('hud').classList.add('hidden'); touchMode('none'); document.body.classList.remove('ranging');
+  const fam = famOn(); let rows = [], verdict = '';
+  const rank = (arr, hi) => { const v = arr.map(p => p.best).filter(x => x != null); return v.length ? (hi ? Math.max(...v) : Math.min(...v)) : null; };
+  S.players.forEach(p => {
+    let text = '–';
+    if (S.mode === 'range') text = p.shots.length ? `${p.best} yd best carry · ${p.shots.length} shots` : 'no shots';
+    else if (S.mode === 'long') text = p.best ? `${p.best} yds (${p.shots.map(s => s.val).join(' · ')})` : '–';
+    else if (S.mode === 'ctp') text = p.best != null ? `${p.best} ft (${p.shots.map(s => s.ft == null ? 'miss' : s.ft + ' ft').join(' · ')})` : 'no score';
+    else text = p.strokes != null ? `${p.strokes} stroke${p.strokes === 1 ? '' : 's'} (${relName(p.strokes - S.hole.par)})` : '–';
+    rows.push({ name: `${p.name} · Bay ${p.bay}`, text });
+  });
+  if (S.np === 2) {
+    const hi = S.mode === 'range' || S.mode === 'long', a = S.players[0], b = S.players[1], va = S.mode === 'hole' ? a.strokes : a.best, vb = S.mode === 'hole' ? b.strokes : b.best;
+    if (va == null && vb == null || va === vb) verdict = fam ? "A tie! Well played, you two." : "A tie! Daisy says that's what handshakes are for.";
+    else { const aWin = va != null && (vb == null || (hi ? va > vb : va < vb)); const w = aWin ? a : b; verdict = fam ? `${w.name} wins. Great game, both of you!` : `${w.name} wins! The loser buys the first round. 🍹`; }
+  } else verdict = fam ? 'Nice work! Have another go any time.' : 'Not bad, hon. Not bad at all.';
+  S.rows = rows; S.verdict = verdict; CLUB.lastGame = { title: S.title, rows, verdict }; PROG.sim.plays++; progSave(); clubDrawBoard();
+  clubEl('clubLaunch').hidden = true; clubEl('clubInfo').hidden = true; clubEl('clubZoom').hidden = true; clubGo('bay' + CLUB.bay, .8); CLUB.zoomed = false; clubZoomLabel();
+  clubPanelOpen(`<h2 id="clubPanelH">${clubEsc(S.title)}</h2>${clubBoardHtml(S)}<p class="verdict">${clubEsc(verdict)}</p>
+    <button class="go" type="button" data-act="again">Play again</button><button class="go alt" type="button" data-act="menu">Another game</button><button class="go alt" type="button" data-act="lobby">Back to the lobby</button>`, 'Results');
+  CLUB.mode = 'bay-done'; document.body.classList.remove('clubbay');
+}
+function clubSimTick(dt) { // waits between shots
+  const S = SIMB; if (!S || !CLUB.on || CLUB.mode !== 'bay') return;
+  if (G.state === 'clubwait') { lookAtSmooth(G.ball, dt, 2); S.wait -= dt; if (S.wait <= 0) { G.state = 'idle'; clubSimNextTurn(); } }
+  if (S.lock != null && G.state === 'aim' && G.meter.phase === 0 && G.club !== S.lock) G.club = S.lock;
+  if (G.state === 'aim' && G.meter.phase > 0) clubEl('clubLaunch').hidden = true; else if (CLUB.launchUntil && CLUB.t > CLUB.launchUntil) { clubEl('clubLaunch').hidden = true; CLUB.launchUntil = 0; }
+  clubInfoUpdate(false);
+}
+
+/* ---------------- The sauna ---------------- */
+const SAUNA_T = 30;                // seconds on the sand timer: sit this long for the "Relaxed" bonus
+CLUB.sauna = { heat: 55, sit: 0, sitting: false, ladleT: -1, ladles: 0, bonus: false, over: false, timerLen: SAUNA_T, burst: 40, poured: false, cool: 0, speed: 1, nextLine: 6, lineNo: 0, cameo: null, boost: 0, hotT: 0 };
+const SAUNA_HOT = 100, SAUNA_ZONE = 85;
+function clubSaunaEnter() {
+  CLUB.mode = 'sauna'; const S = CLUB.sauna; Object.assign(S, { heat: 55, sit: 0, sitting: false, ladleT: -1, ladles: 0, bonus: false, over: false, poured: false, cool: 0, nextLine: 6, lineNo: 0, boost: 0, hotT: 0, t: 0 });
+  document.body.classList.add('clubsauna'); G.state = 'club'; clubPanelClose();
+  if (CLUB.ready) { CLUB.groups.sauna.visible = true; clubGo('sauna', 1.3); }
+  clubShowUI(['clubTop', 'clubSauna']); clubTitle('Sauna', 'Cedar benches, hot stones'); clubEl('clubBackTxt').textContent = 'Step out'; PROG.sim.sauna.visits++; progSave();
+  clubEl('saSit').textContent = 'Sit down'; clubEl('saSit').disabled = false; clubEl('saLadle').disabled = true; clubSaunaHud(); clubSaunaSound(true);
+  clubBubbleSay(famOn() ? 'Towels are on the hook. Sit down when you are ready.' : 'Robe on, hon? Good. Sit down and sweat a little.', 'Daisy', 4.5);
+  CLUB.sauna.cameo = null; if (CLUB.ready) { CLUB.by.daisy.visible = false; CLUB.by.paul.visible = false; }
+}
+function clubSaunaStop() { if (CLUB.mode !== 'sauna' && !document.body.classList.contains('clubsauna')) return; clubSaunaSound(false); document.body.classList.remove('clubsauna'); clubEl('clubHeat').style.opacity = 0; if (CLUB.ready) { CLUB.by.daisy.visible = false; CLUB.by.paul.visible = false; } CLUB.sauna.sitting = false; }
+function clubSaunaSit() {
+  const S = CLUB.sauna; if (S.over) return; S.sitting = !S.sitting;
+  if (CLUB.ready) clubGo(S.sitting ? 'seat' : 'sauna', 1.2);
+  clubEl('saSit').textContent = S.sitting ? 'Stand up' : 'Sit down'; clubEl('saLadle').disabled = !S.sitting; if (S.sitting) clubCreak();
+  clubSaunaHud();
+}
+function clubSaunaLadle() {
+  const S = CLUB.sauna; if (!S.sitting || S.over || S.cool > 0) return; S.cool = 1.6; S.ladles++; S.ladleT = CLUB.ready ? 0 : -1; S.poured = false; S.burst = 36 + Math.round(S.heat / 4);
+  if (!CLUB.ready) { clubSteamFx(); } // (without the 3D room the heat and the hiss still happen)
+  S.boost += 6; S.heat = Math.min(SAUNA_HOT + 2, S.heat + 6); clubHiss(); if (S.ladles === 1 || S.ladles % 3 === 0) clubSaunaLine('ladle'); clubSaunaHud();
+}
+function clubSteamFx() { CLUB.steamBursts = (CLUB.steamBursts || 0) + 1; }
+function clubSaunaBonus() {
+  const S = CLUB.sauna; if (S.bonus) return; S.bonus = true; const sv = PROG.sim; sv.relax = 3; sv.sauna.best = Math.max(sv.sauna.best, Math.round(S.sit)); progSave();
+  showMsg('Relaxed 🧖', 'Your next 3 swings run a little steadier', 4); clubSaunaLine('bonus');
+}
+function clubSaunaTooHot() {
+  const S = CLUB.sauna; if (S.over) return; S.over = true; PROG.sim.sauna.hot++; progSave();
+  showMsg('Too hot! 🥵', famOn() ? 'Out you pop for some fresh air' : 'You bolt for the door like a startled flamingo', 3.5); clubSaunaLine('hot');
+  if (CLUB.ready) CLUB.cam.position.y += 0; clubEl('clubHeat').style.opacity = 1; clubSteam && CLUB.ready && clubSteam(70);
+  setTimeout(() => { if (CLUB.mode === 'sauna') { clubSaunaStop(); clubLobby(false); showMsg(CLUB.sauna.bonus ? 'Fresh air at last' : 'Too hot!', CLUB.sauna.bonus ? 'Still feeling relaxed' : 'Stay a little less next time', 3); } }, 1600);
+}
+function clubSaunaLeave() {
+  const S = CLUB.sauna; clubSaunaStop(); clubLobby(false);
+  if (S.bonus) showMsg('Feeling relaxed', `Steadier swings: ${PROG.sim.relax} left`, 2.8); else if (S.sit > 3) showMsg('Quick sit', `Stay ${SAUNA_T}s for the Relaxed bonus`, 2.6);
+}
+function clubSaunaLine(kind) { // a few light, playful lines: Daisy and Paul pop in
+  const fam = famOn(), L = fam ? CLUB_LINES.fam : CLUB_LINES.classic; const arr = L[kind] || L.chat; const who = kind === 'ladle' || kind === 'hot' ? (Math.random() < .5 ? 'paul' : 'daisy') : (CLUB.sauna.lineNo % 2 ? 'paul' : 'daisy'); CLUB.sauna.lineNo++;
+  const text = pick(arr[who] || arr.daisy || arr.paul);
+  if (CLUB.ready && CLUB.by[who]) { CLUB.by.daisy.visible = who === 'daisy'; CLUB.by.paul.visible = who === 'paul'; clearTimeout(clubSaunaLine.t); clubSaunaLine.t = setTimeout(() => { if (CLUB.ready) { CLUB.by.daisy.visible = false; CLUB.by.paul.visible = false; } }, 7000); }
+  clubBubbleSay(text, who === 'daisy' ? 'Daisy' : 'Paul', 5); CLUB.sauna.cameo = who;
+}
+const CLUB_LINES = {
+  classic: {
+    chat: { daisy: ["Don't mind me, hon, just checking the stones. They're hot. So is the gossip.", "I put your drinks on a tab. A very warm tab.", "Robe's on, towel's on. Nobody sees anything, it's all very classy in here."], paul: ["Is it meant to be this warm? ...I'm told that's the point.", "I came in for a quick sit. That was a while ago.", "Daisy brought a towel. Mine is the small one."] },
+    ladle: { daisy: ["Ooh, a proper burst of steam! Do it again, I dare you.", "More water! Make it sizzle!"], paul: ["That's a lot of steam. Very dramatic.", "I felt that one in my eyebrows."] },
+    bonus: { daisy: ["Look at you, all relaxed. I love that for you.", "Now THAT is a chilled-out golfer."], paul: ["You look calmer. It suits you.", "Nicely done. Very serene."] },
+    hot: { daisy: ["Too hot for you, hon? Out you go!", "Whoa, you're glowing! Door's that way!"], paul: ["I would leave now. Like, now.", "That's a lobster impression. Good one."] } },
+  fam: {
+    chat: { daisy: ["Hi there! I brought extra towels. Take your time!", "Lovely and warm in here, isn't it?", "Sit back and relax. The next hole can wait."], paul: ["Nice and toasty. I'm told this is relaxing.", "Good spot for a sit before the next hole.", "I like the cedar smell."] },
+    ladle: { daisy: ["Nice splash! Lovely steam.", "Ooh, that was a good one!"], paul: ["That's a lot of steam. Very impressive.", "Warm! Very warm. Good warm."] },
+    bonus: { daisy: ["You look so relaxed. Lovely!", "A calm golfer is a happy golfer."], paul: ["You look rested. Nicely done.", "Very peaceful. I approve."] },
+    hot: { daisy: ["That's plenty of heat! Time for some fresh air.", "Let's cool down. Out we go!"], paul: ["Perhaps a breather? Fresh air is nice too.", "I think we're done. Cool down time."] } },
+};
+function clubSaunaHud() {
+  const S = CLUB.sauna, hot = S.heat >= SAUNA_ZONE; clubEl('saTemp').textContent = Math.round(S.heat) + '°C'; clubEl('saFill').style.width = clamp((S.heat - 40) / 70 * 100, 0, 100) + '%'; clubEl('saFill').classList.toggle('hot', hot);
+  clubEl('clubSauna').querySelector('.saBar').setAttribute('aria-valuenow', Math.round(S.heat)); clubEl('clubSauna').classList.toggle('hot', hot);
+  clubEl('saState').textContent = S.over ? 'Too hot!' : !S.sitting ? 'Standing' : hot ? 'Getting very hot…' : S.bonus ? 'Relaxed ✓' : 'Warm';
+  clubEl('saTimer').textContent = !S.sitting && S.sit === 0 ? 'Sit down to start the sand timer' : S.bonus ? 'Relaxed bonus earned. Stay or step out' : `Sand timer ${Math.max(0, Math.ceil(S.timerLen - S.sit))}s${S.sit < S.timerLen ? '' : ''}`;
+}
+function clubSaunaTick(dt) {
+  const S = CLUB.sauna; if (CLUB.mode !== 'sauna' || S.over) return; dt *= S.speed; S.t += dt; if (S.cool > 0) S.cool -= dt;
+  if (S.sitting) {
+    S.sit += dt; S.heat += (.38 + S.sit * .004) * dt; // the stove slowly warms the room, faster the longer you stay
+    if (S.boost > 0) { const b = Math.min(S.boost, 1.2 * dt); S.boost -= b; } if (S.heat < 55) S.heat = 55;
+    if (!S.bonus && S.sit >= S.timerLen) clubSaunaBonus();
+    if (S.sit >= S.nextLine) { S.nextLine = S.sit + 14; clubSaunaLine(S.heat > SAUNA_ZONE ? 'hot' : 'chat'); }
+    if (S.heat >= SAUNA_HOT) clubSaunaTooHot();
+  } else if (S.heat > 55) S.heat = Math.max(55, S.heat - 2.2 * dt);
+  const k = clamp((S.heat - 70) / 30, 0, 1); clubEl('clubHeat').style.opacity = (k * .5).toFixed(2);
+  clubSaunaHud();
+}
+/* sounds: hiss, crackle, creak: soft, synthesised (synth.js: sfx.hiss / sfx.crackle / sfx.creak) */
+let clubAmb = null;
+function clubSaunaSound(on) {
+  if (!on) { if (clubAmb) { clearInterval(clubAmb); clubAmb = null; } return; }
+  if (clubAmb) return; clubAmb = setInterval(() => { if (CLUB.mode !== 'sauna' || !AC) return; if (Math.random() < .55) sfx.crackle(); if (Math.random() < .12) sfx.creak(); }, 900);
+}
+function clubHiss() { try { if (AC) sfx.hiss(); } catch (e) {} }
+function clubCreak() { try { if (AC) sfx.creak(); } catch (e) {} }
+
+/* ---------------- The relaxed bonus is read by enterAim above; the door in Free Drive; buttons and keys ---------------- */
+{
+  const ring = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false });
+  const r = new THREE.Mesh(new THREE.RingGeometry(CLUBHOUSE_DOOR.r - .7, CLUBHOUSE_DOOR.r, 48), m); r.rotation.x = -Math.PI / 2; ring.add(r);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 14, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = 7; ring.add(beam);
+  ring.visible = false; scene.add(ring); CLUB.ring = ring;
+}
+function clubDoorTick() {
+  const near = G.state === 'drive' && cart.active === 'drive' && !CLUB.on && Math.hypot(cart.pos.x - CLUBHOUSE_DOOR.x, cart.pos.z - CLUBHOUSE_DOOR.z) < CLUBHOUSE_DOOR.r + 1.5 && Math.abs(cart.v) < 9;
+  const b = clubEl('clubDoor'); b.classList.toggle('hidden', !near); CLUB.doorNear = near;
+  const ring = CLUB.ring; ring.visible = G.state === 'drive' && !CLUB.on; if (ring.visible) { ring.position.set(CLUBHOUSE_DOOR.x, heightAt(CLUBHOUSE_DOOR.x, CLUBHOUSE_DOOR.z) + .15, CLUBHOUSE_DOOR.z); ring.children[0].material.opacity = .55 + .2 * Math.sin(performance.now() / 400); }
+}
+{
+  const bu = updateHud; updateHud = function (dt) {
+    if (CLUB.on) { clubDoorOff(); try { clubSimTick(dt); clubSaunaTick(dt); } catch (e) { console.error('clubhouse tick', e); } if (CLUB.mode !== 'bay') return; } // (the lobby and sauna have no course HUD; the bay keeps the game's meter and touch controls, its cards are hidden by css)
+    bu.apply(this, arguments); try { clubDoorTick(); } catch (e) {}
+    if (G.state === 'title' && CLUB.ring) CLUB.ring.visible = false;
+  };
+  const clubDoorOff = () => { clubEl('clubDoor').classList.add('hidden'); };
+}
+clubEl('clubDoor').onclick = () => { if (CLUB.doorNear) clubEnter('drive'); };
+clubEl('clubBack').onclick = clubBack;
+clubEl('clubNav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b) clubGoTo(b.dataset.go); });
+clubEl('clubPills').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b) clubGoTo(b.dataset.go); });
+clubEl('saSit').onclick = clubSaunaSit; clubEl('saLadle').onclick = clubSaunaLadle; clubEl('saLeave').onclick = clubSaunaLeave;
+{
+  const cb = document.getElementById('clubBtn'); if (cb) cb.onclick = () => clubEnter('title');
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyE' && !e.repeat && CLUB.doorNear && !CLUB.on) { e.preventDefault(); clubEnter('drive'); return; }
+    if (!CLUB.on) return;
+    if (e.code === 'Escape' && !e.repeat) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!clubEl('clubPanel').classList.contains('hidden') && CLUB.mode !== 'bay-done' && CLUB.mode !== 'bay-menu') { clubPanelClose(); if (CLUB.mode === 'shop' || CLUB.mode === 'scores') clubLobby(false); return; }
+      clubBack(); return;
+    }
+    if (CLUB.mode === 'lobby' || CLUB.mode === 'sauna' || CLUB.mode === 'bay-menu' || CLUB.mode === 'bay-done' || CLUB.mode === 'shop' || CLUB.mode === 'scores') { if (e.code === 'Space' || e.code === 'Enter') { if (e.target && e.target.tagName === 'BUTTON') return; if (CLUB.mode === 'sauna') { e.preventDefault(); e.stopImmediatePropagation(); } } }
+  }, true);
+  // a click on the room (not a button) in the lobby: nothing; in a bay on desktop the game's own click-to-swing already runs from the canvas
+}
+
+/* ---------------- Small hooks the other files call ---------------- */
+window.__club = { CLUB, enter: clubEnter, leave: clubLeave, go: clubGoTo, load: clubLoad, get sim() { return SIMB; }, sauna: CLUB.sauna, simStart: clubSimStart, saunaSit: clubSaunaSit, saunaLadle: clubSaunaLadle, saunaLeave: clubSaunaLeave, pose: clubPose, lines: CLUB_LINES, door: CLUBHOUSE_DOOR, simHoles };

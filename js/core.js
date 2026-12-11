@@ -58,7 +58,7 @@ const LOAD = {
 };
 // A mode tapped before the models are in waits for them (overlay: "Getting Daisy ready…") and then runs as if tapped just now.
 document.addEventListener('click', e => {
-  const b = e.target && e.target.closest ? e.target.closest('#resumeBtn, #quickBtn, #startBtn, #driveBtn, #ttBtn, #rangeBtn, #dailyBtn') : null;
+  const b = e.target && e.target.closest ? e.target.closest('#resumeBtn, #quickBtn, #startBtn, #driveBtn, #ttBtn, #rangeBtn, #dailyBtn, #clubBtn') : null;
   if (!b || LOAD.ready || b.__loadHeld) return;
   e.stopImmediatePropagation(); e.preventDefault(); b.__loadHeld = true; LOAD.gate(() => { b.__loadHeld = false; b.click(); });
 }, true);
