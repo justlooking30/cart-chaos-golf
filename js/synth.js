@@ -356,7 +356,7 @@ function audioTick() {
     let pos = drive ? cart.pos : (st === 'chase' ? player.pos : (typeof G_.ball !== 'undefined' ? G_.ball : cart.pos));
     lv.wind = isle ? .5 : (H_.coastal ? .7 : .45); lv.birds = H_.coastal || (H_.isle) ? 0 : 1; if (G_.volc) lv.birds = 1;
     let surf = H_.coastal || H_.isle ? 1 : 0;
-    if (H_.coastal && !H_.isle && typeof coastX === 'function' && pos) { const d = coastX(pos.z) - pos.x; surf = Math.max(.12, Math.min(1, 1 - d / (drive ? 260 : 400))); lv.birds = Math.max(0, Math.min(1, d / 120 - .2)) * (G_.volc ? 0 : 1); }
+    if (H_.coastal && !H_.isle && typeof coastX === 'function' && pos) { const d = typeof seaD === 'function' ? seaD(pos.x, pos.z) : coastX(pos.z) - pos.x; surf = Math.max(.12, Math.min(1, 1 - d / (drive ? 260 : 400))); lv.birds = Math.max(0, Math.min(1, d / 120 - .2)) * (G_.volc ? 0 : 1); }
     if (H_.isle) surf = .75; if (G_.volc) surf = 0;
     lv.surf = surf; lv.gulls = surf > .25 ? surf : 0;
     let rum = 0; if (H_.isle || G_.secret) rum = .9; else if (H_.coastal && drive && typeof ISLE_FD !== 'undefined' && pos) rum = Math.max(0, Math.min(1, 1 - Math.hypot(pos.x - ISLE_FD.vx, pos.z - ISLE_FD.vz) / 650)) * .9; lv.rumble = rum;

@@ -115,7 +115,7 @@ function buildBridges() {
 function makeHills() { // free-drive only: big rolling hills everywhere, plus a line of jump ramps down the fairway
   if (!H.drive || H.isle) return [];
   const r = rng(H.seed * 13 + 5), out = [], b = H.b;
-  const clearOf = (x, z, rad) => (!H.coast || coastX(z) - x > rad + 30) && BRIDGE_SITES.every(([bx, bz, , len]) => Math.hypot(x - bx, z - bz) > rad + len / 2 + 8) && Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
+  const clearOf = (x, z, rad) => (!H.coast || seaD(x, z) > rad + 30) && BRIDGE_SITES.every(([bx, bz, , len]) => Math.hypot(x - bx, z - bz) > rad + len / 2 + 8) && Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
   for (let n = 0, tries = 0; n < 26 && tries < 400; tries++) {
     const x = b.minX + 40 + r() * (b.W - 80), z = b.minZ + 40 + r() * (b.Hh - 80), rad = 16 + r() * 18, h = 4 + r() * 8;
     if (clearOf(x, z, rad * .6)) { out.push([x, z, rad, h]); n++; }
@@ -150,6 +150,8 @@ function landHeight(x, z) {
   return h * sstep(0, 35, e);
 }
 const coastWander = (z, z0) => 45 * (Math.sin(z / 430 + 1.3) - Math.sin(z0 / 430 + 1.3)) + 20 * (Math.sin(z / 157) - Math.sin(z0 / 157)); // the coast meanders on past the ends of the hand-made part
+/* The sea is east (+x) of the coast line, or west (-x) when a hole says coastSide: -1 (H.cs = -1: the sea on the player's RIGHT). seaD = how far inland of the shoreline a point is (negative = in the sea). */
+const seaD = (x, z) => H.cs < 0 ? x - coastX(z) : coastX(z) - x;
 function coastX(z) { // x of the cliff edge at this z (ocean is beyond it)
   const c = H.coast; if (z <= c[0][1]) return c[0][0] + coastWander(z, c[0][1]);
   for (let k = 0; k < c.length - 1; k++) if (z <= c[k + 1][1]) { const t = (z - c[k][1]) / (c[k + 1][1] - c[k][1]); return c[k][0] + (c[k + 1][0] - c[k][0]) * t; }
@@ -160,9 +162,9 @@ function heightAt(x, z) {
   let h = landHeight(x, z);
   if (H.isle) h = isleShape(x, z, h); // the secret island (island.js): a lagoon island in open sea
   else if (H.beach) { // a sandy beach that slopes gently into the sea, so the cart can drive straight in
-    const d = coastX(z) - x; if (d < 25) { const t = sstep(25, -40, d); h += (H.seaY - 3 - h) * t; }
+    const d = seaD(x, z); if (d < 25) { const t = sstep(25, -40, d); h += (H.seaY - 3 - h) * t; }
   } else if (H.coastal) { // headlands rise a little toward the edge, then a sheer rocky cliff drops to the sea
-    const d = coastX(z) - x;
+    const d = seaD(x, z);
     if (d < 50) { h -= 1.6 * (1 - sstep(3, 50, d)); if (d < 2) { const t = sstep(2, -6, d); h += ((H.seaY ?? SEA_Y) - 2.5 + fbm(x / 6, z / 6) * 1.2 - h) * t; } } // land falls gently toward the edge, then the cliff
   }
   // ponds: keep the land around a pond above its water line, then scoop out the hollow
@@ -274,12 +276,12 @@ function paintCourse(ctx, s, mode) {
     for (const [x, z, rad] of H.bunkerBlobs) for (let k = 0; k < rad * 40; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * (rad - .6); const [px, pz] = P(x + Math.cos(a) * d, z + Math.sin(a) * d); ctx.fillStyle = r() < .5 ? 'rgba(150,130,95,.2)' : 'rgba(255,250,235,.25)'; ctx.fillRect(px, pz, 1.5, 1.5); }
   }
   if (H.coastal && !H.isle) {
-    const sea = (shift, fill) => { ctx.fillStyle = fill; ctx.beginPath(); H.coast.forEach(([x, z], k) => { const [px, pz] = P(x + shift, z); k ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz); }); const [ex, ez] = P(minX + W + 50, H.coast[H.coast.length - 1][1]), [sx2, sz2] = P(minX + W + 50, H.coast[0][1]); ctx.lineTo(ex, ez); ctx.lineTo(sx2, sz2); ctx.closePath(); ctx.fill(); };
+    const sea = (shift, fill) => { ctx.fillStyle = fill; ctx.beginPath(); H.coast.forEach(([x, z], k) => { const [px, pz] = P(x + (H.cs < 0 ? -shift : shift), z); k ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz); }); const farX = H.cs < 0 ? minX - 50 : minX + W + 50, [ex, ez] = P(farX, H.coast[H.coast.length - 1][1]), [sx2, sz2] = P(farX, H.coast[0][1]); ctx.lineTo(ex, ez); ctx.lineTo(sx2, sz2); ctx.closePath(); ctx.fill(); };
     if (tex) {
-      ctx.lineWidth = 16 * s; ctx.strokeStyle = 'rgba(120,115,60,.35)'; ctx.lineJoin = 'round'; ctx.beginPath(); H.coast.forEach(([x, z], k) => { const [px, pz] = P(x - 6, z); k ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz); }); ctx.stroke(); // wind-burnt grass on the cliff top
+      ctx.lineWidth = 16 * s; ctx.strokeStyle = 'rgba(120,115,60,.35)'; ctx.lineJoin = 'round'; ctx.beginPath(); H.coast.forEach(([x, z], k) => { const [px, pz] = P(x - 6 * (H.cs < 0 ? -1 : 1), z); k ? ctx.lineTo(px, pz) : ctx.moveTo(px, pz); }); ctx.stroke(); // wind-burnt grass on the cliff top
       if (H.beach) { sea(-16, '#cdbd93'); sea(-9, '#dccda5'); sea(-3, '#b9a67c'); sea(2, '#7f9f93'); sea(10, '#3f6a6e'); sea(26, '#1f3a44'); } // dry sand, wet sand, shallows, deep water
       else { sea(0, '#6e6556'); sea(1.5, '#5d5446'); sea(4, '#4d463b'); sea(7.5, '#a89a76'); sea(10, '#3f5a58'); sea(16, '#1f3a44'); } // rock face, ledges, beach, shallows
-      for (let i = 0; i < 900; i++) { const zz = H.coast[0][1] + r() * (H.coast[H.coast.length - 1][1] - H.coast[0][1]), xx = coastX(zz) + r() * 7; const [px, pz] = P(xx, zz); ctx.fillStyle = r() < .5 ? 'rgba(40,35,30,.35)' : 'rgba(170,160,140,.3)'; ctx.fillRect(px, pz, 2 + r() * 5, 1 + r() * 3); }
+      for (let i = 0; i < 900; i++) { const zz = H.coast[0][1] + r() * (H.coast[H.coast.length - 1][1] - H.coast[0][1]), xx = coastX(zz) + (H.cs < 0 ? -1 : 1) * r() * 7; const [px, pz] = P(xx, zz); ctx.fillStyle = r() < .5 ? 'rgba(40,35,30,.35)' : 'rgba(170,160,140,.3)'; ctx.fillRect(px, pz, 2 + r() * 5, 1 + r() * 3); }
     } else sea(0, idc(250));
   }
   for (const [x, z, rad] of H.waterBlobs) circle(x, z, rad + (tex ? 1.5 : 0), tex ? '#4a4a2c' : idc(250));
@@ -457,10 +459,11 @@ function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
   holeGroup = new THREE.Group(); scene.add(holeGroup);
   H = Object.assign({}, opts.range ? RANGE_HOLE : opts.isle ? ISLE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
+  if (H.drive) { H.knoll = null; H.dunes = null; } // (Free Drive keeps its own ground: no raised tee, no dunes)
   if (H.shore === 'beach') H.beach = true; // Parkland's gentle shore (data.js, hole option shore: 'beach' | 'bluff'): a sandy beach that slopes into the sea, or a low grassy bluff
   if (H.isle) { H.coast = [[9999, -9999], [9999, 9999]]; H.beach = true; } // secret island (island.js): open sea on every side, so the coast code stays out of the way (the coast is far off)
   else if (H.drive) { H.coast = [[188, -260], [192, 140], [204, 360], [222, 760]]; H.beach = true; H.seaY = -1.5; }
-  H.coastal = !!H.coast; H.seaY = H.seaY ?? SEA_Y; ocean.position.y = H.seaY;
+  H.coastal = !!H.coast; H.cs = H.coastSide === -1 && !H.drive && !H.isle ? -1 : 1; H.seaY = H.seaY ?? SEA_Y; ocean.position.y = H.seaY;
   hillMeshes.forEach(m => m.visible = false); scene.fog.density = H.coastal ? .0005 : .0009;
   ocean.visible = H.coastal; setSurf(H.coastal);
   H.bunkerBlobs = blobs(H.bunkers, H.seed);
@@ -528,7 +531,7 @@ function loadHole(i, opts = {}) {
   const r = rng(H.seed * 31);
   const okSpot = (x, z, clearance) => {
     if (x < H.ob.minX + 3 || x > H.ob.maxX - 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) return false;
-    if (H.coastal && coastX(z) - x < 45) return false; // the strip by the sea is left open (cypresses only)
+    if (H.coastal && seaD(x, z) < 45) return false; // the strip by the sea is left open (cypresses only)
     for (const sp of H.bridges) { const dx = x - sp.cx, dz = z - sp.cz, u = dx * Math.sin(sp.ang) + dz * Math.cos(sp.ang), v = dx * Math.cos(sp.ang) - dz * Math.sin(sp.ang); if (u > sp.u0 - 12 && u < sp.u1 + 25 && Math.abs(v) < sp.w / 2 + 6) return false; }
     if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + clearance) return false;
     if (Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 9) return false;
@@ -539,7 +542,7 @@ function loadHole(i, opts = {}) {
     for (const [cx, cz] of H.cartPath) if (Math.hypot(x - cx, z - cz) < 5) return false;
     return true;
   };
-  const seaThin = (x, z) => H.shore && !H.drive && coastX(z) - x < 130 && r() < .6; // Parkland keeps the sea in view from the tee: far fewer trees between the hole and the shore
+  const seaThin = (x, z) => H.shore && !H.drive && seaD(x, z) < 130 && r() < .6; // Parkland keeps the sea in view from the tee: far fewer trees between the hole and the shore
   const addTree = (x, z) => { const pine = r() < .3; trees.push({ x, z, y: heightAt(x, z), tr: .55 + r() * .3, cr: pine ? 3.2 + r() * 1.6 : 4.8 + r() * 3, h: pine ? 16 + r() * 8 : 13 + r() * 8, pine, tint: r() }); };
   for (const [x, z] of H.plant || []) addTree(x, z); // hand-placed trees (hole option plant: [[x, z]]): a grove that splits a fairway, a pinch in a chute
   // lines of trees along both sides of the hole
@@ -557,7 +560,7 @@ function loadHole(i, opts = {}) {
   if (H.coastal && !H.beach && !H.shore) { // windswept cypresses on the clifftops, leaning inland away from the sea wind
     const c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
     for (let zz = c0 + 20; zz < c1 - 10; zz += 9 + r() * 14) {
-      const x = coastX(zz) - 4 - r() * 12, z = zz;
+      const x = coastX(zz) - (H.cs < 0 ? -1 : 1) * (4 + r() * 12), z = zz;
       if (x < H.ob.minX + 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) continue;
       if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + 4 || Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 6 || Math.hypot(x, z) < 14) continue;
       if (H.sparse && distToPolyline(x, z, [[0, 0], [H.green[0], H.green[1]]]) < 22) continue; // keep the line of the shot clear so the whole carry can be seen
@@ -571,7 +574,7 @@ function loadHole(i, opts = {}) {
     const side = Math.floor(r() * 4), u = r(), depth = 10 + r() * 140; let x, z;
     if (side === 0) { x = minX - depth; z = minZ - 150 + u * (H.b.Hh + 300); } else if (side === 1) { x = maxX + depth; z = minZ - 150 + u * (H.b.Hh + 300); }
     else if (side === 2) { z = maxZ + depth; x = minX + u * H.b.W; } else { z = minZ - depth; x = minX + u * H.b.W; }
-    if (H.coastal && (side === 1 || x > coastX(clamp(z, minZ, maxZ)) - 15)) continue;
+    if (H.coastal && (side === (H.cs < 0 ? 0 : 1) || seaD(x, clamp(z, minZ, maxZ)) < 15)) continue;
     const pine = r() < .35; H.farTrees.push({ x, z, y: 0, tr: .7, cr: pine ? 4 + r() * 2 : 6 + r() * 4, h: pine ? 18 + r() * 8 : 15 + r() * 9, pine, tint: r(), far: true }); H.farTrees[H.farTrees.length - 1].y = heightAt(x, z);
   }
   buildTrees();
@@ -604,8 +607,8 @@ const rockMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x5e564c
 function buildRocks() { // boulders along the foot of the cliffs and sea stacks offshore
   if (!H.coastal) return;
   const r = rng(H.seed * 3), list = [], c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
-  if (!H.beach) for (let i = 0; i < 160; i++) { const z = c0 + r() * (c1 - c0), x = coastX(z) + 3 + r() * 14; list.push([x, H.seaY - 1 + r() * 1.5, z, .8 + r() * 2.6]); }
-  for (let i = 0; i < 7; i++) { const z = c0 + 40 + r() * (c1 - c0 - 80), x = coastX(z) + 40 + r() * 120; list.push([x, H.seaY - 2, z, 5 + r() * 6, 1.6 + r()]); }
+  if (!H.beach) for (let i = 0; i < 160; i++) { const z = c0 + r() * (c1 - c0), x = coastX(z) + (H.cs < 0 ? -1 : 1) * (3 + r() * 14); list.push([x, H.seaY - 1 + r() * 1.5, z, .8 + r() * 2.6]); }
+  for (let i = 0; i < 7; i++) { const z = c0 + 40 + r() * (c1 - c0 - 80), x = coastX(z) + (H.cs < 0 ? -1 : 1) * (40 + r() * 120); list.push([x, H.seaY - 2, z, 5 + r() * 6, 1.6 + r()]); }
   for (const [x, z, rad, tall] of H.stacks || []) list.push([x, H.seaY - 2, z, rad, tall]); // sea stacks standing in the inlet
   const geo = new THREE.DodecahedronGeometry(1, 1); const im = new THREE.InstancedMesh(geo, rockMat, list.length); const d = new THREE.Object3D();
   list.forEach(([x, y, z, sc, tall], i) => { d.position.set(x, y, z); d.rotation.set(r() * 3, r() * 3, r() * 3); d.scale.set(sc, sc * (tall || (.6 + r() * .5)), sc * (.8 + r() * .4)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
@@ -632,7 +635,7 @@ function buildSurf() {
   const strip = (w0, w1, mat, off) => { // a ribbon along the coast, from w0 to w1 yards out from the cliff foot, measured along the surface normal
     const pos = [], uv = [], idx = []; let len = 0, prev = null;
     for (let z = c0; z <= c1; z += 3) {
-      const x = coastX(z), s = (coastX(z + 1) - coastX(z - 1)) / 2, k = 1 / Math.hypot(1, s), nx = k, nz = -s * k; // outward (seaward) normal
+      const x = coastX(z), s = (coastX(z + 1) - coastX(z - 1)) / 2, k = 1 / Math.hypot(1, s), nx = k * (H.cs < 0 ? -1 : 1), nz = -s * k * (H.cs < 0 ? -1 : 1); // outward (seaward) normal
       if (prev) len += Math.hypot(x - prev[0], z - prev[1]); prev = [x, z];
       pos.push(x + nx * w0, y, z + nz * w0, x + nx * w1, y, z + nz * w1); uv.push(len / 14, 1, len / 14, 0);
       if (pos.length > 6) { const i = pos.length / 3 - 4; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); }
@@ -662,7 +665,7 @@ const gullList = [];
 }
 function gullsPlace() { // wheel over the inlet (or just off the cliffs on other coastal holes)
   gullGroup.visible = !!H.coastal && (!H.beach || (!!H.shore && !H.drive)); if (!gullGroup.visible) return;
-  const st = H.stacks && H.stacks[0]; H.gullAt = st ? [st[0] - 4, st[1] + 4] : [coastX(60) + 40, 60];
+  const st = H.stacks && H.stacks[0]; H.gullAt = st ? [st[0] - 4, st[1] + 4] : [coastX(60) + (H.cs < 0 ? -40 : 40), 60];
 }
 function gullUpdate(t) {
   if (!gullGroup.visible) return;
