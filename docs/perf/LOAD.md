@@ -37,6 +37,8 @@ Cold bytes by type (gzip):
 
 Raw model sizes: cart 1.27 → 0.35 MB, Daisy 2.98 → 0.99 MB, Daisy Family 3.06 → 0.90 MB, Paul 1.94 → 0.59 MB (9.3 MB → 2.8 MB). Classic loads only the cart and the everyday Daisy (1.3 MB) and Family only the cart and her Family outfit (1.25 MB); the other one is fetched only if the player switches mode or visits the island.
 
+JS parse / compile / evaluate (one traced 4G cold run each, `--trace`, 4× CPU): V8 compile events total 7 ms before and 12 ms after (lazy compilation and streaming parse do almost nothing up front), `EvaluateScript` totals 4.6 s before and 4.8 s after: the top-level code of the 50 scripts (building the world, ocean and UI) is the same, as expected, and it is the bulk of the long tasks that remain. The base64 string scripts no longer dominate; the decoder and GLTF parse now run in promise callbacks off the script path.
+
 Warm runs are CPU bound (script evaluation and building the world under a 4× slower CPU and software GL), not network bound, so they barely move. The 14 s of long tasks that remain is mostly world and scene construction in the scripts; it is the next target (see "Not done").
 
 ## What changed
