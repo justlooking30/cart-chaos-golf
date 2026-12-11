@@ -262,10 +262,10 @@ function clubTitleCam(ct) { // the title's slow sweep, moved round in front of t
   if (_clubTC.key !== key) { // find the nearest distance at which the whole building fits its gap
     // how high: Daisy's parked cart (entrance.js) is fitted to the strip beside or under the menu by where the screen's lower edge meets the ground, so keep that
     // ground as far from the lens as it was under the old title camera (about 24 yd along the ray): a pitched-down phone view needs a higher vantage
-    let hh = 12; for (; hh < 46; hh += 2) { const v = view(50, .55, nx, ny, hh); if (v && hh / Math.sin(clamp(camera.fov * Math.PI / 360 - v.pitch, .2, 1.5)) >= 24) break; }
-    let d = 26; for (; d < 90; d += 2) { const v = view(d, .55, nx, ny, hh); if (v && v.box.w <= lim && v.box.h <= .8 * rh) break; } _clubTC.key = key; _clubTC.dist = d; _clubTC.h = hh;
+    let hh = 12; for (; hh < 46; hh += 2) { const v = view(50, .2, nx, ny, hh); if (v && hh / Math.sin(clamp(camera.fov * Math.PI / 360 - v.pitch, .2, 1.5)) >= 24) break; }
+    let d = 26; for (; d < 90; d += 2) { const v = view(d, .2, nx, ny, hh); if (v && v.box.w <= lim && v.box.h <= .8 * rh) break; } _clubTC.key = key; _clubTC.dist = d; _clubTC.h = hh;
   }
-  const v = view(_clubTC.dist, .55 + Math.sin(ct * .05) * .16, nx, ny, _clubTC.h); if (!v) return false;
+  const v = view(_clubTC.dist, .2 + Math.sin(ct * .05) * .14, nx, ny, _clubTC.h); if (!v) return false;
   cam.pos.set(v.px, v.py, v.pz); cam.yaw = v.yaw; cam.pitch = v.pitch; cam.roll = 0;
   return true;
 }
