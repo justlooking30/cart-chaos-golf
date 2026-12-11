@@ -144,7 +144,7 @@ function guidedText() { // what to say right now, '' for nothing
       return '';
     }
     if (m.phase > 0) { GU.did.res = GU.did.putt = true; return ''; }
-    if (putt) { if (GU.did.putt) return ''; return `<b>On the green</b> Putter picked. The second tap sets how far it rolls: tap sooner for a softer putt.`; }
+    if (putt) { if (GU.did.putt) return ''; return `<b>On the green</b> Putter picked. Tap sooner for a softer putt.`; }
     if (!GU.did.res) { if (!GU.t2) GU.t2 = now; if (now - GU.t2 > 10000) GU.did.res = true; return `<b>Your result</b> <b>${Math.round(d2(G.ball, H.pinV))} yds</b> to the flag. Same again: aim, club, swing.`; }
     return '';
   }
