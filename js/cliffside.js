@@ -41,7 +41,7 @@ const CLIFF_HOLES = [
     stacks: [[80, 240, 5, 2.6], [116, 304, 4, 2.2], [66, 380, 4.5, 2.4]], markers: [[34, 304, 16]], route: [[-6, 120], [10, 230], [36, 306]],
     bunkers: [[-22, 235, 7], [26, 322, 5], [88, 334, 5], [56, 340, 4]], water: [] },
   /* 9. The finisher: a par 5 that bends round a bay to a green on the far headland. Cut across the water if you dare. */
-  { name: 'Cormorant Bay', knoll: [0, -10, 85, 14], par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, cover: [[-50, 92], [-104, 238], [-122, 312], [-46, 118], [-82, 220], [-66, 166], [-12, 466], [-108, 280]], aim: [-52, 190], seed: 65, minWind: 8,
+  { name: 'Cormorant Bay', knoll: [0, -10, 85, 11], par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, cover: [[-50, 92], [-104, 238], [-122, 312], [-53, 118], [-82, 220], [-66, 166], [-12, 466], [-108, 280]], aim: [-52, 190], seed: 65, minWind: 8,
     tag: 'Round the bay, or take it on over the sea.',
     fairway: [[0, 30], [-30, 150], [-75, 270], [-62, 390], [-4, 445], [40, 470]],
     coast: [[46, -80], [48, 130], [34, 200], [-6, 250], [-30, 290], [-34, 340], [-14, 400], [30, 440], [62, 462], [80, 488], [72, 524], [40, 558], [30, 700]],
@@ -72,7 +72,7 @@ function cliffBuild() { // called by loadHole() once the ground exists: striped 
   }
 }
 /* Clumps for holes 1 to 3 (data.js is not touched): the same idea, in the same place as the new holes' own cover fields. */
-const OLD_COVER = { "Gull's Rest": [[-22, 60], [-32, 310], [-24, 254], [-38, 340]], 'Long Shore': [[28, 470], [74, 404], [-18, 242], [-24, 174], [-4, 306], [-34, 64], [86, 446], [42, 482], [-26, 40], [-26, 200], [-14, 270], [-2, 350], [-26, 130]] };
+const OLD_COVER = { "Gull's Rest": [[-22, 60], [-32, 310], [-31, 254], [-38, 340]], 'Long Shore': [[28, 470], [74, 404], [-18, 242], [-24, 174], [-4, 306], [-34, 64], [86, 446], [42, 482], [-26, 40], [-26, 200], [-14, 270], [-2, 350], [-26, 130]] };
 function cliffCover() { // the hole's cover clumps as trees (three leaning cypresses each: trunks to stand behind)
   const out = [], r = rng(H.seed * 17 + 3);
   for (const [cx, cz] of H.cover || OLD_COVER[H.name] || []) for (let k = 0; k < 3; k++) {

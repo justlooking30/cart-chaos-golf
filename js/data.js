@@ -4,7 +4,7 @@
 /* ---------------- Course data (1 unit = 1 yard; holes run toward +z) ---------------- */
 /* An original clifftop links course. The ocean lies east (+x) of each hole's coastline. */
 const COAST_HOLES = [
-  { name: "Gull's Rest", knoll: [0, -10, 90, 18], par: 4, pin: [-3, 376], green: [-4, 374, 14], fw: 19,
+  { name: "Gull's Rest", knoll: [0, -10, 90, 16], par: 4, pin: [-3, 376], green: [-4, 374, 14], fw: 19,
     fairway: [[0, 30], [6, 150], [1, 260], [-4, 350]], coast: [[48, -80], [52, 90], [38, 250], [34, 340], [30, 385], [4, 420], [-60, 445], [-130, 470]],
     bunkers: [[-24, 240, 8], [12, 360, 5], [-20, 382, 6]], water: [], seed: 21 },
   /* The signature hole: a par 3 over a sea inlet. The tee sits on one headland and the green on the next, with crashing surf, sea stacks and sheer
