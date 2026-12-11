@@ -88,7 +88,7 @@ The same credits are in the game: title screen > **About**. Privacy: see [PRIVAC
 
 **Voices.** Daisy's and Paul's lines are recorded with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0, by hexgrad; voices `af_heart`, `af_nicole`, `bm_george`) through `kokoro-onnx`; see `tools/build_voices.py`.
 
-**Code and fonts.** three.js r128 and its GLTFLoader (MIT), and the Fredoka and Nunito fonts (SIL OFL 1.1), are vendored under `vendor/`; the game has no network dependencies at load. Licence texts are in `vendor/LICENSES.md`.
+**Code and fonts.** three.js r128 and its GLTFLoader (MIT), the meshoptimizer decoder (MIT), and the Fredoka and Nunito fonts (SIL OFL 1.1), are vendored under `vendor/`; the game has no network dependencies at load. Licence texts are in `vendor/LICENSES.md`.
 
 **Name filter.** `js/namefilter.js` uses a hand-trimmed subset of the [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) word list (CC-BY-4.0).
 
