@@ -112,3 +112,17 @@ Findings (layout, not security):
 | L1 | **The difficulty (Level) row is below the fold on short landscape phones at larger text.** At 844x390 XL, 667x375 Large and 667x375 XL the lobby panel scrolls by 54 to 91 px and the Level row (and at 667x375 XL the Round row too) is cut off in the first view; it is reachable by scrolling the panel, and the buttons stay in view in the right column, but there is no scroll cue. Portrait and Normal text fit. Only the host can change the level. Test: `FIT=1 VIEWS=l844,l667,p390,p375 node tests/redteam_landscape.test.js` (6 of 24 first-view checks fail). See `fit-host-l667-xl.png`. | Low to medium | **OPEN** |
 | L2 | The score table on the final card is a 2-row window at 667x375 XL (a 3- or 9-hole match shows two rows and the Total row only after scrolling), with no scroll cue. The verdict is above it, so the result is never hidden. | Low | OPEN (cosmetic) |
 | L3 | The translucent final card lets the match message behind it ("Par / Kimberly: 4 strokes") show through as faint text over the table. | Low | OPEN (cosmetic, may pre-date the change) |
+
+## Host reload race and the resend path (PR #200 at 4edac32, Fixes #196)
+
+Reproduced on main with the PR's `reloadrace` section: after the host reloads while the guest shoots, the host's record is at `seq 3` with `st.g = 1` and the turn is the guest's, the guest's record is at the same `seq 3` with `st.g = 2`, an unacknowledged shot (`pendingShot`) and the turn is the host's, and both sit in the waiting state: the match never finishes. With the fix (`onlLacksMyShot`) the guest resends its shot (at most once per 1.5 s) and the match finishes with identical records (3/3 checks).
+
+Red team of the resend path (`node tests/redteam_online.test.js I`, 22 checks, all pass):
+- A host that keeps saying "same record number, without your shot" 200 times in a burst makes the guest resend 4 times or fewer (one per 1.5 s), not 200.
+- The host applies the resent shot exactly once; resending it six more times changes no stroke and moves no ball; a changed copy (holed in the cup, or one stroke ahead) is not accepted in its place.
+- Reloads at other moments finish with identical records on both pages: the guest while its ball is in the air, the host at hole end (a player has just holed out), both pages at once while aiming, and host then guest at the final card (no half-restored match, no JS errors).
+- A to H still pass with the PR (75/75 in `redteam_online`).
+
+Suites on the merged tree (a conflict in `tests/online_1v1.test.js` was resolved by keeping both `reloadrace` and `spinreach`): online_1v1 in full twice, 165/165 each; redteam_online 75/75; smoke 10/10.
+
+Not covered: a reload while a run-over (Daisy) penalty stroke is pending. In that case `pendingShot` is set by the run-over cue, but the resend path resends `lastShot` (already acknowledged, so the host rejects it silently), so a lost penalty is never resent and the guest keeps sending at the 1.5 s rate until its next real shot catches the record up (the host tolerates one missing run-over stroke). Harmless and bounded, low.
