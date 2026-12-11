@@ -7,15 +7,17 @@ const ROOT = path.resolve(__dirname, '..'), SHOTS = process.env.SHOTS;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const serve = port => new Promise(res => { const s = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
   fs.readFile(path.join(ROOT, p), (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(d); } }); }).listen(port, () => res(s)); });
-const VIEWS = { 'phone-portrait': { w: 390, h: 844, touch: true }, 'phone-landscape': { w: 844, h: 390, touch: true }, 'iphone-se': { w: 375, h: 667, touch: true }, ipad: { w: 1024, h: 768, touch: true }, desktop: { w: 1280, h: 720, touch: false } };
-const STATES = ['arrive', 'greet', 'aim', 'swing', 'putt', 'encounter', 'island-drive', 'fly-home'];
+const VIEWS = { 'phone-portrait': { w: 390, h: 844, touch: true }, 'phone-landscape': { w: 844, h: 390, touch: true }, 'iphone-se': { w: 375, h: 667, touch: true }, ipad: { w: 1024, h: 768, touch: true }, 'ipad-portrait': { w: 1024, h: 1366, touch: true }, desktop: { w: 1280, h: 720, touch: false } };
+const STATES = ['arrive', 'greet', 'foot', 'aim', 'swing', 'putt', 'encounter', 'card', 'island-drive', 'drinks', 'menu', 'fly-home'];
+const MODES = (process.env.MODES || 'chaos,family').split(',');
 // everything the island HUD can show; [selector, label, tap target?]
 const ELEMENTS = [['#tl', 'hole card'], ['#tr', 'club card'], ['#isleLei', 'Lei chip'], ['#isleTee', 'Tee off', 1], ['#isleFly', 'Fly home', 1], ['#isleMenu', 'Menu', 1], ['#isleSkip', 'Skip', 1], ['#meter', 'swing meter'], ['#meterHelp', 'swing help'], ['#swingTut', 'swing tip'],
-  ['#tAimL', 'aim left', 1], ['#tAimR', 'aim right', 1], ['#tClub', 'CLUB', 1], ['#tSwing', 'SWING', 1], ['#tSprint', 'BOOST', 1], ['#joyBase', 'joystick'], ['#drinkBtn', 'drink button', 1], ['#bagBtn', 'Bag button', 1], ['#msg', 'banner'], ['#bubble', "Flo's bubble"], ['#hcNote', 'note'], ['#hcBar', 'drive menu bar', 1], ['#driveHud', 'speed strip'], ['#chToast', 'toast'], ['#hcHint', 'hint'], ['#windHud', 'wind'], ['#chaseHud', 'chase card']];
+  ['#tAimL', 'aim left', 1], ['#tAimR', 'aim right', 1], ['#tClub', 'CLUB', 1], ['#tSwing', 'SWING', 1], ['#tSprint', 'BOOST', 1], ['#joyBase', 'joystick'], ['#drinkBtn', 'drink button', 1], ['#bagBtn', 'Bag button', 1], ['#msg', 'banner'], ['#bubble', "Flo's bubble"], ['#hcNote', 'note'], ['#hcBar', 'drive menu bar', 1], ['#driveHud', 'speed strip'], ['#chToast', 'toast'], ['#hcHint', 'hint'], ['#windHud', 'wind'], ['#chaseHud', 'chase card'], ['#card .box, #cardBody', 'scorecard'], ['#drinkMenu .panel', 'drink panel'], ['#isleMenuPop .box', 'island menu']];
 
 async function setup(page, st) { // put the game in an island state without the long scripted flight
   await page.evaluate(async st => {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
+    try { hideDrinkMenu(); G.drinksMenu = false; } catch (e) {} $('isleMenuPop').classList.remove('on'); $('card').classList.add('hidden'); bubble.until = 0; DRV.talkT = 99;
     if (typeof siReset === 'function') siReset(); if (G.state !== 'drive') startDrive(); await sleep(500);
     siLoadIsle(); await sleep(300);
     FL.on = false; FL.k = 0; FL.e = 0; flWings.visible = false; SIP.script = false;
@@ -23,6 +25,10 @@ async function setup(page, st) { // put the game in an island state without the 
     if (st === 'arrive') { SIP.phase = 'glide'; SIP.t = 1; SIP.script = true; return; }
     if (st === 'greet') { SIP.phase = 'greet'; SIP.t = 12; SIP.back = false; SI_SCRIPT.lines.forEach(l => l.done = l.t < 11); $('isleSkip').classList.add('on'); SIP.leiOn = true; SIP.leiShow = 1; floSay(FLO_LINES.hold, 30); showMsg('Touchdown! 🌺', 'Lava Lagoon', 30); return; }
     siGreetEnd(); SIP.leiOn = true; SIP.holed = false;
+    if (st === 'foot') { showMsg('Lava Lagoon · Par 3', 'Tee off, or fly home after the hole.', 30); return; }
+    if (st === 'menu') { $('isleMenuPop').classList.add('on'); return; }
+    if (st === 'drinks') { f.flo.visible = true; cart.v = 0; openDrinks(); return; }
+    if (st === 'card') { G.scores[0] = 3; G.strokes = 3; siHoled(); return; }
     if (st === 'island-drive') { f.flo.visible = true; floSay(FLO_LINES.bye[0], 30); showMsg('Aloha! 🌺', 'Fly home any time (the Fly home button)', 30); return; }
     if (st === 'fly-home') { SIP.holed = true; SI.done = true; SIP.phase = 'out'; SIP.t = 0; floSay(FLO_LINES.fly, 30); return; }
     siStartHole(); await sleep(600);
@@ -52,15 +58,15 @@ function audit(d, tol = 1) {
   try {
     for (const [vn, v] of Object.entries(VIEWS)) {
       if (only.length && !only.includes(vn)) continue;
-      for (const ts of ['normal', 'large', 'xl']) {
+      for (const mode of MODES) for (const ts of ['normal', 'large', 'xl']) {
         const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, hasTouch: v.touch, isMobile: v.touch, deviceScaleFactor: 1 });
-        await ctx.addInitScript(ts => { try { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', ts); localStorage.setItem('ccg-swing-tut-seen', ''); } catch (e) {} }, ts);
+        await ctx.addInitScript(([ts, mode]) => { try { localStorage.setItem('ccg-mode', mode); localStorage.setItem('ccg-textsize', ts); localStorage.setItem('ccg-swing-tut-seen', ''); } catch (e) {} }, [ts, mode]);
         const page = await ctx.newPage(); page.setDefaultTimeout(120000); const errs = []; page.on('pageerror', e => errs.push(e.message));
         await page.goto(`http://localhost:${port}/`); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1200);
         for (const st of STATES) {
           n++; await setup(page, st); const d = await page.evaluate(COLLECT, ELEMENTS), bad = audit(d);
-          if (bad.length) failures++; console.log(`${bad.length ? 'FAIL' : 'PASS'} ${vn} ${ts} ${st}${bad.length ? ': ' + bad.join('; ') : ''}`);
-          if (SHOTS && (bad.length || ts === 'xl')) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${vn}-${ts}-${st}.png`) }); }
+          if (bad.length) failures++; console.log(`${bad.length ? 'FAIL' : 'PASS'} ${vn} ${mode} ${ts} ${st}${bad.length ? ': ' + bad.join('; ') : ''}`);
+          if (SHOTS && (bad.length || ts === 'xl')) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${vn}-${mode}-${ts}-${st}.png`) }); }
         }
         if (errs.length) { failures++; console.log(`FAIL ${vn} ${ts}: JS errors ${errs.slice(0, 2).join(' | ')}`); }
         await ctx.close();

@@ -110,8 +110,19 @@ async function visit(S, label) {
   const fl = await until(S, () => SI_SCRIPT.lines[0].done || SI_SCRIPT_BACK.lines[0].done, 20); await S.frames(.15);
   const f00 = await fr(); check(fl && f00.Flo === 'ok' && f00['Island Paul'] === 'ok' && f00.overlapPx === 0 && /Aloha|Welcome/.test(await S.ev(() => bubble.text)), tag + `from Flo's first line both are in frame, side by side with no overlap (${JSON.stringify({ Flo: f00.Flo, Paul: f00['Island Paul'], overlapPx: f00.overlapPx })})`);
   check(await S.ev(() => !IPAUL_LINES.land || SIP.who !== 'Island Paul' || SIP.t > 0), tag + 'Island Paul does not speak before he is on screen');
+  // Flo's top covers her middle in every pose of the intro, and Paul's straw hat stays on his head (issue #173)
+  const poseCheck = async label => {
+    const b = await S.ev(() => { const f = SIP.figs.flo, t = f.userData.spine.children.find(c => c.name === 'tunic'), sar = f.userData.pelvis.children.find(c => c.geometry && c.geometry.type === 'LatheGeometry' && c !== t), hat = SIP.figs.ip.userData.head.children.find(c => c.type === 'Group');
+      f.updateMatrixWorld(true); const tb = new THREE.Box3().setFromObject(t), sb = new THREE.Box3().setFromObject(sar), hb = new THREE.Box3().setFromObject(hat), hp = new THREE.Vector3(), fh = new THREE.Vector3(); SIP.figs.ip.userData.head.getWorldPosition(hp); f.userData.head.getWorldPosition(fh);
+      const A = f.userData.arms, up = Math.max(...A.map(a => { const v = new THREE.Vector3(); a.hand.getWorldPosition(v); return v.y; }));
+      return { gapTop: sb.max.y - tb.min.y, chest: fh.y - tb.max.y, hatDx: Math.hypot((hb.min.x + hb.max.x) / 2 - hp.x, (hb.min.z + hb.max.z) / 2 - hp.z), hatBelow: hp.y - hb.min.y, hatAbove: hb.max.y - hp.y, handUp: up - f.position.y, t: SIP.t }; });
+    check(b.gapTop > .1 && b.chest > .15 && b.chest < .6, tag + `Flo's top overlaps the skirt and reaches the chest, so no midriff in the ${label} pose (overlap ${b.gapTop.toFixed(2)} m, top ${b.chest.toFixed(2)} m under her head)`);
+    check(b.hatDx < .06 && b.hatBelow > -.08 && b.hatBelow < .16 && b.hatAbove > .08 && b.hatAbove < .26, tag + `Island Paul's hat sits on his head bone in the ${label} pose (off-centre ${b.hatDx.toFixed(3)}, brim ${b.hatBelow.toFixed(2)} above, top ${b.hatAbove.toFixed(2)})`);
+    if (label !== 'greeting') check(b.handUp > 1.4, tag + `Flo's arm goes up on the model for the ${label} (hand ${b.handUp.toFixed(2)} m, at ${b.t.toFixed(1)} s)`);
+  };
+  await poseCheck('greeting'); await S.frames(1.5); await poseCheck('wave');
   await S.frames(2.5); const f0 = await fr(); check(f0.Flo === 'ok' && f0['Island Paul'] === 'ok' && f0.overlapPx === 0, tag + `during the greeting both are fully in frame, shoulders included (${JSON.stringify(f0)})`);
-  await until(S, () => SIP.leiOn, 60); await S.frames(1.6);
+  await until(S, () => SIP.leiOn, 60); await S.frames(.5); await poseCheck('lei'); await S.frames(1.1);
   const f1 = await fr(); check(f1.fromSeat > 1 && f1.fromCart > 1.2, tag + `you stepped out of the cart for the welcome (${f1.fromSeat.toFixed(1)} m from the seat, ${f1.fromCart.toFixed(1)} m from the cart)`);
   check(f1.Flo === 'ok' && f1['Island Paul'] === 'ok' && f1.overlapPx === 0, tag + `Flo and Island Paul are on screen, not overlapping,, face-on and not hidden at the lei (${JSON.stringify(f1)})`);
   await S.shot('04-lei');
