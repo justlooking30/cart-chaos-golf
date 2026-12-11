@@ -1,0 +1,22 @@
+default LOWQ true
+default title fps 2.4
+default free drive fps 2.8
+default door button at the ring {"btn":true,"txt":"Enter the clubhouse E","ring":false}
+default enter from Free Drive ms 5331 mode lobby
+default lobby fps 12.0
+default bay range aiming fps 3.6
+default sauna sitting fps 16.4
+default after leaving {"state":"drive","mode":"off","cart":["0.0","-5.0"],"drive":true}
+default free drive after leaving fps 2.2
+default errs []
+low LOWQ true
+low title fps 2.0
+low free drive fps 3.0
+low door button at the ring {"btn":true,"txt":"Enter the clubhouse E","ring":false}
+low enter from Free Drive ms 5343 mode lobby
+low lobby fps 12.4
+low bay range aiming fps 3.6
+low sauna sitting fps 14.8
+low after leaving {"state":"drive","mode":"off","cart":["0.0","-5.0"],"drive":true}
+low free drive after leaving fps 2.2
+low errs []
