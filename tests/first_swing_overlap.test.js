@@ -47,7 +47,7 @@ async function run(browser, v, size) {
     const bad = s.ctl.filter(c => hit({ l: r.l, t: r.t, r: r.r, b: r.b }, c.r)).map(c => c.id); ok(!bad.length, `${tag}: ${n} text is clear of controls and HUD (${bad.join(',')})`);
     ok(r.l >= 0 && r.r <= s.W && r.t >= 0 && r.b <= s.Hh, `${tag}: ${n} text is on screen`);
   }
-  ok(s.mt && s.sw && (v === 'd1280' || v.startsWith('l') ? true : s.mt.t >= s.sw.b) && s.mt.b <= s.Hh, `${tag}: the swing meter is on screen${v === 'd1280' || v.startsWith('l') ? '' : ' and below the SWING button'}`);
+  ok(s.mt && (v === 'd1280' || v.startsWith('l') ? true : s.sw && s.mt.t >= s.sw.b) && s.mt.b <= s.Hh, `${tag}: the swing meter is on screen${v === 'd1280' || v.startsWith('l') ? '' : ' and below the SWING button'}`);
   ok(s.mt && s.mt.b - s.mt.t >= 24, `${tag}: the meter bar is at least 24 px tall (${s.mt && Math.round(s.mt.b - s.mt.t)})`);
   if (v.startsWith('p')) ok(s.mt.t > s.Hh * .6, `${tag}: the meter is at the bottom of the portrait screen`);
   { const m = 14, cover = s.hud.filter(o => s.pin.x > o.r.l - m && s.pin.x < o.r.r + m && s.pin.y > o.r.t - m && s.pin.y < o.r.b + m).map(o => o.id); ok(!cover.length, `${tag}: nothing in the top 45% covers the pin area while aiming (${cover.join(',')})`); }

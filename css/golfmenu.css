@@ -21,11 +21,13 @@ body.chasing #golfMenuBtn { display: none !important; }
   body.touch:not(.ranging):not(.driving) #meterWrap { top: auto; bottom: max(8px, var(--sab, 0px)); }
   body.touch:not(.ranging):not(.driving) #tAimL, body.touch:not(.ranging):not(.driving) #tAimR, body.touch:not(.ranging):not(.driving) #tSwing { bottom: calc(var(--iy) + var(--mh)); }
   body.touch:not(.ranging):not(.driving) #tClub { bottom: calc(var(--iy) + var(--mh) + 14px); }
+  html[data-text-size="large"] body.touch:not(.ranging):not(.driving) { --mh: 94px; }
+  html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) { --mh: 112px; }
   body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 160px); }
   html[data-text-size="large"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 172px); }
   html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 186px); }
   body.touch:not(.ranging):not(.driving) #swingTut { margin-top: 4px; }
-  body.touch.gOn #guideTip { top: auto !important; bottom: calc(max(8px, var(--sab, 0px)) + 38px); flex-direction: row; align-items: flex-end; width: calc(100vw - 16px); max-width: 420px; }
+  body.touch.gOn #guideTip { top: auto !important; bottom: calc(max(8px, var(--sab, 0px)) + 38px); flex-direction: row; align-items: flex-end; width: max-content; max-width: calc(100vw - 16px); }
   body.touch.gOn #guideTip .gBody { order: 2; flex: 1 1 auto; }
   body.touch.gOn #guideTip .gSkip { order: 1; flex: none; }
   body.touch.gOn #meterHelp { display: none; }
