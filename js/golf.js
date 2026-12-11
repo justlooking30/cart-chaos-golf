@@ -23,13 +23,13 @@ function aimCamFor(ballPos, yaw) {
   return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) + lift };
 }
 const dropK = () => Math.max(0, G.ball.y - H.pinV.y) * 1.1; // shooting down to the green carries farther: play it shorter by about the drop
-function autoClub() {
+function autoClub() { // the shortest club whose carry (with the lie, the wind and the drop to a low green) reaches the pin: no 8 % grace for roll any more (#178: a 9 iron at 144 y for a 152 y hole started the newcomer short)
   const d = Math.max(20, d2(G.ball, H.pinV) - dropK()); const s = surfAt(G.ball.x, G.ball.z);
   if (s === 'green' || (s === 'fringe' && d < 30)) return PUTTER;
   const lie = SURF[s] ? SURF[s].lie || 1 : 1;
   const yw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); // a tailwind / headwind changes which club reaches
   // water in front: the ball must CARRY it all the way to the pin, so no 8% grace and the club's carry (not its roll) counts
-  const wf = waterAhead(G.ball, H.pin[0], H.pin[1], d + 20), need = wf ? Math.max(d2(G.ball, H.pinV) - 3, wf + 4) : d * .92; // (the drop to a low green doesn't shorten a water carry: club for the full distance)
+  const wf = waterAhead(G.ball, H.pin[0], H.pin[1], d + 20), need = wf ? Math.max(d2(G.ball, H.pinV) - 3, wf + 4) : d; // (the drop to a low green doesn't shorten a water carry: club for the full distance)
   let best = 0; for (let i = 0; i < PUTTER; i++) { const c = clubCarry(i) * lie; if (c + windDrift(i, c, yw).along >= need) best = i; }
   if (wf && clubCarry(0) * lie + windDrift(0, clubCarry(0) * lie, yw).along < need) best = 0; // nothing reaches: the longest club
   return best;
@@ -48,7 +48,7 @@ function startHole() {
   G.aimYaw = yawTo((H.aim || H.fairway[0])[0], (H.aim || H.fairway[0])[1]);
   Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
   paulHoleInit();
-  showMsg(`Hole ${G.hole + 1}: ${H.name}`, `Par ${H.par} · ${H.length} yds` + (H.tag ? `<br>${H.tag}` : ''), H.tag ? 4.5 : 3);
+  showMsg(`Hole ${G.hole + 1}: ${H.name}`, `Par ${H.par} · ${H.length} yds` + (H.tag ? `<br>${H.tag}` : ''), 3);
   enterAim();
 }
 function canopyBlocks(a, bx, bz) { // does a tree crown sit across the straight line from a to (bx,bz)?

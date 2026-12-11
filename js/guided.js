@@ -101,7 +101,7 @@ gTip.innerHTML = '<div class="gBody"></div><button type="button" class="gSkip">S
 document.body.appendChild(gTip);
 const gBody = gTip.querySelector('.gBody'); let gHtml = '';
 gTip.querySelector('.gSkip').onclick = guidedSkip;
-function guidedHide() { gTip.hidden = true; gHtml = ''; $('msg').style.top = ''; }
+function guidedHide() { document.body.classList.remove('gStep'); gTip.hidden = true; gHtml = ''; $('msg').style.top = ''; }
 function gSet_(html) { if (html === gHtml) return; gHtml = html; gBody.innerHTML = html; gBody.hidden = !html; }
 const K = s => `<kbd>${s}</kbd>`;
 function gPlace() { // under the HUD cards (or at the left in short landscape) so it never covers the ball, the meter or the controls
@@ -161,7 +161,8 @@ function guidedTick() {
   if (!G.quick || G.state === 'title') { GU.on = false; guidedHide(); return; }
   const live = ['aim', 'flight', 'cart', 'chase', 'walk', 'wait', 'idle'].includes(G.state);
   if (!live || $('hud').classList.contains('hidden')) { guidedHide(); return; }
-  gTip.hidden = false; gSet_(guidedText()); gPlace();
+  gTip.hidden = false; gSet_(MQ.holeBanner() ? '' : guidedText()); gPlace(); // only the current step plus Skip: the hole banner goes first, then the step; the meter's own hint lines step aside while a step shows
+  document.body.classList.toggle('gStep', G.state === 'aim' && G.meter.phase === 0 && G.strokes === 0 && !(GU.did.aim && GU.did.club));
   if (G.state === 'chase' && G.enc && G.enc.phase === 'splat' || (G.enc && G.enc.hu)) { const m = $('msg'); if (/\+1 stroke/.test(m.innerHTML)) m.innerHTML = 'You got run over!<small>No penalty in the tutorial.</small>'; }
 }
 requestAnimationFrame(guidedTick);

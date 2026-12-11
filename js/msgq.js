@@ -12,7 +12,7 @@ const MQ = (() => {
   const ELS = [['#msg', 90, 'banner'], ['#hcNote', 90, 'banner'], ['#bubble', 70, 'speech'], ['#pbubble', 70, 'speech'], ['#gdBubble', 70, 'speech'], ['#guideTip', 55, 'tip'], ['#swingTut', 50, 'tip'], ['#fishCoach', 50, 'tip'],
     ['#flyHint', 45, 'tip'], ['#hcHint', 40, 'tip'], ['#chToast', 30, 'toast'], ['#progToast', 30, 'toast']];
   const CTL = ['#touch .tbtn', '#joyBase']; // never held; messages give way to them
-  const Q = [], M = { log: [], queue: Q, lastShown: {}, active: null }, now = () => performance.now() / 1000;
+  const Q = [], M = { HOLE_SECS: 2, holeAt: -99, log: [], queue: Q, lastShown: {}, active: null }, now = () => performance.now() / 1000;
   const shown = el => { for (let n = el; n && n !== document.documentElement; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || n.hidden || n.classList.contains('hidden') || (n !== el && +cs.opacity < .05) || (n === el && !el.dataset.mqHold && +cs.opacity < .05)) return false; } return true; };
   const box = el => { const r = el.getBoundingClientRect(); return r.width < 2 || r.height < 2 ? null : r; };
   const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
@@ -38,6 +38,7 @@ const MQ = (() => {
     const fh = document.getElementById('flyHint'); if (fh && !fh.dataset.mqHold && shown(fh)) return false; // the short flight hint finishes first (the other tips are persistent: the solver keeps clear of them)
     if (G.state === 'drive') { if ((DRV.air || 0) > .15 || DRV.eject || (typeof FL !== 'undefined' && FL.on) || (CH.nitroOn > 0) || (DRV.boostVis > 0) || (DRV.fish && DRV.fish.phase !== 'idle') || CH.hold || CH.panelOpen || G.drinksMenu) return false; }
     return true; } catch (e) { return true; } };
+  M.holeBanner = () => { const m = document.getElementById('msg'); return !!m && /^Hole \d+: /.test(m.textContent) && shown(m) && G.msgT > 0; }; // the hole-name banner is up (the guided hole's prompt waits for it to fade)
   M.pending = () => Q.length + (M.active ? 1 : 0) + (typeof HC !== 'undefined' && HC.queue ? HC.queue.length + (HC.toastUntil ? 1 : 0) : 0);
   M.toast = (key, run, dur = 4) => { // low-priority: queue, never twice in a row, one at a time
     if (Q.some(q => q.key === key) || (M.active && M.active.key === key) || now() - (M.lastShown[key] || -99) < 8) { M.log.push({ t: now(), act: 'dup', key }); return; }
@@ -55,6 +56,7 @@ const MQ = (() => {
   const low = text => /^New best\b/.test(String(text).replace(/<[^>]*>/g, ''));
   if (typeof showMsg === 'function') { const base = showMsg; showMsg = function (text, sub = '', secs) {
     if (low(text)) { M.toast('msg:' + text, () => base(text, sub, secs), secs || 2.6); return; }
+    if (/^Hole \d+: /.test(String(text))) { secs = Math.min(secs || 2, M.HOLE_SECS); M.holeAt = now(); } // the hole-name banner covers the aim line and the flag: it is up for about 2 s on every hole (#178)
     base(text, sub, secs); solve(); }; }
   if (typeof say === 'function') { const base = say; say = function () { base.apply(this, arguments); solve(); }; }
   if (typeof progToast === 'function') { const base = progToast; progToast = function (title, sub) { M.toast('prog:' + title, () => base(title, sub), 3.8); }; }
