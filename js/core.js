@@ -23,11 +23,18 @@ const shakeK = () => reduceMotion() ? .25 : 1;
    A mode tapped before that is held by LOAD.gate(): the overlay comes back ("Getting Daisy ready…") and the tap runs the moment the models are in. */
 /* GLB streaming (#186): CCGM (inline in index.html) fetches models/<name>.glb as binary (base64 .glb.js only as the file:// fallback). Models are meshopt-compressed (EXT_meshopt_compression),
    so every GLTFLoader gets the vendored decoder. ccgModel(name, ok, fail) is the one call any model loader needs: it parses a private copy and hands back the glTF. */
+// The decoder is WebAssembly. If the page's CSP or the browser refuses it, every compressed model fails to parse: the loader still finishes (each failure counts as a step), the built-in
+// procedural cart, Daisy and Paul stay, and this says why once in the console instead of throwing an unhandled rejection.
+const MESHOPT = { ok: null, why: '' };
+if (window.MeshoptDecoder) {
+  const bad = e => { if (MESHOPT.ok === false) return; MESHOPT.ok = false; MESHOPT.why = String(e && e.message || e || 'unsupported'); console.warn('Model decoder (WebAssembly) is not available (' + MESHOPT.why + '): using the built-in cart and characters instead of the Blender models.'); };
+  try { if (MeshoptDecoder.supported === false || typeof WebAssembly === 'undefined') bad('no WebAssembly'); else Promise.resolve(MeshoptDecoder.ready).then(() => { MESHOPT.ok = true; }, bad); } catch (e) { bad(e); }
+}
 if (THREE.GLTFLoader && window.MeshoptDecoder) { const parse0 = THREE.GLTFLoader.prototype.parse; THREE.GLTFLoader.prototype.parse = function (...a) { if (!this.meshoptDecoder) this.setMeshoptDecoder(window.MeshoptDecoder); return parse0.apply(this, a); }; }
 function ccgModel(name, ok, fail) {
   const bad = e => { try { fail && fail(e); } catch (err) {} };
   if (!window.CCGM || !THREE.GLTFLoader) { bad(new Error('no loader')); return; }
-  CCGM.get(name).then(buf => new THREE.GLTFLoader().parse(buf, '', ok, bad), bad);
+  CCGM.get(name).then(buf => { if (MESHOPT.ok === false) { bad(new Error('model decoder unavailable')); return; } new THREE.GLTFLoader().parse(buf, '', ok, e => { if (MESHOPT.ok === null) MESHOPT.ok = false; bad(e); }); }, bad);
 }
 const famOnSafe = () => { try { return famOn(); } catch (e) { return false; } };
 const LOAD = {

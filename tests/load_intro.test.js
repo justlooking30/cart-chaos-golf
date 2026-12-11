@@ -10,10 +10,11 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 't
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u); srv.log.push(u);
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }); srv.log = [];
-async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false, ctx, file = false, bin = false } = {}) {
+async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false, ctx, file = false, bin = false, wasm = '' } = {}) {
   const { defaultBrowserType, ...ip } = devices['iPhone 14'];
   ctx = ctx || await browser.newContext({ ...ip, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(String(e)));
+  if (wasm) await page.addInitScript(m => { if (m === 'undef') delete window.WebAssembly; else window.WebAssembly = new Proxy(WebAssembly, { get: (t, k) => k === 'instantiate' || k === 'compile' ? () => Promise.reject(new Error('blocked by CSP')) : t[k] }); }, wasm); // WebAssembly unavailable / refused
   if (bin) await page.addInitScript(() => { window.CCG_BIN = true; }); // opt in to raw binary .glb (the default is .glb.js)
   await page.addInitScript(([m, ls]) => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', m); localStorage.setItem('ccg-quick-done', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } catch (e) {}
     window.__bars = []; addEventListener('DOMContentLoaded', () => setInterval(() => { const b = document.getElementById('loadBar'); if (b) __bars.push(parseFloat(b.style.width) || 0); }, 50)); }, [mode, ls]);
@@ -78,5 +79,14 @@ async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false
   { const s = await open(browser, { bin: true }); await s.ctx.route('**/models/*.glb', r => r.fulfill({ status: 404, body: 'x' })); await s.page.reload({ waitUntil: 'commit' });
     await s.page.waitForFunction(() => typeof LOAD !== 'undefined' && LOAD.ready, null, { timeout: 180000, polling: 100 });
     ok(await s.page.evaluate(() => !!DAISY.std && !!CART_GLB.root) && srv.log.some(u => /daisy\.glb\.js$/.test(u)), 'opt-in and the host blocks .glb (404): falls back to the .glb.js wrapper'); await s.ctx.close(); }
+  for (const wasm of ['reject', 'undef']) { // 5. the meshopt decoder is WebAssembly: if the host's CSP or the browser refuses it, the loader still finishes and the built-in cart and characters stay
+    const s = await open(browser, { wasm }), warns = []; s.page.on('console', m => { if (m.type() === 'warning') warns.push(m.text()); });
+    await s.page.waitForFunction(() => typeof LOAD !== 'undefined' && LOAD.ready, null, { timeout: 120000, polling: 100 });
+    const r = await s.page.evaluate(() => ({ ok: MESHOPT.ok, prog: LOAD.progress, std: !!DAISY.std, cart: !!CART_GLB.root, hidden: document.getElementById('loading').hidden }));
+    ok(r.ok === false && r.prog === 1 && r.hidden && !r.std && !r.cart, `wasm ${wasm}: loader still reaches 100 % and hides, procedural stand-ins stay (${JSON.stringify(r)})`);
+    ok(warns.some(w => /WebAssembly/.test(w)) && !s.errs.length, `wasm ${wasm}: one clear console warning, no uncaught errors (${s.errs.join('|').slice(0, 120)})`);
+    await s.page.evaluate(() => document.getElementById('quickBtn').click()); await s.page.waitForFunction(() => G.state !== 'title', null, { timeout: 120000 }).catch(() => {});
+    ok(await s.page.evaluate(() => G.state !== 'title'), `wasm ${wasm}: a round still starts with the stand-ins`); await s.ctx.close();
+  }
   await browser.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
