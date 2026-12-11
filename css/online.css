@@ -5,7 +5,7 @@
 #title .tSecondary #onlineBtn:disabled { opacity: .6; cursor: default; }
 
 /* lobby */
-#onlSheet .panel { max-width: 460px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+#onlSheet .panel { box-sizing: border-box; max-width: 460px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 #onlSheet .onlFoot { position: sticky; bottom: -1px; z-index: 1; margin: 8px -4px 0; padding: 2px 4px 4px; background: linear-gradient(to bottom, rgba(10,30,20,0), rgba(10,30,20,.96) 14px); }
 #onlSheet .onlFoot .go { margin-top: 6px; }
 #onlSheet .onlFoot .onlHint { margin: 4px 0 0; text-align: center; }
