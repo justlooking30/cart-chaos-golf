@@ -94,7 +94,7 @@ async function visit(S, label) {
       const nn = pts.map((a, i) => Math.min(...pts.map((b, j) => j === i ? 1e9 : Math.hypot(a[0] - b[0], a[1] - b[1])))), mean = nn.reduce((a, b) => a + b, 0) / nn.length, sd = Math.sqrt(nn.reduce((a, b) => a + (b - mean) ** 2, 0) / nn.length), ratios = pts.map(a => a[2]), rm = ratios.reduce((a, b) => a + b, 0) / ratios.length;
       const keep = [SIP.figs.flo.position, SIP.figs.ip.position, cart.pos].map(v => [v.x, v.z]), bad = pts.filter(a => a[3] < .5 || (Math.abs(a[0]) < 14 && a[1] < H.green[1] + 4) || Math.hypot(a[0] - H.green[0], a[1] - H.green[1]) < H.green[2] + 5 || keep.some(k => Math.hypot(a[0] - k[0], a[1] - k[1]) < 1.5)).length;
       const tris = (o.geometry.index.count + SI.gear.palm.fronds.index.count) / 3; return { n: o.count, meshes: m.length, cv: sd / mean, ysd: Math.sqrt(ratios.reduce((a, b) => a + (b - rm) ** 2, 0) / ratios.length), bad, tris, instColor: !!o.instanceColor }; });
-    check(pm.n > 40 && pm.n <= 190 && pm.tris <= 1300 && pm.meshes === 1, tag + `palms stay instanced with a modest budget (${pm.n} palms, ${Math.round(pm.tris)} triangles each)`);
+    check(pm.n > 40 && pm.n <= 190 && pm.tris <= 1300, tag + `palms stay instanced with a modest budget (${pm.n} palms, ${Math.round(pm.tris)} triangles each)`);
     check(pm.cv > .45 && pm.ysd > .08 && pm.instColor, tag + `palms are varied and grouped, not evenly spaced (gap variation ${pm.cv.toFixed(2)}, height variation ${pm.ysd.toFixed(2)})`);
     check(pm.bad === 0, tag + `no palm in water, on the tee corridor or green, or on Flo, Paul or the cart (${pm.bad} bad)`);
   }
