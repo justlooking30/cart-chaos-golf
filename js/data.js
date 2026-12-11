@@ -5,7 +5,7 @@
 /* An original clifftop links course. The ocean lies east (+x) of each hole's coastline. */
 const COAST_HOLES = [
   { name: "Gull's Rest", par: 4, pin: [-3, 376], green: [-4, 374, 14], fw: 19,
-    fairway: [[0, 30], [6, 150], [1, 260], [-4, 350]], coast: [[48, -80], [52, 90], [38, 250], [34, 430]],
+    fairway: [[0, 30], [6, 150], [1, 260], [-4, 350]], coast: [[48, -80], [52, 90], [38, 250], [34, 340], [30, 385], [4, 420], [-60, 445], [-130, 470]],
     bunkers: [[-24, 240, 8], [12, 360, 5], [-20, 382, 6]], water: [], seed: 21 },
   /* The signature hole: a par 3 over a sea inlet. The tee sits on one headland and the green on the next, with crashing surf, sea stacks and sheer
      cliffs between them. Short or left is the ocean; the safe miss is wide right (west, away from the sea) on the cliff top, round the head of the inlet.
@@ -18,39 +18,50 @@ const COAST_HOLES = [
     stacks: [[18.8, 75.3, 5.5, 2.8], [-7.5, 90.3, 3.4, 1.9], [33.9, 90.3, 7, 3.4], [54.6, 65.9, 4.5, 2.2], [1.9, 65.9, 2.6, 1.6]],
     bunkers: [[5.6, 144.9, 5], [10.3, 130.8, 4.2], [34.8, 151.5, 5]], water: [] },
   { name: 'Long Shore', par: 5, pin: [73, 516], green: [72, 514, 15], fw: 21,
-    fairway: [[0, 30], [0, 200], [25, 330], [58, 440], [70, 494]], coast: [[42, -80], [46, 150], [78, 300], [112, 420], [122, 600]],
+    fairway: [[0, 30], [0, 200], [25, 330], [58, 440], [70, 494]], coast: [[42, -80], [46, 150], [78, 300], [112, 420], [122, 500], [110, 545], [60, 575], [0, 600], [-60, 640]],
     bunkers: [[-20, 215, 8], [48, 345, 7], [52, 520, 6], [90, 500, 5]], water: [], seed: 27 },
 ];
+/* Parkland (HOLES) runs along the same sea, on a gentler shore (#184). Hole options: coast = the shoreline [[x, z], ...] (the sea is east, +x, the player's left; the line runs from before the tee to past
+   the back of the hole), shore = 'beach' (sand sloping into the sea, seaY about -1.5) or 'bluff' (a low grassy bank above the sea, seaY about -5), dunes = [[x, z, r, h]] humps between the hole and the beach. */
 const HOLES = [
   { name: 'The Welcome Mat', par: 4, pin: [12, 352], green: [10, 350, 15], fw: 20,
     fairway: [[0, 30], [0, 130], [14, 240], [10, 330]],
-    bunkers: [[30, 336, 7], [-14, 250, 8], [-8, 366, 6]], water: [[-50, 175, 22]], seed: 3 },
+    bunkers: [[30, 336, 7], [-14, 250, 8], [-8, 366, 6]], water: [[-50, 175, 22]], seed: 3,
+    shore: 'beach', seaY: -1.5, coast: [[52, -90], [52, -20], [56, 50], [62, 140], [66, 250], [64, 340], [40, 400], [-20, 425], [-60, 445]], dunes: [[36, 70, 13, 3.2], [44, 160, 14, 3.8], [58, 270, 14, 3.4]] },
   { name: 'Splash Zone', par: 3, pin: [2, 166], green: [0, 165, 15], fw: 14,
     fairway: [[0, 20], [0, 62]],
-    bunkers: [[-19, 171, 6], [19, 158, 6], [0, 186, 5]], water: [[0, 112, 24]], seed: 7 },
+    bunkers: [[-19, 171, 6], [19, 158, 6], [0, 186, 5]], water: [[0, 112, 24]], seed: 7,
+    shore: 'bluff', seaY: -5, coast: [[62, -80], [60, 40], [58, 110], [58, 170], [40, 205], [-40, 222], [-100, 260]] },
   { name: 'Cart Path Carnage', par: 5, pin: [122, 500], green: [120, 498, 16], fw: 22,
     fairway: [[0, 30], [0, 230], [55, 330], [105, 430], [118, 478]],
-    bunkers: [[-21, 225, 9], [84, 352, 8], [139, 506, 7], [100, 488, 6]], water: [[45, 262, 24]], seed: 11 },
+    bunkers: [[-21, 225, 9], [84, 352, 8], [139, 506, 7], [100, 488, 6]], water: [[45, 262, 24]], seed: 11,
+    shore: 'beach', seaY: -1.5, coast: [[70, -80], [76, 100], [104, 230], [128, 330], [165, 430], [172, 500], [150, 545], [100, 575], [40, 600], [-20, 650]] }, // the sea runs close along the left of the green: long-left is sand, then the sea; right is wide open
   /* Holes 4-9 (#142): the back six of the full nine. Same shape as above, plus optional: mounds [[x, z, r, h]] raised ground, plant [[x, z]] extra trees,
      aim [x, z] where the first shot points, tag = a one-line hint shown on the tee. Pars: 3 4 3 4 4 5 (the nine play to par 35). */
   { name: 'Lily Pad', par: 3, pin: [2, 152], green: [2, 150, 11], fw: 12, fairway: [[0, 20], [0, 70], [-8, 118]], aim: [2, 150],
     tag: 'An island green. A dry path runs in on the left.',
-    bunkers: [[-20, 126, 5]], water: [[31, 150, 15], [17, 175, 15], [-12, 175, 15], [-27, 150, 15], [17, 125, 15]], seed: 51 },
+    bunkers: [[-20, 126, 5]], water: [[31, 150, 15], [17, 175, 15], [-12, 175, 15], [-27, 150, 15], [17, 125, 15]], seed: 51,
+    shore: 'beach', seaY: -1.5, coast: [[56, -80], [60, 60], [88, 150], [92, 170], [60, 215], [-20, 240], [-80, 262]], dunes: [[46, 40, 12, 3.2], [60, 200, 14, 3.4]] },
   { name: 'Twin Pines', par: 4, pin: [0, 378], green: [0, 376, 14], fw: 24, fairway: [[0, 30], [0, 150], [0, 270], [0, 345]], aim: [-17, 200],
     tag: 'The fairway splits round a grove and a pond. Pick a lane.',
-    plant: [[0, 160], [1, 172], [-1, 184], [0, 196], [1, 208], [-1, 220], [0, 232], [1, 244]], bunkers: [[-24, 290, 8], [26, 330, 7], [-17, 390, 6], [18, 392, 6]], water: [[0, 262, 10]], seed: 53 },
+    plant: [[0, 160], [1, 172], [-1, 184], [0, 196], [1, 208], [-1, 220], [0, 232], [1, 244]], bunkers: [[-24, 290, 8], [26, 330, 7], [-17, 390, 6], [18, 392, 6]], water: [[0, 262, 10]], seed: 53,
+    shore: 'bluff', seaY: -5, coast: [[58, -80], [58, 80], [54, 200], [56, 300], [50, 380], [30, 430], [-30, 450], [-80, 470]] },
   { name: 'Over the Top', par: 3, pin: [0, 172], green: [0, 170, 12], fw: 14, fairway: [[0, 20], [0, 100], [0, 160]], aim: [0, 160], marker: [0, 181], camLift: .23,
     tag: 'Blind to the green. Aim at the tall striped marker.',
-    mounds: [[0, 112, 30, 8], [0, 172, 16, 3]], bunkers: [[-16, 176, 6], [15, 162, 5], [0, 192, 6]], water: [], seed: 55 },
+    mounds: [[0, 112, 30, 8], [0, 172, 16, 3]], bunkers: [[-16, 176, 6], [15, 162, 5], [0, 192, 6]], water: [], seed: 55,
+    shore: 'beach', seaY: -1.5, coast: [[62, -80], [64, 100], [58, 175], [36, 236], [-36, 264], [-70, 340]], dunes: [[40, 70, 12, 3.4], [46, 150, 13, 4], [26, 215, 11, 3]] }, // the sea wraps round behind the green
   { name: "Gambler's Cut", par: 4, pin: [22, 268], green: [22, 266, 13], fw: 18, fairway: [[0, 30], [-14, 120], [-26, 200], [-10, 250], [20, 262]],
     tag: 'Short and wicked. Carry the pond, or play left.',
-    bunkers: [[-40, 225, 7], [40, 276, 6], [4, 288, 6]], water: [[22, 214, 17]], seed: 57 },
+    bunkers: [[-40, 225, 7], [40, 276, 6], [4, 288, 6]], water: [[22, 214, 17]], seed: 57,
+    shore: 'bluff', seaY: -5, coast: [[68, -80], [70, 100], [74, 190], [76, 260], [60, 300], [20, 330], [-40, 345], [-80, 360]] },
   { name: 'Timber Run', par: 4, pin: [-40, 412], green: [-40, 410, 13], fw: 13, fairway: [[0, 30], [0, 140], [-18, 250], [-44, 345], [-40, 396]],
     tag: 'A tight chute through the trees. Stay straight.',
-    plant: [[-14, 100], [14, 130], [-16, 175], [16, 205], [-34, 262], [-26, 322]], bunkers: [[-60, 380, 7], [-20, 405, 6], [-40, 432, 6]], water: [[40, 190, 16]], seed: 59 },
+    plant: [[-14, 100], [14, 130], [-16, 175], [16, 205], [-34, 262], [-26, 322]], bunkers: [[-60, 380, 7], [-20, 405, 6], [-40, 432, 6]], water: [[40, 190, 16]], seed: 59,
+    shore: 'beach', seaY: -1.5, coast: [[60, -80], [72, 100], [108, 200], [96, 300], [72, 400], [20, 480], [-60, 520], [-120, 540]], dunes: [[48, 80, 13, 3.4], [66, 250, 14, 3.6]] },
   { name: 'Bogey Falls', par: 5, pin: [-8, 540], green: [-8, 538, 14], fw: 17, fairway: [[0, 30], [0, 200], [-28, 330], [-8, 445], [-8, 515]],
     tag: 'A stream across the middle, a pond in front. Lay up or go for it.',
-    bunkers: [[26, 205, 8], [-44, 262, 7], [10, 470, 7], [-30, 540, 6]], water: [[-72, 293, 8], [-60, 290, 8], [-48, 292, 8], [-36, 294, 8], [-24, 291, 8], [-12, 293, 8], [0, 290, 8], [12, 292, 8], [24, 294, 8], [36, 291, 8], [48, 293, 8], [8, 500, 15]], seed: 61 },
+    bunkers: [[26, 205, 8], [-44, 262, 7], [10, 470, 7], [-30, 540, 6]], water: [[-72, 293, 8], [-60, 290, 8], [-48, 292, 8], [-36, 294, 8], [-24, 291, 8], [-12, 293, 8], [0, 290, 8], [12, 292, 8], [24, 294, 8], [36, 291, 8], [48, 293, 8], [8, 500, 15]], seed: 61,
+    shore: 'bluff', seaY: -5, coast: [[62, -80], [66, 120], [92, 240], [98, 330], [84, 420], [52, 500], [46, 560], [16, 598], [-40, 622], [-90, 660]] },
 ];
 /* The quick round's own short hole (#84): a gentle ~140 yd par 3, wide fairway, no water, bunkers to the sides only, so a new player finishes in a minute or two.
    One per course style (the cliffside version has the ocean far to the east). curHoles() returns it while G.quick is on. */
@@ -58,7 +69,8 @@ const QUICK_HOLES = {
   coast: { name: 'Warm-Up', par: 3, pin: [3, 140], green: [3, 139, 17], fw: 26, fairway: [[0, 16], [2, 100]], coast: [[78, -80], [84, 90], [76, 250]],
     bunkers: [[-24, 146, 6], [26, 130, 5]], water: [], seed: 41, tag: 'A short one to start. Aim at the flag.' },
   parkland: { name: 'Warm-Up', par: 3, pin: [3, 140], green: [3, 139, 17], fw: 26, fairway: [[0, 16], [2, 100]],
-    bunkers: [[-24, 146, 6], [26, 130, 5]], water: [], seed: 43, tag: 'A short one to start. Aim at the flag.' },
+    bunkers: [[-24, 146, 6], [26, 130, 5]], water: [], seed: 43, tag: 'A short one to start. Aim at the flag.',
+    shore: 'beach', seaY: -1.5, coast: [[66, -80], [70, 90], [64, 160], [30, 205], [-40, 225], [-90, 260]] },
 };
 const CLUBS = [ // carry = nominal full-swing yards on Normal (see clubCarry() for the difficulty scale); a mid-handicap bag
   { name: 'Driver', carry: 225, loft: 12 },

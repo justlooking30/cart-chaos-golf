@@ -457,6 +457,7 @@ function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
   holeGroup = new THREE.Group(); scene.add(holeGroup);
   H = Object.assign({}, opts.range ? RANGE_HOLE : opts.isle ? ISLE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
+  if (H.shore === 'beach') H.beach = true; // Parkland's gentle shore (data.js, hole option shore: 'beach' | 'bluff'): a sandy beach that slopes into the sea, or a low grassy bluff
   if (H.isle) { H.coast = [[9999, -9999], [9999, 9999]]; H.beach = true; } // secret island (island.js): open sea on every side, so the coast code stays out of the way (the coast is far off)
   else if (H.drive) { H.coast = [[188, -260], [192, 140], [204, 360], [222, 760]]; H.beach = true; H.seaY = -1.5; }
   H.coastal = !!H.coast; H.seaY = H.seaY ?? SEA_Y; ocean.position.y = H.seaY;
@@ -538,6 +539,7 @@ function loadHole(i, opts = {}) {
     for (const [cx, cz] of H.cartPath) if (Math.hypot(x - cx, z - cz) < 5) return false;
     return true;
   };
+  const seaThin = (x, z) => H.shore && !H.drive && coastX(z) - x < 130 && r() < .6; // Parkland keeps the sea in view from the tee: far fewer trees between the hole and the shore
   const addTree = (x, z) => { const pine = r() < .3; trees.push({ x, z, y: heightAt(x, z), tr: .55 + r() * .3, cr: pine ? 3.2 + r() * 1.6 : 4.8 + r() * 3, h: pine ? 16 + r() * 8 : 13 + r() * 8, pine, tint: r() }); };
   for (const [x, z] of H.plant || []) addTree(x, z); // hand-placed trees (hole option plant: [[x, z]]): a grove that splits a fairway, a pinch in a chute
   // lines of trees along both sides of the hole
@@ -546,14 +548,15 @@ function loadHole(i, opts = {}) {
     const [ax, az] = path[k], [bx, bz] = path[k + 1]; const L = Math.hypot(bx - ax, bz - az); const nx = -(bz - az) / L, nz = (bx - ax) / L;
     for (let d = 0; d < L; d += 13) for (const side of [-1, 1]) {
       const off = H.fw + 8 + r() * 26; const x = ax + (bx - ax) * d / L + nx * off * side, z = az + (bz - az) * d / L + nz * off * side;
+      if (seaThin(x, z)) continue;
       if (okSpot(x, z, 6)) addTree(x, z);
     }
   }
-  for (let n = 0; n < (H.sparse ? 45 : 260); n++) { const x = H.ob.minX + r() * (H.ob.maxX - H.ob.minX), z = H.ob.minZ + r() * (H.ob.maxZ - H.ob.minZ); if (okSpot(x, z, 14)) addTree(x, z); }
+  for (let n = 0; n < (H.sparse ? 45 : 260); n++) { const x = H.ob.minX + r() * (H.ob.maxX - H.ob.minX), z = H.ob.minZ + r() * (H.ob.maxZ - H.ob.minZ); if (!seaThin(x, z) && okSpot(x, z, 14)) addTree(x, z); }
   if (!H.sparse) for (const [x, z] of [[-13, 4], [13, -2], [-17, -12], [18, 12]]) if (okSpot(x, z, -10)) addTree(x, z); // shelter near the tee
-  if (H.coastal && !H.beach) { // windswept cypresses on the clifftops, leaning inland away from the sea wind
+  if (H.coastal && !H.beach && !H.shore) { // windswept cypresses on the clifftops, leaning inland away from the sea wind
     const c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
-    for (let zz = c0 + 20; zz < c1 - 10; zz += 9 + r() * 14) {
+    for (let zz = c0 + 20; zz < c1 - 10; zz += 16 + r() * 22) { // (spaced out: the sea stays in view between them)
       const x = coastX(zz) - 4 - r() * 12, z = zz;
       if (x < H.ob.minX + 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) continue;
       if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + 4 || Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 6 || Math.hypot(x, z) < 14) continue;
@@ -658,7 +661,7 @@ const gullList = [];
   }
 }
 function gullsPlace() { // wheel over the inlet (or just off the cliffs on other coastal holes)
-  gullGroup.visible = !!H.coastal && !H.beach; if (!gullGroup.visible) return;
+  gullGroup.visible = !!H.coastal && (!H.beach || (!!H.shore && !H.drive)); if (!gullGroup.visible) return;
   const st = H.stacks && H.stacks[0]; H.gullAt = st ? [st[0] - 4, st[1] + 4] : [coastX(60) + 40, 60];
 }
 function gullUpdate(t) {

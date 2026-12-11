@@ -12,7 +12,7 @@ const CLIFF_HOLES = [
   /* 4. Fairway on the cliff edge: the short line hugs the drop, the whole inland side is safe. */
   { name: 'Tern Point', par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, cover: [[-24, 150], [-26, 318], [27, 140], [26, 176], [-30, 110], [-30, 200], [-32, 262]], aim: [6, 170], seed: 51, minWind: 7,
     tag: 'The cliff edge is the short way. Right is safe.',
-    fairway: [[0, 30], [8, 140], [4, 230], [-4, 315]], coast: [[44, -80], [44, 60], [32, 130], [25, 200], [24, 255], [38, 330], [50, 420]],
+    fairway: [[0, 30], [8, 140], [4, 230], [-4, 315]], coast: [[44, -80], [44, 60], [32, 130], [25, 200], [24, 255], [38, 330], [44, 380], [10, 415], [-50, 435], [-100, 460]],
     stacks: [[66, 120, 5, 2.6], [62, 262, 4, 2]], route: [[-20, 60], [-14, 200], [-18, 300]],
     bunkers: [[-24, 190, 7], [-19, 300, 6], [8, 322, 5], [9, 346, 4]], water: [] },
   /* 5. Downhill par 3: tee on a high headland, green nearly at beach level with the surf on the right. */
@@ -24,7 +24,7 @@ const CLIFF_HOLES = [
   /* 6. Blind tee shot over a ridge of dunes: aim at the striped marker on the crest, the fairway is beyond. */
   { name: 'Heron Dunes', par: 4, pin: [16, 348], green: [15, 346, 13], fw: 19, cover: [[28, 72], [32, 144], [-16, 178], [-12, 274], [-16, 308], [-18, 100], [-28, 40], [34, 196]], aim: [3, 90], seed: 57, minWind: 6,
     tag: 'Blind drive. Aim at the marker on the dune.',
-    fairway: [[0, 30], [6, 150], [14, 250], [16, 320]], coast: [[70, -80], [70, 120], [58, 260], [62, 440]],
+    fairway: [[0, 30], [6, 150], [14, 250], [16, 320]], coast: [[70, -80], [70, 120], [58, 260], [60, 340], [56, 380], [10, 410], [-60, 425], [-120, 445]],
     dunes: [[2, 88, 16, 6.5], [-20, 88, 15, 5], [25, 88, 15, 5.2], [-42, 92, 14, 4], [48, 90, 14, 4], [-42, 190, 14, 4], [46, 205, 14, 4.5], [-38, 285, 12, 3.5], [44, 300, 12, 4], [-30, 380, 12, 3.5]],
     markers: [[2, 90, 9]], route: [[-30, 60], [-34, 200], [-10, 300]],
     bunkers: [[24, 232, 6], [-12, 262, 6], [-9, 340, 5], [32, 352, 5]], water: [] },

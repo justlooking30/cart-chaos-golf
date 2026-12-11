@@ -30,7 +30,7 @@ function cupTex() { // white plastic liner rim, crisp edge, dark interior with a
 }
 function buildPin(holeGroup, holeIdx) {
   const st = flagState, low = LOWQ, x = H.pin[0], z = H.pin[1], y = H.pinV.y;
-  const col = (typeof progFlagCol === 'function' && progFlagCol()) || FLAG_HOLE_COLS[H.name] || FLAG_COLS[H.coastal ? 'coast' : 'parkland']; // the golden flag is a golf-goal unlock (progress.js)
+  const col = (typeof progFlagCol === 'function' && progFlagCol()) || FLAG_HOLE_COLS[H.name] || FLAG_COLS[H.coastal && !(H.shore && !H.drive) ? 'coast' : 'parkland']; // the golden flag is a golf-goal unlock (progress.js)
   const g = new THREE.Group(); g.position.set(x, y, z); holeGroup.add(g);
   // pole: tapered fiberglass, banded, with a little sheen; a metal ferrule at the base and a finial on top
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.02, .036, POLE_H, low ? 6 : 10), new THREE.MeshStandardMaterial({ map: poleTex(col), roughness: .28, metalness: .08 }));
