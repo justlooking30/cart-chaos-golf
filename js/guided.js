@@ -101,10 +101,12 @@ gTip.innerHTML = '<div class="gBody"></div><button type="button" class="gSkip">S
 document.body.appendChild(gTip);
 const gBody = gTip.querySelector('.gBody'); let gHtml = '';
 gTip.querySelector('.gSkip').onclick = guidedSkip;
-function guidedHide() { document.body.classList.remove('gStep'); gTip.hidden = true; gHtml = ''; $('msg').style.top = ''; }
+function guidedHide() { document.body.classList.remove('gStep', 'gOn'); gTip.hidden = true; gHtml = ''; $('msg').style.top = ''; }
 function gSet_(html) { if (html === gHtml) return; gHtml = html; gBody.innerHTML = html; gBody.hidden = !html; }
 const K = s => `<kbd>${s}</kbd>`;
+function gPhone() { return isTouch && innerWidth <= 520 && innerHeight > innerWidth; }
 function gPlace() { // under the HUD cards (or at the left in short landscape) so it never covers the ball, the meter or the controls
+  if (gPhone()) { gTip.style.top = ''; $('msg').style.top = ''; gTip.classList.remove('land'); return; } // portrait phone: the step sits just above the meter at the bottom (css/golfmenu.css), nothing at the top
   const land = innerHeight <= 520 && innerWidth > innerHeight; let top = 8;
   for (const id of land ? ['tl', 'golfMenuBtn'] : ['tl', 'tr', 'chaseHud', 'bagBtn', 'drinkBtn', 'golfMenuBtn', 'meterWrap']) {
     const el = $(id); if (!el || el.classList.contains('hidden') || $('hud').classList.contains('hidden') || getComputedStyle(el).display === 'none') continue;
@@ -162,6 +164,7 @@ function guidedTick() {
   const live = ['aim', 'flight', 'cart', 'chase', 'walk', 'wait', 'idle'].includes(G.state);
   if (!live || $('hud').classList.contains('hidden')) { guidedHide(); return; }
   gTip.hidden = false; gSet_(MQ.holeBanner() ? '' : guidedText()); gPlace(); // only the current step plus Skip: the hole banner goes first, then the step; the meter's own hint lines step aside while a step shows
+  document.body.classList.toggle('gOn', true);
   document.body.classList.toggle('gStep', G.state === 'aim' && G.meter.phase === 0 && G.strokes === 0 && !(GU.did.aim && GU.did.club));
   if (G.state === 'chase' && G.enc && G.enc.phase === 'splat' || (G.enc && G.enc.hu)) { const m = $('msg'); if (/\+1 stroke/.test(m.innerHTML)) m.innerHTML = 'You got run over!<small>No penalty in the tutorial.</small>'; }
 }

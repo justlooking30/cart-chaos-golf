@@ -16,11 +16,14 @@ function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until =
 function relName(n) { if (n === 0) return 'E'; return n > 0 ? '+' + n : String(n); }
 function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles()[i].par); return s; }
 
+function phoneAimShift() { // #180: the portrait-phone buttons moved up to make room for the meter under them: look down a little so the ball stays clear of them
+  try { if (G.range || !document.body.classList.contains('touch') || innerWidth > 520 || innerHeight < innerWidth) return 0; return 78 * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; } catch (e) { return 0; }
+}
 function aimCamFor(ballPos, yaw) {
   const f = fwdOf(yaw), p = ballPos.clone().addScaledVector(f, -3); p.y = Math.max(heightAt(p.x, p.z), ballPos.y - BALL_R) + 1.8;
   const ahead = ballPos.clone().addScaledVector(f, 11.5);
   const lift = H && H.camLift && (H.isle || Math.hypot(ballPos.x, ballPos.z) < 20) ? H.camLift : 0; // (the secret island keeps its lift on every shot: it keeps the ball clear of the controls) // a tee shot over a view: raise the camera's gaze to show it
-  return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) + lift };
+  return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) + lift - phoneAimShift() };
 }
 const dropK = () => Math.max(0, G.ball.y - H.pinV.y) * 1.1; // shooting down to the green carries farther: play it shorter by about the drop
 function autoClub() { // the shortest club whose carry (with the lie, the wind and the drop to a low green) reaches the pin: no 8 % grace for roll any more (#178: a 9 iron at 144 y for a 152 y hole started the newcomer short)

@@ -22,8 +22,9 @@ async function run(browser, v, size) {
     camera.updateMatrixWorld(true); const G = __golf.G, P = v => { const q = v.clone().project(camera); return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight }; };
     const ball = P(G.ball), far = P(G.ball.clone().add(fwdOf(G.aimYaw).multiplyScalar(60))), pin = P(H.pinV);
     const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 20; pts.push({ x: ball.x + (far.x - ball.x) * u, y: ball.y + (far.y - ball.y) * u }); }
+    const hud = ['tl', 'tr', 'golfMenuBtn', 'bagBtn', 'drinkBtn', 'guideTip', 'swingTut', 'meterHelp', 'tSwing', 'tClub', 'tAimL', 'tAimR'].map(id => ({ id, r: vis(id) })).filter(o => o.r && o.r.t < innerHeight * .45); const sw = vis('tSwing'), mt = vis('meter');
     const ctl = ['tSwing', 'tClub', 'tAimL', 'tAimR', 'drinkBtn', 'bagBtn', 'golfMenuBtn', 'tl', 'tr'].map(id => ({ id, r: vis(id) })).filter(o => o.r);
-    return { msg: vis('msg') && /^Hole/.test(document.getElementById('msg').textContent) ? vis('msg') : null, tut: vis('swingTut'), help: vis('meterHelp'), meter: vis('meter'), body: bs && { l: bs.left, t: bs.top, r: bs.right, b: bs.bottom }, skip: { l: skip.left, t: skip.top, r: skip.right, b: skip.bottom }, ball, pin, pts, ctl, W: innerWidth, Hh: innerHeight };
+    return { msg: vis('msg') && /^Hole/.test(document.getElementById('msg').textContent) ? vis('msg') : null, tut: vis('swingTut'), help: vis('meterHelp'), meter: vis('meter'), body: bs && { l: bs.left, t: bs.top, r: bs.right, b: bs.bottom }, skip: { l: skip.left, t: skip.top, r: skip.right, b: skip.bottom }, ball, pin, pts, ctl, hud, sw, mt, W: innerWidth, Hh: innerHeight };
   });
   const hit = (a, b) => a && b && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
   const onPts = (r, pts) => r && pts.some(p => p.x > r.l && p.x < r.r && p.y > r.t && p.y < r.b);
@@ -46,6 +47,10 @@ async function run(browser, v, size) {
     const bad = s.ctl.filter(c => hit({ l: r.l, t: r.t, r: r.r, b: r.b }, c.r)).map(c => c.id); ok(!bad.length, `${tag}: ${n} text is clear of controls and HUD (${bad.join(',')})`);
     ok(r.l >= 0 && r.r <= s.W && r.t >= 0 && r.b <= s.Hh, `${tag}: ${n} text is on screen`);
   }
+  ok(s.mt && s.sw && (v === 'd1280' || v.startsWith('l') ? true : s.mt.t >= s.sw.b) && s.mt.b <= s.Hh, `${tag}: the swing meter is on screen${v === 'd1280' || v.startsWith('l') ? '' : ' and below the SWING button'}`);
+  ok(s.mt && s.mt.b - s.mt.t >= 24, `${tag}: the meter bar is at least 24 px tall (${s.mt && Math.round(s.mt.b - s.mt.t)})`);
+  if (v.startsWith('p')) ok(s.mt.t > s.Hh * .6, `${tag}: the meter is at the bottom of the portrait screen`);
+  { const m = 14, cover = s.hud.filter(o => s.pin.x > o.r.l - m && s.pin.x < o.r.r + m && s.pin.y > o.r.t - m && s.pin.y < o.r.b + m).map(o => o.id); ok(!cover.length, `${tag}: nothing in the top 45% covers the pin area while aiming (${cover.join(',')})`); }
   ok(!hit(s.body, s.skip), `${tag}: step and Skip do not overlap`);
   if (SHOTS) { await page.evaluate(() => { __golf.renderer.render = __golf.renderer.__o; }); await page.waitForTimeout(700); await page.screenshot({ path: path.join(SHOTS, `after-${v}-${size}.png`) }); await page.evaluate(() => { __golf.renderer.render = () => {}; }); }
   // the swing starts: the meter's own step card takes over
