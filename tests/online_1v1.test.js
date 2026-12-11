@@ -3,7 +3,7 @@
    Quick and Front 3 matches played with real shots to the final card on both pages with identical scores, turn order (farther plays, ties to the host), the replay ending at the reported spot,
    a chase seen as a caption on the other side, a dropped connection mid-hole (and an expired one) resyncing, a reload rejoining, hostile or malformed messages, Classic and Family,
    progression counting, and the four viewports (375x667, 390x844, 844x390, 1280x720).
-   Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front3 caption drop reload reloadrace hostile family rematch redteam layout   (none = all)   Needs Playwright; three.js is vendored. */
+   Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front3 caption drop reload reloadrace reloadrun hostile family rematch redteam layout   (none = all)   Needs Playwright; three.js is vendored. */
 const { chromium, devices } = require('playwright'); const path = require('path'), fs = require('fs');
 const { Bus, attachRoom } = require('./lib_online_room'); const { reloadKeepStorage } = require('./lib');
 const URL = 'file://' + path.resolve(__dirname, '..') + '/index.html', SHOTS = path.resolve(__dirname, '..', 'docs', 'shots', 'online-1v1');
@@ -272,6 +272,23 @@ async function reloadrace() { // #196: the host reloads while the guest shoots: 
   const [a, b] = await Promise.all(both.map(snapM));
   ok('reloadrace: the match still finishes (it was stuck for good before the fix) with identical records on both sides', done && a.phase === 'over' && JSON.stringify(a.sc) === JSON.stringify(b.sc) && a.sc.g[0] != null, [a.sc, b.sc]);
   noErr('reloadrace', both); await closeAll(both);
+}
+
+async function reloadrun() { // #196: the host reloads while the guest gets run over by Daisy (a Classic chase): the lost penalty stroke is sent again as the cue it was, not as the last real shot
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
+  await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
+  await driveTo(both, async () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === onlMe() && ONL.M.phase === 'play' && ONL.M.st.g >= 1 && !!ONL.lastShot), 120000);
+  await reloadKeepStorage(host.page); await waitF(host, () => window.__golf); await noRender(host.page, true);
+  const g0 = await E(guest, () => { G.strokes = ONL.M.st[onlMe()] + 1; onlSettleEnc(); return { pend: ONL.pendingShot, st: ONL.M.st[onlMe()] }; });
+  ok('reloadrun: the guest\'s run-over is pending as a cue (not as a shot)', !!g0.pend && g0.pend.cue === true, g0);
+  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await host.page.click('#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
+  const got = await driveTo(both, async () => E(host, st => ONL.M.hole > 0 || ONL.M.st.g >= st, g0.st), 30000);
+  ok('reloadrun: the host\'s record gets the lost penalty stroke (resent as the cue)', got, await E(host, () => ONL.M.st));
+  const cleared = await waitF(guest, () => !ONL.pendingShot, null, 10000).then(() => true, () => false);
+  ok('reloadrun: the guest\'s pending run-over is cleared once the host has it (no resend loop)', cleared, await E(guest, () => ONL.pendingShot));
+  const done = await driveUntil(both, bothFinal, 300000); const [a, b] = await Promise.all(both.map(snapM));
+  ok('reloadrun: the match finishes with identical records', done && a.phase === 'over' && JSON.stringify(a.sc) === JSON.stringify(b.sc), [a.sc, b.sc]);
+  noErr('reloadrun', both); await closeAll(both);
 }
 
 async function reload() {
@@ -593,7 +610,7 @@ async function resync() { // a rejected shot never locks the match: the shooter 
 async function main() {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, reloadrace, hostile, family, rematch, redteam, kick, ux, reach, spinreach, resync, layout };
+  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, reloadrace, reloadrun, hostile, family, rematch, redteam, kick, ux, reach, spinreach, resync, layout };
   const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SECTIONS);
   for (const k of want) { console.log('--- ' + k); try { await SECTIONS[k](); } catch (e) { fails++; console.log('FAIL ' + k + ' threw ' + (e && e.stack || e)); } }
   await browser.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

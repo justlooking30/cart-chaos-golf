@@ -208,7 +208,7 @@ function onlOnState(d) { // the host's record (guest side)
   if (ONL.pendingShot && ONL.M && M.e === ONL.M.e && (M.hole !== ONL.pendingShot.hole || M.st[onlMe()] >= ONL.pendingShot.st || M.phase === 'over')) ONL.pendingShot = null; // (the record has my shot: acknowledged)
   { const ps = ONL.pendingShot, me = onlMe(), old = ONL.M; // a rewind is honoured only for my own shot that the record does not have yet, and only inside the same hole with nothing finished moved back
     if (ONL.forceNext && performance.now() - ONL.forceNext < 5000 && ps && old && M.e === old.e && M.hole === old.hole && M.hole === ps.hole && M.phase === old.phase && old.st[me] >= ps.st && M.st[me] < ps.st && JSON.stringify(M.sc) === JSON.stringify(old.sc) && onlOwnOk(old, M, me)) { ONL.forceNext = 0; ONL.pendingShot = null; ONL.M = M; ONL.rollback = true; onlPersist(); return; } } // (the host refused my last shot: take its record, which can only be behind mine)
-  if (ONL.M && (M.e < ONL.M.e || (M.e === ONL.M.e && M.seq <= ONL.M.seq))) { if (M.e === ONL.M.e && (M.seq < ONL.M.seq || (M.seq === ONL.M.seq && onlLacksMyShot(M))) && ONL.lastShot && performance.now() - (ONL.resentAt || 0) > 1500) { ONL.resentAt = performance.now(); onlSend('shot', ONL.lastShot); } return; } // (ahead of the host: my last shot may not have got there)
+  if (ONL.M && (M.e < ONL.M.e || (M.e === ONL.M.e && M.seq <= ONL.M.seq))) { if (M.e === ONL.M.e && (M.seq < ONL.M.seq || (M.seq === ONL.M.seq && onlLacksMyShot(M))) && (ONL.lastShot || (ONL.pendingShot && ONL.pendingShot.cue)) && performance.now() - (ONL.resentAt || 0) > 1500) { ONL.resentAt = performance.now(); if (ONL.pendingShot && ONL.pendingShot.cue) onlSend('cue', { k: 'runover', hole: ONL.pendingShot.hole, st: ONL.pendingShot.st }); else onlSend('shot', ONL.lastShot); } return; } // (ahead of the host: my last shot may not have got there)
   if (M.phase === 'over' && !G.online) return; // (a match that is already finished: nothing to join)
   if (M.e > (ONL.M ? ONL.M.e + 3 : 50) || M.seq > (ONL.M && ONL.M.e === M.e ? ONL.M.seq + 400 : 2000)) return; // (a record that jumps far ahead is not a real one: it would lock out the real host)
   if (ONL.M ? (ONL.M.e !== M.e && !(ONL.M.phase === 'over' && !ONL.M.why && M.e === ONL.M.e + 1 && onlIsFresh(M) && JSON.stringify(M.set) === JSON.stringify(ONL.M.set))) : (!ONL.restoring && !onlIsFresh(M))) { ONL.mismatch = true; ONL.status = 'Score mismatch, match paused'; return; } // (a new match is only ever an empty one, right after a finished match or at the start)
@@ -480,7 +480,7 @@ function onlReportShot(x) { // my shot has just finished: tell the other side, a
 }
 function onlSettleEnc() { // after Daisy's visit: a run-over adds a stroke the other side has not heard about
   const M = ONL.M, me = onlMe(); if (!M) return;
-  if (M.phase === 'play' && M.hole === G.hole && !M.done[me] && G.strokes === M.st[me] + 1) { onlSend('cue', { k: 'runover', hole: G.hole, st: G.strokes }); ONL.pendingShot = { hole: G.hole, st: G.strokes }; onlApplyStrokes(M, me, G.hole, G.strokes); onlPersist(); if (ONL.role === 'host') onlSendState(); }
+  if (M.phase === 'play' && M.hole === G.hole && !M.done[me] && G.strokes === M.st[me] + 1) { onlSend('cue', { k: 'runover', hole: G.hole, st: G.strokes }); ONL.pendingShot = { hole: G.hole, st: G.strokes, cue: true }; onlApplyStrokes(M, me, G.hole, G.strokes); onlPersist(); if (ONL.role === 'host') onlSendState(); }
 }
 
 /* ---------------- The other player's shot: replay ---------------- */
