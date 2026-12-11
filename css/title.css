@@ -63,3 +63,19 @@ html body #title .tChips .seg button { min-height: 40px; }
 #title .tSecondary:has(#onlineBtn[hidden]) #dailyBtn { grid-column: auto; } /* without Online match, Range and Daily share a row */
 #title .tSecondary #dailyBtn { grid-column: 1 / -1; }
 #title .tSecondary #dailyBtn small { display: block; font-size: calc(12px * var(--ts, 1)); font-weight: 600; opacity: .8; margin-top: 2px; min-height: 1em; }
+
+/* #177: the title panel never leaves a short screen: it scrolls inside itself as a safety net (every control stays reachable), and on short screens the spacing tightens so it normally fits */
+html body #title .tmain { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
+@media (max-height: 700px) {
+  html body #title .tHead h1 { font-size: calc(26px * var(--ts, 1)); } html body #title .tHead .sub { margin: 0 0 6px; }
+  #title .tHead .progLine { min-height: 32px; }
+  #title .tmain[data-primary="play"] #startBtn small { display: none; } #title .tmain[data-primary="play"] #startBtn { min-height: 48px; }
+  #title .tmain[data-primary="quick"] #quickBtn { min-height: 60px; }
+  #title .tmain[data-primary="quick"] #quickBtn small { margin-top: 2px; }
+  #title .tmain[data-primary="play"] #quickBtn { min-height: 40px; }
+  #title .tSecondary { gap: 6px; margin-top: 8px; } #title .tSecondary button.go { min-height: 40px; }
+  #title .tPrimary { gap: 6px; }
+  #title .tChips { margin-top: 6px; } #title .tChips .segRow { margin: 2px 0; } html body #title .tChips .seg button { min-height: 34px; }
+  #title .tOptions { margin-top: 2px; } #title .tOptions > summary { min-height: 34px; }
+  #title .tIcons { margin-top: 2px; } #title .iconBtn { min-height: 42px; }
+}
