@@ -67,7 +67,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focu
 #tl .sub, #tl .kv, #tr .sub, #tr .kv { font-size: calc(var(--hud-min) * var(--ts, 1)); }
 #bagBtn { font-size: calc(var(--hud-min) * var(--ts, 1)); }
 #tl kbd, #tr kbd, #drinkBtn kbd { font-size: calc(var(--hud-min) * var(--ts, 1)); }
-}
 /* desktop: the club card grows (wind, break, Bag button) and the drink button no longer fits under it, so it sits bottom-right where nothing else is */
 html body:not(.driving):not(.touch):not(.ranging) #drinkBtn { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
 

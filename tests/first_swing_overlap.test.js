@@ -53,6 +53,16 @@ async function run(browser, v, size) {
   { const m = 14, cover = s.hud.filter(o => s.pin.x > o.r.l - m && s.pin.x < o.r.r + m && s.pin.y > o.r.t - m && s.pin.y < o.r.b + m).map(o => o.id); ok(!cover.length, `${tag}: nothing in the top 45% covers the pin area while aiming (${cover.join(',')})`); }
   ok(!hit(s.body, s.skip), `${tag}: step and Skip do not overlap`);
   if (SHOTS) { await page.evaluate(() => { __golf.renderer.render = __golf.renderer.__o; }); await page.waitForTimeout(700); await page.screenshot({ path: path.join(SHOTS, `after-${v}-${size}.png`) }); await page.evaluate(() => { __golf.renderer.render = () => {}; }); }
+  { // an online / Paul-match style HUD (class onlPlay, an extra match line in the hole card, a hole banner): no HUD box may overlap another, leave the screen, or cover the pin
+    await page.evaluate(() => { document.body.classList.add('onlPlay'); const tl = document.getElementById('tl'), d = document.createElement('div'); d.className = 'sub'; d.id = '__onlTest'; d.textContent = 'Match: You 1 UP vs Kim'; tl.appendChild(d); showMsg('Hole 2: Test Hole', 'Par 3 · 140 yds', 5); });
+    await page.waitForTimeout(500);
+    const o = await page.evaluate(() => { const ids = ['tl', 'tr', 'golfMenuBtn', 'msg', 'meterWrap', 'tAimL', 'tAimR', 'tClub', 'tSwing', 'drinkBtn', 'bagBtn'], out = [], R = {};
+      for (const id of ids) { const e = document.getElementById(id); if (!e) continue; const cs = getComputedStyle(e); if (e.hidden || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05) continue; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue; if (id === 'meterWrap') { const m = document.getElementById('meter').getBoundingClientRect(); R.meter = m; } R[id] = r; }
+      delete R.meterWrap; const k = Object.keys(R);
+      for (let i = 0; i < k.length; i++) { const a = R[k[i]]; if (a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) out.push(k[i] + ' off screen'); for (let j = i + 1; j < k.length; j++) { const b = R[k[j]]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(k[i] + ' overlaps ' + k[j]); } } return out; });
+    ok(!o.length, `${tag}: online-style HUD (match line, banner): no overlaps (${o.join('; ')})`);
+    await page.evaluate(() => { document.body.classList.remove('onlPlay'); document.getElementById('__onlTest').remove(); const m = document.getElementById('msg'); m.innerHTML = ''; m.style.opacity = 0; __golf.G.msgT = 0; });
+  }
   // the swing starts: the meter's own step card takes over
   await page.keyboard.press('Space');
   await page.waitForFunction(() => __golf.G.meter.phase === 1, null, { timeout: 20000 }).catch(() => {});

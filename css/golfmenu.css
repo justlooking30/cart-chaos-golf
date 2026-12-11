@@ -24,6 +24,7 @@ body.chasing #golfMenuBtn { display: none !important; }
   html[data-text-size="large"] body.touch:not(.ranging):not(.driving) { --mh: 106px; }
   html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) { --mh: 124px; }
   body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 160px); }
+  body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 208px); } /* online: the opponent line makes the hole card taller, so the Menu chip sits lower */
   html[data-text-size="large"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 172px); }
   html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 186px); }
   body.touch:not(.ranging):not(.driving) #swingTut { margin-top: 4px; }
