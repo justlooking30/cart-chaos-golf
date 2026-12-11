@@ -2,7 +2,8 @@
 // Realistic flagstick, flag and cup (#78). Built by loadHole() through buildPin(); the flag waves from the game's wind (wind.js) each frame via flagUpdate().
 // Only free, local assets: the pole bands, the hole-number cloth and the cup are drawn on canvases. Low quality / phones get a simpler version.
 const FLAG_COLS = { coast: 0xffb000, parkland: 0xff2a3a }, FLAG_HOLE_COLS = { 'The Leap': 0xff5200 }; // per course; named holes can override
-const POLE_H = 2.7, FLAG_W = 1.35, FLAG_HT = .84;
+// World units are yards: a real stick is ~7 ft (2.33 yd) with a 20x14 in (.56x.39 yd) flag. This one is a touch cartoonish (2.4 yd, .9x.56 yd) so the number still reads, but it never grows with distance (#181).
+const POLE_H = 2.4, FLAG_W = .9, FLAG_HT = .56, PIN_MARK_FROM = 50, PIN_MARK_FULL = 105;
 const flagState = { cloth: null, geo: null, base: null, group: null, seg: [0, 0], phase: 0, yaw: 0 };
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function poleTex(col) { // alternating white / colour bands along the pole (v runs up the cylinder)
@@ -58,7 +59,7 @@ function flagUpdate(t) {
   const view = Math.atan2(-(gp.z - cam.pos.z), gp.x - cam.pos.x); let m = wrap((w.mph ? Math.atan2(-w.z, w.x) : view + 1.2) - view);
   if (Math.abs(m) <= Math.PI / 2) m = (m < 0 ? -1 : 1) * Math.max(Math.abs(m), .96); else m = (m < 0 ? -1 : 1) * Math.min(Math.abs(m), Math.PI - .96);
   st.yaw = lerpAngle(st.yaw, view + m, .1); st.cloth.rotation.y = st.yaw + Math.sin(t * .6 + st.phase) * .06 * (1 - s * .5);
-  const sc = Math.min(7, 1 + Math.pow(Math.max(0, dist - 40) / 100, 1.35));       // the whole pin grows with distance (about x2 at 150 yd, x4 at 280, x6 from a long tee), so it still reads from the tee
+  const sc = 1 + clamp((dist - 150) / 450, 0, 1) * .35;                              // the pin stays true size: at most +35% from a very long tee (it used to balloon to x7); the pin marker (below) finds it from far away
   st.group.scale.setScalar(sc); st.cup.scale.setScalar(1 / sc); pinMarkUpdate(dist, sc);
   if (dist > (LOWQ ? 260 : 600)) return;                                             // too far to see the ripples: skip the vertex wave
   const p = st.geo.attributes.position, b = st.base, n = p.count, W = FLAG_W, Hh = FLAG_HT, om = 2.4 + 6 * k, amp = .05 + .2 * k, drape = (1 - s) * .38 + .06;
@@ -72,13 +73,13 @@ function flagUpdate(t) {
   p.needsUpdate = true; if (!LOWQ) st.geo.computeVertexNormals();                  // real cloth shading on desktop; phones keep the baked texture shading
 }
 
-/* Pin marker: from far away a small flag icon in the course colour floats above the pin, like the ball marker, and fades out inside ~150 yd */
+/* Pin marker: from far away a small flag icon in the course colour floats above the pin, like the ball marker, and fades out inside ~50 yd */
 const pinMark = document.createElement('div'); pinMark.id = 'pinMark'; pinMark.textContent = '\u2691'; pinMark.setAttribute('aria-hidden', 'true'); $('hud').appendChild(pinMark);
 function pinMarkUpdate(dist, sc) {
-  const show = H && !H.range && !H.drive && (G.state === 'aim' || G.state === 'flight' || G.state === 'paul' || G.state === 'walk') && dist > 150;
+  const show = H && !H.range && (!H.drive || H.isle) && (G.state === 'aim' || G.state === 'flight' || G.state === 'paul' || G.state === 'walk') && dist > PIN_MARK_FROM;
   if (!show) { if (pinMark.style.display !== 'none') pinMark.style.display = 'none'; return; }
   const gp = flagState.group.position, p = project(new V3(gp.x, gp.y + POLE_H * sc + 1.5 * sc, gp.z));
   if (p.behind) { pinMark.style.display = 'none'; return; }
-  pinMark.style.display = 'block'; pinMark.style.left = p.x + 'px'; pinMark.style.top = p.y + 'px'; pinMark.style.opacity = clamp((dist - 150) / 110, 0, 1) * .95;
+  pinMark.style.display = 'block'; pinMark.style.left = p.x + 'px'; pinMark.style.top = p.y + 'px'; pinMark.style.opacity = clamp((dist - PIN_MARK_FROM) / (PIN_MARK_FULL - PIN_MARK_FROM), 0, 1) * .95;
   pinMark.style.color = '#' + flagState.col.toString(16).padStart(6, '0');
 }

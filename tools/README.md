@@ -4,6 +4,12 @@ Scripts used to build Cart Chaos Golf's assets. Install the tooling with `setup_
 add-on (MPFB) with free CC0 and CC-BY asset packs, and the Kokoro text-to-speech model. three.js r128 is vendored in `vendor/three`, so the headless tests need nothing
 from `/opt`.
 
+- `build_clubhouse.py`: builds the Kittiwake Links clubhouse (`models/clubhouse.glb`): a made-up seaside club, all original geometry and painted textures (numpy), no downloaded assets and no real club's name or logo.
+  A one-and-a-half-storey clapboard building with a shingled roof, dormers, chimney and framed windows, a covered veranda (posts, balusters, chairs), steps, a flagstone patio with a low wall,
+  lanterns, tables, umbrellas and planters, the sign (modelled lettering), a flagpole and four parked carts. Parts are named `near_<material>`, `hi_<material>` (small detail, hidden in LOWQ),
+  `far_<material>` (a 2k-triangle stand-in for distance) and an empty `door`. Metres; the front (veranda and patio) is +Z in the GLB. Run
+  `blender -b --factory-startup --python tools/build_clubhouse.py -- OUT.glb [RENDER_DIR]` (`NORENDER=1` skips the previews, `SAMPLES=n`), then
+  `python3 tools/glbslim.py OUT.glb models/clubhouse.glb 512 256 && python3 tools/glb2js.py models/clubhouse.glb`. `js/clubhouse.js` loads it in the background and keeps a procedural stand-in until it is in.
 - `build_daisy.py`: builds Daisy in Blender with MakeHuman and exports a rigged `.glb` and preview renders.
   Run it with `DAISY_H=0.42 HAIR=ponytail01 blender -b --factory-startup --python tools/build_daisy.py -- OUTDIR`.
 - `build_daisy_glb.py`: builds the shipped Daisy (`models/daisy.glb`). Run it with
