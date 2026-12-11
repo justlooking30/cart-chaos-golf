@@ -86,3 +86,10 @@ html body:not(.driving):not(.touch):not(.ranging) #drinkBtn { top: auto; bottom:
 @media (max-height: 520px) { body.touch #meterHelp { font-size: calc(12.5px * var(--ts, 1)); } }
 /* landscape phones (short screens): same 13px text, tighter lines, so the corner cards stay the height they were and the swing meter, bubbles and banners docked under them do not move */
 @media (max-height: 520px) { body.touch #tl .sub, body.touch #tl .kv, body.touch #tr .sub, body.touch #tr .kv { line-height: calc(14px * var(--ts, 1)); } }
+
+/* Settings sections and hints (#177): Sound / Look / Game / Accessibility, hint lines follow Text size, and a fade says there is more below */
+.sheet .sheetBody .setSec { margin: 0 0 14px; padding: 0 0 4px; border-bottom: 1px solid var(--line); }
+.sheet .sheetBody .setSec:last-child { border-bottom: 0; margin-bottom: 0; }
+.sheet .sheetBody .setSec > h3 { position: sticky; top: 0; z-index: 1; margin: 0 0 2px; padding: 6px 0 4px; background: rgb(17, 42, 29); font: 700 calc(13px * var(--ts, 1)) var(--display); letter-spacing: .8px; text-transform: uppercase; color: var(--gold); }
+.sheet .setDesc, #settingsSheet .sub { font-size: calc(13px * var(--ts, 1)); line-height: 1.35; opacity: .85; }
+#settingsSheet .panel.moreBelow .sheetBody::after, .sheet .panel.moreBelow .sheetBody::after { content: ''; display: block; position: sticky; bottom: 0; height: 34px; margin-top: -34px; pointer-events: none; background: linear-gradient(to bottom, rgba(17,42,29,0), rgb(17,42,29) 85%); }

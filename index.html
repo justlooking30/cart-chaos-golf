@@ -96,37 +96,40 @@
     <button type="button" class="modeCard" id="pickFamily"><b>Family / Classic golf</b><span>Calm, friendly golf. Daisy cheers you on, no chasing, no alcohol.</span></button></div>
   </div></div>
   <div id="settingsSheet" class="overlay sheet hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="panel">
-    <h2 id="settingsTitle">Settings</h2><div class="sheetBody">
-    <div class="voiceRow" role="radiogroup" aria-label="Daisy's voice"><span>Daisy's voice</span>
-      <button type="button" class="vbtn" data-v="heart" role="radio">Heart</button><button type="button" class="vbtn" data-v="nicole" role="radio">Nicole</button><button type="button" class="vbtn" data-v="browser" role="radio">Browser</button>
-      <button id="voiceTest" type="button">Test</button></div>
-    <div class="voiceRow" id="browserVoiceRow" hidden><label for="voiceSel">Browser voice</label> <select id="voiceSel"></select></div>
-    <p class="sub" style="margin:2px 0 0">Heart and Nicole are natural AI voices (Kokoro). Browser uses your device's own voices.</p>
-    <div class="courseRow" role="radiogroup" aria-label="Free drive passenger">
-      <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
-      <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
-    </div>
-    <div class="voiceRow" role="radiogroup" aria-label="Text size"><span>Text size</span>
-      <button type="button" class="tsBtn" data-ts="normal" role="radio" aria-checked="true">Normal</button><button type="button" class="tsBtn" data-ts="large" role="radio" aria-checked="false">Large</button><button type="button" class="tsBtn" data-ts="xl" role="radio" aria-checked="false">Extra large</button></div>
-    <div class="voiceRow" role="radiogroup" aria-label="Graphics quality"><span>Graphics</span>
-      <button type="button" class="qBtn" data-q="auto" role="radio">Auto</button><button type="button" class="qBtn" data-q="high" role="radio">High</button><button type="button" class="qBtn" data-q="low" role="radio">Low</button></div>
-    <p class="sub" style="margin:2px 0 0">Low: standard pixel density, harder shadows, less grass and a shorter view. Auto picks Low on phones and small devices. Changing it reloads the game.</p>
-    <div class="setRow"><div class="voiceRow" role="radiogroup" aria-label="Game mode"><span>Game mode</span>
-      <button type="button" class="modeBtn tog" data-mode="chaos" role="radio">Full chaos</button><button type="button" class="modeBtn tog" data-mode="family" role="radio">Family / Classic</button></div>
-      <small class="setDesc">Family is calm golf: Daisy is friendly, with no chasing, no crashes and no alcohol.</small></div>
-    <div id="parentGate" hidden><button type="button" id="parentHold" class="gateBtn">Grown-up check: hold for 3 seconds</button>
-      <small class="setDesc" id="gateHint" role="status"></small>
-      <small class="setDesc">Needed to switch back to Full chaos or to change the adult toggles while Family is on.</small></div>
-    <div class="setRow"><div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
-      <small class="setDesc">Draws the line of your ball's flight.</small></div>
-    <div class="setRow"><div class="voiceRow"><span>Caddy mode</span> <button type="button" id="caddyBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
-      <small class="setDesc">Daisy loads your bag on her cart, hands you each club and wipes it down after every shot. Tap to skip her.</small></div>
+    <h2 id="settingsTitle">Settings</h2><div class="sheetBody" id="settingsBody">
+    <section class="setSec" id="setSound" aria-labelledby="setSoundH"><h3 id="setSoundH">Sound</h3>
     <div class="setRow"><div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" class="tog" role="switch" aria-checked="true">On</button></div>
       <small class="setDesc">Music, effects and Daisy's voice.</small></div>
     <div class="voiceRow" role="radiogroup" aria-label="Music volume"><span>Music</span>
       <button type="button" class="volBtn" data-vol="music" data-lvl="0" role="radio">Off</button><button type="button" class="volBtn" data-vol="music" data-lvl="1" role="radio">Low</button><button type="button" class="volBtn" data-vol="music" data-lvl="2" role="radio">High</button></div>
     <div class="voiceRow" role="radiogroup" aria-label="Effects volume"><span>Effects</span>
       <button type="button" class="volBtn" data-vol="fx" data-lvl="0" role="radio">Off</button><button type="button" class="volBtn" data-vol="fx" data-lvl="1" role="radio">Low</button><button type="button" class="volBtn" data-vol="fx" data-lvl="2" role="radio">High</button></div>
+    <div class="voiceRow" role="radiogroup" aria-label="Daisy's voice"><span>Daisy's voice</span>
+      <button type="button" class="vbtn" data-v="heart" role="radio">Heart</button><button type="button" class="vbtn" data-v="nicole" role="radio">Nicole</button><button type="button" class="vbtn" data-v="browser" role="radio">Browser</button>
+      <button id="voiceTest" type="button">Test</button></div>
+    <div class="voiceRow" id="browserVoiceRow" hidden><label for="voiceSel">Browser voice</label> <select id="voiceSel"></select></div>
+    <p class="sub" style="margin:2px 0 0">Heart and Nicole are natural AI voices (Kokoro). Browser uses your device's own voices.</p>
+    </section>
+    <section class="setSec" id="setLook" aria-labelledby="setLookH"><h3 id="setLookH">Look</h3>
+    <div class="voiceRow" role="radiogroup" aria-label="Graphics quality"><span>Graphics</span>
+      <button type="button" class="qBtn" data-q="auto" role="radio">Auto</button><button type="button" class="qBtn" data-q="high" role="radio">High</button><button type="button" class="qBtn" data-q="low" role="radio">Low</button></div>
+    <p class="sub" style="margin:2px 0 0">Low: standard pixel density, harder shadows, less grass and a shorter view. Auto picks Low on phones and small devices. Changing it reloads the game.</p>
+    <div class="setRow"><div class="voiceRow"><span>Shot tracer</span> <button type="button" id="tracerBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
+      <small class="setDesc">Draws the line of your ball's flight.</small></div>
+        </section>
+    <section class="setSec" id="setGame" aria-labelledby="setGameH"><h3 id="setGameH">Game</h3>
+    <div class="setRow"><div class="voiceRow" role="radiogroup" aria-label="Game mode"><span>Game mode</span>
+      <button type="button" class="modeBtn tog" data-mode="chaos" role="radio">Full chaos</button><button type="button" class="modeBtn tog" data-mode="family" role="radio">Family / Classic</button></div>
+      <small class="setDesc">Family is calm golf: Daisy is friendly, with no chasing, no crashes and no alcohol.</small></div>
+    <div id="parentGate" hidden><button type="button" id="parentHold" class="gateBtn">Grown-up check: hold for 3 seconds</button>
+      <small class="setDesc" id="gateHint" role="status"></small>
+      <small class="setDesc">Needed to switch back to Full chaos or to change the adult toggles while Family is on.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Caddy mode</span> <button type="button" id="caddyBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">Daisy loads your bag on her cart, hands you each club and wipes it down after every shot. Tap to skip her.</small></div>
+    <div class="courseRow" role="radiogroup" aria-label="Free drive passenger">
+      <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
+      <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
+    </div>
     <div class="adultBox"><b>Adult content</b>
       <div class="setRow"><div class="voiceRow"><span>Alcohol &amp; cigars</span> <button type="button" id="alcBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
         <small class="setDesc">Beer, seltzer and cocktails on Daisy's menu, and her cigar offers.</small></div>
@@ -134,6 +137,12 @@
         <small class="setDesc">Crash gags: being thrown from the cart at high speed, plus damage and injuries.</small></div>
       <p class="sub" style="margin:2px 0 0">Or pick Family / Classic above for a family-friendly game.</p></div>
     <div class="setRow"><button type="button" id="replayGuided" class="go alt">Replay tutorial</button><small class="setDesc">Play the guided first hole again.</small></div>
+    </section>
+    <section class="setSec" id="setAccess" aria-labelledby="setAccessH"><h3 id="setAccessH">Accessibility</h3>
+    <div class="voiceRow" role="radiogroup" aria-label="Text size"><span>Text size</span>
+      <button type="button" class="tsBtn" data-ts="normal" role="radio" aria-checked="true">Normal</button><button type="button" class="tsBtn" data-ts="large" role="radio" aria-checked="false">Large</button><button type="button" class="tsBtn" data-ts="xl" role="radio" aria-checked="false">Extra large</button></div>
+      <small class="setDesc">Makes the words in menus, cards and hints bigger. Applies everywhere in the game.</small>
+    </section>
     </div>
     <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
   </div></div>
@@ -182,9 +191,9 @@
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
     <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. What is saved: your voice, passenger, difficulty, graphics quality, text size, sound and music volume, caddy mode and adult-content choices, your best times and scores, your golf stats, goals and chosen ball, tracer and flag, your leaderboard name, your challenge progress, whether a round is in progress and which tips you have already seen.</p>
-    <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-online, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best.</p></details>
+    <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-course, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-online, ccg-partner, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best.</p><p class="priv">Online match, in detail: The room's name starts with ccg-match-, followed by the match code (that is a room name in the claude.ai service, not a key saved on this device). To let a reload rejoin, this device saves the match code, your role, a random id, your nickname and the current match record under ccg-online; it is used for up to 4 hours and is cleared when you leave the match.</p></details>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
-    <p class="priv">The optional online match ("Online match" on the title screen) also exists only in the version that runs on claude.ai, and only works for people claude.ai admits to the game page. While you are in a match it shares, with the one friend you are playing, your nickname (filtered), whether you are ready, whether you play Family or Classic, and each shot's club, aim, power, accuracy, ball positions and result, through the claude.ai room for your match code. Nothing is stored there. This device remembers the code of the last match, so a reload can rejoin it.</p>
+    <p class="priv">The optional online match ("Online match" on the title screen) also exists only in the version that runs on claude.ai, and only works for people claude.ai admits to the game page. While you are in a match it shares, with the one friend you are playing, your nickname (filtered), whether you are ready, whether you play Family or Classic, and each shot's club, aim, power, accuracy, ball positions and result, through the claude.ai room for your match code. Nothing is stored there. This device remembers the last match's code and your nickname for up to 4 hours so a reload can rejoin it, and forgets them when you leave the match.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
     <p class="priv">To erase your data, clear this site's data in your browser or delete the app.</p>
     <p class="sub" style="margin:4px 0 0">The same text is in PRIVACY.md.</p>
@@ -197,26 +206,28 @@
     <div class="tPrimary">
       <button class="go" id="resumeBtn" type="button" hidden>Resume round</button>
       <button class="go" id="quickBtn" title="One short hole with Daisy, about two minutes. A good first game.">Quick round <small>One short hole · about 2 minutes</small><i class="newBadge" id="quickBadge" hidden>New? Start here</i></button>
+      <button class="go" id="startBtn" type="button" title="Start a round with the choices below: length, course and partner.">Play: Front 3 · Cliffside<small></small></button>
     </div>
     <div class="tSecondary" role="group" aria-label="More ways to play">
-      <button class="go alt" id="startBtn" title="A round on the course you pick below. Choose its length under Round options.">Front 3 holes</button>
       <button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button>
       <button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button>
       <button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button>
       <button class="go alt" id="onlineBtn" type="button" hidden>🌐 Online match<small>Play a friend · 1 v 1</small></button>
       <button class="go alt" id="dailyBtn" type="button" title="One seeded Time Trial a day, the same for everyone. Post your time to today's board.">📅 Daily challenge<small></small></button>
     </div>
-    <details class="tOptions" id="tOptions"><summary>Round options <span id="optSummary"></span></summary>
-    <div class="tOpts">
+    <div class="tChips" id="tChips" role="group" aria-label="Your round">
       <div class="segRow"><span class="segLabel">Round</span><div class="seg" role="radiogroup" aria-label="Round length">
         <button type="button" class="lenBtn" data-len="quick" role="radio" aria-checked="false" title="One short Warm-Up hole">Quick</button><button type="button" class="lenBtn on" data-len="front3" role="radio" aria-checked="true" title="The first three holes">Front 3</button><button type="button" class="lenBtn" data-len="full9" role="radio" aria-checked="false" title="All nine holes">Full 9</button></div></div>
       <div class="segRow"><span class="segLabel">Course</span><div class="seg" role="radiogroup" aria-label="Course">
         <button type="button" class="courseBtn" data-course="parkland" role="radio" aria-checked="false" title="Tree-lined holes, a pond and a dogleg">Parkland</button><button type="button" class="courseBtn on" data-course="coast" role="radio" aria-checked="true" title="Clifftop holes over the ocean, cypress and surf">Cliffside</button></div></div>
+      <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
+        <button type="button" class="partnerBtn on" data-partner="solo" role="radio" aria-checked="true" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" aria-checked="false" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
+    </div>
+    <details class="tOptions" id="tOptions"><summary>Level <span id="optSummary"></span></summary>
+    <div class="tOpts">
       <p class="progBests" id="progBests" aria-live="polite"></p>
       <div class="segRow"><span class="segLabel">Level</span><div class="seg" role="radiogroup" aria-label="Difficulty">
         <button type="button" class="diffBtn on" data-diff="easy" role="radio" title="Slow meter, big white zone, gentle curves">Easy</button><button type="button" class="diffBtn" data-diff="normal" role="radio" title="The classic meter">Normal</button><button type="button" class="diffBtn" data-diff="pro" role="radio" title="Fast meter, tiny zone, big hooks and slices">Pro</button></div></div>
-      <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
-        <button type="button" class="partnerBtn on" data-partner="solo" role="radio" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
     </div>
     </details>
     <div class="tIcons" role="group" aria-label="More">

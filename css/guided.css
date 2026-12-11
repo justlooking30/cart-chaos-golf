@@ -1,7 +1,7 @@
 /* Guided first hole (#146): the first-launch offer, the prompt strip and the "You're ready" card. Sizes follow the Text size setting (--ts). */
 
 /* the offer replaces the menu until the player starts the guided hole or skips it */
-body.gOffer #title .tPrimary, body.gOffer #title .tSecondary, body.gOffer #title .tOptions, body.gOffer #title .tIcons { display: none; }
+body.gOffer #title .tPrimary, body.gOffer #title .tSecondary, body.gOffer #title .tOptions, body.gOffer #title .tChips, body.gOffer #title .tIcons { display: none; }
 #guidedOffer { display: grid; gap: 12px; justify-items: center; margin-top: 4px; }
 #guidedOffer[hidden] { display: none; }
 #guidedOffer #guidedGo { margin: 0; width: 100%; min-height: 84px; padding: 8px 12px; background: var(--gold); color: #2b1300; box-shadow: 0 5px 0 #b8860b; font-size: calc(26px * var(--ts, 1)); line-height: 1.1; }

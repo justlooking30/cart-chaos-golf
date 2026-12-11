@@ -105,6 +105,10 @@ function entBegin() {
   if (reduceMotion()) { ENT.state = 'park'; entPark(); entSay(); return; } // reduced motion: a static pose, no drive-in
   ENT.state = 'drive'; cart.pos.copy(ENT.start); cart.h = ENT.h0; placeCart();
 }
+function entReplace() { // the title scene changed course while she is parked: park her again on the new ground
+  if (ENT.state !== 'park' || !ENT.shown) return;
+  const pick = entPickSpot(); ENT.spot = pick.spot; ENT.start = pick.start; ENT.sx = pick.sx; ENT.sy = pick.sy; entFit(pick); entPark();
+}
 function entFinishLeave() { cart.group.visible = false; cart.v = 0; entUnscale(); ENT.shown = false; ENT.state = 'done'; entEl().classList.add('hidden'); }
 function entEnd(hide) { // leaving the title (or skipping): stop the voice and the caption
   ENT.state = 'done'; entEl().classList.add('hidden'); try { stopClip(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
