@@ -41,7 +41,7 @@ Beds are noise or oscillators through filters with slow swells, faded by where y
 | Birdsong (random chirps) | Parkland and the putting gardens, fading near the cliff edge |
 | Surf and gulls | Cliffside, and in Free Drive louder as you near the cliff edge; the secret island |
 | Volcano rumble | The secret island, and in Free Drive louder the nearer the volcano |
-| Flight wind | Cart wings out, rising with speed |
+| Flight bed | Cart wings out. Three styles while the owner decides, `?flysound=a|b|c` in the URL (or `setFlySound('a')`; `audiotest.html` has buttons): **a** swoosh (smooth low-passed noise following airspeed and banking), **b** rocket (low rumbling thrust with soft crackle, swelling on climb/boost, easing on glide), **c** blend (default; light rumble under a quieter swoosh). Take-off and landing sounds match the style. Tune in `FLY_TUNE` / `FLY_MIX` / `flyFrame()` |
 | Skid | Braking hard or swerving fast on the ground |
 | Boat motor | Amphibious cart in the water (the engine also changes timbre) |
 

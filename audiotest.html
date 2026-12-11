@@ -35,8 +35,9 @@ for (const id of Object.keys(MUSIC)) { const t = MUSIC[id], row = document.creat
 function upd() { for (const id in tb) tb[id].classList.toggle('on', !!(SND.cur && SND.cur.id === id && !SND.cur.dead)); }
 $('stinger').onclick = () => { once(); musicStinger(); };
 const mix = {}; SND.force = {};
-for (const [k, label] of [['wind', 'Breeze'], ['birds', 'Birdsong'], ['surf', 'Surf'], ['gulls', 'Gulls'], ['rumble', 'Volcano rumble'], ['fly', 'Flight wind'], ['skid', 'Skid'], ['boat', 'Boat motor']])
+for (const [k, label] of [['wind', 'Breeze'], ['birds', 'Birdsong'], ['surf', 'Surf'], ['gulls', 'Gulls'], ['rumble', 'Volcano rumble'], ['fly', 'Flight bed (pick a style, then this)'], ['skid', 'Skid'], ['boat', 'Boat motor']])
   mk($('amb'), label, b => { SND.force[k] = SND.force[k] ? 0 : 1; b.classList.toggle('on', !!SND.force[k]); });
+for (const k of Object.keys(FLY_STYLES)) mk($('amb'), 'Flight style ' + k.toUpperCase() + ': ' + FLY_STYLES[k], b => { setFlySound(k); b.parentNode.querySelectorAll('[data-fly]').forEach(x => x.classList.toggle('on', x === b)); sfx.takeoff(); SND.force.fly = 1; SND.flyDemo = true; }).dataset.fly = k;
 for (const [c, n] of [['wood', 'Driver / wood'], ['iron', 'Iron'], ['wedge', 'Wedge'], ['putter', 'Putter']]) mk($('clubs'), 'Hit: ' + n, () => { const o = window.clubKind; window.clubKind = () => c; try { c === 'putter' ? sfx.putt() : sfx.thwack(); } finally { window.clubKind = o; } });
 for (const k of ['turf', 'rough', 'green', 'sand', 'water']) mk($('lands'), 'Land: ' + k, () => landSound(k, 1));
 for (const n of Object.keys(sfx)) mk($('fx'), n, () => sfx[n]());
