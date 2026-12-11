@@ -117,7 +117,7 @@ function hit(power, acc) {
   } else {
     let lie = (SURF[lieS] && SURF[lieS].lie) || 1; if (lieS === 'bunker' && club.name === 'Sand Wedge') lie = .92;
     let carry = clubCarry(G.club) * power * lie; if (sim.shank) carry *= .5;
-    sim.spin = spinOf(club, lieS, power, err, sim.shank); sim.dir = dir.clone(); sim.fmax = 0; sim.back = 0;
+    sim.spin = spinOf(club, lieS, power, err, sim.shank) * (G.pturn ? .5 : 1); sim.dir = dir.clone(); sim.fmax = 0; sim.back = 0; // (Paul's contact is less crisp: half the spin)
     const th = (club.loft + sim.spin * 3) * Math.PI / 180; const v = Math.sqrt(carry * GRAV / Math.sin(2 * th)); // spin lifts the ball: a slightly higher, steeper flight with the same carry (the launch is re-solved for the same range)
     sim.vel.copy(dir).multiplyScalar(v * Math.cos(th)); sim.vel.y = v * Math.sin(th);
     const t = 2 * v * Math.sin(th) / GRAV;

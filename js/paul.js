@@ -653,7 +653,7 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
   let power, acc;
   if (G.club === PUTTER) { power = clamp((dAdj + .45) * (1 + gauss() * .09) / clubCarry(G.club), .04, 1); acc = gauss() * .028; }
   else {
-    power = clamp(dAdj / (clubCarry(G.club) * lie) * (H.carry ? (G.strokes === 0 ? .96 : 1.05) : 1), .05, 1) * (1 + gauss() * .035 * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
+    power = clamp(dAdj / (clubCarry(G.club) * lie) * (H.carry ? (G.strokes === 0 ? .96 : 1.05) : 1), .05, 1) * (1 + gauss() * .035 * (G.diff === 'easy' ? 1.6 : 1) * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
     let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
     acc = gauss() * sd;
   }
