@@ -84,8 +84,8 @@ async function finalCase(vw, ts) {
       return chk(p, '#card .panel');
     })();
     ok(`${label}: card text sits above its buttons, nothing overlaps or clips`, !bad.length, bad);
-    const txt = await E(p, () => { const c = document.querySelector('#card .cardScroll'), b = document.querySelector('#card .panel .go'); const s = c.querySelector('p.match'); if (!s) return 'noline'; s.scrollIntoView({ block: 'end' }); const r = s.getBoundingClientRect(), br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); return (r.bottom <= cr.bottom + 1 && r.top >= cr.top - 1 && r.bottom <= br.top + 1) ? '' : 'result line not fully visible above the buttons ' + [r.top, r.bottom, cr.top, cr.bottom, br.top].map(Math.round); });
-    ok(`${label}: the result line can be fully read above the buttons`, txt === '', txt);
+    const txt = await E(p, () => { const c = document.querySelector('#card .cardScroll'), b = document.querySelector('#card .panel .go'); const s = c.querySelector('p.match'); if (!s) return 'noline'; c.scrollTop = 0; const r = s.getBoundingClientRect(), br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); return (r.bottom <= cr.bottom + 1 && r.top >= cr.top - 1 && r.bottom <= br.top + 1) ? '' : 'result line not fully visible above the buttons ' + [r.top, r.bottom, cr.top, cr.bottom, br.top].map(Math.round); });
+    ok(`${label}: the result line is visible without scrolling, above the buttons`, txt === '', txt);
     if (['win', 'tie'].includes(kind) && role === 'guest' || kind === 'left' && role === 'host') await shot(p, `final-${LEN}-${kind}-${role}-${vw}-${ts}`);
   }
   await p.ctx.close();
