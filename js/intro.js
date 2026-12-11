@@ -35,8 +35,8 @@ body.introOn #title,body.introOn #hud{opacity:0!important;pointer-events:none!im
   el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); INTRO.end('tap'); });
   el.addEventListener('click', e => { e.stopPropagation(); INTRO.end('tap'); });
   INTRO.onKey = e => { if (!INTRO.active) return; if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter' || e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); INTRO.end('key'); } };
-  window.addEventListener('keydown', INTRO.onKey, true);
 };
+// (the key handler is registered by the boot script in index.html, so it runs before every other keydown handler)
 INTRO.begin = () => {
   if (INTRO.played || !INTRO.should()) return false;
   INTRO.played = true; introLS.set('ccg-intro-seen', '1');
@@ -49,7 +49,7 @@ INTRO.begin = () => {
 INTRO.end = reason => {
   if (!INTRO.active) return; INTRO.active = false; INTRO.ended = true; INTRO.reason = reason || 'done'; INTRO.endedAt = performance.now();
   if (INTRO.el) { INTRO.el.classList.add('out'); setTimeout(() => { try { INTRO.el.remove(); } catch (e) {} INTRO.el = null; }, 700); }
-  window.removeEventListener('keydown', INTRO.onKey, true); document.body.classList.remove('introOn');
+  document.body.classList.remove('introOn');
 };
 // called from the title branch of the main loop in place of the idle pan; t = game clock. Returns true while it owns the camera.
 INTRO.cam = (dt, t) => {

@@ -46,11 +46,11 @@ body.introOn #loadPill{display:none}
   C.models = function () { var t = 0, g = 0; C.want.forEach(function (n) { t += C.size[n] || 1; g += Math.min(C.got[n] || 0, C.size[n] || 1); }); return t ? g / t : 1; };
   C.render = function () { var p = .5 * (C.sTotal ? C.sDone / C.sTotal : 0) + .5 * C.models(); if (p > C.prog) C.prog = Math.min(1, p);
     var b = document.getElementById('loadBar'); if (b) b.style.width = Math.max(3, Math.round(C.prog * 100)) + '%'; };
+  window.addEventListener('keydown', function (e) { if (typeof INTRO !== 'undefined' && INTRO.onKey) INTRO.onKey(e); }, true); // the intro's Esc / Space / Enter skip: first in line
   C.want.forEach(function (n) { C.load(n).catch(function () {}); }); // start now: they download while the scripts do
   var tips = ['Tap SWING once to start, again to set power, and a third time in the white zone.', 'Hit a good shot and Daisy rolls up to cheer. Hit a bad one and she cheers you up.', 'Paul is calm, dry, and still holding on.', 'Rotate your phone to landscape if the controls feel cramped.', 'Free drive: no golf, just the cart and the open course.', 'The driving range has unlimited balls.', 'Not every green is on the map. Keep an eye on the horizon.', 'Switch between Full chaos and Family / Classic any time in Settings.', 'Look at the green before you putt: slopes bend the ball.', 'Daisy’s cart carries more than drinks.'];
   var ti = Math.floor(Math.random() * tips.length), el = null, tm = 0;
   function show() { el = el || document.getElementById('loadTip'); if (!el) return; el.textContent = tips[ti++ % tips.length]; }
-  document.addEventListener('DOMContentLoaded', function () {}, { once: true });
   show(); tm = setInterval(function () { el = el || document.getElementById('loadTip'); if (!el || el.closest('[hidden]')) return; el.classList.add('out'); setTimeout(function () { show(); el.classList.remove('out'); }, 350); }, 3600);
   C.stopTips = function () { clearInterval(tm); };
   C.render();

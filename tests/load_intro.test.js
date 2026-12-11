@@ -40,8 +40,8 @@ async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false
   for (const how of ['tap', 'esc', 'skipBtn', 'space']) {
     const first = await open(browser, { qs: '?intro=auto' });
     await first.page.waitForFunction(() => typeof INTRO !== 'undefined' && INTRO.active, null, { timeout: 120000 });
-    const st = await first.page.evaluate(() => ({ titleUsable: LOAD.finished, ready: LOAD.ready, seen: localStorage.getItem('ccg-intro-seen'), ovl: !!document.getElementById('intro'), titleHidden: getComputedStyle(document.getElementById('title')).opacity }));
-    ok(st.titleUsable && st.ovl && st.seen === '1' && st.titleHidden === '0', `intro(${how}): plays on first launch; title already usable underneath (ready=${st.ready})`);
+    const st = await first.page.evaluate(() => ({ titleUsable: LOAD.finished, ready: LOAD.ready, seen: localStorage.getItem('ccg-intro-seen'), ovl: !!document.getElementById('intro'), titleHidden: document.body.classList.contains('introOn') }));
+    ok(st.titleUsable && st.ovl && st.seen === '1' && st.titleHidden, `intro(${how}): plays on first launch; title already usable underneath (ready=${st.ready})`);
     if (how === 'tap') await first.page.mouse.click(195, 400); else if (how === 'esc') await first.page.keyboard.press('Escape'); else if (how === 'space') await first.page.keyboard.press('Space'); else await first.page.click('#intro .skip');
     await first.page.waitForFunction(() => !INTRO.active, null, { timeout: 5000 });
     const en = await first.page.evaluate(() => ({ r: INTRO.reason, state: G.state, ovl: !!document.getElementById('intro'), op: getComputedStyle(document.getElementById('title')).opacity }));
@@ -56,7 +56,7 @@ async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false
     ok(!first.errs.length, `intro(${how}): no JS errors ${first.errs.join('|').slice(0, 200)}`); await first.ctx.close();
   }
   { // it ends by itself and lands on the title camera; Daisy's entrance waits for it
-    const f = await open(browser, { qs: '?intro=1' }); await f.page.waitForFunction(() => INTRO.played && !INTRO.active && INTRO.reason === 'done', null, { timeout: 180000 });
+    const f = await open(browser, { qs: '?intro=1' }); await f.page.waitForFunction(() => typeof INTRO !== 'undefined' && INTRO.played && !INTRO.active && INTRO.reason === 'done', null, { timeout: 180000 });
     ok(true, 'intro: ends on its own after its duration'); await f.page.waitForFunction(() => LOAD.ready, null, { timeout: 180000 }); await f.page.waitForFunction(() => ENT.state !== 'wait', null, { timeout: 120000 }).catch(() => {});
     ok(await f.page.evaluate(() => ENT.state !== 'wait'), "Daisy's entrance runs after the intro"); await f.ctx.close();
   }

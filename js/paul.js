@@ -468,7 +468,7 @@ function daisyOutfit() {
   if (want) DAISY.glb = want;
   DAISY.outfit = want && want === DAISY_FAM.glb ? 'family' : 'standard';
 }
-if (famOn()) LOAD.after.push(ensureDaisyModel); else ensureDaisyModel(); // Daisy is in every mode: queued until the title is up (LOAD.start); in Family mode her everyday outfit loads after the models
+if (!famOn()) ensureDaisyModel(); // queued until the title is up (LOAD.start). Family mode loads only her Family outfit: the everyday one is fetched the first time Classic is picked (famApply) or the island needs it (#186)
 
 /* ---------- Paul's voice: recorded Kokoro clips (voices/voice-paul.js), else a male browser voice ---------- */
 const PAUL_LINES = {

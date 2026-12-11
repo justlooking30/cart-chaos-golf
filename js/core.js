@@ -80,7 +80,7 @@ document.addEventListener('click', e => {
   e.stopImmediatePropagation(); e.preventDefault(); b.__loadHeld = true; LOAD.gate(() => { b.__loadHeld = false; b.click(); });
 }, true);
 window.addEventListener('keydown', e => {
-  if (LOAD.ready || (window.INTRO && INTRO.active) || (e.code !== 'Space' && e.code !== 'Enter') || typeof G === 'undefined' || G.state !== 'title' || (e.target && /^(BUTTON|SELECT|INPUT)$/.test(e.target.tagName))) return;
+  if (LOAD.ready || (typeof INTRO !== 'undefined' && INTRO.active) || (e.code !== 'Space' && e.code !== 'Enter') || typeof G === 'undefined' || G.state !== 'title' || (e.target && /^(BUTTON|SELECT|INPUT)$/.test(e.target.tagName))) return;
   if (document.querySelector('#title .sheet:not(.hidden)') || !document.getElementById('premise').classList.contains('hidden') || document.body.classList.contains('gOffer')) return; // (the first-launch offer has its own Space / Enter handler, js/guided.js)
   try { if (typeof audioInit === 'function' && !AC) audioInit(); } catch (err) {} // this tap is the first gesture: music must still start on it, even though the handler that would normally do it is skipped
   e.stopImmediatePropagation(); e.preventDefault(); LOAD.gate(() => startGame());
