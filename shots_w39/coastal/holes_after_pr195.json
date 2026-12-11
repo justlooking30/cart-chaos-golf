@@ -1,0 +1,704 @@
+[
+ {
+  "course": "parkland",
+  "hole": 1,
+  "name": "The Welcome Mat",
+  "par": 4,
+  "cs": 1,
+  "len": 352,
+  "teeY": 15.9,
+  "knoll": [
+   0,
+   -10,
+   95,
+   16
+  ],
+  "maxSlope": 0.48,
+  "minWaterLeft": 34,
+  "minWaterRight": 26,
+  "landing": [
+   [
+    44,
+    30
+   ],
+   [
+    70,
+    68
+   ],
+   [
+    70,
+    68
+   ],
+   [
+    70,
+    64
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 36,
+  "treeBad": 4
+ },
+ {
+  "course": "parkland",
+  "hole": 2,
+  "name": "Splash Zone",
+  "par": 3,
+  "cs": -1,
+  "len": 166,
+  "teeY": 15,
+  "knoll": [
+   0,
+   -10,
+   95,
+   16
+  ],
+  "maxSlope": 0.44,
+  "minWaterLeft": 50,
+  "minWaterRight": 70,
+  "landing": [
+   [
+    50,
+    70
+   ],
+   [
+    50,
+    70
+   ],
+   [
+    52,
+    70
+   ],
+   [
+    52,
+    70
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 28,
+  "treeBad": 0
+ },
+ {
+  "course": "parkland",
+  "hole": 3,
+  "name": "Cart Path Carnage",
+  "par": 5,
+  "cs": 1,
+  "len": 515,
+  "teeY": 16.4,
+  "knoll": [
+   0,
+   -10,
+   95,
+   16
+  ],
+  "maxSlope": 0.48,
+  "minWaterLeft": 4,
+  "minWaterRight": 18,
+  "landing": [
+   [
+    4,
+    34
+   ],
+   [
+    70,
+    42
+   ],
+   [
+    66,
+    50
+   ],
+   [
+    70,
+    58
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 78,
+  "treeBad": 12
+ },
+ {
+  "course": "parkland",
+  "hole": 4,
+  "name": "Lily Pad",
+  "par": 3,
+  "cs": 1,
+  "len": 152,
+  "teeY": 16.2,
+  "knoll": [
+   0,
+   -10,
+   95,
+   16
+  ],
+  "maxSlope": 0.46,
+  "minWaterLeft": 0,
+  "minWaterRight": 0,
+  "landing": [
+   [
+    70,
+    18
+   ],
+   [
+    70,
+    18
+   ],
+   [
+    70,
+    4
+   ],
+   [
+    22,
+    2
+   ]
+  ],
+  "onWater": true,
+  "nTrees": 48,
+  "treeBad": 2
+ },
+ {
+  "course": "parkland",
+  "hole": 5,
+  "name": "Twin Pines",
+  "par": 4,
+  "cs": -1,
+  "len": 378,
+  "teeY": 21.5,
+  "knoll": [
+   0,
+   -10,
+   105,
+   22
+  ],
+  "maxSlope": 0.58,
+  "minWaterLeft": 48,
+  "minWaterRight": 70,
+  "landing": [
+   [
+    48,
+    70
+   ],
+   [
+    48,
+    70
+   ],
+   [
+    50,
+    70
+   ],
+   [
+    50,
+    70
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 47,
+  "treeBad": 0
+ },
+ {
+  "course": "parkland",
+  "hole": 6,
+  "name": "Over the Top",
+  "par": 3,
+  "cs": 1,
+  "len": 172,
+  "teeY": 17.8,
+  "knoll": [
+   0,
+   -10,
+   98,
+   18
+  ],
+  "maxSlope": 0.51,
+  "minWaterLeft": 36,
+  "minWaterRight": 44,
+  "landing": [
+   [
+    36,
+    50
+   ],
+   [
+    70,
+    58
+   ],
+   [
+    70,
+    44
+   ],
+   [
+    70,
+    54
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 24,
+  "treeBad": 1
+ },
+ {
+  "course": "parkland",
+  "hole": 7,
+  "name": "Gambler's Cut",
+  "par": 4,
+  "cs": 1,
+  "len": 269,
+  "teeY": 11.9,
+  "knoll": [
+   0,
+   -10,
+   90,
+   11
+  ],
+  "maxSlope": 0.48,
+  "minWaterLeft": 70,
+  "minWaterRight": 24,
+  "landing": [
+   [
+    70,
+    24
+   ],
+   [
+    70,
+    52
+   ],
+   [
+    70,
+    48
+   ],
+   [
+    70,
+    50
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 51,
+  "treeBad": 0
+ },
+ {
+  "course": "parkland",
+  "hole": 8,
+  "name": "Timber Run",
+  "par": 4,
+  "cs": -1,
+  "len": 414,
+  "teeY": 16.1,
+  "knoll": [
+   0,
+   -10,
+   95,
+   16
+  ],
+  "maxSlope": 0.57,
+  "minWaterLeft": 10,
+  "minWaterRight": 22,
+  "landing": [
+   [
+    22,
+    70
+   ],
+   [
+    44,
+    22
+   ],
+   [
+    42,
+    70
+   ],
+   [
+    46,
+    70
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 70,
+  "treeBad": 4
+ },
+ {
+  "course": "parkland",
+  "hole": 9,
+  "name": "Bogey Falls",
+  "par": 5,
+  "cs": 1,
+  "len": 540,
+  "teeY": 21.4,
+  "knoll": [
+   0,
+   -10,
+   105,
+   22
+  ],
+  "maxSlope": 0.51,
+  "minWaterLeft": 70,
+  "minWaterRight": 22,
+  "landing": [
+   [
+    70,
+    70
+   ],
+   [
+    70,
+    22
+   ],
+   [
+    70,
+    32
+   ],
+   [
+    70,
+    54
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 62,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 1,
+  "name": "Gull's Rest",
+  "par": 4,
+  "cs": 1,
+  "len": 376,
+  "teeY": 15.5,
+  "knoll": [
+   0,
+   -10,
+   90,
+   16
+  ],
+  "maxSlope": 0.54,
+  "minWaterLeft": 70,
+  "minWaterRight": 40,
+  "landing": [
+   [
+    70,
+    48
+   ],
+   [
+    70,
+    44
+   ],
+   [
+    70,
+    42
+   ],
+   [
+    70,
+    42
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 123,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 2,
+  "name": "The Leap",
+  "par": 3,
+  "cs": 1,
+  "len": 142,
+  "teeY": 9.8,
+  "knoll": [
+   0,
+   -8,
+   50,
+   11
+  ],
+  "maxSlope": 0.76,
+  "minWaterLeft": 0,
+  "minWaterRight": 0,
+  "landing": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    70,
+    2
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 22,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 3,
+  "name": "Long Shore",
+  "par": 5,
+  "cs": 1,
+  "len": 521,
+  "teeY": 17.5,
+  "knoll": [
+   0,
+   -10,
+   90,
+   18
+  ],
+  "maxSlope": 0.51,
+  "minWaterLeft": 70,
+  "minWaterRight": 30,
+  "landing": [
+   [
+    70,
+    38
+   ],
+   [
+    70,
+    44
+   ],
+   [
+    70,
+    50
+   ],
+   [
+    70,
+    56
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 174,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 4,
+  "name": "Tern Point",
+  "par": 4,
+  "cs": 1,
+  "len": 338,
+  "teeY": 18.2,
+  "knoll": [
+   0,
+   -10,
+   90,
+   18
+  ],
+  "maxSlope": 0.58,
+  "minWaterLeft": 70,
+  "minWaterRight": 32,
+  "landing": [
+   [
+    70,
+    34
+   ],
+   [
+    70,
+    32
+   ],
+   [
+    70,
+    32
+   ],
+   [
+    70,
+    40
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 127,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 5,
+  "name": "Shell Beach",
+  "par": 3,
+  "cs": 1,
+  "len": 127,
+  "teeY": 15.8,
+  "knoll": [
+   0,
+   -6,
+   80,
+   16
+  ],
+  "maxSlope": 0.51,
+  "minWaterLeft": 70,
+  "minWaterRight": 36,
+  "landing": [
+   [
+    70,
+    44
+   ],
+   [
+    70,
+    42
+   ],
+   [
+    70,
+    40
+   ],
+   [
+    70,
+    38
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 88,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 6,
+  "name": "Heron Dunes",
+  "par": 4,
+  "cs": 1,
+  "len": 348,
+  "teeY": 18.6,
+  "knoll": [
+   0,
+   -10,
+   90,
+   18
+  ],
+  "maxSlope": 0.66,
+  "minWaterLeft": 70,
+  "minWaterRight": 48,
+  "landing": [
+   [
+    70,
+    60
+   ],
+   [
+    70,
+    54
+   ],
+   [
+    70,
+    50
+   ],
+   [
+    70,
+    50
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 132,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 7,
+  "name": "Mussel Cove",
+  "par": 3,
+  "cs": 1,
+  "len": 165,
+  "teeY": 7.1,
+  "knoll": [
+   0,
+   -8,
+   50,
+   7
+  ],
+  "maxSlope": 0.58,
+  "minWaterLeft": 0,
+  "minWaterRight": 0,
+  "landing": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 42,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 8,
+  "name": "Gannet Head",
+  "par": 4,
+  "cs": 1,
+  "len": 332,
+  "teeY": 11.8,
+  "knoll": [
+   0,
+   -10,
+   80,
+   12
+  ],
+  "maxSlope": 0.46,
+  "minWaterLeft": 0,
+  "minWaterRight": 0,
+  "landing": [
+   [
+    70,
+    8
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 129,
+  "treeBad": 0
+ },
+ {
+  "course": "coast",
+  "hole": 9,
+  "name": "Cormorant Bay",
+  "par": 5,
+  "cs": 1,
+  "len": 488,
+  "teeY": 11.8,
+  "knoll": [
+   0,
+   -10,
+   85,
+   11
+  ],
+  "maxSlope": 0.46,
+  "minWaterLeft": 0,
+  "minWaterRight": 0,
+  "landing": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "onWater": false,
+  "nTrees": 172,
+  "treeBad": 0
+ }
+]
