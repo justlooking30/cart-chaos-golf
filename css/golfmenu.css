@@ -17,12 +17,12 @@ body.chasing #golfMenuBtn { display: none !important; }
 /* Swing meter (#180): on phones it sits at the very bottom, under the aim / CLUB / SWING buttons and inside the home-indicator inset, so the top of the screen shows only the
    hole and club cards and the scene. The buttons (and the drink button) move up by --mh to make room; the help line (or the guided step) sits just above the bar. */
 @media (orientation: portrait) and (max-width: 520px) {
-  body.touch:not(.ranging):not(.driving) { --mh: 80px; }
+  body.touch:not(.ranging):not(.driving) { --mh: 92px; }
   body.touch:not(.ranging):not(.driving) #meterWrap { top: auto; bottom: max(8px, var(--sab, 0px)); }
   body.touch:not(.ranging):not(.driving) #tAimL, body.touch:not(.ranging):not(.driving) #tAimR, body.touch:not(.ranging):not(.driving) #tSwing { bottom: calc(var(--iy) + var(--mh)); }
   body.touch:not(.ranging):not(.driving) #tClub { bottom: calc(var(--iy) + var(--mh) + 14px); }
-  html[data-text-size="large"] body.touch:not(.ranging):not(.driving) { --mh: 94px; }
-  html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) { --mh: 112px; }
+  html[data-text-size="large"] body.touch:not(.ranging):not(.driving) { --mh: 106px; }
+  html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) { --mh: 124px; }
   body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 160px); }
   html[data-text-size="large"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 172px); }
   html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 186px); }
