@@ -95,3 +95,20 @@ Putt exemptions, looked at for a cheap cheat: none beyond what other clubs alrea
 `tests/redteam_backspin.test.js`: 14 658 shots (every club, six lies, five landing surfaces, powers 0 to Infinity and NaN, six contacts) on flat test ground, plus cup and water cases and 93 approach shots on every real hole.
 Result: nothing non-finite, nothing thrown, every ball at rest within 12.3 s of rolling (the roll limit is 30 s), deepest draw-back 4.50 yd (the cap), the same shot gives the same result whatever `Math.random` returns, and **0 of the honest shots were refused by the online plausibility check** (`onlShotOk`), so spin cannot cause a resync loop; spin only shortens a shot, and a draw-back keeps the ball on the aimed line. A ball that draws back over the cup is holed once; one that backs up off a green into water is a single water result.
 Findings: none that is exploitable. Observations: in real play (an aimed approach at the pin with the power a player would use) the banner "Spin! Checks up" showed on 0 of 63 green landings, and the deepest draw-back on a real green was 1.6 yd; the visible draw-back needs a full-power wedge from the fairway onto a green (3 to 4.5 yd, shown by `tests/backspin.test.js`).
+
+## Online lobby and final card layout (PR #191, `claude/online-landscape` at e7b3d1c)
+
+`js/online.js` diff checked: only DOM structure changes (the lobby `onlLobby` / `onlMain` / `onlFoot` wrappers, buttons moved into the footer, the result line prepended to the final card). No message, pin, validation, rate or state code is touched.
+
+Suites on the merged tree (main already included): online_landscape 414/414, online_1v1 all passed, redteam_online (A to H) all passed, smoke 10/10, msg_queue (MQ_VIEWS=l844) 72/72.
+
+`tests/redteam_landscape.test.js` plays **real** two-page matches through the shim (real shots, real scores, not a made-up record) at 844x390, 667x375 and 390x844, Normal, Large and XL text, and checks that every control is wholly on screen and tappable (the element at its centre is itself), nothing overlaps, and on the final card the result line is above the table, whole and not covered: 142/142 (lobby alone, a lookup that finds nothing with Cancel, joined, ready, Remove player, Rejoin after a reload, a real match to the final card on both pages, a real "left the match", and real win, loss and halved results). Real 3-hole matches at 667x375, 844x390 and 390x844 XL, and a real 9-hole match at 667x375 XL: 40/40. Screenshots: `docs/shots/redteam-landscape/`.
+
+The clipped "Halved." and the result line hidden behind Rematch are **fixed** in real matches: the result line and verdict are whole above the table in every combination tried.
+
+Findings (layout, not security):
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| L1 | **The difficulty (Level) row is below the fold on short landscape phones at larger text.** At 844x390 XL, 667x375 Large and 667x375 XL the lobby panel scrolls by 54 to 91 px and the Level row (and at 667x375 XL the Round row too) is cut off in the first view; it is reachable by scrolling the panel, and the buttons stay in view in the right column, but there is no scroll cue. Portrait and Normal text fit. Only the host can change the level. Test: `FIT=1 VIEWS=l844,l667,p390,p375 node tests/redteam_landscape.test.js` (6 of 24 first-view checks fail). See `fit-host-l667-xl.png`. | Low to medium | **OPEN** |
+| L2 | The score table on the final card is a 2-row window at 667x375 XL (a 3- or 9-hole match shows two rows and the Total row only after scrolling), with no scroll cue. The verdict is above it, so the result is never hidden. | Low | OPEN (cosmetic) |
+| L3 | The translucent final card lets the match message behind it ("Par / Kimberly: 4 strokes") show through as faint text over the table. | Low | OPEN (cosmetic, may pre-date the change) |
