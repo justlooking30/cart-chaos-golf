@@ -1,0 +1,1 @@
+Flight sound options for PR #174, same 26 s flight in each: wings out at 1 s, boosted climb to 8 s, glide, bank left (12-15 s), bank right (15-18 s), glide down, wings fold at 23.3 s. a = swoosh, b = rocket, c = blend (default), 174-current = the bed currently in PR #174. All +6 dB for audibility, same gain on each. Preview only. Not heard by a person.
