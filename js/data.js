@@ -68,10 +68,10 @@ const CLUBS = [ // carry = nominal full-swing yards on Normal (see clubCarry() f
   { name: '6 Iron', carry: 165, loft: 21, spin: 0.36 },
   { name: '7 Iron', carry: 155, loft: 24, spin: 0.48 },
   { name: '8 Iron', carry: 145, loft: 28, spin: 0.6 },
-  { name: '9 Iron', carry: 135, loft: 32, spin: 0.72 },
-  { name: 'Pitching Wedge', carry: 120, loft: 38, spin: 0.84 },
-  { name: 'Gap Wedge', carry: 105, loft: 44, spin: 0.93 },
-  { name: 'Sand Wedge', carry: 85, loft: 50, spin: 1 },
+  { name: '9 Iron', carry: 135, loft: 32, spin: 0.76 },
+  { name: 'Pitching Wedge', carry: 120, loft: 38, spin: 0.8 },
+  { name: 'Gap Wedge', carry: 105, loft: 44, spin: 0.9 },
+  { name: 'Sand Wedge', carry: 85, loft: 50, spin: 0.95 },
   { name: 'Putter', carry: 40, loft: 0, spin: 0 },
 ];
 const PUTTER = CLUBS.length - 1;
@@ -88,7 +88,7 @@ const SURF = {
 };
 const SPIN_LIE = { tee: 1, fairway: 1, green: 1, fringe: .55, rough: .12, bunker: .1, ob: 0, water: 0 }; // how much of a club's spin survives the lie it is hit from (rough and sand kill it)
 const SPIN_LAND = { green: 1, tee: .6, fairway: .6, fringe: .3, rough: 0, bunker: 0, water: 0, ob: 0 }; // how much of it grips the surface the ball lands on (a firm green most)
-const SPIN_DECAY = { green: 1.1, tee: 1.6, fairway: 1.6, fringe: 7, rough: 14, bunker: 99, water: 99, ob: 99 }; // 1/s: spin dies as the ball rolls (rough and fringe kill it)
+const SPIN_DECAY = { green: .85, tee: 1.3, fairway: 1.3, fringe: 7, rough: 14, bunker: 99, water: 99, ob: 99 }; // 1/s: spin dies as the ball rolls (rough and fringe kill it)
 const SPIN_PULL = .25, SPIN_ACC = 40; // live spin above SPIN_PULL pulls a rolling ball back toward the shooter at (spin - SPIN_PULL) x SPIN_ACC yd/s^2
 const SPIN_BACK_MAX = 4.5; // yards: the farthest a ball can spin back, however much spin
 const SURF_IDS = [[0, 'rough'], [30, 'tee'], [60, 'fairway'], [110, 'fringe'], [160, 'green'], [210, 'bunker'], [250, 'water']];

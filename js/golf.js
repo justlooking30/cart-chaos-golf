@@ -97,7 +97,7 @@ function updateMeter(dt) {
 
 function spinOf(club, lieS, power, err, shank) { // backspin 0..1 of a shot: the club's own spin, cut by the lie (rough and sand kill it), scaled by power and by contact (a mishit or shank has little). Deterministic: no randomness.
   if (!club.spin || shank) return 0;
-  return club.spin * (SPIN_LIE[lieS] == null ? 1 : SPIN_LIE[lieS]) * Math.pow(clamp(power, 0, 1), 1.3) * (1 - .5 * Math.abs(err));
+  return club.spin * (SPIN_LIE[lieS] == null ? 1 : SPIN_LIE[lieS]) * (.55 + .45 * clamp(power, 0, 1)) * (1 - .5 * Math.abs(err));
 }
 
 function hit(power, acc) {
@@ -206,7 +206,7 @@ function ballStop(res) {
   else if (s.shank) { good = false; title = 'SHANK!'; sub = 'That one went sideways'; }
   else if (surf === 'bunker') { good = false; title = 'In the sand'; sub = 'Bunker'; }
   else if (s.tree) { good = false; title = 'Timber!'; sub = 'You hit a tree'; }
-  else if (s.back >= 2 && surf === 'green') { great = dPin < 4; title = 'Spin! Checks up'; sub = `Backed up ${Math.round(s.back)} yd · ${dPin < 4 ? `${(dPin * 3).toFixed(0)} ft from the pin` : `${Math.round(dPin)} to go`}`; }
+  else if (s.back >= 3 && surf === 'green') { great = dPin < 4; title = 'Spin! Checks up'; sub = `Backed up ${Math.round(s.back)} yd · ${dPin < 4 ? `${(dPin * 3).toFixed(0)} ft from the pin` : `${Math.round(dPin)} to go`}`; }
   else if (G.shotStartDist > 15 && dPin > G.shotStartDist * .8) { good = false; title = 'Barely moved it...'; sub = `${Math.round(d2(G.ball, G.shotFrom))} yds`; }
   else if (surf === 'rough' && s.carry > 60) { good = false; title = 'In the rough'; sub = `${Math.round(d2(G.ball, G.shotFrom))} yds`; }
   else if (dPin < 4) { great = true; title = 'Stuck it close!'; sub = `${(dPin * 3).toFixed(0)} ft from the pin`; }
