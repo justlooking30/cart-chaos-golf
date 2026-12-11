@@ -66,7 +66,7 @@ function frameStep() {
     updateDrive(dt);
   } else if (G.state === 'title') {
     const ct = typeof ENT !== 'undefined' && ENT.camT != null ? ENT.camT : t; // Daisy's entrance (js/entrance.js) holds the camera still while she is parked
-    cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12;
+    if (!INTRO.cam(dt, ct)) { cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12; }
   }
 
   // keep the grass patch centred on whoever is moving
@@ -175,6 +175,6 @@ if (QUALITY === 'auto' && !LOWQ) {
 }
 loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
 requestAnimationFrame(frame);
-setTimeout(() => LOAD.start(), 0); // reveal the title now; fetch the cart, Daisy and her voice in the background
+setTimeout(() => { LOAD.start(); try { INTRO.begin(); } catch (e) { console.warn('intro skipped:', e && e.message); } }, 0); // reveal the title now; fetch the cart, Daisy and her voice in the background
 // debug/test hook
 window.__golf = { GFX, G, cart, player, keys, caddy: CADDY, caddySet, hit, swingPress, cam, scene, renderer, W, WLV, worldUpdate, endlessLand };

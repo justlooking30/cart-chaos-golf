@@ -366,20 +366,14 @@ const cart = { group: new THREE.Group(), pos: new V3(), h: 0, v: 0, target: new 
   g.visible = false; scene.add(g);
 }
 cart.group.rotation.order = 'YXZ';
-/* The Blender-built cart (models/cart.glb.js, base64 in window.CCG_MODELS). Only used if it loads; the procedural cart stays otherwise.
+/* The Blender-built cart (models/cart.glb, streamed by CCGM). Only used if it loads; the procedural cart stays otherwise.
    Physics and the animated props (scoop, lighter, cigars, wheels' spin) keep using the procedural objects, which the GLB parts mirror. */
 const CART_GLB = { root: null, wheels: [], steer: null, requested: false, PROP_DROP: .055 };
 function ensureCartModel() {
   if (CART_GLB.requested) return; if (!LOAD.go(ensureCartModel)) return; CART_GLB.requested = true;
   try {
     if (!THREE.GLTFLoader) { LOAD.step('cart'); return; }
-    const s = document.createElement('script'); s.src = 'models/cart.glb.js'; s.onerror = () => LOAD.step('cart');
-    s.onload = () => {
-      const b64 = (window.CCG_MODELS || {}).cart; if (!b64) { LOAD.step('cart'); return; }
-      const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS.cart;
-      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { cartAttach(gltf.scene); } catch (e) { console.warn('cart model not used:', e && e.message); } LOAD.step('cart'); }, () => LOAD.step('cart'));
-    };
-    document.head.appendChild(s);
+    ccgModel('cart', gltf => { try { cartAttach(gltf.scene); } catch (e) { console.warn('cart model not used:', e && e.message); } LOAD.step('cart'); }, () => LOAD.step('cart'));
   } catch (e) { LOAD.step('cart'); }
 }
 function cartAttach(root) {
