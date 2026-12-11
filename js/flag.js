@@ -3,7 +3,7 @@
 // Only free, local assets: the pole bands, the hole-number cloth and the cup are drawn on canvases. Low quality / phones get a simpler version.
 const FLAG_COLS = { coast: 0xffb000, parkland: 0xff2a3a }, FLAG_HOLE_COLS = { 'The Leap': 0xff5200 }; // per course; named holes can override
 // World units are yards: a real stick is ~7 ft (2.33 yd) with a 20x14 in (.56x.39 yd) flag. This one is a touch cartoonish (2.4 yd, .9x.56 yd) so the number still reads, but it never grows with distance (#181).
-const POLE_H = 2.4, FLAG_W = .9, FLAG_HT = .56, PIN_MARK_FROM = 90, PIN_MARK_FULL = 190;
+const POLE_H = 2.4, FLAG_W = .9, FLAG_HT = .56, PIN_MARK_FROM = 50, PIN_MARK_FULL = 105;
 const flagState = { cloth: null, geo: null, base: null, group: null, seg: [0, 0], phase: 0, yaw: 0 };
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function poleTex(col) { // alternating white / colour bands along the pole (v runs up the cylinder)
@@ -73,7 +73,7 @@ function flagUpdate(t) {
   p.needsUpdate = true; if (!LOWQ) st.geo.computeVertexNormals();                  // real cloth shading on desktop; phones keep the baked texture shading
 }
 
-/* Pin marker: from far away a small flag icon in the course colour floats above the pin, like the ball marker, and fades out inside ~90 yd */
+/* Pin marker: from far away a small flag icon in the course colour floats above the pin, like the ball marker, and fades out inside ~50 yd */
 const pinMark = document.createElement('div'); pinMark.id = 'pinMark'; pinMark.textContent = '\u2691'; pinMark.setAttribute('aria-hidden', 'true'); $('hud').appendChild(pinMark);
 function pinMarkUpdate(dist, sc) {
   const show = H && !H.range && (!H.drive || H.isle) && (G.state === 'aim' || G.state === 'flight' || G.state === 'paul' || G.state === 'walk') && dist > PIN_MARK_FROM;
