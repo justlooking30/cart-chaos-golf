@@ -89,3 +89,9 @@ Putt exemptions, looked at for a cheap cheat: none beyond what other clubs alrea
 - *Holed "putt" from off the green or a faked chip-in:* limited to 58 yd, less than a wedge's allowance (1.5 x 85 + 10), so it is nothing a wedge could not already claim; a short chip-in is indistinguishable from a putt without a server (**accepted**).
 - *On the green:* the 56-yd cap exceeds the largest green (about 30 yd across), so every spot on a green can hole out; honest putts are limited by the green's size, not the formula.
 - *No yaw check for putts:* a putt can report any aim, but its reach is still capped, so the exemption only lets a cheater choose a direction label, not a position.
+
+## Backspin (PR #189, `claude/backspin-179` at 940b289): red team
+
+`tests/redteam_backspin.test.js`: 14 658 shots (every club, six lies, five landing surfaces, powers 0 to Infinity and NaN, six contacts) on flat test ground, plus cup and water cases and 93 approach shots on every real hole.
+Result: nothing non-finite, nothing thrown, every ball at rest within 12.3 s of rolling (the roll limit is 30 s), deepest draw-back 4.50 yd (the cap), the same shot gives the same result whatever `Math.random` returns, and **0 of the honest shots were refused by the online plausibility check** (`onlShotOk`), so spin cannot cause a resync loop; spin only shortens a shot, and a draw-back keeps the ball on the aimed line. A ball that draws back over the cup is holed once; one that backs up off a green into water is a single water result.
+Findings: none that is exploitable. Observations: in real play (an aimed approach at the pin with the power a player would use) the banner "Spin! Checks up" showed on 0 of 63 green landings, and the deepest draw-back on a real green was 1.6 yd; the visible draw-back needs a full-power wedge from the fairway onto a green (3 to 4.5 yd, shown by `tests/backspin.test.js`).
