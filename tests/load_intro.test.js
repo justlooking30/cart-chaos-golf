@@ -1,8 +1,8 @@
 // Loader + intro cut scene (#186).  Run: node tests/load_intro.test.js   (local HTTP server like the artifact host; GAME_ROOT optional)
-// 1. progress bar is real: monotonic, reaches 100 %, hides the overlay; Classic fetches daisy.glb (not daisy_family), Family the reverse; no voice pack before the title
+// 1. progress bar is real: monotonic, reaches 100 %, hides the overlay; Classic fetches daisy.glb.js (not daisy_family), Family the reverse; no voice pack before the title
 // 2. first launch plays the intro, it skips on tap / Esc / the Skip button, the title is usable straight away and a second launch does not play it
 // 3. Settings > Intro scene turns it on for every launch; reduced motion never plays it; automation (webdriver) never plays it without ?intro=
-// 4. the .glb fetch path works over http and the base64 fallback works over file://; both give Daisy + the cart
+// 4. default models/<name>.glb.js (never a .glb request, the artifact host refuses them); opt-in binary .glb via window.CCG_BIN with fallback on a 404; file:// works
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { chromium, devices } = require('playwright');
 const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..');
@@ -10,10 +10,11 @@ const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 't
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u); srv.log.push(u);
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }); srv.log = [];
-async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false, ctx, file = false } = {}) {
+async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false, ctx, file = false, bin = false } = {}) {
   const { defaultBrowserType, ...ip } = devices['iPhone 14'];
   ctx = ctx || await browser.newContext({ ...ip, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage(), errs = []; page.on('pageerror', e => errs.push(String(e)));
+  if (bin) await page.addInitScript(() => { window.CCG_BIN = true; }); // opt in to raw binary .glb (the default is .glb.js)
   await page.addInitScript(([m, ls]) => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', m); localStorage.setItem('ccg-quick-done', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } catch (e) {}
     window.__bars = []; addEventListener('DOMContentLoaded', () => setInterval(() => { const b = document.getElementById('loadBar'); if (b) __bars.push(parseFloat(b.style.width) || 0); }, 50)); }, [mode, ls]);
   srv.log.length = 0;
@@ -31,8 +32,8 @@ async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false
     const mono = r.bars.every((v, i) => !i || v >= r.bars[i - 1]);
     ok(r.prog === 1 && r.ccgm === 1 && r.bars.length && r.bars[r.bars.length - 1] >= 99, `${mode}: loading bar reaches 100 % (${r.bars.slice(-1)}%)`);
     ok(mono, `${mode}: the bar never goes backwards`); ok(r.hidden && r.tip, `${mode}: overlay hidden at the end, tips were shown`);
-    ok(r.cart && (mode === 'family' ? r.fam && !srv.log.includes('/models/daisy.glb') : r.std && !srv.log.some(u => /daisy_family/.test(u))), `${mode}: only its own Daisy outfit loads (${srv.log.filter(u => /models\//.test(u)).join(',')})`);
-    ok(srv.log.some(u => u === '/models/cart.glb') && !srv.log.some(u => /\.glb\.js$/.test(u)), `${mode}: models arrive as binary .glb, no base64 wrapper over http`);
+    ok(r.cart && (mode === 'family' ? r.fam && !srv.log.includes('/models/daisy.glb.js') : r.std && !srv.log.some(u => /daisy_family/.test(u))), `${mode}: only its own Daisy outfit loads (${srv.log.filter(u => /models\//.test(u)).join(',')})`);
+    ok(srv.log.includes('/models/cart.glb.js') && !srv.log.some(u => /\.glb$/.test(u)), `${mode}: default path loads models/<name>.glb.js and never requests a .glb (the artifact host refuses them)`);
     ok(!srv.log.some(u => /voices\//.test(u)) || (await page.evaluate(() => LOAD.ready)), `${mode}: voice packs only after the models`);
     ok(!errs.length, `${mode}: no JS errors ${errs.join('|').slice(0, 200)}`); await page.context().close();
   }
@@ -72,8 +73,10 @@ async function open(browser, { qs = '', mode = 'chaos', ls = {}, reduced = false
   // 4. file:// fallback
   { const s = await open(browser, { file: true }); await s.page.waitForFunction(() => typeof LOAD !== 'undefined' && LOAD.ready, null, { timeout: 180000, polling: 100 });
     ok(await s.page.evaluate(() => !!DAISY.std && !!CART_GLB.root), 'file://: the base64 wrapper fallback still gives Daisy and the cart'); ok(!s.errs.length, 'file://: no JS errors'); await s.ctx.close(); }
-  { const s = await open(browser, { mode: 'chaos' }); await s.ctx.route('**/models/*.glb', r => r.fulfill({ status: 404, body: 'x' })); await s.page.reload({ waitUntil: 'commit' });
+  { const s = await open(browser, { bin: true }); await s.page.waitForFunction(() => typeof LOAD !== 'undefined' && LOAD.ready, null, { timeout: 180000, polling: 100 });
+    ok(await s.page.evaluate(() => !!DAISY.std && !!CART_GLB.root) && srv.log.includes('/models/cart.glb') && srv.log.includes('/models/daisy.glb') && !srv.log.some(u => /\.glb\.js$/.test(u)), 'opt-in (window.CCG_BIN): models arrive as binary .glb, no wrapper'); ok(!s.errs.length, 'opt-in: no JS errors'); await s.ctx.close(); }
+  { const s = await open(browser, { bin: true }); await s.ctx.route('**/models/*.glb', r => r.fulfill({ status: 404, body: 'x' })); await s.page.reload({ waitUntil: 'commit' });
     await s.page.waitForFunction(() => typeof LOAD !== 'undefined' && LOAD.ready, null, { timeout: 180000, polling: 100 });
-    ok(await s.page.evaluate(() => !!DAISY.std && !!CART_GLB.root) && srv.log.some(u => /daisy\.glb\.js$/.test(u)), 'host blocks .glb (404): falls back to the .glb.js wrapper over http'); await s.ctx.close(); }
+    ok(await s.page.evaluate(() => !!DAISY.std && !!CART_GLB.root) && srv.log.some(u => /daisy\.glb\.js$/.test(u)), 'opt-in and the host blocks .glb (404): falls back to the .glb.js wrapper'); await s.ctx.close(); }
   await browser.close(); srv.close(); console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

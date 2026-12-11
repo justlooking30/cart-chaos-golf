@@ -27,15 +27,18 @@ body.introOn #loadPill{display:none}
 <body>
 <div id="loading" role="status" aria-live="polite"><svg class="lLogo" viewBox="0 0 220 120" aria-hidden="true"><g class="lCart"><rect x="48" y="52" width="104" height="34" rx="9" fill="#f7f1df" stroke="#14301c" stroke-width="3"/><rect x="44" y="26" width="112" height="9" rx="4" fill="#ff6fa8" stroke="#14301c" stroke-width="3"/><path d="M56 35v17M144 35v17" stroke="#14301c" stroke-width="3"/><rect x="66" y="56" width="30" height="14" rx="3" fill="#ffcf5a" stroke="#14301c" stroke-width="2"/><circle cx="76" cy="92" r="13" fill="#2b2b2b" stroke="#14301c" stroke-width="3"/><circle cx="76" cy="92" r="5" fill="#bbb"/><circle cx="130" cy="92" r="13" fill="#2b2b2b" stroke="#14301c" stroke-width="3"/><circle cx="130" cy="92" r="5" fill="#bbb"/></g><circle cx="186" cy="100" r="9" fill="#fff" stroke="#14301c" stroke-width="3"/><path d="M26 112h168" stroke="#14301c" stroke-width="3" stroke-linecap="round" opacity=".35"/></svg><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub" id="loadSub">Loading Daisy and the cart…</div><div class="lTip" id="loadTip" aria-hidden="true"></div></div>
 <script>
-/* Boot loader (#186): runs before anything else is downloaded. CCGM streams the binary models (models/<name>.glb, meshopt-compressed) in parallel with the scripts at low priority,
-   falling back to the base64 wrapper models/<name>.glb.js where fetch() cannot read the file (file://, a host that will not serve .glb). CCGM.get(name) -> Promise<ArrayBuffer>.
+/* Boot loader (#186): runs before anything else is downloaded. CCGM loads the meshopt-compressed models in parallel with the scripts: by default as models/<name>.glb.js (base64 in a script; works on file:// and on the artifact host,
+   which refuses .glb), or, where a page opts in (meta ccg-models=glb), as binary models/<name>.glb with a streamed byte count, falling back to the .glb.js. CCGM.get(name) -> Promise<ArrayBuffer>.
    The loading-screen bar is real: scripts run (half) and model bytes received (half). New models only need a CCGM.size entry (decoded bytes) and CCGM.get('<name>'). */
 (function () {
-  var C = window.CCGM = { size: { cart: 348052, daisy: 987864, daisy_family: 903612, paul: 592524 }, got: {}, p: {}, want: [], sTotal: 0, sDone: 0, prog: 0, bin: /^https?:/.test(location.protocol) };
+  var C = window.CCGM = { size: { cart: 348052, daisy: 987864, daisy_family: 903612, paul: 592524 }, got: {}, p: {}, want: [], sTotal: 0, sDone: 0, prog: 0, bin: false };
+  // Default: models/<name>.glb.js (meshopt-compressed GLB as base64 in a script), the one form every host and file:// serves. The artifact host refuses .glb, so the default path never requests it.
+  // Opt in to raw binary .glb (a third smaller on the wire, no base64 parse) on a host that serves it: <meta name="ccg-models" content="glb"> or window.CCG_BIN = true before this script. A failed .glb still falls back to .glb.js.
+  try { var mm = document.querySelector('meta[name="ccg-models"]'); C.bin = /^https?:/.test(location.protocol) && (window.CCG_BIN === true || !!(mm && mm.content === 'glb')); } catch (e) {}
   var fam = false; try { fam = localStorage.getItem('ccg-mode') === 'family'; } catch (e) {}
   C.want = fam ? ['cart', 'daisy_family'] : ['cart', 'daisy']; // Family shows only her Family outfit: the everyday one is never fetched until it is needed
   function dec(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
-  function viaScript(n) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'models/' + n + '.glb.js';
+  function viaScript(n) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'models/' + n + '.glb.js'; s.fetchPriority = 'low';
     s.onload = function () { var m = window.CCG_MODELS || {}, b = m[n]; if (!b) return no(new Error('no ' + n)); delete m[n]; ok(dec(b)); }; s.onerror = function () { no(new Error('script ' + n)); }; document.head.appendChild(s); }); }
   function viaFetch(n) { return fetch('models/' + n + '.glb', { priority: 'low' }).then(function (r) { if (!r.ok) throw new Error(r.status);
     if (!r.body || !r.body.getReader) return r.arrayBuffer();
