@@ -105,8 +105,8 @@ function aimGuideUpdate(show) { // after main.js has placed the ring: the line, 
   aimPole.visible = show; aimLine.visible = show; if (!show) return;
   { const key = [G.ball.x.toFixed(2), G.ball.z.toFixed(2), aimRing.position.x.toFixed(2), aimRing.position.z.toFixed(2), G.club].join(); if (key !== aimLineKey) { aimLineKey = key; aimLineBuild(aimRing.position.x, aimRing.position.z); } }
   const rd = cam.pos.distanceTo(aimRing.position); aimRing.scale.setScalar(G.club === PUTTER ? .15 : Math.max(aimRing.scale.x, rd * .02));
-  const ph = G.club === PUTTER ? 1.5 : clamp(rd * .09, 4, 20);
-  aimPole.scale.set(Math.max(1, rd * .04), ph, Math.max(1, rd * .04)); aimPole.position.set(aimRing.position.x, aimRing.position.y + ph / 2, aimRing.position.z);
+  const ph = G.club === PUTTER ? 1.5 : clamp(rd * .05, 3, 10);
+  aimPole.scale.set(Math.max(.8, rd * .022), ph, Math.max(.8, rd * .022)); aimPole.position.set(aimRing.position.x, aimRing.position.y + ph / 2, aimRing.position.z);
 }
 
 /* ---------------- Driving range ---------------- */
@@ -139,9 +139,9 @@ function buildRange() { // mat, target rings and flags, distance signs; trees, f
     }
     if (tx === H.pin[0] && tz === H.pin[1]) return; // the standard pin and flag already stand here
     const py = hy(tx, tz);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.6, 6), M(0xffffff)); pole.position.set(tx, py + 1.3, tz); grp.add(pole);
-    const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(1.1, -.32); shape.lineTo(0, -.64);
-    const fl = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: flagCols[k % flagCols.length], side: THREE.DoubleSide, roughness: .8 })); fl.position.set(tx, py + 2.58, tz); grp.add(fl);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.4, 6), M(0xffffff)); pole.position.set(tx, py + 1.2, tz); grp.add(pole);
+    const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(.8, -.25); shape.lineTo(0, -.5);
+    const fl = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: flagCols[k % flagCols.length], side: THREE.DoubleSide, roughness: .8 })); fl.position.set(tx, py + 2.38, tz); grp.add(fl);
   });
   const postGeo = new THREE.CylinderGeometry(.07, .07, 2.4, 6), postMat = M(0x8a6a44, { roughness: .9 }), boardGeo = new THREE.PlaneGeometry(3.4, 2.1);
   for (let yd = 50; yd <= 300; yd += 50) {
