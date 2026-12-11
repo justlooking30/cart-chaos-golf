@@ -311,10 +311,8 @@ function gdLoadSisters() {
   if (GD.sis) for (const o of GD.sis) scene.remove(o.fig); // (the mode was switched since the last visit: new outfits)
   GD.fam = fam;
   GD.sis = GD_SIS.map((d, i) => { const fig = makeGirl(); fig.visible = false; fig.userData.standing = true; scene.add(fig); gdAccessory(fig, d); return { d, fig, cfg: Object.assign({}, base, { glb: null, modelRequested: false }), x: 0, z: 0, mood: 'idle', moodT: 0, ph: i * 1.9, ready: false, jump: 0 }; });
-  const key = base.GLB_URL.replace(/^.*\//, '').replace(/\.glb$/, ''), s = document.createElement('script'); s.src = base.GLB_URL + '.js';
-  s.onload = () => { const b64 = (window.CCG_MODELS || {})[key]; if (!b64) return; const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS[key];
-    for (const o of GD.sis) new THREE.GLTFLoader().parse(buf.buffer.slice(0), '', gltf => { try { glbAttach(o.fig, o.cfg, gltf.scene); gdRecolour(gltf.scene, o.d, true); o.ready = true; } catch (e) { console.warn('sister model not used:', e && e.message); } }, () => {}); };
-  if (THREE.GLTFLoader) document.head.appendChild(s);
+  const key = base.GLB_URL.replace(/^.*\//, '').replace(/\.glb$/, '');
+  for (const o of GD.sis) ccgModel(key, gltf => { try { glbAttach(o.fig, o.cfg, gltf.scene); gdRecolour(gltf.scene, o.d, true); o.ready = true; } catch (e) { console.warn('sister model not used:', e && e.message); } }); // (each figure parses its own copy)
   return GD.sis;
 }
 function gdSpots() { // where the three stand: beside the first stretch of the hole (in the camera's frame at the tee), outside the rails, never on the line from the camera to the ball or the cup

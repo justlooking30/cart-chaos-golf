@@ -6,21 +6,59 @@
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Cart Chaos Golf</title>
-<script src="vendor/three/three.min.js"></script>
-<script src="vendor/three/GLTFLoader.js"></script>
-<style>#loading{pointer-events:none;position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#14301c;color:#f3ead0;font-family:Georgia,serif}#loading[hidden]{display:none}#loading .lTitle{font-size:28px;letter-spacing:.06em}#loading .lTrack{width:min(260px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}#loadBar{height:100%;width:20%;background:#e8c46a;transition:width .3s}#loading .lSub{font-size:13px;opacity:.7}</style>
-<link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/hudclean.css">
-<link rel="stylesheet" href="css/readability.css">
-<link rel="stylesheet" href="css/title.css">
-<link rel="stylesheet" href="css/progress.css">
-<link rel="stylesheet" href="css/guided.css">
-<link rel="stylesheet" href="css/golfmenu.css">
-<link rel="stylesheet" href="css/online.css">
-</head>
+
+<style id="bootCss">
+html,body{margin:0;height:100%;background:#0f2a1a}
+#loading{pointer-events:none;position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 24px;box-sizing:border-box;text-align:center;color:#f3ead0;font-family:Georgia,"Times New Roman",serif;background:linear-gradient(180deg,#7fc4e8 0%,#bfe3ee 38%,#3f8f4f 38.2%,#2c6a3a 62%,#14301c 100%)}
+#loading[hidden]{display:none}
+#loading .lLogo{width:min(220px,58vw);height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+#loading .lTitle{font-size:clamp(26px,8vw,38px);font-weight:700;letter-spacing:.04em;text-shadow:0 3px 0 #14301c,0 6px 14px rgba(0,0,0,.4)}
+#loading .lTrack{width:min(280px,72vw);height:10px;border-radius:6px;background:rgba(10,30,16,.55);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+#loadBar{height:100%;width:3%;border-radius:6px;background:linear-gradient(90deg,#e8c46a,#ffe08a);transition:width .25s ease-out}
+#loading .lSub{font-size:14px;opacity:.9;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#loading .lTip{min-height:2.6em;max-width:min(320px,80vw);font-size:15px;line-height:1.3;font-style:italic;text-shadow:0 1px 3px rgba(0,0,0,.7);transition:opacity .35s}
+#loading .lTip.out{opacity:0}
+#loading .lCart{animation:lRoll 2.4s ease-in-out infinite alternate}
+@keyframes lRoll{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+#loadPill{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5;padding:6px 14px;border-radius:16px;background:rgba(20,48,28,.88);color:#f3ead0;font:700 13px Georgia,serif;pointer-events:none;white-space:nowrap}
+body.introOn #loadPill{display:none}
+@media (prefers-reduced-motion:reduce){#loading .lCart{animation:none}#loadBar,#loading .lTip{transition:none}}
+</style></head>
 <body>
-<div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
+<div id="loading" role="status" aria-live="polite"><svg class="lLogo" viewBox="0 0 220 120" aria-hidden="true"><g class="lCart"><rect x="48" y="52" width="104" height="34" rx="9" fill="#f7f1df" stroke="#14301c" stroke-width="3"/><rect x="44" y="26" width="112" height="9" rx="4" fill="#ff6fa8" stroke="#14301c" stroke-width="3"/><path d="M56 35v17M144 35v17" stroke="#14301c" stroke-width="3"/><rect x="66" y="56" width="30" height="14" rx="3" fill="#ffcf5a" stroke="#14301c" stroke-width="2"/><circle cx="76" cy="92" r="13" fill="#2b2b2b" stroke="#14301c" stroke-width="3"/><circle cx="76" cy="92" r="5" fill="#bbb"/><circle cx="130" cy="92" r="13" fill="#2b2b2b" stroke="#14301c" stroke-width="3"/><circle cx="130" cy="92" r="5" fill="#bbb"/></g><circle cx="186" cy="100" r="9" fill="#fff" stroke="#14301c" stroke-width="3"/><path d="M26 112h168" stroke="#14301c" stroke-width="3" stroke-linecap="round" opacity=".35"/></svg><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub" id="loadSub">Loading Daisy and the cart…</div><div class="lTip" id="loadTip" aria-hidden="true"></div></div>
+<script>
+/* Boot loader (#186): runs before anything else is downloaded. CCGM loads the meshopt-compressed models in parallel with the scripts: by default as models/<name>.glb.js (base64 in a script; works on file:// and on the artifact host,
+   which refuses .glb), or, where a page opts in (meta ccg-models=glb), as binary models/<name>.glb with a streamed byte count, falling back to the .glb.js. CCGM.get(name) -> Promise<ArrayBuffer>.
+   The loading-screen bar is real: scripts run (half) and model bytes received (half). New models only need a CCGM.size entry (decoded bytes) and CCGM.get('<name>'). */
+(function () {
+  var C = window.CCGM = { size: { cart: 348052, daisy: 987864, daisy_family: 903612, paul: 592524 }, got: {}, p: {}, want: [], sTotal: 0, sDone: 0, prog: 0, bin: false };
+  // Default: models/<name>.glb.js (meshopt-compressed GLB as base64 in a script), the one form every host and file:// serves. The artifact host refuses .glb, so the default path never requests it.
+  // Opt in to raw binary .glb (a third smaller on the wire, no base64 parse) on a host that serves it: <meta name="ccg-models" content="glb"> or window.CCG_BIN = true before this script. A failed .glb still falls back to .glb.js.
+  try { var mm = document.querySelector('meta[name="ccg-models"]'); C.bin = /^https?:/.test(location.protocol) && (window.CCG_BIN === true || !!(mm && mm.content === 'glb')); } catch (e) {}
+  var fam = false; try { fam = localStorage.getItem('ccg-mode') === 'family'; } catch (e) {}
+  C.want = fam ? ['cart', 'daisy_family'] : ['cart', 'daisy']; // Family shows only her Family outfit: the everyday one is never fetched until it is needed
+  function dec(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+  function viaScript(n) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'models/' + n + '.glb.js'; s.fetchPriority = 'low';
+    s.onload = function () { var m = window.CCG_MODELS || {}, b = m[n]; if (!b) return no(new Error('no ' + n)); delete m[n]; ok(dec(b)); }; s.onerror = function () { no(new Error('script ' + n)); }; document.head.appendChild(s); }); }
+  function viaFetch(n) { return fetch('models/' + n + '.glb', { priority: 'low' }).then(function (r) { if (!r.ok) throw new Error(r.status);
+    if (!r.body || !r.body.getReader) return r.arrayBuffer();
+    var rd = r.body.getReader(), parts = [], n0 = 0; C.got[n] = 0;
+    return (function pump() { return rd.read().then(function (d) { if (d.done) { var u = new Uint8Array(n0), o = 0; parts.forEach(function (p) { u.set(p, o); o += p.length; }); return u.buffer; } parts.push(d.value); n0 += d.value.length; C.got[n] = n0; C.render(); return pump(); }); })(); }); }
+  C.load = function (n) { return C.p[n] || (C.p[n] = (C.bin ? viaFetch(n).catch(function () { return viaScript(n); }) : viaScript(n)).then(function (b) { C.got[n] = C.size[n] || b.byteLength; C.render(); return b; })); };
+  C.get = function (n) { return C.load(n).then(function (b) { return b.slice(0); }); }; // a private copy per caller (the cached bytes stay for a second figure)
+  C.models = function () { var t = 0, g = 0; C.want.forEach(function (n) { t += C.size[n] || 1; g += Math.min(C.got[n] || 0, C.size[n] || 1); }); return t ? g / t : 1; };
+  C.render = function () { var p = .5 * (C.sTotal ? C.sDone / C.sTotal : 0) + .5 * C.models(); if (p > C.prog) C.prog = Math.min(1, p);
+    var b = document.getElementById('loadBar'); if (b) b.style.width = Math.max(3, Math.round(C.prog * 100)) + '%'; };
+  window.addEventListener('keydown', function (e) { if (typeof INTRO !== 'undefined' && INTRO.onKey) INTRO.onKey(e); }, true); // the intro's Esc / Space / Enter skip: first in line
+  C.want.forEach(function (n) { C.load(n).catch(function () {}); }); // start now: they download while the scripts do
+  var tips = ['Tap SWING once to start, again to set power, and a third time in the white zone.', 'Hit a good shot and Daisy rolls up to cheer. Hit a bad one and she cheers you up.', 'Paul is calm, dry, and still holding on.', 'Rotate your phone to landscape if the controls feel cramped.', 'Free drive: no golf, just the cart and the open course.', 'The driving range has unlimited balls.', 'Not every green is on the map. Keep an eye on the horizon.', 'Switch between Full chaos and Family / Classic any time in Settings.', 'Look at the green before you putt: slopes bend the ball.', 'Daisy’s cart carries more than drinks.'];
+  var ti = Math.floor(Math.random() * tips.length), el = null, tm = 0;
+  function show() { el = el || document.getElementById('loadTip'); if (!el) return; el.textContent = tips[ti++ % tips.length]; }
+  show(); tm = setInterval(function () { el = el || document.getElementById('loadTip'); if (!el || el.closest('[hidden]')) return; el.classList.add('out'); setTimeout(function () { show(); el.classList.remove('out'); }, 350); }, 3600);
+  C.stopTips = function () { clearInterval(tm); };
+  C.render();
+})();
+</script>
 <div id="hud" class="hidden">
   <div id="tl" class="card" role="group" aria-label="Round info">
     <div class="big" id="holeTitle">Hole 1</div>
@@ -121,6 +159,8 @@
       <small class="setDesc">Draws the line of your ball's flight.</small></div>
     <div class="setRow"><div class="voiceRow"><span>Caddy mode</span> <button type="button" id="caddyBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
       <small class="setDesc">Daisy loads your bag on her cart, hands you each club and wipes it down after every shot. Tap to skip her.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Intro scene</span> <button type="button" id="introBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">Replay the opening flyover every time the game starts. It always plays once on a new device; a tap or Esc skips it.</small></div>
     <div class="setRow"><div class="voiceRow"><span>Sound</span> <button type="button" id="muteBtn" class="tog" role="switch" aria-checked="true">On</button></div>
       <small class="setDesc">Music, effects and Daisy's voice.</small></div>
     <div class="voiceRow" role="radiogroup" aria-label="Music volume"><span>Music</span>
@@ -175,6 +215,7 @@
     <h3>Code, fonts and word list</h3>
     <ul class="credList">
       <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r128 and GLTFLoader · MIT</li>
+      <li><a href="https://github.com/zeux/meshoptimizer" target="_blank" rel="noopener">meshoptimizer</a> decoder · MIT</li>
       <li>Fredoka and Nunito fonts · SIL Open Font License 1.1 (OFL)</li>
       <li>Leaderboard name filter: a trimmed subset of the <a href="https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words" target="_blank" rel="noopener">LDNOOBW word list</a> · CC-BY-4.0</li>
       <li>Licence texts are in vendor/LICENSES.md. The cart, the music, the ambience and the sound effects are original: they are generated in code (no recordings, nothing downloaded).</li>
@@ -182,7 +223,7 @@
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
     <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. What is saved: your voice, passenger, difficulty, graphics quality, text size, sound and music volume, caddy mode and adult-content choices, your best times and scores, your golf stats, goals and chosen ball, tracer and flag, your leaderboard name, your challenge progress, whether a round is in progress and which tips you have already seen.</p>
-    <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-online, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best.</p></details>
+    <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-intro-on, ccg-intro-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-online, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best.</p></details>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
     <p class="priv">The optional online match ("Online match" on the title screen) also exists only in the version that runs on claude.ai, and only works for people claude.ai admits to the game page. While you are in a match it shares, with the one friend you are playing, your nickname (filtered), whether you are ready, whether you play Family or Classic, and each shot's club, aim, power, accuracy, ball positions and result, through the claude.ai room for your match code. Nothing is stored there. This device remembers the code of the last match, so a reload can rejoin it.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
@@ -238,55 +279,72 @@
 <div id="card" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Scorecard"><div class="panel" id="cardBody"></div></div>
 
 <!-- Game code: plain scripts sharing one global scope, loaded in this order (see js/README.md) -->
-<script src="js/core.js"></script>
-<script src="js/adult.js"></script>
-<script src="js/data.js"></script>
-<script src="js/scene.js"></script>
-<script src="js/oceantex.js"></script>
-<script src="js/ocean.js"></script>
-<script src="js/course.js"></script>
-<script src="js/cliffside.js"></script>
-<script src="js/world.js"></script>
-<script src="js/cart.js"></script>
-<script src="js/synth.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/golf.js"></script>
-<script src="js/encounters.js"></script>
-<script src="js/drive.js"></script>
-<script src="js/drinks.js"></script>
-<script src="js/fishing.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/damage.js"></script>
-<script src="js/range.js"></script>
-<script src="js/paul.js"></script>
-<script src="js/wind.js"></script>
-<script src="js/shotfeel.js"></script>
-<script src="js/flag.js"></script>
-<script src="js/bag.js"></script>
-<script src="js/eject.js"></script>
-<script src="js/flight.js"></script>
-<script src="js/paulrun.js"></script>
-<script src="js/namefilter.js"></script>
-<script src="js/challenges.js"></script>
-<script src="js/dailycore.js"></script>
-<script src="js/daily.js"></script>
-<script src="js/hudclean.js"></script>
-<script src="js/island.js"></script>
-<script src="js/isleplay.js"></script>
-<script src="js/gardens_data.js"></script>
-<script src="js/volcano.js"></script>
-<script src="js/gardens.js"></script>
-<script src="js/caddy.js"></script>
-<script src="js/progress.js"></script>
-<script src="js/online.js"></script>
-<script src="js/family.js"></script>
-<script src="js/entrance.js"></script>
-<script src="js/textsize.js"></script>
-<script src="js/titleui.js"></script>
-<script src="js/a11y.js"></script>
-<script src="js/golfmenu.js"></script>
-<script src="js/main.js"></script>
-<script src="js/guided.js"></script>
-<script src="js/msgq.js"></script>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/hudclean.css">
+<link rel="stylesheet" href="css/readability.css">
+<link rel="stylesheet" href="css/title.css">
+<link rel="stylesheet" href="css/progress.css">
+<link rel="stylesheet" href="css/guided.css">
+<link rel="stylesheet" href="css/golfmenu.css">
+<link rel="stylesheet" href="css/online.css">
+<script defer src="vendor/three/three.min.js"></script>
+<script defer src="vendor/three/GLTFLoader.js"></script>
+<script defer src="vendor/three/meshopt_decoder.js"></script>
+<script defer src="js/core.js"></script>
+<script defer src="js/adult.js"></script>
+<script defer src="js/data.js"></script>
+<script defer src="js/scene.js"></script>
+<script defer src="js/oceantex.js"></script>
+<script defer src="js/ocean.js"></script>
+<script defer src="js/course.js"></script>
+<script defer src="js/cliffside.js"></script>
+<script defer src="js/world.js"></script>
+<script defer src="js/cart.js"></script>
+<script defer src="js/synth.js"></script>
+<script defer src="js/audio.js"></script>
+<script defer src="js/golf.js"></script>
+<script defer src="js/encounters.js"></script>
+<script defer src="js/drive.js"></script>
+<script defer src="js/drinks.js"></script>
+<script defer src="js/fishing.js"></script>
+<script defer src="js/ui.js"></script>
+<script defer src="js/damage.js"></script>
+<script defer src="js/range.js"></script>
+<script defer src="js/paul.js"></script>
+<script defer src="js/wind.js"></script>
+<script defer src="js/shotfeel.js"></script>
+<script defer src="js/flag.js"></script>
+<script defer src="js/bag.js"></script>
+<script defer src="js/eject.js"></script>
+<script defer src="js/flight.js"></script>
+<script defer src="js/paulrun.js"></script>
+<script defer src="js/namefilter.js"></script>
+<script defer src="js/challenges.js"></script>
+<script defer src="js/dailycore.js"></script>
+<script defer src="js/daily.js"></script>
+<script defer src="js/hudclean.js"></script>
+<script defer src="js/island.js"></script>
+<script defer src="js/isleplay.js"></script>
+<script defer src="js/gardens_data.js"></script>
+<script defer src="js/volcano.js"></script>
+<script defer src="js/gardens.js"></script>
+<script defer src="js/caddy.js"></script>
+<script defer src="js/progress.js"></script>
+<script defer src="js/online.js"></script>
+<script defer src="js/family.js"></script>
+<script defer src="js/intro.js"></script>
+<script defer src="js/entrance.js"></script>
+<script defer src="js/textsize.js"></script>
+<script defer src="js/titleui.js"></script>
+<script defer src="js/a11y.js"></script>
+<script defer src="js/golfmenu.js"></script>
+<script defer src="js/main.js"></script>
+<script defer src="js/guided.js"></script>
+<script defer src="js/msgq.js"></script>
+<script>
+/* count the deferred scripts as they run: half of the loading bar */
+(function () { var C = window.CCGM, l = document.querySelectorAll('script[defer][src]'); C.sTotal = l.length; for (var i = 0; i < l.length; i++) l[i].addEventListener('load', function () { C.sDone++; C.render(); }); C.render(); })();
+</script>
 </body>
 </html>

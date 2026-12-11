@@ -227,3 +227,31 @@ Source: Google Fonts. SIL Open Font License 1.1:
 ## waternormals.jpg (js/oceantex.js)
 
 Source: three.js r128 examples/textures/waternormals.jpg (three.js repository, MIT licence as above), resized to 512x512 and embedded as a data URI in js/oceantex.js.
+
+## meshoptimizer decoder (vendor/three/meshopt_decoder.js)
+
+Source: npm package meshoptimizer@1.3.0 (meshopt_decoder.cjs, the WASM decoder inlined as base64, loaded as a plain script: it sets window.MeshoptDecoder, which GLTFLoader uses for EXT_meshopt_compression). MIT licence:
+
+    MIT License
+
+    Copyright (c) 2016-2026 Arseny Kapoulkine
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+The models are compressed at build time with gltfpack (same project, MIT) via tools/optimize_models.sh; gltfpack is not shipped.

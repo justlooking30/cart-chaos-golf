@@ -22,7 +22,7 @@ const ENT_MS = 3300; // drive-in time
 }
 const entEl = () => document.getElementById('entCaption');
 const entLine = () => (famOn() ? ENT_LINE.family : ENT_LINE.chaos);
-const entIdle = () => G.state === 'title' && LOAD.ready && FAMILY.chosen && $('modePick').classList.contains('hidden') && !sheetOpen() && !document.hidden;
+const entIdle = () => G.state === 'title' && LOAD.ready && !INTRO.active && FAMILY.chosen && $('modePick').classList.contains('hidden') && !sheetOpen() && !document.hidden;
 
 // where on the screen the cart parks: the roomiest free area around the title panel (left / right gap, or the strip under it)
 const entY0 = () => heightAt(0, 12); // the tee-box height: a flat plane near the action keeps the maths stable on this hilly, coastal hole
