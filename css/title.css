@@ -79,3 +79,9 @@ html body #title .tmain { max-height: calc(100vh - 32px); max-height: calc(100dv
   #title .tOptions { margin-top: 2px; } #title .tOptions > summary { min-height: 34px; }
   #title .tIcons { margin-top: 2px; } #title .iconBtn { min-height: 42px; }
 }
+@media (orientation: landscape) and (max-height: 520px) {
+  html body #title .tHead .sub { display: none; } html body #title .tHead h1 { margin-bottom: 4px; }
+  #title .tHead .progLine { min-height: 30px; margin-top: 2px; padding: 3px 12px; }
+  html body #title .tmain { padding-top: 4px; padding-bottom: 4px; }
+  #title .tSecondary button.go { min-height: 38px; } #title .tIcons { margin-top: 0; } #title .iconBtn { min-height: 38px; }
+}

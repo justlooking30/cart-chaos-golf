@@ -73,10 +73,10 @@ async function fresh(opts = {}) {
       const bx = new THREE.Box3(); cart.group.traverseVisible(o => { if (o.isMesh) bx.expandByObject(o); }); camera.updateMatrixWorld(true);
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) { const p = project(new THREE.Vector3(x, y, z)); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
       const pn = document.querySelector('#title .tmain').getBoundingClientRect(), ox = Math.max(0, Math.min(x1, pn.right) - Math.max(x0, pn.left)), oy = Math.max(0, Math.min(y1, pn.bottom) - Math.max(y0, pn.top));
-      return { box: [x0, y0, x1, y1].map(Math.round), vw: innerWidth, vh: innerHeight, inView: x0 >= 0 && x1 <= innerWidth && y0 >= 0 && y1 <= innerHeight, overlap: Math.round(ox * oy), vis: cart.group.visible, scale: cart.group.scale.x, leave: ENT.leave };
+      return { box: [x0, y0, x1, y1].map(Math.round), vw: innerWidth, vh: innerHeight, inView: x0 >= 0 && x1 <= innerWidth && y0 >= 0 && y1 <= innerHeight, overlap: Math.round(ox * oy), vis: cart.group.visible, scale: cart.group.scale.x };
     });
     ok(r.vis && r.inView, `${vw}x${vh}: the parked cart is fully on screen ${JSON.stringify(r.box)} in ${r.vw}x${r.vh}`);
-    ok(r.overlap <= 4 || r.leave, `${vw}x${vh}: the parked cart is clear of the menu panel (overlap ${r.overlap} px^2)`);
+    ok(r.overlap <= 4, `${vw}x${vh}: the parked cart is clear of the menu panel (overlap ${r.overlap} px^2)`);
     ok(!s.log.errors.length, `no JS errors (${vw}x${vh})`); await s.browser.close();
   }
   process.exit(fails ? 1 : 0);

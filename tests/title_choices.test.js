@@ -90,6 +90,24 @@ const startState = (page, to = 'aim') => page.waitForFunction(s => __golf.G.stat
   ok(await page.evaluate(() => __golf.G.vsPaul && curHoles().length === 9 && !H.coastal && H.name === HOLES[0].name), 'one tap starts that round: Parkland, nine holes, Paul as partner');
   ok(!s.errs.length, 'no JS errors (course checks)'); await s.ctx.close();
 
+  // ---- 3b. the title panel fits short screens at every text size, or scrolls with every control reachable (#177) ----
+  for (const [name, w, h, touch] of [['375x667', 375, 667, true], ['844x390', 844, 390, true]]) for (const ts of ['normal', 'large', 'xl']) for (const picked of [false, true]) {
+    s = await open(browser, [w, h, touch], seed({ ...base, 'ccg-textsize': ts, ...(picked ? { 'ccg-len': 'full9', 'ccg-course': 'parkland', 'ccg-partner': 'paul' } : {}) })); page = s.page; await page.waitForTimeout(500);
+    const tag = `${name} ${ts}${picked ? ' with a saved choice' : ''}`;
+    const r = await page.evaluate(async () => {
+      const m = document.querySelector('#title .tmain'), over = m.scrollHeight - m.clientHeight, ctl = [...m.querySelectorAll('button:not([hidden]), summary')].filter(e => e.offsetParent !== null);
+      const inView = e => { const b = e.getBoundingClientRect(), p = m.getBoundingClientRect(); return b.top >= p.top - 1 && b.bottom <= p.bottom + 1 && b.left >= -1 && b.right <= innerWidth + 1; };
+      const rect = m.getBoundingClientRect(), head = m.querySelector('h1').getBoundingClientRect();
+      m.scrollTop = 0; await new Promise(r => setTimeout(r, 50)); const topOk = inView(ctl[0]) && head.top >= -1;
+      m.scrollTop = m.scrollHeight; await new Promise(r => setTimeout(r, 50)); const botOk = inView(ctl[ctl.length - 1]);
+      return { over, onScreen: rect.top >= -1 && rect.bottom <= innerHeight + 1 && rect.left >= 0 && rect.right <= innerWidth, topOk, botOk, n: ctl.length, scrolls: getComputedStyle(m).overflowY === 'auto' };
+    });
+    ok(r.onScreen, `${tag}: the title panel stays on screen`);
+    ok(r.scrolls && r.topOk && r.botOk, `${tag}: the heading and first button show at the top and the last icon button at the end (${r.n} controls reachable${r.over > 0 ? ', the panel scrolls ' + r.over + ' px' : ', nothing to scroll'})`);
+    ok(r.over <= 0, `${tag}: it fits without scrolling`);
+    ok(!s.errs.length, `${tag}: no JS errors`); await s.ctx.close();
+  }
+
   if (process.env.NO_SETTINGS) { await browser.close(); console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0); } // (quick re-run of sections 1-3)
   // ---- 4. Settings: sections, hints scale, scroll cue, no overlap or clipping ----
   const tsScale = { normal: 1, large: 1.15, xl: 1.3 };
