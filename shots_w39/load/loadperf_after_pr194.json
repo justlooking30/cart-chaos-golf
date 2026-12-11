@@ -1,0 +1,68 @@
+{
+ "fast3g/cold": {
+  "fcp": 684,
+  "title": 20160,
+  "play": 24486,
+  "longTasks": 15,
+  "longTaskMs": 14231,
+  "longTaskMax": 3921,
+  "compileMs": null,
+  "evalMs": null,
+  "bytes": {
+   "html": 11848,
+   "models": 1059961,
+   "css": 24667,
+   "fonts": 84995,
+   "scripts": 623144,
+   "voices": 2517057
+  },
+  "totalBytes": 4321672
+ },
+ "fast3g/warm": {
+  "fcp": 156,
+  "title": 10117,
+  "play": 13898,
+  "longTasks": 15,
+  "longTaskMs": 13426,
+  "longTaskMax": 4062,
+  "compileMs": null,
+  "evalMs": null,
+  "bytes": {
+   "voices": 2517057
+  },
+  "totalBytes": 2517057
+ },
+ "4g/cold": {
+  "fcp": 300,
+  "title": 12348,
+  "play": 16158,
+  "longTasks": 14,
+  "longTaskMs": 13296,
+  "longTaskMax": 3864,
+  "compileMs": null,
+  "evalMs": null,
+  "bytes": {
+   "html": 11848,
+   "models": 1059961,
+   "css": 24667,
+   "fonts": 84995,
+   "scripts": 623144,
+   "voices": 2517057
+  },
+  "totalBytes": 4321672
+ },
+ "4g/warm": {
+  "fcp": 204,
+  "title": 10065,
+  "play": 13982,
+  "longTasks": 14,
+  "longTaskMs": 12715,
+  "longTaskMax": 3765,
+  "compileMs": null,
+  "evalMs": null,
+  "bytes": {
+   "voices": 2517057
+  },
+  "totalBytes": 2517057
+ }
+}
