@@ -17,7 +17,7 @@ function relName(n) { if (n === 0) return 'E'; return n > 0 ? '+' + n : String(n
 function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles()[i].par); return s; }
 
 function phoneAimShift() { // #180: the portrait-phone buttons moved up to make room for the meter under them: look down a little so the ball stays clear of them
-  try { if (G.range || !document.body.classList.contains('touch') || innerWidth > 520 || innerHeight < innerWidth) return 0; return (parseFloat(getComputedStyle(document.body).getPropertyValue('--mh')) || 80) * .97 * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; } catch (e) { return 0; }
+  try { if (G.range || !document.body.classList.contains('touch')) return 0; if (innerHeight <= 520 && innerWidth > innerHeight) return 46 * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; /* landscape phone: the meter (with its first-swing tip) now runs along the bottom */ if (innerWidth > 520 || innerHeight < innerWidth) return 0; return (parseFloat(getComputedStyle(document.body).getPropertyValue('--mh')) || 80) * .97 * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; } catch (e) { return 0; }
 }
 function aimCamFor(ballPos, yaw) {
   const f = fwdOf(yaw), p = ballPos.clone().addScaledVector(f, -3); p.y = Math.max(heightAt(p.x, p.z), ballPos.y - BALL_R) + 1.8;
