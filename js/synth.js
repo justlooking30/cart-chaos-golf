@@ -124,7 +124,16 @@ const sfx = {
   bonk() { SND.stats.sfx++; pt(200, .28, .5, { f2: 62 }); nz(.14, .5, { f: 500 }); pt(540, .22, .1, { type: 'triangle', delay: .02 }); pt(815, .18, .07, { type: 'triangle', delay: .02 }); },
   meter() { SND.stats.sfx++; pt(1500, .04, .12); pt(3000, .02, .04, { type: 'triangle' }); },
   tap() { SND.stats.sfx++; pt(940, .05, .09, { f2: 700 }); nz(.02, .05, { type: 'highpass', f: 4000 }); },
-  takeoff() { SND.stats.sfx++; nz(.5, .1, { f: 900, f2: 260, a: .1 }); pt(200, .5, .03, { f2: 300 }); }, // wings out: a short, soft whoosh
+  takeoff() { // wings out, in the style of the flight bed
+    SND.stats.sfx++; const m = FLY_MIX[flySound] || FLY_MIX.c;
+    if (m.sw) nz(.55, .1 * m.sw, { f: 280, f2: 760, a: .18, q: .5 }); // a soft rising swish
+    if (m.ru) { nz(.8, .1 * m.ru, { f: 140, f2: 320, a: .3, q: .6 }); for (let i = 0; i < 5; i++) flyCrackle(FLY_TUNE.crackleVol * 1.2, .12 + i * .09); } // ignition: rumble swells, a few pops
+  },
+  flyland() { // wings folded away: the swish falls, the thrust is cut with a last pop or two
+    SND.stats.sfx++; const m = FLY_MIX[flySound] || FLY_MIX.c;
+    if (m.sw) nz(.5, .08 * m.sw, { f: 700, f2: 220, a: .05, q: .5 });
+    if (m.ru) { nz(.45, .1 * m.ru, { f: 260, f2: 110, a: .05, q: .6 }); flyCrackle(FLY_TUNE.crackleVol, .05); flyCrackle(FLY_TUNE.crackleVol * .7, .22); }
+  },
   skid() { SND.stats.sfx++; nz(.45, .22, { type: 'bandpass', f: 2200, f2: 1500, q: 3, a: .03 }); },
   gull() { SND.stats.sfx++; gullCall(.05); },
   reel() { SND.stats.sfx++; nz(.025, .2, { type: 'highpass', f: 3500 }); pt(1700, .03, .06, { type: 'square', lp: 2500 }); },
@@ -309,19 +318,39 @@ function wantedTrack() {
   return 'golf';
 }
 function voiceActive() { try { if (typeof clipAudio !== 'undefined' && clipAudio && !clipAudio.paused && !clipAudio.ended) return true; if (window.speechSynthesis && speechSynthesis.speaking) return true; } catch (e) {} return false; }
-// The flight bed (wings out): a soft low rumble-whoosh, a low-pass in the low hundreds of Hz that rises only gently with speed, with a slow gust. Tune here.
-const FLY_BED = { gain: .4, f0: 230, perMs: 2.2, fMax: 420 };
-function flyBed(lv, speed) { return { gain: FLY_BED.gain * lv, freq: Math.min(FLY_BED.fMax, FLY_BED.f0 + Math.min(Math.abs(speed), 70) * FLY_BED.perMs) }; }
+// The flight bed (wings out), three styles to choose from while the owner decides: ?flysound=a|b|c in the page URL (or setFlySound('a') in the console; audiotest.html has buttons).
+//   a Swoosh: smooth low-passed noise, pitch and level follow airspeed and banking, like wind rushing past
+//   b Rocket: a low rumbling thrust with soft crackle that swells when climbing or boosting and eases when gliding
+//   c Blend (default): a light rumble under a quieter swoosh
+// All low-pass: nothing above a few hundred Hz except the occasional soft crackle, and the level is always moving a little (slow gusts, thrust following the controls), so there is no constant drone.
+const FLY_STYLES = { a: 'Swoosh', b: 'Rocket', c: 'Blend' };
+let flySound = 'c'; try { const q = new URLSearchParams(location.search).get('flysound'); if (q && FLY_STYLES[q.toLowerCase()]) flySound = q.toLowerCase(); } catch (e) {}
+function setFlySound(k) { if (FLY_STYLES[k]) flySound = k; return flySound; }
+const FLY_MIX = { a: { sw: 1, ru: 0 }, b: { sw: 0, ru: 1 }, c: { sw: .62, ru: .8 } };
+const FLY_TUNE = { swGain: .35, ruGain: .8, swF0: 230, swFSpan: 480, swFTurn: 110, ruF0: 85, ruFSpan: 70, crackleVol: .035 };
+// what the bed does for one moment of flight. f = { s: airspeed m/s (22..95), p: pitch (+ climbing), r: bank (-1..1), boost: bool }
+function flyFrame(style, f) {
+  const mix = FLY_MIX[style] || FLY_MIX.c, sn = Math.max(0, Math.min(1, (f.s - 22) / 73)), turn = Math.min(1, Math.abs(f.r) / .6);
+  const thrust = f.boost ? 1 : f.p > .08 ? .45 + .4 * Math.min(1, f.p / .35) : f.p > -.05 ? .2 : .08; // boosting > climbing > cruising > gliding
+  return { swGain: mix.sw * FLY_TUNE.swGain * (.3 + .7 * sn) * (1 + .45 * turn), swFreq: FLY_TUNE.swF0 + FLY_TUNE.swFSpan * sn + FLY_TUNE.swFTurn * turn,
+    ruGain: mix.ru * FLY_TUNE.ruGain * (.35 + .65 * thrust), ruFreq: FLY_TUNE.ruF0 + FLY_TUNE.ruFSpan * thrust,
+    crackle: mix.ru * (thrust > .5 ? 4.5 * (thrust - .4) / .6 : thrust * 1.2) }; // crackles per second
+}
+function flyCrackle(vol, delay = 0) { // a soft pop or two, band-passed low
+  if (!AC) return; const n = 1 + (Math.random() * 2 | 0);
+  for (let i = 0; i < n; i++) nz(.03 + Math.random() * .02, vol * (.5 + Math.random() * .5), { type: 'bandpass', f: 500 + Math.random() * 900, q: 1.2, delay: delay + i * (.025 + Math.random() * .03), a: .004, dest: ambBus });
+}
 const AMB = { n: null, lv: { wind: 0, surf: 0, rumble: 0, birds: 0, gulls: 0, fly: 0, skid: 0, boat: 0 } };
 function ambBuild() {
-  const A = AMB.n = {}, mk = (type, f, q, swell, depth = .4) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .7; const g = AC.createGain(); g.gain.value = 0;
+  const A = AMB.n = {}, mk = (type, f, q, swell, depth = .4, two = false) => { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .7; const g = AC.createGain(); g.gain.value = 0;
     const sw = AC.createGain(); sw.gain.value = swell ? 1 - depth : 1; if (swell) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = swell; lg.gain.value = depth; l.connect(lg); lg.connect(sw.gain); l.start(); } // a slow swell that scales the bed (never inverts it)
-    s.connect(b); b.connect(sw); sw.connect(g); g.connect(ambBus); s.start(0, Math.random()); return { s, b, g }; };
+    let b2 = null; s.connect(b); if (two) { b2 = AC.createBiquadFilter(); b2.type = type; b2.frequency.value = f; b2.Q.value = q || .7; b.connect(b2); b2.connect(sw); } else b.connect(sw); sw.connect(g); g.connect(ambBus); s.start(0, Math.random()); return { s, b, b2, g }; };
   const lfo = (rate, depth, target) => { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = rate; lg.gain.value = depth; l.connect(lg); lg.connect(target); l.start(); return l; };
   A.wind = mk('bandpass', 520, .5, .11); lfo(.07, 180, A.wind.b.frequency);
   A.surf = mk('lowpass', 520, .6, .09); lfo(.1, 160, A.surf.b.frequency);
   A.rumble = mk('lowpass', 110, .8); { const o = AC.createOscillator(); o.frequency.value = 38; const g = AC.createGain(); g.gain.value = 0; o.connect(g); g.connect(ambBus); o.start(); A.rumbleOsc = g; lfo(.17, 8, o.frequency); }
-  A.fly = mk('lowpass', FLY_BED.f0, .5, .17, .22); lfo(.11, 35, A.fly.b.frequency); /* a slow gust */ A.skid = mk('bandpass', 1900, 3); A.boat = mk('lowpass', 380, .8);
+  A.fly = mk('lowpass', FLY_TUNE.swF0, .5, .17, .22, true); lfo(.11, 35, A.fly.b.frequency); lfo(.11, 35, A.fly.b2.frequency); /* swoosh: two soft stages and a slow gust */
+  A.rum = mk('lowpass', FLY_TUNE.ruF0, .7, .23, .3); lfo(.09, 12, A.rum.b.frequency); /* rocket: low rumble, uneven thrust */ A.skid = mk('bandpass', 1900, 3); A.boat = mk('lowpass', 380, .8);
 }
 function setAmb(node, v, tc = .4) { if (!Number.isFinite(v) || !Number.isFinite(tc)) return; node.gain.setTargetAtTime(v, AC.currentTime, tc); } // (a non-finite value would throw out of the audio timer)
 function birdCall(vol) {
@@ -335,7 +364,7 @@ function gullCall(vol) {
     for (const x of [o, o2]) x.frequency.setValueAtTime(f * (x === o2 ? 2 : 1), t), x.frequency.exponentialRampToValueAtTime(f * (x === o2 ? 2 : 1) * .62, t + .3);
     const g2 = AC.createGain(); g2.gain.value = .25; o2.connect(g2); g2.connect(g); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .05); g.gain.exponentialRampToValueAtTime(.0001, t + .32); o.connect(g); g.connect(dest); o.start(t); o.stop(t + .35); o2.start(t); o2.stop(t + .35); }
 }
-let _tick = 0, _prevWant = null, _voiceDuck = 1;
+let _wasFlying = false, _tick = 0, _prevWant = null, _voiceDuck = 1;
 function audioTick() {
   if (!AC) return; _tick++;
   const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -364,7 +393,7 @@ function audioTick() {
     if (H_.isle) surf = .75; if (G_.volc) surf = 0;
     lv.surf = surf; lv.gulls = surf > .25 ? surf : 0;
     let rum = 0; if (H_.isle || G_.secret) rum = .9; else if (H_.coastal && drive && typeof ISLE_FD !== 'undefined' && pos) rum = Math.max(0, Math.min(1, 1 - Math.hypot(pos.x - ISLE_FD.vx, pos.z - ISLE_FD.vz) / 650)) * .9; lv.rumble = rum;
-    lv.fly = (typeof FL !== 'undefined' && FL.on && st === 'drive') ? Math.min(1, .25 + Math.abs(cart.v) / 45) : 0;
+    lv.fly = (typeof FL !== 'undefined' && FL.on && st === 'drive') ? 1 : 0;
     const braking = drive && DRV.air === 0 && !DRV.boat && Math.abs(cart.v) > 5.5 && ((keys.KeyS || keys.ArrowDown) && cart.v > 0), swerve = drive && DRV.air === 0 && !DRV.boat && Math.abs(cart.v) > 14 && (keys.KeyA || keys.KeyD || keys.ArrowLeft || keys.ArrowRight);
     lv.skid = braking ? Math.min(1, Math.abs(cart.v) / 14) : swerve ? .35 : 0;
     lv.boat = drive && DRV.boat ? Math.min(1, .3 + Math.abs(cart.v) / 14) : 0;
@@ -376,7 +405,11 @@ function audioTick() {
   if (lv.gulls > .05 && Math.random() < .005 * lv.gulls) gullCall(.045);
   if (!AMB.n) ambBuild(); const A = AMB.n;
   setAmb(A.wind.g, .16 * lv.wind); setAmb(A.surf.g, .2 * lv.surf); setAmb(A.rumble.g, .16 * lv.rumble); setAmb(A.rumbleOsc, .12 * lv.rumble, .6);
-  { const fb = flyBed(lv.fly, typeof cart !== 'undefined' ? Math.abs(cart.v) : 25); setAmb(A.fly.g, fb.gain, .4); if (lv.fly) A.fly.b.frequency.setTargetAtTime(fb.freq, AC.currentTime, .6); }
+  { // flight bed: follows airspeed, bank, climb and boost (flyFrame); crackle pops are scheduled here
+    const fr = lv.fly ? flyFrame(flySound, typeof FL !== 'undefined' ? { s: FL.s, p: FL.p, r: FL.r, boost: !!(typeof keys !== 'undefined' && (keys.ShiftLeft || keys.ShiftRight)) } : { s: 50, p: 0, r: 0, boost: false }) : null, t = AC.currentTime;
+    setAmb(A.fly.g, fr ? fr.swGain : 0, .45); setAmb(A.rum.g, fr ? fr.ruGain : 0, .5);
+    if (fr) { for (const n of [A.fly.b, A.fly.b2]) n.frequency.setTargetAtTime(fr.swFreq, t, .5); A.rum.b.frequency.setTargetAtTime(fr.ruFreq, t, .5); if (Math.random() < fr.crackle * .1) flyCrackle(FLY_TUNE.crackleVol); }
+    if (_wasFlying && !lv.fly && !(typeof DRV !== 'undefined' && DRV.eject)) sfx.flyland(); _wasFlying = !!lv.fly; }
   setAmb(A.skid.g, .18 * lv.skid, .08); setAmb(A.boat.g, .22 * lv.boat, .2);
   engineTick(G_);
 }
