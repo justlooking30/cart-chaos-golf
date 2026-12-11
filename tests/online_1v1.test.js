@@ -3,7 +3,7 @@
    Quick and Front 3 matches played with real shots to the final card on both pages with identical scores, turn order (farther plays, ties to the host), the replay ending at the reported spot,
    a chase seen as a caption on the other side, a dropped connection mid-hole (and an expired one) resyncing, a reload rejoining, hostile or malformed messages, Classic and Family,
    progression counting, and the four viewports (375x667, 390x844, 844x390, 1280x720).
-   Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front3 caption drop reload hostile family rematch redteam layout   (none = all)   Needs Playwright; three.js is vendored. */
+   Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front3 caption drop reload reloadrace hostile family rematch redteam layout   (none = all)   Needs Playwright; three.js is vendored. */
 const { chromium, devices } = require('playwright'); const path = require('path'), fs = require('fs');
 const { Bus, attachRoom } = require('./lib_online_room'); const { reloadKeepStorage } = require('./lib');
 const URL = 'file://' + path.resolve(__dirname, '..') + '/index.html', SHOTS = path.resolve(__dirname, '..', 'docs', 'shots', 'online-1v1');
@@ -258,6 +258,21 @@ async function drop() {
   noErr('drop', both); await closeAll(both);
 }
 
+
+async function reloadrace() { // #196: the host reloads while the guest shoots: the shot is lost, and the guest has to send it again once the host is back
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
+  await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
+  await driveTo(both, async () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === onlMe() && ONL.M.phase === 'play'), 120000);
+  await reloadKeepStorage(host.page); await waitF(host, () => window.__golf); await noRender(host.page, true);
+  const shot = await E(guest, STEP); let pend = false;
+  for (let k = 0; k < 40 && !pend; k++) { await E(guest, STEP); pend = await E(guest, () => !!ONL.pendingShot); if (!pend) await sleep(250); }
+  ok('reloadrace: the guest shot while the host was away (' + shot + ') and has not been acknowledged', pend);
+  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await host.page.click('#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
+  const done = await driveUntil(both, bothFinal, 300000);
+  const [a, b] = await Promise.all(both.map(snapM));
+  ok('reloadrace: the match still finishes (it was stuck for good before the fix) with identical records on both sides', done && a.phase === 'over' && JSON.stringify(a.sc) === JSON.stringify(b.sc) && a.sc.g[0] != null, [a.sc, b.sc]);
+  noErr('reloadrace', both); await closeAll(both);
+}
 
 async function reload() {
   const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
@@ -551,7 +566,7 @@ async function resync() { // a rejected shot never locks the match: the shooter 
 async function main() {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, kick, ux, reach, resync, layout };
+  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, reloadrace, hostile, family, rematch, redteam, kick, ux, reach, resync, layout };
   const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SECTIONS);
   for (const k of want) { console.log('--- ' + k); try { await SECTIONS[k](); } catch (e) { fails++; console.log('FAIL ' + k + ' threw ' + (e && e.stack || e)); } }
   await browser.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
