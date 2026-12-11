@@ -556,7 +556,7 @@ function loadHole(i, opts = {}) {
   if (!H.sparse) for (const [x, z] of [[-13, 4], [13, -2], [-17, -12], [18, 12]]) if (okSpot(x, z, -10)) addTree(x, z); // shelter near the tee
   if (H.coastal && !H.beach && !H.shore) { // windswept cypresses on the clifftops, leaning inland away from the sea wind
     const c0 = H.coast[0][1], c1 = H.coast[H.coast.length - 1][1];
-    for (let zz = c0 + 20; zz < c1 - 10; zz += 16 + r() * 22) { // (spaced out: the sea stays in view between them)
+    for (let zz = c0 + 20; zz < c1 - 10; zz += 9 + r() * 14) {
       const x = coastX(zz) - 4 - r() * 12, z = zz;
       if (x < H.ob.minX + 3 || z < H.ob.minZ + 3 || z > H.ob.maxZ - 3) continue;
       if (distToPolyline(x, z, [[0, -6], ...H.fairway]) < H.fw + 4 || Math.hypot(x - H.green[0], z - H.green[1]) < H.green[2] + 6 || Math.hypot(x, z) < 14) continue;
