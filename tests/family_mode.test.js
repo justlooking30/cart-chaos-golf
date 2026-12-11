@@ -172,8 +172,11 @@ async function run(profile) {
       const o = await page.evaluate(() => ({ hook: typeof daisyOutfit === 'function' && typeof DAISY_FAM === 'object', outfit: DAISY.outfit, std: !!DAISY.std, active: DAISY.glb === DAISY.std || DAISY.glb === DAISY_FAM.glb }));
       ok(`${profile}: Daisy outfit hook: uses daisyFamily when present, else the current Daisy`, o.hook && o.active && o.outfit === 'family' && !o.std, o);
       // Family -> Classic mid-session swaps the model, and never leaves her without one, even right after load
-      const sw = await page.evaluate(() => { setMode('chaos', true); const a = { glb: !!DAISY.glb, outfit: DAISY.outfit, famVisible: DAISY_FAM.glb && DAISY_FAM.glb.holder.visible, stdVisible: DAISY.std.holder.visible }; setMode('family', true); return { ...a, back: DAISY.outfit }; });
-      ok(`${profile}: Family -> Classic swaps her outfit and back`, sw.glb && sw.outfit === 'standard' && sw.stdVisible && !sw.famVisible && sw.back === 'family', sw);
+      // (the everyday outfit is only fetched now: until it arrives the Family one stays, so she is never without a model)
+      const gap = await page.evaluate(() => { setMode('chaos', true); return { glb: !!DAISY.glb, std: !!DAISY.std }; });
+      await page.waitForFunction(() => DAISY.std && DAISY.outfit === 'standard', null, { timeout: 120000 }).catch(() => {});
+      const sw = await page.evaluate(() => { const a = { glb: !!DAISY.glb, outfit: DAISY.outfit, famVisible: DAISY_FAM.glb && DAISY_FAM.glb.holder.visible, stdVisible: DAISY.std && DAISY.std.holder.visible }; setMode('family', true); return { ...a, back: DAISY.outfit, gap }; });
+      ok(`${profile}: Family -> Classic swaps her outfit and back`, sw.gap.glb && sw.glb && sw.outfit === 'standard' && sw.stdVisible && !sw.famVisible && sw.back === 'family', sw);
       ok(`${profile}: outfit: no JS errors`, !errors.length, errors); await ctx.close();
     }
   } finally { await browser.close(); }
