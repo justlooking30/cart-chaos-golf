@@ -18,7 +18,7 @@ html body #title .tHead h1 { margin: 0 0 2px; } html body #title .tHead .sub { m
 #title .tPrimary #startBtn small { display: block; margin-top: 4px; font: 700 calc(13px * var(--ts, 1)) var(--display); opacity: .8; }
 #title .tmain[data-primary="quick"] #startBtn { order: 2; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; min-height: 48px; font-size: calc(16px * var(--ts, 1)); }
 #title .tmain[data-primary="quick"] #startBtn small { display: none; }
-#title .tmain[data-primary="play"] #startBtn { order: 1; background: var(--gold); color: #2b1300; min-height: 76px; font-size: calc(21px * var(--ts, 1)); box-shadow: 0 5px 0 #b8860b; }
+#title .tmain[data-primary="play"] #startBtn { order: 1; background: var(--gold); color: #2b1300; min-height: 64px; font-size: calc(21px * var(--ts, 1)); box-shadow: 0 5px 0 #b8860b; }
 #title .tmain[data-primary="play"] #quickBtn { order: 2; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; min-height: 48px; font-size: calc(16px * var(--ts, 1)); }
 #title .tmain[data-primary="play"] #quickBtn small { display: inline; margin: 0 0 0 6px; font-size: calc(12px * var(--ts, 1)); }
 #title .tmain[data-primary="play"] #quickBadge { display: none; }
@@ -32,7 +32,8 @@ html body #title .tHead h1 { margin: 0 0 2px; } html body #title .tHead .sub { m
 
 /* round choices (#177): length, course and partner are always-visible chips; the level folds into one labelled row */
 #title .tChips { margin-top: 10px; text-align: left; }
-#title .tChips .segRow { margin: 5px 0; }
+#title .tChips .segRow { margin: 4px 0; }
+html body #title .tChips .seg button { min-height: 40px; }
 #title .tOptions { margin-top: 4px; text-align: left; }
 #title .tOptions > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.06); font: 700 calc(12px * var(--ts, 1)) var(--display); letter-spacing: .6px; text-transform: uppercase; color: var(--dim); cursor: pointer; list-style: none; }
 #title .tOptions > summary::-webkit-details-marker { display: none; }
@@ -53,12 +54,12 @@ html body #title .tHead h1 { margin: 0 0 2px; } html body #title .tHead .sub { m
   html body #title .tHead { grid-area: head; } html body #title .tHead .sub { margin-bottom: 6px; } html body #title .tHead h1 { font-size: calc(28px * var(--ts, 1)); }
   #title .tPrimary { grid-area: pri; align-content: start; } #title .tPrimary #quickBtn { min-height: 64px; font-size: calc(24px * var(--ts, 1)); }
   #title .tSecondary { grid-area: sec; margin-top: 0; align-content: start; } #title .tSecondary button.go { min-height: 44px; }
-  #title .tChips { grid-area: chips; margin-top: 6px; } html body #title .tSecondary #dailyBtn, html body #title .tSecondary:has(#onlineBtn[hidden]) #rangeBtn { grid-column: auto; } #title .tmain[data-primary="play"] #startBtn { min-height: 56px; font-size: calc(20px * var(--ts, 1)); } #title .tmain[data-primary="play"] #quickBtn { min-height: 40px; } #title .tChips .segRow { margin: 3px 0; } #title .tChips .seg button { min-height: 38px; } #title .tOptions { grid-area: opt; margin-top: 2px; } #title .tIcons { grid-area: icons; justify-content: flex-start; margin-top: 4px; }
+  #title .tChips { grid-area: chips; margin-top: 6px; } html body #title .tSecondary #dailyBtn { grid-column: auto; } #title .tmain[data-primary="play"] #startBtn { min-height: 50px; font-size: calc(20px * var(--ts, 1)); } #title .tmain[data-primary="play"] #quickBtn { min-height: 40px; } #title .tChips .segRow { margin: 3px 0; } html body #title .tChips .seg button { min-height: 36px; } #title .tOptions { grid-area: opt; margin-top: 2px; } #title .tIcons { grid-area: icons; justify-content: flex-start; margin-top: 4px; }
   #title .tOptions .segRow { margin: 4px 0; }
 }
 @media (max-width: 360px) { html body #title .tmain { padding: 14px 12px 8px; } #title .iconBtn { min-width: 56px; } #title .tPrimary #quickBtn { font-size: calc(24px * var(--ts, 1)); } }
 
 /* Daily challenge: a full-width secondary button with today's track under the label */
-#title .tSecondary:has(#onlineBtn[hidden]) #rangeBtn { grid-column: 1 / -1; }
+#title .tSecondary:has(#onlineBtn[hidden]) #dailyBtn { grid-column: auto; } /* without Online match, Range and Daily share a row */
 #title .tSecondary #dailyBtn { grid-column: 1 / -1; }
 #title .tSecondary #dailyBtn small { display: block; font-size: calc(12px * var(--ts, 1)); font-weight: 600; opacity: .8; margin-top: 2px; min-height: 1em; }
