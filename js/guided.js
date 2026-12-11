@@ -86,7 +86,7 @@ function guidedPracticeCard() { // never hit a bad shot: offer to see Daisy's ot
     else { GU.metGood = true; G.enc.guided = 'good'; }
   };
   const baseSwing = swingPress;
-  swingPress = function () { if (GU.on && G.state === 'aim' && G.meter.phase === 0) GU.swung = true; return baseSwing(); };
+  swingPress = function () { const first = GU.on && G.state === 'aim' && G.meter.phase === 0; if (first) { GU.swung = true; document.body.classList.remove('gStep'); } return baseSwing(); };
   const baseHole = startHole;
   startHole = function () { if (GU.on) { GU.did = {}; GU.aim0 = null; GU.t1 = GU.t2 = 0; GU.swung = false; } return baseHole.apply(this, arguments); }; // Restart hole: the coaching starts over
   const baseHelp = startHelpUp;
@@ -106,7 +106,7 @@ function gSet_(html) { if (html === gHtml) return; gHtml = html; gBody.innerHTML
 const K = s => `<kbd>${s}</kbd>`;
 function gPhone() { return isTouch && innerWidth <= 520 && innerHeight > innerWidth; }
 function gPlace() { // under the HUD cards (or at the left in short landscape) so it never covers the ball, the meter or the controls
-  if (gPhone()) { gTip.style.top = ''; $('msg').style.top = ''; gTip.classList.remove('land'); return; } // portrait phone: the step sits just above the meter at the bottom (css/golfmenu.css), nothing at the top
+  if (gPhone() && G.state === 'aim') { gTip.style.top = ''; $('msg').style.top = ''; gTip.classList.remove('land'); return; } // portrait phone: the step sits just above the meter at the bottom (css/golfmenu.css), nothing at the top
   const land = innerHeight <= 520 && innerWidth > innerHeight; let top = 8; const desk = !isTouch && !land; // desktop: the prompt sits at the left under the hole card, off the flag in the middle
   gTip.style.left = desk ? '10px' : ''; gTip.style.transform = desk ? 'none' : '';
   for (const id of land || desk ? ['tl', 'golfMenuBtn'] : ['tl', 'tr', 'chaseHud', 'bagBtn', 'drinkBtn', 'golfMenuBtn', 'meterWrap']) {
@@ -144,8 +144,8 @@ function guidedText() { // what to say right now, '' for nothing
       return '';
     }
     if (m.phase > 0) { GU.did.res = GU.did.putt = true; return ''; }
-    if (putt) { if (GU.did.putt) return ''; return `<b>On the green</b> Your putter is picked. The second tap sets how far it rolls: tap sooner for a softer putt.`; }
-    if (!GU.did.res) { if (!GU.t2) GU.t2 = now; if (now - GU.t2 > 10000) GU.did.res = true; return `<b>Your result</b> You are <b>${Math.round(d2(G.ball, H.pinV))} yds</b> from the flag (top right). Same again: aim, club, swing.`; }
+    if (putt) { if (GU.did.putt) return ''; return `<b>On the green</b> Putter picked. The second tap sets how far it rolls: tap sooner for a softer putt.`; }
+    if (!GU.did.res) { if (!GU.t2) GU.t2 = now; if (now - GU.t2 > 10000) GU.did.res = true; return `<b>Your result</b> <b>${Math.round(d2(G.ball, H.pinV))} yds</b> to the flag. Same again: aim, club, swing.`; }
     return '';
   }
   if (s === 'cart' && e && e.guided) {
@@ -165,7 +165,7 @@ function guidedTick() {
   const live = ['aim', 'flight', 'cart', 'chase', 'walk', 'wait', 'idle'].includes(G.state);
   if (!live || $('hud').classList.contains('hidden')) { guidedHide(); return; }
   gTip.hidden = false; gSet_(MQ.holeBanner() ? '' : guidedText()); gPlace(); // only the current step plus Skip: the hole banner goes first, then the step; the meter's own hint lines step aside while a step shows
-  document.body.classList.toggle('gOn', true);
+  document.body.classList.toggle('gOn', gPhone() && G.state === 'aim');
   document.body.classList.toggle('gStep', G.state === 'aim' && G.meter.phase === 0 && G.strokes === 0 && !(GU.did.aim && GU.did.club));
   if (G.state === 'chase' && G.enc && G.enc.phase === 'splat' || (G.enc && G.enc.hu)) { const m = $('msg'); if (/\+1 stroke/.test(m.innerHTML)) m.innerHTML = 'You got run over!<small>No penalty in the tutorial.</small>'; }
 }
