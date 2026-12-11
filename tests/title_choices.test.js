@@ -90,6 +90,7 @@ const startState = (page, to = 'aim') => page.waitForFunction(s => __golf.G.stat
   ok(await page.evaluate(() => __golf.G.vsPaul && curHoles().length === 9 && !H.coastal && H.name === HOLES[0].name), 'one tap starts that round: Parkland, nine holes, Paul as partner');
   ok(!s.errs.length, 'no JS errors (course checks)'); await s.ctx.close();
 
+  if (process.env.NO_SETTINGS) { await browser.close(); console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0); } // (quick re-run of sections 1-3)
   // ---- 4. Settings: sections, hints scale, scroll cue, no overlap or clipping ----
   const tsScale = { normal: 1, large: 1.15, xl: 1.3 };
   for (const [name, w, h, touch] of VPS) for (const ts of ['normal', 'large', 'xl']) {
