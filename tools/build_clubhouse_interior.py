@@ -40,6 +40,13 @@ def save_img(name, a):
     img = bpy.data.images.load(p); img.colorspace_settings.name = 'sRGB'
     return img
 
+def height_to_normal(hgt, k=2.0):
+    gx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * k; gy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * k
+    n = np.stack([-gx, gy, np.ones_like(hgt)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); return n * .5 + .5
+
+def save_normal(name, hgt, k=2.0):
+    img = save_img(name, height_to_normal(hgt, k)); img.colorspace_settings.name = 'Non-Color'; return img
+
 def tile_noise(h, w, fx, fy, seed):
     """smooth tileable noise from a few integer-frequency sines, 0..1"""
     r = np.random.RandomState(seed); y, x = np.mgrid[0:h, 0:w]; v = np.zeros((h, w))
@@ -79,6 +86,33 @@ def stone_tex(name, size=128, seed=9):
     spots = r.rand(size, size) > .985; a[spots] *= 1.6
     return save_img(name, a)
 
+def leather_tex(name, size=256, base=(.50, .15, .12), seed=21):
+    r = np.random.RandomState(seed); pts = r.rand(40, 2) * size; y, x = np.mgrid[0:size, 0:size]
+    d = np.full((size, size), 1e9)
+    for px, py in pts:  # tileable cell distance (worley) -> pebbled grain
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size): d = np.minimum(d, np.hypot(x - px - ox, y - py - oy))
+    h = np.clip(d / 22., 0, 1) ** .7; tone = tile_noise(size, size, 3, 3, seed) * .25 + .8
+    col = np.array(base)[None, None, :] * (tone * (.78 + .22 * h))[..., None]
+    return save_img(name, col), save_normal(name + '_n', h, 3.0)
+
+def fabric_tex(name, size=256, base=(.93, .87, .74), seed=22):
+    y, x = np.mgrid[0:size, 0:size]; h = (np.sin(x * 2 * np.pi / 4) * .5 + .5) * .5 + (np.sin(y * 2 * np.pi / 4) * .5 + .5) * .5
+    h = h * .6 + np.random.RandomState(seed).rand(size, size) * .4; col = np.array(base)[None, None, :] * (.86 + .14 * h)[..., None]
+    return save_img(name, col), save_normal(name + '_n', h, 1.5)
+
+def clap_tex(name, size=256, base=(.93, .89, .80)):
+    y = np.arange(size)[:, None] * np.ones((1, size)); board = size // 6; f = (y % board) / board
+    h = np.clip(f * 3, 0, 1) * (1 - np.clip((f - .92) * 12, 0, 1)); col = np.array(base)[None, None, :] * (.82 + .18 * h)[..., None]
+    col *= (.97 + .03 * tile_noise(size, size, 4, 2, 31))[..., None]
+    return save_img(name, col), save_normal(name + '_n', h, 2.5)
+
+def net_tex(name, size=128):
+    a = np.zeros((size, size, 4), dtype=np.float32); a[..., :3] = (.08, .08, .09); cell = size // 8
+    for i in range(0, size, cell): a[i:i + 2, :, 3] = .85; a[:, i:i + 2, 3] = .85
+    img = bpy.data.images.new(name, size, size, alpha=True); img.pixels = a.flatten().tolist()
+    p = os.path.join(TMP, name + '.png'); img.filepath_raw = p; img.file_format = 'PNG'; img.save(); img = bpy.data.images.load(p); img.colorspace_settings.name = 'sRGB'; return img
+
 def sky_tex(name, w=512, h=256):
     y = np.linspace(1, 0, h)[:, None] * np.ones((1, w)); a = np.zeros((h, w, 3))
     top = np.array([.36, .62, .93]); hor = np.array([.78, .9, .98]); sea = np.array([.12, .45, .66]); sand = np.array([.8, .72, .52])
@@ -98,7 +132,7 @@ def screen_idle_tex(name, w=512, h=320):
     return save_img(name, a)
 
 # ---------------------------------------------------------------- materials (Principled BSDF only, so they export to glTF)
-def mat(name, col, rough=.5, metal=0., alpha=1., emit=None, emit_strength=1., image=None, coat=0.):
+def mat(name, col, rough=.5, metal=0., alpha=1., emit=None, emit_strength=1., image=None, coat=0., normal=None, nstrength=1., alpha_img=False, sheen=0.):
     m = bpy.data.materials.new(name); m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = srgb(col) if isinstance(col, int) else list(col) + [1]
@@ -109,6 +143,12 @@ def mat(name, col, rough=.5, metal=0., alpha=1., emit=None, emit_strength=1., im
     if image is not None:
         t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = image; t.interpolation = 'Linear'
         m.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
+        if alpha_img: m.node_tree.links.new(t.outputs['Alpha'], b.inputs['Alpha']); m.blend_method = 'BLEND'; m.shadow_method = 'HASHED'; m.use_backface_culling = False
+    if normal is not None:
+        nt = m.node_tree.nodes.new('ShaderNodeTexImage'); nt.image = normal; nt.interpolation = 'Linear'
+        nm = m.node_tree.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = nstrength
+        m.node_tree.links.new(nt.outputs['Color'], nm.inputs['Color']); m.node_tree.links.new(nm.outputs['Normal'], b.inputs['Normal'])
+    if sheen: b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = .5
     return m
 
 T_PINE = wood_tex('tex_pine', 256, 8, (.80, .56, .30), .12, 1)
@@ -120,46 +160,56 @@ T_CARPET = carpet_tex('tex_carpet')
 T_STONE = stone_tex('tex_stone')
 T_SKY = sky_tex('tex_sky')
 T_IDLE = screen_idle_tex('tex_idle')
+T_LEATHER, N_LEATHER = leather_tex('tex_leather')
+T_FABRIC, N_FABRIC = fabric_tex('tex_fabric')
+T_FABRIC2, N_FABRIC2 = fabric_tex('tex_fabric_m', base=(.85, .62, .20), seed=24)
+T_CLAP, N_CLAP = clap_tex('tex_clap')
+T_NET = net_tex('tex_net')
+def _grain_normal(name, img_seed, k=2.0):
+    r = np.random.RandomState(img_seed); return save_normal(name, tile_noise(256, 256, 2, 12, img_seed) * .6 + r.rand(256, 256) * .4, k)
+N_WOOD = _grain_normal('tex_wood_n', 41, 2.5); N_TURF = save_normal('tex_turf_n', np.random.RandomState(7).rand(256, 256), 3.0); N_STEEL = _grain_normal('tex_steel_n', 43, .8)
+N_PAD = save_normal('tex_pad_n', np.random.RandomState(9).rand(128, 128) * .5 + tile_noise(128, 128, 5, 5, 9) * .5, 1.2)
 
 M = {}
-M['pine'] = mat('pine_boards', 0xffffff, .62, image=T_PINE)
-M['cedar'] = mat('cedar_bench', 0xffffff, .55, image=T_CEDAR)
-M['floor'] = mat('oak_floor', 0xffffff, .38, image=T_FLOOR, coat=.35)
-M['deck'] = mat('bay_deck', 0xffffff, .6, image=T_DECK)
-M['turf'] = mat('hitting_turf', 0xffffff, .95, image=T_TURF)
-M['carpet'] = mat('rug', 0xffffff, .95, image=T_CARPET)
+M['pine'] = mat('pine_boards', 0xffffff, .55, image=T_PINE, normal=N_WOOD, nstrength=.6)
+M['cedar'] = mat('cedar_bench', 0xffffff, .5, image=T_CEDAR, normal=N_WOOD, nstrength=.6, coat=.12)
+M['floor'] = mat('oak_floor', 0xffffff, .34, image=T_FLOOR, coat=.4, normal=N_WOOD, nstrength=.5)
+M['deck'] = mat('bay_deck', 0xffffff, .55, image=T_DECK, normal=N_WOOD, nstrength=.5)
+M['turf'] = mat('hitting_turf', 0xffffff, .95, image=T_TURF, normal=N_TURF, nstrength=1.2, sheen=.6)
+M['carpet'] = mat('rug', 0xffffff, .95, image=T_CARPET, normal=N_FABRIC, nstrength=.8, sheen=.5)
 M['stone'] = mat('sauna_stones', 0xffffff, .85, image=T_STONE)
 M['sky'] = mat('window_view', 0xffffff, 1., image=T_SKY, emit=0xffffff, emit_strength=.9)
 M['idle'] = mat('screen_idle', 0xffffff, .5, image=T_IDLE, emit=0xffffff, emit_strength=.8)
-M['wall'] = mat('wall_cream', 0xece3d0, .85)
-M['wall_navy'] = mat('wall_navy', 0x1f3a54, .8)
+M['wall'] = mat('wall_cream', 0xffffff, .8, image=T_CLAP, normal=N_CLAP, nstrength=.8)
+M['wall_navy'] = mat('wall_green', 0x1f5a3c, .55, coat=.3)
 M['ceiling'] = mat('ceiling_white', 0xf4f1ea, .9)
 M['beam'] = mat('beam_wood', 0x5b3b22, .6)
 M['trim'] = mat('trim_white', 0xf6f3ec, .5)
 M['black'] = mat('matte_black', 0x141516, .7)
-M['pad'] = mat('acoustic_pad', 0x1b1d20, .98)
+M['pad'] = mat('acoustic_pad', 0x24272b, .95, normal=N_PAD, nstrength=1., sheen=.4)
 M['rubber'] = mat('rubber_mat', 0x2a2b2d, .92)
-M['steel'] = mat('steel', 0xc7cbd0, .25, metal=1.)
-M['darksteel'] = mat('dark_steel', 0x3a3d42, .4, metal=.9)
+M['steel'] = mat('steel', 0xc7cbd0, .28, metal=1., normal=N_STEEL, nstrength=.4)
+M['darksteel'] = mat('dark_steel', 0x3a3d42, .38, metal=.9, normal=N_STEEL, nstrength=.4)
 M['brass'] = mat('brass', 0xc9a14a, .3, metal=1.)
 M['white'] = mat('ball_white', 0xfafafa, .3)
 M['plastic'] = mat('plastic_grey', 0x6d7278, .45)
 M['glass'] = mat('glass', 0xbfe0ea, .04, alpha=.28)
+M['net'] = mat('safety_net', 0xffffff, .9, image=T_NET, alpha_img=True)
 M['lens'] = mat('lens', 0x101820, .05, metal=.3)
 M['led'] = mat('led_warm', 0xfff1d6, .5, emit=0xffe2b0, emit_strength=4.)
 M['ledcool'] = mat('led_cool', 0xdff4ff, .5, emit=0xbfe6ff, emit_strength=3.)
 M['lamp'] = mat('lamp_glow', 0xffe9c2, .6, emit=0xffcf8a, emit_strength=3.)
 M['lmscreen'] = mat('lm_display', 0x0a1a14, .3, emit=0x6cffb0, emit_strength=.6)
 M['board'] = mat('tv_board', 0x101820, .3, emit=0xffffff, emit_strength=.6)
-M['redleather'] = mat('sofa_red', 0x9b2f2a, .55)
+M['redleather'] = mat('sofa_leather', 0xffffff, .42, image=T_LEATHER, normal=N_LEATHER, nstrength=.9, coat=.25)
 M['tealfab'] = mat('sofa_teal', 0x2d7f86, .8)
-M['cream'] = mat('cushion_cream', 0xf0e4c8, .85)
-M['mustard'] = mat('cushion_mustard', 0xd8a62e, .85)
+M['cream'] = mat('cushion_cream', 0xffffff, .9, image=T_FABRIC, normal=N_FABRIC, nstrength=.8, sheen=.7)
+M['mustard'] = mat('cushion_mustard', 0xffffff, .9, image=T_FABRIC2, normal=N_FABRIC2, nstrength=.8, sheen=.7)
 M['leaf'] = mat('plant_leaf', 0x2f7a3a, .6)
 M['pot'] = mat('plant_pot', 0xb86b3f, .7)
 M['bucket'] = mat('bucket_wood', 0xb07a45, .6)
 M['hoop'] = mat('bucket_hoop', 0x8d9298, .35, metal=1.)
-M['towel_w'] = mat('towel_white', 0xf4f1ea, .95)
+M['towel_w'] = mat('towel_white', 0xffffff, .95, image=T_FABRIC, normal=N_FABRIC, nstrength=1.2, sheen=.8)
 M['towel_b'] = mat('towel_blue', 0x4a86c5, .95)
 M['towel_p'] = mat('towel_pink', 0xe58aa6, .95)
 M['robe_p'] = mat('robe_pink', 0xf3b2c8, .9)
@@ -209,13 +259,20 @@ def box_uv(bm, unit=None):
         for f in bm.faces:
             for l in f.loops: l[uv].uv = ((l[uv].uv[0] - x0) / max(x1 - x0, 1e-6), (l[uv].uv[1] - y0) / max(y1 - y0, 1e-6))
 
-def finish(name, bm, loc, rot, m, smooth=False, grp=None, special=False):
+def finish(name, bm, loc, rot, m, smooth=False, grp=None, special=False, sub=0):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-    for p in me.polygons: p.use_smooth = smooth
+    for p in me.polygons: p.use_smooth = bool(smooth) and smooth != 'auto'
+    if smooth == 'auto':
+        for p in me.polygons: p.use_smooth = True
+        me.use_auto_smooth = True; me.auto_smooth_angle = D2R(38)
     ob = bpy.data.objects.new(name, me); COL.objects.link(ob)
     ob.location = loc; ob.rotation_euler = [D2R(a) for a in rot]
     me.materials.append(M[m] if isinstance(m, str) else m)
     g = grp or CUR[0]; ob.parent = g
+    if sub:
+        md = ob.modifiers.new('sub', 'SUBSURF'); md.levels = sub; md.render_levels = sub
+        with bpy.context.temp_override(object=ob, active_object=ob): bpy.ops.object.modifier_apply(modifier=md.name)
+        for p in ob.data.polygons: p.use_smooth = True
     if special: SPECIAL.add(ob)
     ALL.append((ob, g)); return ob
 
@@ -224,9 +281,16 @@ def box(name, loc, size, m, rot=(0, 0, 0), bevel=0., unit=False, special=False, 
     for v in bm.verts: v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
     bm.normal_update()
     b = min(bevel, .45 * min(size))
-    if b > .002: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=b, segments=2, affect='EDGES'); bm.normal_update()
+    if b > .002: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=b, segments=3 if b >= .012 else 2, affect='EDGES'); bm.normal_update()
     box_uv(bm, unit)
-    return finish(name, bm, loc, rot, m, False, grp, special)
+    return finish(name, bm, loc, rot, m, 'auto' if b > .002 else False, grp, special)
+
+def soft(name, loc, size, m, rot=(0, 0, 0), bevel=.05, sub=2, grp=None):
+    """a pillowy, rounded block (sofas, cushions, seats): bevelled box, then subdivision"""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.)
+    for v in bm.verts: v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+    bm.normal_update(); b = min(bevel, .4 * min(size)); bmesh.ops.bevel(bm, geom=bm.edges[:], offset=b, segments=2, affect='EDGES'); bm.normal_update(); box_uv(bm)
+    return finish(name, bm, loc, rot, m, True, grp, False, sub)
 
 def cyl(name, loc, r, h, m, rot=(0, 0, 0), r2=None, seg=24, smooth=True, special=False, grp=None, caps=True):
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=caps, cap_tris=False, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=h, calc_uvs=True)
@@ -342,9 +406,12 @@ box('tv_stand', (7.9, 3.3, 1.35), (.12, .9, .06), 'darksteel')
 box('rug', (0, -2.2, .008), (4.6, 3.0, .016), 'carpet', bevel=.004)
 for sx in (-1, 1):
     X = sx * 1.9
-    box('sofa_base_%d' % sx, (X, -2.2, .28), (.95, 2.2, .45), 'redleather', bevel=.06); box('sofa_back_%d' % sx, (X + sx * .38, -2.2, .65), (.2, 2.2, .45), 'redleather', bevel=.06)
-    box('sofa_arm_a_%d' % sx, (X, -3.25, .48), (.95, .16, .65), 'redleather', bevel=.05); box('sofa_arm_b_%d' % sx, (X, -1.15, .48), (.95, .16, .65), 'redleather', bevel=.05)
-    for k, y in enumerate((-2.75, -2.2, -1.65)): box('sofa_cushion_%d_%d' % (sx, k), (X - sx * .05, y, .56), (.7, .5, .12), 'cream' if k != 1 else 'mustard', bevel=.04)
+    soft('sofa_base_%d' % sx, (X, -2.2, .28), (.95, 2.3, .42), 'redleather', bevel=.07, sub=2); soft('sofa_back_%d' % sx, (X + sx * .38, -2.2, .68), (.22, 2.3, .62), 'redleather', bevel=.08, sub=2)
+    soft('sofa_arm_a_%d' % sx, (X, -3.28, .46), (.95, .2, .6), 'redleather', bevel=.07, sub=2); soft('sofa_arm_b_%d' % sx, (X, -1.12, .46), (.95, .2, .6), 'redleather', bevel=.07, sub=2)
+    for x2 in (-.38, .38): 
+        for y2 in (-3.28, -1.12): box('sofa_foot_%d_%s_%s' % (sx, x2, y2), (X + x2, y2, .04), (.06, .06, .08), 'brass', bevel=.01)
+    for k, y in enumerate((-2.75, -2.2, -1.65)): soft('sofa_cushion_%d_%d' % (sx, k), (X - sx * .06, y, .56), (.72, .52, .16), 'cream' if k != 1 else 'mustard', bevel=.05, sub=1)
+    soft('sofa_pillow_%d' % sx, (X + sx * .22, -1.4, .78), (.1, .36, .34), 'mustard' if sx > 0 else 'cream', rot=(0, 0, 0), bevel=.04, sub=1)
 box('table_top', (0, -2.2, .42), (1.1, 1.1, .05), 'cedar', bevel=.01)
 for x in (-.45, .45):
     for y in (-2.65, -1.75): cyl('table_leg_%s_%s' % (x, y), (x, y, .2), .025, .4, 'darksteel', seg=8)
@@ -365,8 +432,17 @@ SCR_W, SCR_H = 4.8, 3.0
 def bay(n, cx):
     g = G_BAY1 if n == 1 else G_BAY2; CUR[0] = g; p = 'b%d_' % n
     # padded alcove behind and around the screen
-    box(p + 'back', (cx, 4.97, 1.9), (6.6, .06, 3.8), 'pad')
-    box(p + 'side_l', (cx - 3.28, 3.2, 1.7), (.1, 3.6, 3.4), 'pad'); box(p + 'side_r', (cx + 3.28, 3.2, 1.7), (.1, 3.6, 3.4), 'pad')
+    box(p + 'back_base', (cx, 4.985, 1.9), (6.6, .03, 3.8), 'black')
+    for i in range(6):
+        for j in range(3):
+            if 1.2 < i * 1.1 - 2.75 + .55 + 2.75 and False: pass
+            soft(p + 'padp_%d_%d' % (i, j), (cx - 2.75 + i * 1.1, 4.94, .65 + j * 1.2), (1.04, .07, 1.14), 'pad', bevel=.025, sub=1)
+    for sx in (-1, 1):
+        box(p + 'side_%d' % sx, (cx + sx * 3.28, 3.2, 1.7), (.1, 3.6, 3.4), 'black')
+        for k in range(3): soft(p + 'sidepad_%d_%d' % (sx, k), (cx + sx * 3.22, 1.95 + k * 1.2, 1.7), (.06, 1.1, 3.2), 'pad', bevel=.02, sub=1)
+        box(p + 'net_side_%d' % sx, (cx + sx * 2.9, 3.0, 2.2), (.01, 3.0, 2.7), 'net')
+        for yy in (1.55, 4.45): cyl(p + 'net_post_%d_%s' % (sx, yy), (cx + sx * 2.9, yy, 1.8), .02, 3.6, 'darksteel', seg=10)
+    box(p + 'net_top', (cx, 3.1, 3.05), (5.6, 3.0, .01), 'net')
     box(p + 'ceil', (cx, 3.2, 3.55), (6.6, 3.6, .1), 'pad')
     box(p + 'valance', (cx, 1.45, 3.4), (6.6, .1, .5), 'wall_navy')
     box(p + 'frame', (cx, 4.9, 2.1), (SCR_W + .3, .06, SCR_H + .3), 'black', bevel=.02)
@@ -380,15 +456,18 @@ def bay(n, cx):
     box(p + 'mat_edge_a', (cx - .75, 1.9, .165), (.04, 1.4, .02), 'white'); box(p + 'mat_edge_b', (cx + .75, 1.9, .165), (.04, 1.4, .02), 'white')
     cyl(p + 'tee', (cx, 2.2, .205), .006, .04, 'brass', seg=8); sphere('ball_bay%d' % n, (cx, 2.2, .232), .026, 'white', seg=12, rings=8, special=True)
     # launch monitor on a stand beside the mat
-    cyl(p + 'lm_stand', (cx + 1.3, 1.95, .5), .03, .9, 'darksteel', seg=12); cyl(p + 'lm_foot', (cx + 1.3, 1.95, .03), .2, .05, 'darksteel')
-    box(p + 'lm_body', (cx + 1.3, 1.95, 1.02), (.5, .06, .36), 'black', rot=(-18, 0, 0), bevel=.02)
+    cyl(p + 'lm_stand', (cx + 1.3, 1.95, .5), .028, .9, 'steel', seg=20); cyl(p + 'lm_foot', (cx + 1.3, 1.95, .03), .2, .05, 'darksteel', r2=.18, seg=32)
+    soft(p + 'lm_body', (cx + 1.3, 1.95, 1.02), (.54, .07, .4), 'black', rot=(-18, 0, 0), bevel=.025, sub=1); box(p + 'lm_bezel', (cx + 1.3, 1.912, 1.025), (.47, .01, .33), 'darksteel', rot=(-18, 0, 0), bevel=.006)
     box('lm_bay%d' % n, (cx + 1.3, 1.9, 1.03), (.44, .01, .3), 'lmscreen', rot=(-18, 0, 0), unit=True, special=True)
     # small radar unit behind the ball
-    box(p + 'radar', (cx, 1.35, .3), (.28, .2, .18), 'darksteel', bevel=.03); sphere(p + 'radar_eye', (cx, 1.24, .3), .04, 'ledcool', seg=10, rings=6)
+    soft(p + 'radar', (cx, 1.35, .3), (.28, .2, .18), 'darksteel', bevel=.04, sub=1); sphere(p + 'radar_eye', (cx, 1.24, .3), .04, 'ledcool', seg=10, rings=6)
     # projector on a ceiling bracket pointed at the screen
-    cyl(p + 'proj_rod', (cx, 3.0, 3.35), .02, .3, 'darksteel', seg=8); box(p + 'proj_plate', (cx, 3.0, 3.2), (.5, .4, .03), 'darksteel')
-    box(p + 'proj_body', (cx, 3.0, 3.09), (.42, .36, .14), 'wall', bevel=.03); cyl(p + 'proj_lens', (cx, 3.2, 3.09), .06, .08, 'lens', rot=(-90, 0, 0), seg=16)
-    box(p + 'proj_vent', (cx, 2.84, 3.09), (.3, .02, .08), 'darksteel'); sphere(p + 'proj_led', (cx + .16, 3.18, 3.14), .012, 'ledcool', seg=6, rings=4)
+    cyl(p + 'proj_rod', (cx, 3.0, 3.4), .025, .3, 'darksteel', seg=16); box(p + 'proj_plate', (cx, 3.0, 3.24), (.5, .4, .03), 'darksteel', bevel=.01)
+    soft(p + 'proj_body', (cx, 3.0, 3.09), (.44, .38, .15), 'trim', bevel=.04, sub=1); box(p + 'proj_top', (cx, 3.0, 3.17), (.36, .3, .01), 'darksteel')
+    cyl(p + 'proj_barrel', (cx, 3.22, 3.09), .075, .1, 'darksteel', rot=(-90, 0, 0), seg=32); cyl(p + 'proj_ring', (cx, 3.27, 3.09), .068, .03, 'steel', rot=(-90, 0, 0), seg=32); cyl(p + 'proj_lens', (cx, 3.285, 3.09), .055, .02, 'lens', rot=(-90, 0, 0), seg=32)
+    for k in range(6): box(p + 'proj_vent_%d' % k, (cx - .12 + k * .048, 2.81, 3.09), (.02, .02, .09), 'black')
+    sphere(p + 'proj_led', (cx + .17, 3.19, 3.14), .012, 'ledcool', seg=8, rings=6)
+    for sx in (-1, 1): box(p + 'proj_arm_%d' % sx, (cx + sx * .15, 3.0, 3.2), (.03, .3, .03), 'darksteel', bevel=.008)
     # translucent beam of light from the lens to the screen (a rectangular frustum)
     bm = bmesh.new(); lensp = (cx, 3.22, 3.09); sc = (cx, 4.83, 2.1)
     vs = [bm.verts.new(v) for v in [(lensp[0] - .04, lensp[1], lensp[2] - .03), (lensp[0] + .04, lensp[1], lensp[2] - .03), (lensp[0] + .04, lensp[1], lensp[2] + .03), (lensp[0] - .04, lensp[1], lensp[2] + .03),
@@ -397,9 +476,9 @@ def bay(n, cx):
     bm.normal_update(); beam = finish(p + 'beam', bm, (0, 0, 0), (0, 0, 0), mat('beam_light', 0xfff8e0, 1., alpha=.05, emit=0xfff8e0, emit_strength=.15), False)
     # side wall strip lights and a club stand + ball dispenser + stool
     for sx in (-1, 1): box(p + 'led_strip_%d' % sx, (cx + sx * 3.22, 3.2, 3.3), (.03, 3.2, .05), 'led')
-    box(p + 'ball_tower', (cx - 1.5, 1.9, .55), (.3, .3, 1.1), 'darksteel', bevel=.03); cyl(p + 'ball_tower_cap', (cx - 1.5, 1.9, 1.12), .17, .1, 'steel')
+    soft(p + 'ball_tower', (cx - 1.5, 1.9, .55), (.3, .3, 1.1), 'darksteel', bevel=.05, sub=1); cyl(p + 'ball_tower_cap', (cx - 1.5, 1.9, 1.12), .17, .1, 'steel')
     for k in range(3): sphere('%sball_stack_%d' % (p, k), (cx - 1.5, 1.9 - .07 * k + .07, 1.2 + .02 * k), .028, 'white', seg=8, rings=6)
-    cyl(p + 'stool_top', (cx - 2.2, 2.9, .62), .21, .06, 'redleather'); cyl(p + 'stool_leg', (cx - 2.2, 2.9, .3), .03, .6, 'darksteel', seg=8)
+    cyl(p + 'stool_top', (cx - 2.2, 2.9, .62), .21, .08, 'redleather', seg=32); cyl(p + 'stool_leg', (cx - 2.2, 2.9, .3), .03, .6, 'darksteel', seg=8)
     for k in range(4): box(p + 'stool_foot_%d' % k, (cx - 2.2 + math.cos(k * 1.57 + .8) * .14, 2.9 + math.sin(k * 1.57 + .8) * .14, .015), (.3, .03, .03), 'darksteel', rot=(0, 0, math.degrees(k * 1.57 + .8)))
     # a club leaning on the stand (a driver)
     cyl(p + 'club_shaft', (cx - 1.4, 1.65, .7), .007, 1.2, 'shaft', seg=8, rot=(14, 0, 0)); sphere(p + 'club_head', (cx - 1.4, 1.35, .09), .045, 'darksteel', scale=(1.5, 1, .8), seg=10, rings=6)

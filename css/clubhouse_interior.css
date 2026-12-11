@@ -4,7 +4,7 @@
 #ciUI button { pointer-events: auto; font: 700 calc(15px * var(--ts, 1)) var(--display); color: var(--ink); background: rgba(18,44,30,.88); border: 1px solid var(--line); border-radius: 14px; min-height: 44px; padding: 6px 12px; cursor: pointer; backdrop-filter: blur(6px); }
 #ciUI button:hover, #ciUI button:focus-visible { background: rgba(60,100,70,.95); outline: 2px solid var(--gold); outline-offset: 1px; }
 #ciUI button:disabled { opacity: .5; cursor: default; }
-#ciLoad { position: fixed; inset: 0; z-index: 99; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #14301c; color: #f3ead0; font-family: Georgia, serif; }
+#ciLoad { position: fixed; inset: 0; z-index: 99; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #14301c; color: #f3ead0; font-family: Georgia, serif; }
 #ciLoad .lTitle { font-size: calc(28px * var(--ts, 1)); letter-spacing: .06em; } #ciLoad .lTrack { width: min(260px, 70vw); height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; } #ciLoadBar { height: 100%; width: 20%; background: #e8c46a; transition: width .3s; } #ciLoad .lSub { font-size: calc(13px * var(--ts, 1)); opacity: .7; }
 #ciUI *, #ciDoor { box-sizing: border-box; }
 #ciHead { position: absolute; left: max(8px, var(--sal)); right: max(8px, var(--sar)); top: max(8px, var(--sat)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -48,4 +48,5 @@ body.clubhouse.clubbay.touch #meterWrap { top: auto; bottom: calc(var(--iy) + 10
   #ciSauna { width: min(420px, 50vw); }
 }
 @media (max-width: 560px) and (orientation: portrait) { #ciTitle { order: 3; flex: 1 0 100%; } #ciBack { order: 1; } #ciZoom { order: 2; margin-left: auto; } #ciLaunch { margin-left: 0; } }
-#ciUI.panelOpen #ciTitle, #ciUI.panelOpen #ciStack { visibility: hidden; } /* the panel has its own heading */
+#ciUI.panelOpen #ciHead { visibility: hidden; } /* the panel has its own heading */
+#ciLoadCancel { pointer-events: auto; min-width: 120px; margin-top: 6px; }

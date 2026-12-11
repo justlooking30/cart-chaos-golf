@@ -38,6 +38,15 @@ async function func(browser) {
   // 1. getting in and out; the model only loads on first entry
   ok(`${T}: the interior GLB is not fetched before the first visit`, !requests.some(u => /clubhouse_interior\.glb/.test(u)), requests.filter(u => /clubhouse/.test(u)));
   ok(`${T}: the title has a Clubhouse button`, await vis(page, '#ciBtn'));
+  ok(`${T}: the Clubhouse entry is an icon in the title's bottom row (the panel does not grow)`, await page.evaluate(() => !!document.querySelector('#title .tIcons #ciBtn') && !document.querySelector('#title .tSecondary #ciBtn')));
+  // backing out of the loading screen leaves the title as it was
+  await page.evaluate(() => { document.getElementById('ciBtn').click(); }); await page.waitForFunction(() => !document.getElementById('ciLoad').hidden, null, { timeout: 5000 }).catch(() => {});
+  const mid = await page.evaluate(() => ({ load: !document.getElementById('ciLoad').hidden, title: !document.getElementById('title').classList.contains('hidden'), cancel: !!document.getElementById('ciLoadCancel') }));
+  await page.evaluate(() => { const b = document.getElementById('ciLoadCancel'); if (!document.getElementById('ciLoad').hidden) b.click(); });
+  ok(`${T}: the loading screen has a Cancel button and the title stays up underneath until the room is ready`, mid.cancel && (!mid.load || mid.title), mid);
+  await page.waitForTimeout(1500); const afterCancel = await page.evaluate(() => ({ st: G.state, on: __ci.CLUBI.on, title: !document.getElementById('title').classList.contains('hidden'), load: document.getElementById('ciLoad').hidden }));
+  ok(`${T}: after Cancel (or a fast load) nothing is half-open`, (afterCancel.st === 'title' && !afterCancel.on && afterCancel.title && afterCancel.load) || (afterCancel.st === 'club' && afterCancel.on), afterCancel);
+  if (afterCancel.on) await page.evaluate(() => document.getElementById('ciBack').click());
   await nr(page, true); await enter(page);
   const info = await page.evaluate(() => ({ ready: __ci.CLUBI.ready, ms: __ci.CLUBI.loadMs, st: G.state, titleHidden: document.getElementById('title').classList.contains('hidden'), hud: document.getElementById('hud').classList.contains('hidden') }));
   ok(`${T}: entering from the title shows the lobby (model loaded in ${info.ms} ms)`, info.ready && info.st === 'club' && info.titleHidden, info);
@@ -213,7 +222,9 @@ async function layout(browser, vp, ts) {
   await check('bay launch data'); await shotN(page, `bay-launch-${vp}-${ts}`);
   await page.evaluate(() => { __ci.CLUBI.zoomed = !__ci.CLUBI.zoomed; }); await check('bay (the other zoom)');
   await page.evaluate(() => document.getElementById('ciBack').click()); await page.evaluate(() => __ci.go('sauna')); await page.evaluate(() => { __ci.saunaSit(); __ci.saunaLadle(); }); await page.waitForTimeout(1500);
-  await check('sauna (sitting, ladled)'); await shotN(page, `sauna-${vp}-${ts}`);
+  { await page.waitForTimeout(1500); const fr = await page.evaluate(() => { const o = {}, cam = __ci.CLUBI.cam; cam.updateMatrixWorld(true); const v = new THREE.Vector3(); for (const n of ['daisy', 'paul']) { __ci.CLUBI.by[n].getWorldPosition(v); const q = v.clone().project(cam); o[n] = [+q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]; } const q = __ci.CLUBI.sa.steamAt.clone().project(cam); o.steam = [+q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)]; return o; });
+    ok(`${T}: the sauna framing keeps Daisy, Paul and the steam on screen (${JSON.stringify(fr)})`, Object.values(fr).every(q => Math.abs(q[0]) < .98 && Math.abs(q[1]) < .98 && q[2] < 1), fr); }
+    await check('sauna (sitting, ladled)'); await shotN(page, `sauna-${vp}-${ts}`);
   // on the tee of hole 1 the Enter button keeps clear of the round controls
   await page.evaluate(() => { document.getElementById('ciBack').click(); document.getElementById('ciBack').click(); }); await page.evaluate(() => { __golf.G.course = 'coast'; document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
   await page.waitForFunction(() => !document.getElementById('ciDoor').classList.contains('hidden'), null, { timeout: 20000 }); await page.evaluate(() => { const t = document.getElementById('swingTut'); if (t) t.style.display = 'none'; }); await page.waitForTimeout(500);

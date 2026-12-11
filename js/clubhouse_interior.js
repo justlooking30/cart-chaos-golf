@@ -19,7 +19,7 @@ const ciPhone = () => innerWidth < 700 || innerHeight < 520;
 (function ciDom() {
   const ui = document.createElement('div'); ui.id = 'ciUI'; ui.className = 'hidden';
   ui.innerHTML = `
-  <div id="ciLoad" role="status" aria-live="polite" hidden><div class="lTitle">Clubhouse</div><div class="lTrack"><div id="ciLoadBar"></div></div><div class="lSub">Opening the doors…</div></div>
+  <div id="ciLoad" role="status" aria-live="polite" hidden><div class="lTitle">Clubhouse</div><div class="lTrack"><div id="ciLoadBar"></div></div><div class="lSub">Opening the doors…</div><button id="ciLoadCancel" type="button">Cancel</button></div>
   <div id="ciHead"><div id="ciTop"><button id="ciBack" type="button" aria-label="Back"><span aria-hidden="true">◀</span> <span id="ciBackTxt">Leave</span></button>
     <div id="ciTitle"><b id="ciTitleMain">Clubhouse</b><small id="ciTitleSub"></small></div>
     <button id="ciZoom" type="button" aria-label="Zoom the screen" hidden><span aria-hidden="true">🔍</span> <span id="ciZoomTxt">Zoom</span></button></div>
@@ -51,8 +51,11 @@ function ciLoad() {
       const s = document.createElement('script'); s.src = 'models/clubhouse_interior.glb.js'; s.onerror = () => done(false);
       s.onload = () => {
         const M = window.CCG_MODELS || {}, b64 = M.clubhouse_interior; if (!b64) return done(false);
-        const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete M.clubhouse_interior; // (free the base64 copy)
-        new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { ciBuild(gltf.scene); done(true); } catch (e) { console.warn('clubhouse model not used:', e && e.message); done(false); } }, () => done(false));
+        const yieldTo = () => new Promise(r => setTimeout(r, 24)); // one frame between the heavy steps, so the page keeps moving and the Cancel button answers
+        (async () => {
+          await yieldTo(); const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i += 65536) { const e = Math.min(bin.length, i + 65536); for (let k = i; k < e; k++) buf[k] = bin.charCodeAt(k); } delete M.clubhouse_interior; // (free the base64 copy)
+          await yieldTo(); new THREE.GLTFLoader().parse(buf.buffer, '', async gltf => { try { await yieldTo(); ciBuild(gltf.scene); await yieldTo(); try { renderer.compile(CLUBI.scene, CLUBI.cam); } catch (e) {} done(true); } catch (e) { console.warn('clubhouse model not used:', e && e.message); done(false); } }, () => done(false));
+        })();
       };
       document.head.appendChild(s);
     } catch (e) { done(false); }
@@ -73,7 +76,13 @@ function ciBuild(root) {
   const by = CLUBI.by;
   CLUBI.cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .05, 80); CLUBI.camState = { pos: B(0, -4.55, 1.65), look: B(0, 2, 1.45), fov: 60 };
   // lights: soft hemisphere, warm ceiling lights, one cool light in front of each screen, and the sauna's lamp and stove glow
-  sc.add(new THREE.HemisphereLight(0xfff0dc, 0x7c6650, .95));
+  sc.add(new THREE.HemisphereLight(0xfff0dc, 0x7c6650, .8));
+  try { // a small bright room as the reflection environment, so metal, leather and varnish read as materials
+    const es = new THREE.Scene(), box = new THREE.Mesh(new THREE.BoxGeometry(24, 10, 24), new THREE.MeshBasicMaterial({ color: 0x8a7e70, side: THREE.BackSide })); es.add(box);
+    for (const [x, z] of [[-6, -6], [6, -6], [-6, 6], [6, 6], [0, 0]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(5, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.6, 4), side: THREE.DoubleSide })); p.position.set(x, 4.8, z); p.rotation.x = Math.PI / 2; es.add(p); }
+    const pm = new THREE.PMREMGenerator(renderer); sc.environment = pm.fromScene(es, .04).texture; pm.dispose();
+    root.traverse(o => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = /steel|brass|gold|hoop|chrome/.test(o.material.name) ? 1.1 : .45; });
+  } catch (e) { console.warn('clubhouse env', e && e.message); }
   const L = (col, i, p, d, dec = 2) => { const l = new THREE.PointLight(col, i, d, dec); l.position.copy(p); sc.add(l); return l; };
   [[-5, -2.2], [0, -2.2], [5, -2.2], [-5, 1.8], [5, 1.8], [0, 1.8]].forEach(([x, y]) => L(0xffe4c0, .7, B(x, y, 3.4), 11));
   CLUBI.bayLight = { 1: L(0xdff0ff, 1.1, B(BAY_X[1], 2.4, 2.4), 9), 2: L(0xdff0ff, 1.1, B(BAY_X[2], 2.4, 2.4), 9) };
@@ -140,7 +149,7 @@ function ciPose(view) {
   if (view === 'shop') return { pos: B(-1.0, -1.3, 1.6), look: B(-6.5, -.6, 1.25), fov: vf(80, 70) };
   if (view === 'scores') return { pos: B(5.4, 0.3, 1.7), look: B(8, 3.3, 2.1), fov: vf(70, 66) };
   if (view === 'sauna') return { pos: B(8.7, -1.2, 1.5), look: B(12, .2, 1.0), fov: vf(84, 76) };
-  if (view === 'seat') return { pos: B(9.35, .95, 1.22), look: B(12.3, .15, 1.1), fov: vf(88, 78) };
+  if (view === 'seat') return a < 1 ? { pos: B(8.55, .2, 1.3), look: B(12.1, .15, 1.15), fov: vf(64, 100) } : { pos: B(9.35, .95, 1.22), look: B(12.3, .15, 1.1), fov: vf(88, 78) };
   const n = view === 'bay2' ? 2 : 1, cx = BAY_X[n], sy = 4.84;
   if (!CLUBI.zoomed) return { pos: B(cx, -.5, 2.3), look: B(cx, 4.6, 1.35), fov: vf(88, 76) };
   const vfov = a < 1 ? 76 : 55, hf = 2 * Math.atan(Math.tan(rad(vfov) / 2) * a), dw = SCR_W * 1.03 / 2 / Math.tan(hf / 2), dh = SCR_H * 1.02 / 2 / Math.tan(rad(vfov) / 2);
@@ -231,13 +240,13 @@ async function ciEnter(from) {
   if (CLUBI.on || CLUBI.entering) return; if (G.state !== 'title' && !(G.state === 'aim' && ciDoorOk())) return;
   CLUBI.entering = true; CLUBI.from = G.state === 'aim' ? 'round' : 'title'; audioInit();
   if (CLUBI.from === 'round') CLUBI.snap = { course: G.course, len: G.len, hole: G.hole, strokes: G.strokes, club: G.club, aimYaw: G.aimYaw, ball: G.ball.clone(), quick: G.quick, hudHidden: false };
-  const ui = ciEl('ciUI'); ui.classList.remove('hidden'); const first = !CLUBI.ready && !CLUBI.failed; if (first) { ciEl('ciLoad').hidden = false; ciEl('ciLoadBar').style.width = '30%'; }
-  ciShowUI([]);
+  const ui = ciEl('ciUI'); ui.classList.remove('hidden'); const tok = CLUBI.tok = (CLUBI.tok || 0) + 1; const first = !CLUBI.ready && !CLUBI.failed; ciShowUI([]);
+  if (first) { ciEl('ciLoad').hidden = false; ciEl('ciLoadBar').style.width = '30%'; ciEl('ciLoadCancel').focus({ preventScroll: true }); setTimeout(() => { if (!ciEl('ciLoad').hidden) ciEl('ciLoadBar').style.width = '65%'; }, 400); }
+  const ok = await ciLoad(); ciEl('ciLoad').hidden = true; CLUBI.entering = false;
+  if (CLUBI.tok !== tok) { if (CLUBI.snap) CLUBI.snap = null; return; } // backed out: the title (or the hole) is exactly as it was
   G.state = 'club'; CLUBI.on = true; CLUBI.mode = 'lobby'; CLUBI.view = 'lobby'; CLUBI.t = 0;
   CLUBI.save = { course: G.course, len: G.len };
   $('title').classList.add('hidden'); $('hud').classList.add('hidden'); document.body.classList.add('clubhouse'); touchMode('none');
-  ciEl('ciLoadBar').style.width = '65%';
-  const ok = await ciLoad(); ciEl('ciLoad').hidden = true; CLUBI.entering = false;
   if (!CLUBI.on) return; // left again while it loaded
   if (ok) { ciSyncGroups(); CLUBI.camState.pos.copy(ciPose('lobby').pos); CLUBI.camState.look.copy(ciPose('lobby').look); }
   ciLobby(true);
@@ -420,7 +429,7 @@ function simStop(res) {
     if (!p.done && G.strokes >= H.par + 6) { p.done = true; p.strokes = H.par + 6; sub = 'Pick up: ' + (H.par + 6) + ' counts'; }
     if (p.done) { const key = `${S.course}|${S.idx}`; if (sv.holes[key] == null || p.strokes < sv.holes[key]) { sv.holes[key] = p.strokes; showMsg(`New best: ${p.strokes}`, `${S.hole.name} on the simulator`, 2.6); } }
   }
-  showMsg(banner, sub, 3); progSave(); ciDrawBoard();
+  showMsg(banner, sub, 2.2); progSave(); ciDrawBoard();
   G.state = 'clubwait'; S.wait = wait; S.then = next;
 }
 function ciShowLaunch(d) {
@@ -574,6 +583,7 @@ function ciDoorTick() { const near = ciDoorOk(); ciEl('ciDoor').classList.toggle
 }
 ciEl('ciDoor').onclick = () => { if (CLUBI.doorNear) ciEnter('round'); };
 ciEl('ciBack').onclick = ciBack;
+ciEl('ciLoadCancel').onclick = () => { CLUBI.tok++; ciEl('ciLoad').hidden = true; CLUBI.entering = false; ciEl('ciUI').classList.add('hidden'); };
 ciEl('ciNav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b) ciGoTo(b.dataset.go); });
 ciEl('ciPills').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b) ciGoTo(b.dataset.go); });
 ciEl('saSit').onclick = ciSaunaSit; ciEl('saLadle').onclick = ciSaunaLadle; ciEl('saLeave').onclick = ciSaunaLeave;
