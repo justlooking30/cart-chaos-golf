@@ -59,12 +59,12 @@ function islePaintBase(ctx, s) { // the ground texture's base layer, from the sa
 }
 
 /* ---------------- Palms, torches and bushes (instanced, built once, shared by both scenes) ---------------- */
-const TRK = lin(0x8d7456), FRD = lin(0x2f8f35), COC = lin(0x5a3a1c);
+const TRK = lin(0x7b5d3e), FRD = lin(0x2f8f35), COC = lin(0x5a3a1c);
 function isleMakePalm() { // a coconut palm: flared, ringed, leaning trunk; a crown of pinnate fronds with real leaflets; a cluster of coconuts
-  const P = { tp: [], tn: [], tc: [], ti: [], fp: [], fn: [], fc: [], fi: [] }, Hh = 9.5, seg = 14, ring = 8, lean = 1.9, bend = .5, LF = LOWQ ? 9 : 14;
+  const P = { tp: [], tn: [], tc: [], ti: [], fp: [], fn: [], fc: [], fi: [] }, Hh = 9.5, seg = 14, ring = 8, lean = 2.3, bend = .9, LF = LOWQ ? 9 : 14;
   const trunkAt = t => [lean * t * t + bend * Math.sin(t * 3) * .25, Hh * t, bend * .35 * t * t]; // x, y, z of the trunk axis
   for (let k = 0; k <= seg; k++) {
-    const t = k / seg, c = trunkAt(t), r = (.27 - .11 * t + .2 * Math.exp(-t * 16)) * (1 + .09 * (k % 2)), sh = (.72 + .2 * Math.sin(k * 2.3)) * (k % 2 ? .86 : 1);
+    const t = k / seg, c = trunkAt(t), r = (.36 - .14 * t + .3 * Math.exp(-t * 14)) * (1 + .1 * (k % 2)), sh = (.72 + .2 * Math.sin(k * 2.3)) * (k % 2 ? .86 : 1);
     for (let j = 0; j < ring; j++) { const a = j / ring * 6.283 + k * .08; P.tp.push(c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r); P.tn.push(Math.cos(a), .1, Math.sin(a)); P.tc.push(TRK.r * sh, TRK.g * sh, TRK.b * sh * (.9 + .1 * Math.sin(j))); }
   }
   for (let k = 0; k < seg; k++) for (let j = 0; j < ring; j++) { const a = k * ring + j, b = k * ring + (j + 1) % ring, c = a + ring, d = b + ring; P.ti.push(a, c, b, b, c, d); }
@@ -77,18 +77,18 @@ function isleMakePalm() { // a coconut palm: flared, ringed, leaning trunk; a cr
   void nco;
   const fronds = 12;
   for (let f = 0; f < fronds; f++) {
-    const ang = f / fronds * 6.283 + (f % 2) * .22, len = 4.3 + (f % 3) * .55 - (f % 4 === 3 ? .8 : 0), ca = Math.cos(ang), sa = Math.sin(ang), perp = [-sa, ca], arch = 1.2 + (f % 3) * .35, N = 12;
-    const rach = t => [top[0] + ca * len * t, top[1] + .25 + Math.sin(t * 2.3) * arch - t * t * (2.4 + (f % 2) * .6), top[2] + sa * len * t]; // the midrib: rises, arches, droops
+    const ang = f / fronds * 6.283 + (f % 2) * .22, len = 5.2 + (f % 3) * .6 - (f % 4 === 3 ? 1.1 : 0), ca = Math.cos(ang), sa = Math.sin(ang), perp = [-sa, ca], arch = 1.9 + (f % 3) * .45 + (f % 4 === 3 ? .9 : 0), N = 12;
+    const rach = t => [top[0] + ca * len * t, top[1] + .25 + Math.sin(t * 2.3) * arch - t * t * (1.6 + (f % 2) * .5), top[2] + sa * len * t]; // the midrib: rises, arches, droops
     let prev = null;
     for (let k = 0; k <= N; k++) {
-      const t = k / N, c = rach(t), w = .045 * (1 - t * .7), base = P.fp.length / 3, tint = .55 + .45 * t;
+      const t = k / N, c = rach(t), w = .07 * (1 - t * .7), base = P.fp.length / 3, tint = .55 + .45 * t;
       for (const sd of [-1, 1]) { P.fp.push(c[0] + perp[0] * w * sd, c[1], c[2] + perp[1] * w * sd); P.fn.push(0, 1, 0); P.fc.push(FRD.r * .55, FRD.g * .5, FRD.b * .55); }
       if (prev !== null) P.fi.push(prev, prev + 1, base, prev + 1, base + 1, base); prev = base;
     }
     for (let k = 2; k <= N; k++) { // leaflets: long thin blades down both sides, shorter toward the tip, hanging and sweeping back
       const t = k / N, c = rach(t), c2 = rach(Math.min(1, t + .05)), L = (1.35 * Math.sin(Math.min(1, t * 1.05 + .12) * 3.0) + .18) * (1 - t * .45), g = .5 + .5 * t;
       for (let m = 0; m < LF / 7; m++) for (const sd of [-1, 1]) {
-        const dt = m * .018, c3 = rach(Math.min(1, t + dt)), tip = [c3[0] + perp[0] * L * sd * .78 + ca * L * .4, c3[1] - L * (.55 + .12 * m), c3[2] + perp[1] * L * sd * .78 + sa * L * .4], base = P.fp.length / 3, col = [FRD.r * (.55 + .5 * g), FRD.g * (.5 + .5 * g), FRD.b * (.55 + .4 * g)];
+        const dt = m * .018, c3 = rach(Math.min(1, t + dt)), tip = [c3[0] + perp[0] * L * sd * .9 + ca * L * .35, c3[1] - L * (.3 + .1 * m), c3[2] + perp[1] * L * sd * .9 + sa * L * .35], base = P.fp.length / 3, col = [FRD.r * (.55 + .5 * g), FRD.g * (.5 + .5 * g), FRD.b * (.55 + .4 * g)];
         P.fp.push(c3[0], c3[1], c3[2], c2[0], c2[1], c2[2], tip[0], tip[1], tip[2]); P.fn.push(0, 1, 0, 0, 1, 0, 0, 1, 0); P.fc.push(...col, ...col, FRD.r * .5, FRD.g * .7, FRD.b * .4); P.fi.push(base, base + 1, base + 2);
       }
     }
@@ -118,15 +118,17 @@ function isleInstances(parent, spots, kind) { // spots: [x, z, scale, yaw]
   const G2 = isleGear(), dummy = new THREE.Object3D(), n = spots.length; if (!n) return [];
   const mk = (geo, mat, cast) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = !!cast; m.receiveShadow = false; m.frustumCulled = false; parent.add(m); return m; };
   const meshes = kind === 'palm' ? [mk(G2.palm.trunk, G2.trunkMat, true), mk(G2.palm.fronds, G2.frondMat, false)] : kind === 'torch' ? [mk(G2.poleGeo, G2.poleMat, true), mk(G2.bowlGeo, G2.bowlMat, false), mk(G2.flameGeo, G2.flameMat, false)] : [mk(G2.bushGeo, G2.bushMat, false)];
+  const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); }, col = new THREE.Color();
   spots.forEach(([x, z, s, yaw, y0], i) => {
-    const y = y0 ?? heightAt(x, z);
+    const y = y0 ?? heightAt(x, z), hs = .8 + hash(yaw, i) * .5, ws = .85 + hash(i, yaw) * .3, tx = (hash(yaw, 3 + i) - .5) * .24, tz = (hash(5 + i, yaw) - .5) * .3, tint = .85 + hash(i, 7) * .3; // palms differ: height, girth, a lean either way, a shade
     meshes.forEach((m, k) => {
-      dummy.position.set(x, y + (kind === 'torch' ? [.95, 1.9, 2.05][k] : kind === 'bush' ? s * .45 : 0), z); dummy.rotation.set(0, yaw, 0);
-      if (kind === 'bush') dummy.scale.set(s, s * .7, s); else dummy.scale.setScalar(s);
+      dummy.position.set(x, y + (kind === 'torch' ? [.95, 1.9, 2.05][k] : kind === 'bush' ? s * .45 : -.12 * s), z); dummy.rotation.order = 'YXZ'; dummy.rotation.set(kind === 'palm' ? tx : 0, yaw, kind === 'palm' ? tz : 0);
+      if (kind === 'bush') dummy.scale.set(s, s * .7, s); else if (kind === 'palm') dummy.scale.set(s * ws, s * hs, s * ws); else dummy.scale.setScalar(s);
       dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix);
+      if (kind === 'palm') { col.setRGB(k ? tint * (.9 + hash(i, 11) * .2) : tint, k ? tint * (.9 + hash(i, 13) * .15) : tint * .96, k ? tint * .85 : tint * .92); m.setColorAt(i, col); }
     });
   });
-  meshes.forEach(m => { m.instanceMatrix.needsUpdate = true; }); return meshes;
+  meshes.forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); return meshes;
 }
 
 /* ---------------- The volcano: a lathe cone with a glowing crater, smoke puffs and a faint orange light ---------------- */
@@ -187,17 +189,18 @@ function isleBuildScenery() { // called by loadHole() in place of the generic tr
     for (const [bx, bz, br] of H.bunkerBlobs) if (Math.hypot(x - bx, z - bz) < br + 2.5) return false;
     return true;
   };
-  const place = (x, z, s) => { palms.push([x, z, s, r() * 6.283]); trees.push({ x, z, y: heightAt(x, z), tr: .4 * s, cr: 2.3 * s, h: 9 * s, pine: false, tint: r(), invisible: true }); };
-  for (let n = 0, tries = 0; n < (LOWQ ? 34 : 60) && tries < 900; tries++) { // palms round the green, along the lagoon banks and the beach
-    const a = r() * 6.283, d = 16 + r() * 26, x = H.green[0] + Math.cos(a) * d, z = H.green[1] + 6 + Math.abs(Math.sin(a)) * d * .9 + 4; if (onLand(x, z, .6) && clear(x, z)) { place(x, z, .85 + r() * .5); n++; }
+  let cnt = 0; const place = (x, z, s) => { cnt++; palms.push([x, z, s, r() * 6.283]); trees.push({ x, z, y: heightAt(x, z), tr: .4 * s, cr: 2.3 * s, h: 9 * s, pine: false, tint: r(), invisible: true }); };
+  const nat = () => 2.2 + r() * r() * 9, free = (x, z, d) => !palms.some(p => Math.hypot(p[0] - x, p[1] - z) < d), grove = (x, z, s) => { for (let k = 0, m = r() < .55 ? 1 + (r() < .4 ? 1 : 0) : 0; k < m; k++) { const a = r() * 6.283, d = 2.2 + r() * 2.2, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (onLand(px, pz, .8) && clear(px, pz) && free(px, pz, 1.8)) place(px, pz, s * (.7 + r() * .45)); } }; // (palms grow in loose groves with open gaps between, not at even spacing)
+  for (let n = 0, tries = 0; n < (LOWQ ? 20 : 36) && tries < 900; tries++) { // palms round the green, along the lagoon banks and the beach
+    const a = r() * 6.283, d = 16 + r() * 26, x = H.green[0] + Math.cos(a) * d, z = H.green[1] + 6 + Math.abs(Math.sin(a)) * d * .9 + 4; if (onLand(x, z, .6) && clear(x, z) && free(x, z, nat())) { place(x, z, .85 + r() * .5); n++; grove(x, z, .9); }
   }
-  for (let n = 0, tries = 0; n < (LOWQ ? 34 : 70) && tries < 1500; tries++) { // along the beach and the banks of the lagoon
+  for (let n = 0, tries = 0; n < (LOWQ ? 20 : 40) && tries < 1500; tries++) { // along the beach and the banks of the lagoon
     const x = ISLE.cx + (r() * 2 - 1) * (ISLE.ax - 10), z = ISLE.cz + (r() * 2 - 1) * (ISLE.az - 10), e = isleE(x, z);
-    if (e > .06 && e < .4 && onLand(x, z, .7) && clear(x, z) && Math.hypot(x, z) > 11 && !palms.some(p => Math.hypot(p[0] - x, p[1] - z) < 6)) { place(x, z, .8 + r() * .6); n++; }
+    if (e > .06 && e < .4 && onLand(x, z, .7) && clear(x, z) && Math.hypot(x, z) > 11 && free(x, z, nat() + 1)) { place(x, z, .8 + r() * .6); n++; grove(x, z, .9); }
   }
-  for (let n = 0, tries = 0; n < (LOWQ ? 26 : 56) && tries < 2500; tries++) { // a jungle backdrop in the wings behind the green, so the volcano shows between
+  for (let n = 0, tries = 0; n < (LOWQ ? 15 : 32) && tries < 2500; tries++) { // a jungle backdrop in the wings behind the green, so the volcano shows between
     const x = ISLE.cx + (r() * 2 - 1) * (ISLE.ax - 14), z = 168 + r() * 70, e = isleE(x, z);
-    if (Math.abs(x) > 30 - (z - 168) * .2 && e > .08 && onLand(x, z, .8) && clear(x, z) && !palms.some(p => Math.hypot(p[0] - x, p[1] - z) < 5.5)) { place(x, z, .95 + r() * .7); n++; }
+    if (Math.abs(x) > 30 - (z - 168) * .2 && e > .08 && onLand(x, z, .8) && clear(x, z) && free(x, z, nat() + .8)) { place(x, z, .95 + r() * .7); n++; grove(x, z, 1); }
   }
   isleInstances(grp, palms, 'palm');
   for (const [x, z] of [[-16, 10], [16, 8], [-12, 44], [13, 46], [-27, 122], [27, 116], [-18, 150], [18, 152], [-6, 166], [8, 168]]) if (onLand(x, z, .5)) torches.push([x, z, 1, 0]); // tiki torches at the tee, along the lagoon and round the green
@@ -260,7 +263,7 @@ function siFdPlace() { // called after every non-island hole load: scenery appea
     const shoal = new THREE.Mesh(new THREE.CircleGeometry(178, 64), new THREE.MeshBasicMaterial({ color: lin(0x57c7bd), transparent: true, opacity: .45, depthWrite: false })); shoal.rotation.x = -Math.PI / 2; shoal.position.y = .1; g.add(shoal);
     g.add(isleMakeRing());
     const r = rng(11), palms = [], torches = [];
-    for (let i = 0; i < (LOWQ ? 12 : 22); i++) { const a = i / 22 * 6.283 + r() * .3, d = 14 + r() * 24; palms.push([Math.cos(a) * d, Math.sin(a) * d, .8 + r() * .6, r() * 6.28, d > 32 ? .2 : .9]); }
+    for (let i = 0; i < (LOWQ ? 12 : 22); i++) { const a = i / 22 * 6.283 + (r() - .5) * .9, d = 12 + r() * r() * 28 + r() * 8; palms.push([Math.cos(a) * d, Math.sin(a) * d, .8 + r() * .6, r() * 6.28, d > 32 ? .2 : .9]); }
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; torches.push([Math.cos(a) * 41, Math.sin(a) * 41, 1, 0, .4]); }
     isleInstances(g, palms, 'palm'); isleInstances(g, torches, 'torch'); void gear;
     scene.add(g); SI.fd = g;
