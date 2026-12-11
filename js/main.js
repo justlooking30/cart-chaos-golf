@@ -100,7 +100,7 @@ function frameStep() {
   skyU.time.value = t; skyDome.position.copy(cam.pos);
   mixFollow(dt);
   { // a gentle zoom while Daisy mixes a drink for you on the course
-    const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62);
+    clubUpdate(); const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62);
     if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
   }
   chTick(dt);

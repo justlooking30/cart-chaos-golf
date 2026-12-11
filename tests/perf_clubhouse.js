@@ -6,9 +6,9 @@ const { launch, reloadKeepStorage } = require('./lib');
   const q = process.argv[2] || 'high', TR = +(process.env.TRIALS || 3), N = +(process.env.FRAMES || 40);
   const { browser, page, log } = await launch();
   if (q === 'low') { await page.evaluate(() => localStorage.setItem('ccg-quality', 'low')); await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf); }
-  await page.waitForFunction(() => LOAD.ready || performance.now() > 8000); await page.waitForTimeout(1500);
+  await page.waitForFunction(() => LOAD.ready || performance.now() > 8000); await page.waitForFunction(() => CLUB.glb, null, { timeout: 240000 }); await page.waitForTimeout(1500);
   const measure = () => page.evaluate(n => new Promise(res => { let k = 0, t0 = 0, last = 0, ds = []; const step = t => { if (last) ds.push(t - last); last = t; if (++k < n + 3) requestAnimationFrame(step); else { ds = ds.slice(3).sort((a, b) => a - b); res({ med: ds[ds.length >> 1], mean: ds.reduce((a, b) => a + b, 0) / ds.length, tris: __golf.renderer.info.render.triangles, calls: __golf.renderer.info.render.calls }); } }; requestAnimationFrame(step); }), N);
-  const setClub = on => page.evaluate(on => { CLUB.group.visible = on; }, on); // same camera, same trees: only the clubhouse's meshes are skipped (its colliders stay)
+  const setClub = on => page.evaluate(on => { CLUB.group.visible = on; if (CLUB.glb) CLUB.glb.root.visible = on; }, on); // same camera, same trees: only the clubhouse's meshes are skipped (its colliders stay)
   const res = { title: { off: [], on: [] }, hole1: { off: [], on: [] } };
   const pass = async name => { for (let t = 0; t < TR; t++) for (const on of [false, true]) { await setClub(on); await page.waitForTimeout(300); res[name][on ? 'on' : 'off'].push(await measure()); } };
   await pass('title');
