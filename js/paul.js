@@ -655,6 +655,7 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
   else {
     power = clamp(dAdj / (clubCarry(G.club) * lie) * (H.carry ? (G.strokes === 0 ? .96 : 1.05) : 1), .05, 1) * (1 + gauss() * .035 * (G.diff === 'easy' ? 1.6 : 1) * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
     let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
+    if (G.strokes === 0 && G.ball.y - H.pinV.y > 8) sd *= G.diff === 'easy' ? 2.1 : 1.3; // a tee high above the hole (#184: the raised tees): he looks down the drop and swings tight, so the drive is wilder than from level ground
     acc = gauss() * sd;
   }
   PAUL.lastSpot = { x: G.ball.x, z: G.ball.z, club: G.club };
