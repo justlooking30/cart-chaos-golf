@@ -52,3 +52,20 @@ body.onlWatch #tr, body.onlWatch #bagBtn, body.onlWatch #bagPanel, body.onlWatch
   html[data-text-size="large"] body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 318px); }
   html[data-text-size="xl"] body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 352px); }
 }
+
+/* short landscape phones (#176): the lobby is two columns, players and settings on the left, the buttons on the right, so nothing stacks over anything */
+@media (orientation: landscape) and (max-height: 520px) {
+  #onlSheet .panel:has(.onlLobby) { max-width: min(780px, calc(100vw - 24px)); padding-top: 10px; padding-bottom: 10px; }
+  #onlSheet .panel:has(.onlLobby) h2 { margin: 0 0 4px; }
+  #onlSheet .onlLobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 34%); gap: 0 16px; align-items: start; }
+  #onlSheet .onlLobby .onlFoot { position: sticky; top: 0; bottom: auto; margin: 0; padding: 0; background: none; align-self: start; }
+  #onlSheet .onlLobby .onlFoot .go { margin-top: 6px; min-height: 44px; padding: 6px 12px; }
+  #onlSheet .onlLobby .onlFoot .go:first-child { margin-top: 0; }
+  #onlSheet .onlLobby .onlFoot .sheetClose { margin: 6px 0 0; }
+  #onlSheet .onlLobby .onlCodeBox { margin: 0 0 2px; }
+  #onlSheet .onlLobby .onlCode { font-size: calc(26px * var(--ts, 1)); }
+  #onlSheet .onlLobby .onlPlayers { margin: 4px 0; gap: 4px; }
+  #onlSheet .onlLobby .onlPlayer { padding: 5px 10px; }
+  #onlSheet .onlLobby .segRow { margin: 4px 0; }
+  #onlSheet .onlLobby .onlStatus { margin: 2px 0 0; }
+}
