@@ -85,3 +85,4 @@ html body #title .tmain { max-height: calc(100vh - 32px); max-height: calc(100dv
   html body #title .tmain { padding-top: 4px; padding-bottom: 4px; }
   #title .tSecondary button.go { min-height: 38px; } #title .tIcons { margin-top: 0; } #title .iconBtn { min-height: 38px; }
 }
+@media (orientation: landscape) and (max-height: 520px) { #title .tmain[data-primary="play"] #startBtn { min-height: 44px; } #title .tmain[data-primary="play"] #quickBtn { min-height: 36px; } html body #title .tChips .seg button { min-height: 32px; } #title .tPrimary { gap: 4px; } }
