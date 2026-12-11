@@ -66,7 +66,7 @@ function frameStep() {
     updateDrive(dt);
   } else if (G.state === 'title') {
     const ct = typeof ENT !== 'undefined' && ENT.camT != null ? ENT.camT : t; // Daisy's entrance (js/entrance.js) holds the camera still while she is parked
-    cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12;
+    if (!clubTitleCam(ct)) { cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12; } // (Cliffside's first hole shows its clubhouse from in front of the tee)
   }
 
   // keep the grass patch centred on whoever is moving

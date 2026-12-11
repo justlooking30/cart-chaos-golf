@@ -1,0 +1,231 @@
+'use strict';
+// The Kittiwake Links clubhouse (#183): scenery behind the first tee of the Cliffside course (hole 1 and the quick Warm-Up hole).
+// A cartoon one-and-a-half-storey building (pitched roof, dormers, chimney), a wide veranda with railings, chairs and tables, planters and hedges, a sign, a flagpole, a
+// short path to the tee and four parked golf carts (simple box stand-ins: the real cart model is a skinned GLB, too heavy to repeat). All of it is procedural, merged into a few
+// meshes (about 3k triangles, about 1.7k in LOWQ) with vertex colours plus two tiny canvas textures; only the main mass (walls and roof) casts a shadow, and not at all in LOWQ.
+// It sits behind the tee, so the aim view and the swing camera (which look down the hole) never see it; the title screen's camera is moved round in front of the tee to show it
+// (clubTitleCam, used by main.js). Solid parts are circle colliders pushed onto `trees` (course.js calls clubBuild after buildTrees), so the chase, the cart you steal and Daisy's cart
+// steer round and bounce off it like a trunk; they carry `solid: true`, which the chase's hiding-tree logic ignores (encounters.js).
+// Test hooks: CLUB (on, tris, meshes, group, solids, rect), clubBuild(), clubClear(x, z).
+
+const CLUB = { on: false, tris: 0, meshes: 0, group: null, solids: [], cx: -2, cz: -31, rot: .1, pad: 0, W: 22, D: 9, lowq: false, name: 'Kittiwake Links Golf Club' };
+let _clubTex = null;
+function clubTextures() { // clapboard and shingles: white with darker lines, multiplied by the vertex colours
+  if (_clubTex) return _clubTex;
+  const board = canvasTex(64, (x, S) => { x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); for (let k = 0; k < 4; k++) { x.fillStyle = '#b9b9b9'; x.fillRect(0, k * 16 + 8, S, 2); x.fillStyle = '#e4e4e4'; x.fillRect(0, k * 16 + 10, S, 2); } });
+  const shingle = canvasTex(64, (x, S) => { x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); for (let k = 0; k < 4; k++) { x.fillStyle = '#a8a8a8'; x.fillRect(0, k * 16 + 8, S, 2); for (let c = 0; c < 2; c++) { const px = (c * 32 + (k % 2) * 16) % S; x.fillRect(px, k * 16 + 8 - 16 + 2, 2, 14); } } });
+  board.encoding = shingle.encoding = THREE.sRGBEncoding; board.anisotropy = shingle.anisotropy = 2;
+  return (_clubTex = { board, shingle });
+}
+function clubSignTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d');
+  x.fillStyle = '#1f4d3f'; x.fillRect(0, 0, 512, 160); x.strokeStyle = '#e8d9a8'; x.lineWidth = 6; x.strokeRect(9, 9, 494, 142);
+  x.strokeStyle = '#e8d9a8'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(214, 30); x.quadraticCurveTo(232, 12, 248, 28); x.quadraticCurveTo(264, 12, 282, 30); x.stroke(); // a little gull
+  x.fillStyle = '#f6efd4'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = 'bold 50px Georgia, "Times New Roman", serif'; x.fillText('KITTIWAKE LINKS', 256, 82);
+  x.font = 'bold 28px Georgia, "Times New Roman", serif'; x.fillStyle = '#e8d9a8'; x.fillText('G O L F   C L U B', 256, 128);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+}
+function clubFlagTex() {
+  const c = document.createElement('canvas'); c.width = 192; c.height = 120; const x = c.getContext('2d');
+  x.fillStyle = '#1d4f7a'; x.fillRect(0, 0, 192, 120); x.fillStyle = '#f3ecd0'; x.fillRect(0, 54, 192, 12);
+  x.strokeStyle = '#f3ecd0'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(52, 38); x.quadraticCurveTo(76, 6, 96, 34); x.quadraticCurveTo(116, 6, 140, 38); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+}
+
+function clubMerge(base) { // collect boxes, prisms and the like (local to `base`, or world with o.w) into one vertex-coloured BufferGeometry
+  const P = [], N = [], Cc = [], U = [], I = [], m4 = new THREE.Matrix4(), nm = new THREE.Matrix3(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new V3(), sc = new V3(1, 1, 1), v = new V3(), col = new THREE.Color();
+  const api = {
+    add(geo, hex, o = {}) {
+      e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); q.setFromEuler(e); p.set(o.x || 0, o.y || 0, o.z || 0); m4.compose(p, q, sc);
+      if (!o.w) m4.premultiply(base); nm.getNormalMatrix(m4);
+      const pa = geo.attributes.position, na = geo.attributes.normal, ua = geo.attributes.uv, ca = geo.attributes.color, n0 = P.length / 3, su = o.uv ? o.uv[0] : 0, sv = o.uv ? o.uv[1] : 0;
+      col.setHex(hex).convertSRGBToLinear(); const k = 1 + (o.j || 0);
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i).applyMatrix4(m4); P.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
+        Cc.push(col.r * k * (ca ? ca.getX(i) : 1), col.g * k * (ca ? ca.getY(i) : 1), col.b * k * (ca ? ca.getZ(i) : 1)); U.push(ua ? ua.getX(i) * su : 0, ua ? ua.getY(i) * sv : 0);
+      }
+      if (geo.index) for (let i = 0; i < geo.index.count; i++) I.push(n0 + geo.index.getX(i)); else for (let i = 0; i < pa.count; i++) I.push(n0 + i);
+      geo.dispose(); return api;
+    },
+    box(w, h, d, x, y, z, hex, o = {}) { return api.add(new THREE.BoxGeometry(w, h, d), hex, Object.assign({ x, y, z }, o)); },
+    cyl(rt, rb, h, seg, x, y, z, hex, o = {}) { return api.add(new THREE.CylinderGeometry(rt, rb, h, seg), hex, Object.assign({ x, y, z }, o)); },
+    ico(r, x, y, z, hex, o = {}) { return api.add(new THREE.IcosahedronGeometry(r, 0), hex, Object.assign({ x, y, z }, o)); },
+    prism(L, hb, rise, x, y, z, hex, o = {}) { return api.add(clubPrism(L, hb, rise), hex, Object.assign({ x, y, z }, o)); },
+    geometry() {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeBoundingSphere(); return g;
+    },
+    tris: () => I.length / 3,
+  };
+  return api;
+}
+function clubPrism(L, hb, rise) { // a gable: triangle cross-section (half base hb, height rise) along x, no bottom face
+  const A = [-L / 2, 0, -hb], B = [-L / 2, 0, hb], C = [-L / 2, rise, 0], A2 = [L / 2, 0, -hb], B2 = [L / 2, 0, hb], C2 = [L / 2, rise, 0];
+  const tris = [[A, B, C], [A2, C2, B2], [B, B2, C2], [B, C2, C], [A, C2, A2], [A, C, C2]], P = [], U = [];
+  for (const t of tris) for (const v of t) { P.push(...v); U.push(v[0] * .3, v[1] * .3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g;
+}
+
+// is (x, z) inside the clubhouse grounds (building, veranda, lawn, parking, path)? Trees are kept out of this area, with a margin
+function clubClear(x, z, margin = 0) {
+  const a = -CLUB.rot, c = Math.cos(a), s = Math.sin(a), dx = x - CLUB.cx, dz = z - CLUB.cz, lx = dx * c + dz * s, lz = -dx * s + dz * c; // world -> local
+  return lx > -27 - margin && lx < 24 + margin && lz > -9 - margin && lz < 30 + margin;
+}
+const clubLocal = (lx, lz) => { const c = Math.cos(CLUB.rot), s = Math.sin(CLUB.rot); return { x: CLUB.cx + lx * c + lz * s, z: CLUB.cz - lx * s + lz * c }; }; // local -> world
+
+function clubBuild(parent, opts = {}) { // returns true when built (not if the ground under it is water or far too steep)
+  clubDispose(); const lo = !!LOWQ, hb = 11, W = CLUB.W, D = CLUB.D, hd = D / 2; CLUB.lowq = lo;
+  // the pad: level with the highest ground under the building, with a stone skirt that reaches down to the lowest
+  let hi = -1e9, lowest = 1e9, wet = false;
+  for (let lx = -12; lx <= 12; lx += 3) for (let lz = -5.5; lz <= 10; lz += 3.1) { const w = clubLocal(lx, lz), y = heightAt(w.x, w.z); hi = Math.max(hi, y); lowest = Math.min(lowest, y); if (surfAt(w.x, w.z) === 'water') wet = true; }
+  if (wet || hi - lowest > 6) return false;
+  const pad = hi; CLUB.pad = pad; const sk = Math.min(5, hi - lowest + .6);
+  const base = new THREE.Matrix4().compose(new V3(CLUB.cx, pad, CLUB.cz), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), CLUB.rot), new V3(1, 1, 1));
+  const body = clubMerge(base), roof = clubMerge(base), det = clubMerge(base), flat = clubMerge(base);
+  const CREAM = 0xf3e9d2, WHITE = 0xfaf7ef, RED = 0xa8402f, DARK = 0x8b3526, GREEN = 0x2d6a4f, GLASS = 0x5f9cc4, WOOD = 0xc59a63, STONE = 0xaaa496;
+
+  // --- walls, gable ends, foundation, chimney
+  body.box(W + .5, sk + .4, D + .5, 0, (.4 - sk) / 2, 0, STONE);
+  body.box(W, 3.6, D, 0, 1.8, 0, CREAM, { uv: [1, 3.6 * 4] });
+  body.prism(W, hd, 3.5, 0, 3.6, 0, CREAM, { ry: 0 });
+  body.box(1.3, 4.9, 1.3, 6.5, 6.95, -2, 0x9c4a3c, { uv: [1, 5] }); body.box(1.7, .22, 1.7, 6.5, 9.5, -2, 0x7d3a2e);
+  // --- the veranda: a stone base, a wood deck, two steps, white posts, railings
+  const vz0 = hd, vz1 = hd + 3.4, vw = 10.1; body.box(vw * 2, sk, 3.4, 0, -sk / 2, (vz0 + vz1) / 2, STONE);
+  body.box(vw * 2 + .2, .5, 3.5, 0, .25, (vz0 + vz1) / 2 + .05, WOOD, { uv: [1, 1] });
+  body.box(4.2, sk + .25, .9, 0, (.25 - sk) / 2, vz1 + .45, STONE); body.box(4.2, sk + .5, .8, 0, (.5 - sk) / 2, vz1 + .1, WOOD);
+  const gl = (lx, lz) => { const w = clubLocal(lx, lz); return heightAt(w.x, w.z) - pad; }; // ground level (relative to the pad) under a spot on the lawn
+  const posts = [-9.8, -6.6, -3.4, -1.8, 1.8, 3.4, 6.6, 9.8];
+  for (const x of posts) body.box(.3, 2.2, .3, x, .5 + 1.1, vz1 - .15, WHITE);
+  const bays = [[-9.8, -6.6], [-6.6, -3.4], [-3.4, -1.8], [1.8, 3.4], [3.4, 6.6], [6.6, 9.8]];
+  for (const [a, b] of bays) { // front railings
+    const len = b - a, mx = (a + b) / 2, rz = vz1 - .15; body.box(len, .1, .14, mx, 1.55, rz, WHITE); body.box(len, .08, .1, mx, .72, rz, WHITE);
+    if (lo) body.box(len, .6, .05, mx, 1.12, rz, WHITE); else for (let k = 1; k * .55 < len; k++) body.box(.07, .82, .07, a + k * .55, 1.1, rz, WHITE);
+  }
+  for (const sx of [-1, 1]) { // side railings
+    const rx = sx * 9.8; body.box(.14, .1, 3.2, rx, 1.55, (vz0 + vz1) / 2 - .15, WHITE);
+    if (lo) body.box(.05, .6, 3.2, rx, 1.12, (vz0 + vz1) / 2 - .15, WHITE); else for (let k = 1; k < 6; k++) body.box(.07, .82, .07, rx, 1.1, vz0 + k * .55, WHITE);
+  }
+  // --- the front wall: double door, windows with frames and shutters
+  const fz = hd + .02;
+  det.box(2.6, 2.8, .1, 0, 1.4, fz, WHITE); det.box(1.1, 2.5, .12, -.6, 1.35, fz + .02, GREEN); det.box(1.1, 2.5, .12, .6, 1.35, fz + .02, GREEN);
+  det.box(.7, .8, .14, -.6, 1.8, fz + .03, GLASS); det.box(.7, .8, .14, .6, 1.8, fz + .03, GLASS);
+  for (const x of [-7.4, -3.7, 3.7, 7.4]) { det.box(2.0, 1.75, .1, x, 1.95, fz, WHITE); det.box(1.7, 1.45, .14, x, 1.95, fz + .02, GLASS); det.box(.07, 1.45, .16, x, 1.95, fz + .03, WHITE); if (!lo) { det.box(.5, 1.7, .08, x - 1.25, 1.95, fz, GREEN); det.box(.5, 1.7, .08, x + 1.25, 1.95, fz, GREEN); } }
+  for (const sx of [-1, 1]) { // the gable ends: a round window up in the attic and a window below
+    det.cyl(.7, .7, .1, lo ? 8 : 12, sx * (hb + .02), 5.0, 0, WHITE, { rz: Math.PI / 2 }); det.cyl(.55, .55, .12, lo ? 8 : 12, sx * (hb + .03), 5.0, 0, GLASS, { rz: Math.PI / 2 });
+    for (const z of [-2, 2]) { det.box(.1, 1.75, 2.0, sx * (hb + .02), 1.95, z, WHITE); det.box(.14, 1.45, 1.7, sx * (hb + .03), 1.95, z, GLASS); }
+  }
+  // --- the roof: two slabs on the slopes, a ridge cap, a lean-to over the veranda, three dormers on the front
+  const al = Math.atan2(3.5, hd), Ls = 6.75, cz = (Ls / 2 - .1) * Math.cos(al) + .11 * Math.sin(al), cy = 7.1 - (Ls / 2 - .1) * Math.sin(al) + .11 * Math.cos(al), RL = W + 1.6;
+  roof.box(RL, .22, Ls, 0, cy, cz, RED, { rx: al, uv: [RL / 1.2, Ls] }); roof.box(RL, .22, Ls, 0, cy, -cz, RED, { rx: -al, uv: [RL / 1.2, Ls] });
+  roof.box(RL + .1, .3, .5, 0, 7.3, 0, DARK, { rx: Math.PI / 4 });
+  roof.box(vw * 2 + .8, .18, 3.9, 0, 2.95, (vz0 + vz1) / 2 + .2, RED, { rx: .11, uv: [vw * 2 / 1.2, 3.9] });
+  for (const x of lo ? [0] : [-6.2, 0, 6.2]) {
+    body.box(2.4, 2.5, 2.6, x, 5.25, 2.1, CREAM); det.box(1.5, 1.4, .1, x, 5.6, 3.43, WHITE); det.box(1.2, 1.1, .14, x, 5.6, 3.44, GLASS); det.box(.06, 1.1, .16, x, 5.6, 3.45, WHITE);
+    roof.prism(3.4, 1.55, 1.1, x, 6.5, 2.0, RED, { ry: Math.PI / 2, uv: [1, 1] });
+  }
+  // --- chairs and little tables on the veranda, all looking out over the course
+  const chair = (x, z, hex, ry = 0) => { const y0 = .5; det.box(.82, .09, .82, x, y0 + .55, z, hex, { ry }); det.box(.82, .9, .08, x, y0 + .95, z - .4, hex, { rx: -.28, ry, uv: [1, 1] }); det.box(.08, .55, .8, x - .4, y0 + .3, z, hex); det.box(.08, .55, .8, x + .4, y0 + .3, z, hex); };
+  const table = (x, z) => { det.cyl(.5, .5, .07, lo ? 8 : 10, x, .5 + .8, z, 0x2a8f8f); det.cyl(.07, .1, .8, 6, x, .5 + .4, z, 0x2a8f8f); };
+  const cz2 = vz0 + 1.7;
+  for (const sx of [-1, 1]) { chair(sx * 8.4, cz2, WHITE); chair(sx * 6.1, cz2, WHITE); if (!lo) { table(sx * 7.25, cz2 + .5); chair(sx * 4.8, cz2 + .3, 0x3c9aa0); } }
+  // --- planters beside the door and the steps, bushes at the corners, hedges along the path
+  const planter = (x, y, z, big) => { det.box(1.5, .7, .7, x, y + .35, z, 0xe8dcc4); det.ico(big ? .7 : .55, x, y + .95, z, 0x3b8a3f); if (!lo) { det.ico(.24, x - .35, y + 1.25, z + .2, 0xe8473a); det.ico(.24, x + .3, y + 1.3, z - .05, 0xf5c542); } };
+  planter(-2.6, .5, vz0 + .6, true); planter(2.6, .5, vz0 + .6, true);
+  if (!lo) { planter(-2.9, gl(-2.9, vz1 + .9), vz1 + .9, false); planter(2.9, gl(2.9, vz1 + .9), vz1 + .9, false); }
+  for (const sx of [-1, 1]) for (const z of lo ? [hd + .8] : [hd + .8, -hd - .8]) det.ico(.95, sx * (hb + .9), gl(sx * (hb + .9), z) + .8, z, 0x3b8a3f, { j: .05 });
+  for (const sx of [-1, 1]) for (const [z0, z1] of lo ? [[11, 17]] : [[10.6, 14.4], [14.8, 18.6]]) { const mz = (z0 + z1) / 2, g0 = gl(sx * 3.3, mz); det.cyl(.62, .62, z1 - z0, 6, sx * 3.3, g0 + .5, mz, 0x3f7d3a, { rx: Math.PI / 2 }); det.cyl(.4, .4, z1 - z0 - .4, 6, sx * 3.3, g0 + .95, mz, 0x4f9645, { rx: Math.PI / 2 }); }
+  // --- flagpole with its flag, and the sign
+  const fx = 15, fzz = 10, fg = gl(15, 10); det.box(.7, .3, .7, fx, fg + .15, fzz, STONE); det.cyl(.07, .1, 11, 6, fx, fg + 5.6, fzz, 0xf0f0f0); det.ico(.22, fx, 11.2, fzz, 0xe8c85a);
+  const sgx = -7.6, sgz = 12.6; det.box(.22, 3.4, .22, sgx - 2.5, 1.0, sgz, 0x5b3d24); det.box(.22, 3.4, .22, sgx + 2.5, 1.0, sgz, 0x5b3d24); det.box(5.9, 2.0, .16, sgx, 2.15, sgz, 0x5b3d24); det.box(6.1, .16, .3, sgx, 3.2, sgz, 0x3f2a18);
+  // --- parked golf carts: a row on the left, nose to the course
+  const cartRow = []; const cartCols = [[0xf2efe4, 0x2d7f86], [0xf2efe4, 0xd9533c], [0xe9d7a2, 0x2d7f86], [0xf2efe4, 0x3d5a99]];
+  const ncart = lo ? 3 : 4, wseg = lo ? 6 : 8;
+  for (let k = 0; k < ncart; k++) {
+    const lx = -19.5 + k * 2.3, lz = 10.2, w = clubLocal(lx, lz), gy = heightAt(w.x, w.z) - pad + .02, [bc, rc] = cartCols[k];
+    det.box(1.35, .38, 2.5, lx, gy + .55, lz, bc, { j: .02 }); det.box(1.3, .5, .6, lx, gy + .9, lz + .9, bc); // body and front cowl
+    det.box(1.1, .22, .6, lx, gy + .85, lz - .1, 0x34383c); det.box(1.1, .6, .14, lx, gy + 1.15, lz - .42, 0x34383c); // bench seat and its back
+    det.box(.07, .07, .07, lx, gy + 1.3, lz + .55, 0x222222); det.box(.04, .5, .04, lx - .45, gy + 1.55, lz + .45, 0xdddddd); det.box(.04, .5, .04, lx + .45, gy + 1.55, lz + .45, 0xdddddd); det.box(.04, .5, .04, lx - .45, gy + 1.55, lz - .75, 0xdddddd); det.box(.04, .5, .04, lx + .45, gy + 1.55, lz - .75, 0xdddddd);
+    det.box(1.5, .09, 2.2, lx, gy + 1.82, lz - .1, rc);
+    for (const wx of [-.62, .62]) for (const wz of [-.82, .82]) det.cyl(.3, .3, .2, wseg, lx + wx, gy + .3, lz + wz, 0x1c1c1c, { rz: Math.PI / 2 });
+    if (k % 2 === 0) { det.cyl(.2, .22, .95, 6, lx, gy + 1.0, lz - 1.35, 0x2a2a2a); det.cyl(.2, .2, .08, 6, lx, gy + 1.5, lz - 1.35, 0xd9533c); } // a golf bag on the back
+    cartRow.push({ x: w.x, z: w.z });
+  }
+  // --- paving on the ground: apron, the path to the tee and the parking bay (they follow the ground, so they are built in world space)
+  const strip = (pts, wd, hex, lift) => { // a ribbon along a polyline, each vertex laid on the ground
+    const P = [], N = [], C = [], I = [], col = new THREE.Color(hex).convertSRGBToLinear();
+    pts.forEach((pt, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L;
+      for (const s of [-1, 1]) { const x = pt.x + nx * wd / 2 * s, z = pt.z + nz * wd / 2 * s; P.push(x, heightAt(x, z) + lift, z); N.push(0, 1, 0); C.push(col.r, col.g, col.b); } });
+    for (let i = 0; i < pts.length - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
+  };
+  const worldFlat = flat; // (flat meshes are added with o.w = true)
+  const pathPts = []; { const s0 = clubLocal(0, vz1 + 1.2), s1 = { x: 2.5, z: -6 }, n = lo ? 6 : 10; for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
+  worldFlat.add(strip(pathPts, 3.6, 0x8d887a, .05), 0xffffff, { w: true }); worldFlat.add(strip(pathPts, 2.8, 0xbdb9ac, .08), 0xffffff, { w: true });
+  const apron = [clubLocal(-7, vz1 + 1.4), clubLocal(0, vz1 + 1.4), clubLocal(7, vz1 + 1.4)], park = [clubLocal(-21.6, 10.2), clubLocal(-17, 10.2), clubLocal(-12.4, 10.2)];
+  worldFlat.add(strip(apron, 3.0, 0x8d887a, .05), 0xffffff, { w: true }); worldFlat.add(strip(apron, 2.4, 0xbdb9ac, .08), 0xffffff, { w: true });
+  worldFlat.add(strip(park, 4.6, 0x8d887a, .05), 0xffffff, { w: true }); worldFlat.add(strip(park, 4.0, 0xbdb9ac, .08), 0xffffff, { w: true });
+
+  // --- meshes
+  const tex = clubTextures(), g = new THREE.Group(); g.name = 'clubhouse';
+  const mBody = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.board, roughness: .9, metalness: 0 }), mRoof = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.shingle, roughness: .85, metalness: 0 });
+  const mDet = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0 }), mFlat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const parts = [[body, mBody, true], [roof, mRoof, true], [det, mDet, false], [flat, mFlat, false]];
+  for (const [b, m, cast] of parts) { const mesh = new THREE.Mesh(b.geometry(), m); mesh.castShadow = cast && !lo; mesh.receiveShadow = !lo && m !== mFlat; g.add(mesh); }
+  const sg = clubLocal(sgx, sgz), signMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.72), new THREE.MeshStandardMaterial({ map: clubSignTex(), roughness: .8 }));
+  signMesh.position.set(sg.x, pad + 2.15, sg.z); signMesh.rotation.y = CLUB.rot; signMesh.translateZ(.1); g.add(signMesh);
+  const fp = clubLocal(fx, fzz), flagG = new THREE.PlaneGeometry(2.9, 1.8, lo ? 2 : 6, 2); const fpos = flagG.attributes.position;
+  for (let i = 0; i < fpos.count; i++) { const u = (fpos.getX(i) + 1.45) / 2.9; fpos.setZ(i, Math.sin(u * 5.5) * .22 * u); fpos.setX(i, fpos.getX(i) + 1.45 + .07); } flagG.computeVertexNormals();
+  const flagMesh = new THREE.Mesh(flagG, new THREE.MeshStandardMaterial({ map: clubFlagTex(), side: THREE.DoubleSide, roughness: .9 })); flagMesh.position.set(fp.x, pad + 10.2, fp.z); flagMesh.rotation.y = CLUB.rot + Math.PI * .1; g.add(flagMesh);
+  parent.add(g); // (the merged parts are already in world space: the group stays at the origin)
+  CLUB.group = g; CLUB.on = true; CLUB.meshes = g.children.length; CLUB.tris = g.children.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+
+  // --- colliders: two rows of circles under the building and the veranda, then the carts, flagpole, sign posts, hedges and steps planters
+  const y0 = pad, S = []; const sol = (x, z, tr, h, cr) => S.push({ x, z, y: y0, tr, cr: cr || 0, h, solid: true, tint: 0 });
+  for (const lz of [-1.6, 4.6]) for (let lx = -11; lx <= 11.01; lx += 3.67) { const w = clubLocal(lx, lz); sol(w.x, w.z, 3.3, 8, 3.2); }
+  for (const c of cartRow) sol(c.x, c.z, .9, 2.4);
+  { const w = clubLocal(fx, fzz); sol(w.x, w.z, .3, 11); const s1 = clubLocal(sgx - 2.5, sgz), s2 = clubLocal(sgx + 2.5, sgz); sol(s1.x, s1.z, .45, 3); sol(s2.x, s2.z, .45, 3); }
+  for (const sx of [-1, 1]) for (const lz of [11.3, 13.1, 15.5, 17.9]) { const w = clubLocal(sx * 3.3, lz); sol(w.x, w.z, .75, 1.2); }
+  CLUB.solids = S; for (const t of S) trees.push(t);
+  return true;
+}
+function clubWanted(i, opts = {}) { // Cliffside's first tee only (hole 1 and the quick Warm-Up); never Free Drive (it has its own open runway: tests/flight_regression.js drives 120 mph straight back from the start), the range, the island or the secret holes
+  if (opts.range || opts.isle || G.volc || G.secret) return false;
+  return !opts.drive && G.course === 'coast' && i === 0;
+}
+function clubDispose() { // loadHole disposes the geometries it finds in holeGroup; reset the bookkeeping
+  CLUB.on = false; CLUB.group = null; CLUB.solids = []; CLUB.tris = 0; CLUB.meshes = 0;
+}
+const _clubTC = { key: '', dist: 40, h: 15 };
+function clubTitleCam(ct) { // the title's slow sweep, moved round in front of the tee to look back at the clubhouse; it is framed in the roomiest gap beside (or above) the menu panel. False when there is none on this hole
+  if (!CLUB.on || !CLUB.group) return false;
+  const vw = innerWidth, vh = innerHeight, el = document.querySelector('#title .tmain'), r = el ? el.getBoundingClientRect() : { left: vw * .3, right: vw * .7, top: vh * .2, bottom: vh * .8 };
+  const regs = [[0, r.left, 0, vh, 1], [r.right, vw, 0, vh, 1], [0, vw, 0, Math.max(0, r.top - 4), 1.15], [0, vw, Math.min(vh, r.bottom + 4), vh, .9]]; // x0, x1, y0, y1, taste
+  let best = null, bs = -1; for (const g of regs) { const sc = Math.min((g[1] - g[0]) / 24, (g[3] - g[2]) / 11) * g[4]; if (sc > bs) { bs = sc; best = g; } }
+  const side = regs.indexOf(best), [x0, x1, y0, y1] = best, rh = Math.max(40, y1 - y0), lim = side < 2 ? Math.max(40, x1 - x0) * 1.05 : vw * .92, tv = Math.tan(camera.fov * Math.PI / 360), th = tv * (vw / vh);
+  const tx = CLUB.cx, tz = CLUB.cz + 1, ty = CLUB.pad + 4, pts = [[-20, 0, 6], [-20, 2, 12], [12, 0, -5], [12, 0, 8.5], [-12, 9.8, -5], [12, 9.8, -5], [-12, 6, 6.5], [12, 6, 6.5], [-12, 0, -5]].map(([a, b, c]) => { const w = clubLocal(a, c); return [w.x, CLUB.pad + b, w.z]; });
+  const view = (dist, phi, nx, ny, hh) => { // camera `dist` yd in front of the building at angle phi; aimed so the building's middle lands on screen point (nx, ny); returns the pose and the box the building covers (px)
+    const px = tx + Math.sin(phi) * dist, pz = tz + Math.cos(phi) * dist, py = Math.max(heightAt(px, pz), CLUB.pad) + hh, dx = tx - px, dz = tz - pz, hz = Math.hypot(dx, dz);
+    let yaw = yawTo(dx, dz) + Math.atan(nx * th), pitch = Math.atan2(ty - py, hz) - Math.atan(ny * tv), box;
+    for (let pass = 0; pass < 7; pass++) { // (a wide lens stretches things at the edge of the picture: aim again from where the box really falls)
+      const sy = Math.sin(yaw), cyw = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), f = [-sy * cp, sp, -cyw * cp], rt = [cyw, 0, -sy], up = [rt[1] * f[2] - rt[2] * f[1], rt[2] * f[0] - rt[0] * f[2], rt[0] * f[1] - rt[1] * f[0]];
+      let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+      for (const [x, y, z] of pts) { const d = [x - px, y - py, z - pz], dep = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; if (dep < .5) return null; const u = (d[0] * rt[0] + d[2] * rt[2]) / dep / th, v = (d[0] * up[0] + d[1] * up[1] + d[2] * up[2]) / dep / tv; a0 = Math.min(a0, u); a1 = Math.max(a1, u); b0 = Math.min(b0, v); b1 = Math.max(b1, v); }
+      box = { w: (a1 - a0) / 2 * vw, h: (b1 - b0) / 2 * vh };
+      if (pass < 6) { yaw -= Math.atan(((a0 + a1) / 2 - nx) * th) * .8; pitch += Math.atan(((b0 + b1) / 2 - ny) * tv) * .8; }
+    }
+    return { px, py, pz, yaw, pitch, box };
+  };
+  // (beside the panel the building may slide a little under its edge, but it stays whole on the screen: its outer edge sits 2% in from the screen's)
+  const cxp = side === 0 ? lim / 2 + vw * .02 : side === 1 ? vw - lim / 2 - vw * .02 : vw / 2, nx = cxp / vw * 2 - 1, ny = 1 - ((y0 + y1) / 2) / vh * 2, key = [vw, vh, Math.round(x0), Math.round(x1), Math.round(y0), Math.round(y1)].join();
+  if (_clubTC.key !== key) { // find the nearest distance at which the whole building fits its gap
+    // how high: Daisy's parked cart (entrance.js) is fitted to the strip beside or under the menu by where the screen's lower edge meets the ground, so keep that
+    // ground as far from the lens as it was under the old title camera (about 24 yd along the ray): a pitched-down phone view needs a higher vantage
+    let hh = 12; for (; hh < 46; hh += 2) { const v = view(50, .12, nx, ny, hh); if (v && hh / Math.sin(clamp(camera.fov * Math.PI / 360 - v.pitch, .2, 1.5)) >= 24) break; }
+    let d = 26; for (; d < 90; d += 2) { const v = view(d, .12, nx, ny, hh); if (v && v.box.w <= lim && v.box.h <= .8 * rh) break; } _clubTC.key = key; _clubTC.dist = d; _clubTC.h = hh;
+  }
+  const v = view(_clubTC.dist, .12 + Math.sin(ct * .05) * .16, nx, ny, _clubTC.h); if (!v) return false;
+  cam.pos.set(v.px, v.py, v.pz); cam.yaw = v.yaw; cam.pitch = v.pitch; cam.roll = 0;
+  return true;
+}
