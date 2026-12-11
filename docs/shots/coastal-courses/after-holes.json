@@ -12,7 +12,7 @@
    "par": 3,
    "coastal": true,
    "shore": "bluff",
-   "teeToSea": 77
+   "teeToSea": 61
   },
   {
    "name": "Cart Path Carnage",
@@ -26,7 +26,7 @@
    "par": 3,
    "coastal": true,
    "shore": "beach",
-   "teeToSea": 66
+   "teeToSea": 58
   },
   {
    "name": "Twin Pines",
@@ -54,7 +54,7 @@
    "par": 4,
    "coastal": true,
    "shore": "beach",
-   "teeToSea": 71
+   "teeToSea": 65
   },
   {
    "name": "Bogey Falls",
