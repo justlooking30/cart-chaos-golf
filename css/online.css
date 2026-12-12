@@ -5,7 +5,7 @@
 #title .tSecondary #onlineBtn:disabled { opacity: .6; cursor: default; }
 
 /* lobby */
-#onlSheet .panel { max-width: 460px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+#onlSheet .panel { box-sizing: border-box; max-width: 460px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
 #onlSheet .onlFoot { position: sticky; bottom: -1px; z-index: 1; margin: 8px -4px 0; padding: 2px 4px 4px; background: linear-gradient(to bottom, rgba(10,30,20,0), rgba(10,30,20,.96) 14px); }
 #onlSheet .onlFoot .go { margin-top: 6px; }
 #onlSheet .onlFoot .onlHint { margin: 4px 0 0; text-align: center; }
@@ -51,4 +51,34 @@ body.onlWatch #tr, body.onlWatch #bagBtn, body.onlWatch #bagPanel, body.onlWatch
 @media (orientation: portrait) {
   html[data-text-size="large"] body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 240px); }
   html[data-text-size="xl"] body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 262px); }
+}
+
+/* short landscape phones (#176): the lobby is two columns, players and settings on the left, the buttons on the right, so nothing stacks over anything */
+@media (orientation: landscape) and (max-height: 520px) {
+  #onlSheet .panel:has(.onlLobby) { max-width: min(780px, calc(100vw - 24px)); padding-top: 10px; padding-bottom: 10px; }
+  #onlSheet .panel:has(.onlLobby) h2 { margin: 0 0 4px; }
+  #onlSheet .onlLobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 34%); gap: 0 16px; align-items: start; }
+  #onlSheet .onlLobby .onlFoot { position: sticky; top: 0; bottom: auto; margin: 0; padding: 0; background: none; align-self: start; }
+  #onlSheet .onlLobby .onlFoot .go { margin-top: 6px; min-height: 44px; padding: 6px 12px; }
+  #onlSheet .onlLobby .onlFoot .go:first-child { margin-top: 0; }
+  #onlSheet .onlLobby .onlFoot .sheetClose { margin: 6px 0 0; }
+  #onlSheet .onlLobby .onlCodeBox { margin: 0 0 2px; }
+  #onlSheet .onlLobby .onlCode { font-size: calc(26px * var(--ts, 1)); }
+  #onlSheet .onlLobby .onlPlayers { margin: 4px 0; gap: 4px; }
+  #onlSheet .onlLobby .onlPlayer { padding: 5px 10px; }
+  #onlSheet .onlLobby .segRow { margin: 4px 0; }
+  #onlSheet .onlLobby .onlStatus { margin: 2px 0 0; }
+}
+
+/* #176 follow-up, short landscape: Course, Round and Level and every button are whole in the first view (no scrolling to find the level);
+   a scroll fade is the safety net where a panel can still scroll */
+@media (orientation: landscape) and (max-height: 520px) {
+  #onlSheet .onlLobby .onlMain > p.sub:not(.onlStatus) { display: none; }                    /* the long "you choose…" hint */
+  #onlSheet .onlLobby .onlCodeBox { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 12px; }
+  #onlSheet .onlLobby .onlCode { font-size: calc(22px * var(--ts, 1)); }
+  #onlSheet .onlLobby .onlPlayers { grid-template-columns: repeat(2, minmax(0, 1fr)); }       /* host and guest side by side */
+  #onlSheet .onlLobby .onlPlayer { padding: 4px 8px; }
+  #onlSheet .onlLobby .onlStatus { min-height: 0; margin: 0; }
+  #onlSheet .onlLobby .segRow { margin: 3px 0; }
+  #onlSheet .panel:has(.onlLobby) { background: linear-gradient(#122c1e 30%, rgba(18,44,30,0)) 0 0 / 100% 22px no-repeat local, linear-gradient(rgba(18,44,30,0), #122c1e 70%) 0 100% / 100% 22px no-repeat local, linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,0)) 0 0 / 100% 10px no-repeat scroll, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.5)) 0 100% / 100% 14px no-repeat scroll, var(--panel); }
 }

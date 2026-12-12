@@ -79,3 +79,50 @@ Sections A to H of `tests/redteam_online.test.js`: 51 checks pass, 1 fails.
 | Q4 forced rollback | **CLOSED.** A `resync` cue plus an older record is refused without an unacknowledged shot; normal-path records that lower strokes, clear `done`, erase or change a score, move the ball or reopen the match are refused (six variants). A host can still undo the guest's single unacknowledged shot (one at a time): **accepted**, the host is authoritative and could just as well end the match. |
 | Run-over cue | **CLOSED.** 40 cues in a row only raise the sender's own strokes, up to the hole limit; nothing of the opponent's moves. |
 | H1 putter reach | **OPEN, low.** The putter's reach is `min(1.3 x 40 + 5 + 15, 1.5 x 40 + 10) = 70` yd, but a full-power putt travels exactly its carry (40 yd, putts have no air time or roll beyond that). A putter shot from 60 yd straight into the cup is accepted. Fix: for `club === PUTTER` use `reach = pw x carry x 1.15 + 3`, which is still above any real putt (slopes add little). Other clubs: slack to 1.5 x carry is acceptable. |
+
+## Round 7 (head `da831cb`: putter reach on the green `pw x carry x 1.15 + 10`, elsewhere `min(pw x carry x 2.5 + 10, 1.45 x carry)`, putts exempt from the yaw check)
+
+Sections A to H: 52 checks pass, 0 fail. **H1 CLOSED** (a 60-yd putter shot from off the green is refused; the off-green cap is 58 yd).
+
+Putt exemptions, looked at for a cheap cheat: none beyond what other clubs already allow.
+- *Putter from the tee:* the shortest tee-to-pin distance on either course is 142 yd and the off-green putter cap is 58 yd, so a putter ace from a tee is impossible.
+- *Holed "putt" from off the green or a faked chip-in:* limited to 58 yd, less than a wedge's allowance (1.5 x 85 + 10), so it is nothing a wedge could not already claim; a short chip-in is indistinguishable from a putt without a server (**accepted**).
+- *On the green:* the 56-yd cap exceeds the largest green (about 30 yd across), so every spot on a green can hole out; honest putts are limited by the green's size, not the formula.
+- *No yaw check for putts:* a putt can report any aim, but its reach is still capped, so the exemption only lets a cheater choose a direction label, not a position.
+
+## Backspin (PR #189, `claude/backspin-179` at 940b289): red team
+
+`tests/redteam_backspin.test.js`: 14 658 shots (every club, six lies, five landing surfaces, powers 0 to Infinity and NaN, six contacts) on flat test ground, plus cup and water cases and 93 approach shots on every real hole.
+Result: nothing non-finite, nothing thrown, every ball at rest within 12.3 s of rolling (the roll limit is 30 s), deepest draw-back 4.50 yd (the cap), the same shot gives the same result whatever `Math.random` returns, and **0 of the honest shots were refused by the online plausibility check** (`onlShotOk`), so spin cannot cause a resync loop; spin only shortens a shot, and a draw-back keeps the ball on the aimed line. A ball that draws back over the cup is holed once; one that backs up off a green into water is a single water result.
+Findings: none that is exploitable. Observations: in real play (an aimed approach at the pin with the power a player would use) the banner "Spin! Checks up" showed on 0 of 63 green landings, and the deepest draw-back on a real green was 1.6 yd; the visible draw-back needs a full-power wedge from the fairway onto a green (3 to 4.5 yd, shown by `tests/backspin.test.js`).
+
+## Online lobby and final card layout (PR #191, `claude/online-landscape` at e7b3d1c)
+
+`js/online.js` diff checked: only DOM structure changes (the lobby `onlLobby` / `onlMain` / `onlFoot` wrappers, buttons moved into the footer, the result line prepended to the final card). No message, pin, validation, rate or state code is touched.
+
+Suites on the merged tree (main already included): online_landscape 414/414, online_1v1 all passed, redteam_online (A to H) all passed, smoke 10/10, msg_queue (MQ_VIEWS=l844) 72/72.
+
+`tests/redteam_landscape.test.js` plays **real** two-page matches through the shim (real shots, real scores, not a made-up record) at 844x390, 667x375 and 390x844, Normal, Large and XL text, and checks that every control is wholly on screen and tappable (the element at its centre is itself), nothing overlaps, and on the final card the result line is above the table, whole and not covered: 142/142 (lobby alone, a lookup that finds nothing with Cancel, joined, ready, Remove player, Rejoin after a reload, a real match to the final card on both pages, a real "left the match", and real win, loss and halved results). Real 3-hole matches at 667x375, 844x390 and 390x844 XL, and a real 9-hole match at 667x375 XL: 40/40. Screenshots: `docs/shots/redteam-landscape/`.
+
+The clipped "Halved." and the result line hidden behind Rematch are **fixed** in real matches: the result line and verdict are whole above the table in every combination tried.
+
+Findings (layout, not security):
+| # | Finding | Sev | Status |
+|---|---|---|---|
+| L1 | **The difficulty (Level) row is below the fold on short landscape phones at larger text.** At 844x390 XL, 667x375 Large and 667x375 XL the lobby panel scrolls by 54 to 91 px and the Level row (and at 667x375 XL the Round row too) is cut off in the first view; it is reachable by scrolling the panel, and the buttons stay in view in the right column, but there is no scroll cue. Portrait and Normal text fit. Only the host can change the level. Test: `FIT=1 VIEWS=l844,l667,p390,p375 node tests/redteam_landscape.test.js` (6 of 24 first-view checks fail). See `fit-host-l667-xl.png`. | Low to medium | **OPEN** |
+| L2 | The score table on the final card is a 2-row window at 667x375 XL (a 3- or 9-hole match shows two rows and the Total row only after scrolling), with no scroll cue. The verdict is above it, so the result is never hidden. | Low | OPEN (cosmetic) |
+| L3 | The translucent final card lets the match message behind it ("Par / Kimberly: 4 strokes") show through as faint text over the table. | Low | OPEN (cosmetic, may pre-date the change) |
+
+## Host reload race and the resend path (PR #200 at 4edac32, Fixes #196)
+
+Reproduced on main with the PR's `reloadrace` section: after the host reloads while the guest shoots, the host's record is at `seq 3` with `st.g = 1` and the turn is the guest's, the guest's record is at the same `seq 3` with `st.g = 2`, an unacknowledged shot (`pendingShot`) and the turn is the host's, and both sit in the waiting state: the match never finishes. With the fix (`onlLacksMyShot`) the guest resends its shot (at most once per 1.5 s) and the match finishes with identical records (3/3 checks).
+
+Red team of the resend path (`node tests/redteam_online.test.js I`, 22 checks, all pass):
+- A host that keeps saying "same record number, without your shot" 200 times in a burst makes the guest resend 4 times or fewer (one per 1.5 s), not 200.
+- The host applies the resent shot exactly once; resending it six more times changes no stroke and moves no ball; a changed copy (holed in the cup, or one stroke ahead) is not accepted in its place.
+- Reloads at other moments finish with identical records on both pages: the guest while its ball is in the air, the host at hole end (a player has just holed out), both pages at once while aiming, and host then guest at the final card (no half-restored match, no JS errors).
+- A to H still pass with the PR (75/75 in `redteam_online`).
+
+Suites on the merged tree (a conflict in `tests/online_1v1.test.js` was resolved by keeping both `reloadrace` and `spinreach`): online_1v1 in full twice, 165/165 each; redteam_online 75/75; smoke 10/10.
+
+Not covered: a reload while a run-over (Daisy) penalty stroke is pending. In that case `pendingShot` is set by the run-over cue, but the resend path resends `lastShot` (already acknowledged, so the host rejects it silently), so a lost penalty is never resent and the guest keeps sending at the 1.5 s rate until its next real shot catches the record up (the host tolerates one missing run-over stroke). Harmless and bounded, low.

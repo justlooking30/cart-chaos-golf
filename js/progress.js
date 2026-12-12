@@ -44,6 +44,14 @@ const PROG_SECTIONS = { // each takes whatever was saved and returns a clean sec
   holes(o) { const r = {}; if (!progObj(o)) return r; let n = 0; for (const k of Object.keys(o)) { const v = o[k]; if (n >= PROG_MAXKEYS) break; if (/^[a-z]{3,12}\|[^|]{1,40}\|[a-z]{3,8}$/.test(k) && progObj(v) && progInt(v.s) && v.s > 0 && v.s < 999) { r[k] = { s: v.s, at: progTs(v.at) }; n++; } } return r; },
   stats(o) { const r = Object.assign({}, PROG_STATS0); if (!progObj(o)) return r; for (const k of Object.keys(PROG_STATS0)) { if (k === 'relSum') r[k] = typeof o[k] === 'number' && isFinite(o[k]) && Math.abs(o[k]) < 1e6 ? o[k] : 0; else r[k] = progNum(o[k], 0); } return r; },
   goals(o) { const r = {}; if (!progObj(o)) return r; for (const g of PROG_GOALS) if (progTs(o[g.id]) > 0) r[g.id] = o[g.id]; return r; },
+  sim(o) { // clubhouse simulator bests (#185): kept apart from the course bests
+    const r = { range: { best: 0, shots: 0 }, long: { best: 0, n: 0 }, ctp: {}, holes: {}, plays: 0, relax: 0, sauna: { visits: 0, best: 0, hot: 0 } }; if (!progObj(o)) return r;
+    const n = (v, max) => (typeof v === 'number' && isFinite(v) && v >= 0 && v <= max ? Math.round(v) : 0);
+    if (progObj(o.range)) { r.range.best = n(o.range.best, 999); r.range.shots = n(o.range.shots, 1e7); } if (progObj(o.long)) { r.long.best = n(o.long.best, 999); r.long.n = n(o.long.n, 1e7); }
+    for (const [sec, max] of [['ctp', 99999], ['holes', 99]]) { if (!progObj(o[sec])) continue; let c = 0; for (const k of Object.keys(o[sec])) { if (c >= 60) break; if (/^(coast|parkland)\|\d{1,2}$/.test(k) && n(o[sec][k], max) > 0) { r[sec][k] = n(o[sec][k], max); c++; } } }
+    r.plays = n(o.plays, 1e7); r.relax = Math.min(3, n(o.relax, 3)); if (progObj(o.sauna)) { r.sauna.visits = n(o.sauna.visits, 1e7); r.sauna.best = n(o.sauna.best, 1e5); r.sauna.hot = n(o.sauna.hot, 1e7); }
+    return r;
+  },
   recent(o) { if (!Array.isArray(o)) return []; return o.filter(v => progObj(v) && progInt(v.r) && Math.abs(v.r) < 200 && progInt(v.n) && v.n >= 1 && v.n <= 36).slice(-10).map(v => ({ r: v.r, n: v.n, at: progTs(v.at) })); },
   days(o) { if (!Array.isArray(o)) return []; return o.filter(v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)).slice(-400); },
   sel(o) { const r = { ball: 'white', tracer: 'fire', flag: 'std' }; if (!progObj(o)) return r; for (const [k, L] of [['ball', PROG_BALLS], ['tracer', PROG_TRACERS], ['flag', PROG_FLAGS]]) if (typeof o[k] === 'string' && L.some(x => x.id === o[k])) r[k] = o[k]; return r; },
@@ -60,7 +68,7 @@ const progHas = goalId => !!PROG.goals[goalId];
 
 /* ---------------- Per round and per hole bookkeeping (not saved) ---------------- */
 let PR = { water: 0, runover: 0, escapes: 0, partial: false, last: false }, PH = { first: false, onGreen: false, gir: false }, progInHole = false, progNewly = [];
-const progActive = () => (G.course === 'coast' || G.course === 'parkland') && !G.range && !G.volc && !G.secret && !G.online; // (an online match is not a solo round: it only counts as a match, see progOnlineMatch)
+const progActive = () => (G.course === 'coast' || G.course === 'parkland') && !G.range && !G.volc && !G.secret && !G.online && !(typeof CLUBI !== 'undefined' && CLUBI.on); // (the clubhouse simulator has its own bests; an online match is not a solo round: it only counts as a match, see progOnlineMatch)
 function progOnlineMatch(kind) { try { progStat(kind === 'win' ? 'oWin' : kind === 'lose' ? 'oLose' : 'oTie'); progSave(); } catch (e) {} } // online.js: one finished 1 v 1 match
 const progStat = (k, n = 1) => { PROG.stats[k] = progNum(PROG.stats[k], 0) + n; };
 const progMax = (k, v) => { if (v > PROG.stats[k]) PROG.stats[k] = v; };
@@ -236,6 +244,11 @@ function progBestsPane() {
   const pane = progEl('div', 'progPane'), keys = Object.keys(PROG.bests).sort(), hk = Object.keys(PROG.holes).sort(), dn = d => ({ easy: 'Easy', normal: 'Normal', pro: 'Pro' })[d] || d;
   pane.append(progEl('h3', null, 'Best rounds'));
   pane.append(keys.length ? progRows(keys.map(k => { const [c, n, d] = k.split('|'), b = PROG.bests[k]; return [`${progCourseName(c)} · ${progLenName(n)} · ${dn(d)}`, `${b.s} (${progRel(b.r)})`]; })) : progEl('p', 'progNone', 'Finish a full round to set your first best.'));
+  { const S = PROG.sim, sr = [['Driving range · longest carry', S.range.best ? S.range.best + ' yds' : '–'], ['Long drive · best', S.long.best ? S.long.best + ' yds' : '–']];
+    for (const k of Object.keys(S.ctp).sort()) { const [c, i] = k.split('|'), hs = c === 'coast' ? COAST_HOLES : HOLES; sr.push([`Closest to the pin · ${progCourseName(c)} ${+i + 1} ${hs[+i] ? hs[+i].name : ''}`, S.ctp[k] + ' ft']); }
+    for (const k of Object.keys(S.holes).sort()) { const [c, i] = k.split('|'), hs = c === 'coast' ? COAST_HOLES : HOLES; sr.push([`Simulator hole · ${progCourseName(c)} ${+i + 1} ${hs[+i] ? hs[+i].name : ''}`, S.holes[k] + ' strokes']); }
+    sr.push(['Simulator games played', S.plays], ['Sauna visits', S.sauna.visits]);
+    pane.append(progEl('h3', null, 'Clubhouse simulator')); pane.append(progRows(sr)); }
   pane.append(progEl('h3', null, 'Best holes'));
   pane.append(hk.length ? progRows(hk.map(k => { const [c, nm, d] = k.split('|'); return [`${nm} · ${progCourseName(c)} · ${dn(d)}`, `${PROG.holes[k].s}`]; })) : progEl('p', 'progNone', 'Your best score on each hole shows up here.'));
   return pane;
