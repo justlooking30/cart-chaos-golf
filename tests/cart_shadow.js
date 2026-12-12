@@ -7,7 +7,7 @@ async function popCheck(w, h, phone) {
   process.env.VW = w; process.env.VH = h;
   const { browser, page, log } = await launch(phone ? { device: 'iphone' } : {});
   await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim');
-  await page.evaluate(() => { clock.getDelta = function () { this.elapsedTime += 1 / 60; return 1 / 60; }; window.requestAnimationFrame = () => 0; G.paused = false; for (let i = 0; i < 30; i++) frameStep();
+  await page.evaluate(() => { clock.getDelta = function () { return 1 / 60; }; /* (elapsedTime stays put: flags, grass and trees are frozen, so only the shadow can change a pixel) */ window.requestAnimationFrame = () => 0; G.paused = false; for (let i = 0; i < 30; i++) frameStep();
     window.__cartAt = d => { const f = fwdOf(cam.yaw); cart.group.visible = true; cart.active = false; cart.v = 0; cart.pos.set(cam.pos.x - f.x * d, 0, cam.pos.z - f.z * d); cart.pos.y = heightAt(cart.pos.x, cart.pos.z); cart.group.position.copy(cart.pos); };
     window.__grab = () => { const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4); frameStep(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     window.__diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n / (a.length / 4); }; });
