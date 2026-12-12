@@ -9,7 +9,7 @@
    Test hook: window.MQ (MQ.log, MQ.pending(), MQ.calm()). */
 const MQ = (() => {
   // priority (higher wins a clash): banners 90, speech 70, tips 50, toasts 30
-  const ELS = [['#msg', 90, 'banner'], ['#hcNote', 90, 'banner'], ['#bubble', 70, 'speech'], ['#pbubble', 70, 'speech'], ['#gdBubble', 70, 'speech'], ['#guideTip', 55, 'tip'], ['#swingTut', 50, 'tip'], ['#fishCoach', 50, 'tip'],
+  const ELS = [['#msg', 90, 'banner'], ['#hcNote', 90, 'banner'], ['#bubble', 70, 'speech'], ['#pbubble', 70, 'speech'], ['#ciBubble', 70, 'speech'], ['#ciLaunch', 60, 'tip'], ['#gdBubble', 70, 'speech'], ['#guideTip', 55, 'tip'], ['#swingTut', 50, 'tip'], ['#fishCoach', 50, 'tip'],
     ['#flyHint', 45, 'tip'], ['#hcHint', 40, 'tip'], ['#chToast', 30, 'toast'], ['#progToast', 30, 'toast']];
   const CTL = ['#touch .tbtn', '#joyBase']; // never held; messages give way to them
   const Q = [], M = { log: [], queue: Q, lastShown: {}, active: null }, now = () => performance.now() / 1000;
@@ -32,7 +32,7 @@ const MQ = (() => {
   }
   const bub = () => (typeof bubble !== 'undefined' && bubble.until > now()) || (typeof PAUL !== 'undefined' && PAUL.pb && PAUL.pb.until > now());
   M.calm = () => { try {
-    if (!['aim', 'drive', 'title', 'card', 'idle', 'wait'].includes(G.state)) return false; // not in flight, an encounter or a chase
+    if (!['aim', 'drive', 'title', 'card', 'idle', 'wait', 'club', 'clubwait'].includes(G.state)) return false; // not in flight, an encounter or a chase
     if (G.meter && G.meter.phase > 0) return false; // not mid-swing
     if (bub() || live(70)) return false; // no speech line or banner on screen
     const fh = document.getElementById('flyHint'); if (fh && !fh.dataset.mqHold && shown(fh)) return false; // the short flight hint finishes first (the other tips are persistent: the solver keeps clear of them)

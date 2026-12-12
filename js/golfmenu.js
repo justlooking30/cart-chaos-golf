@@ -4,7 +4,7 @@
 // The island, the secret course, the range, Free Drive and Time Trial keep their own menus: nothing here shows in those.
 
 const GM = { open: false, armed: false };
-const golfRound = () => !SI.on && !G.secret && !G.volc && !G.range && ['aim', 'flight', 'cart', 'chase', 'walk', 'wait', 'idle', 'paul', 'onl'].includes(G.state) && !$('hud').classList.contains('hidden');
+const golfRound = () => !(typeof CLUBI !== 'undefined' && CLUBI.on) && !SI.on && !G.secret && !G.volc && !G.range && ['aim', 'flight', 'cart', 'chase', 'walk', 'wait', 'idle', 'paul', 'onl'].includes(G.state) && !$('hud').classList.contains('hidden');
 const gmModalUp = () => G.drinksMenu || (typeof MIX !== 'undefined' && MIX.asking) || !$('card').classList.contains('hidden') || !$('premise').classList.contains('hidden');
 
 const gmBtn = document.createElement('button'); gmBtn.id = 'golfMenuBtn'; gmBtn.type = 'button'; gmBtn.className = 'hidden';
