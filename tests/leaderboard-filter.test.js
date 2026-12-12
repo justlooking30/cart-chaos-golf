@@ -38,7 +38,7 @@ const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128;
   // (b) display: inject a bad name into the shared data; the placeholder shows, the score is kept, nothing leaks
   const rows = await page.evaluate(() => {
     SB.db = {}; SB.status = 'live'; SB.uid = 'me';
-    SB.docs = { u_bad: { name: 'f4gg0t', park: { ms: 40000, at: 1 } }, u_ok: { name: 'Daisy', park: { ms: 45000, at: 2 } }, u_ws: { name: 's h i t', park: { ms: 50000, at: 3 } }, u_num: { name: 12345, park: { ms: 55000, at: 4 } } };
+    SB.docs = { u_bad: { name: 'f4gg0t', 'park-0-1': { ms: 40000, at: 1 } }, u_ok: { name: 'Daisy', 'park-0-1': { ms: 45000, at: 2 } }, u_ws: { name: 's h i t', 'park-0-1': { ms: 50000, at: 3 } }, u_num: { name: 12345, 'park-0-1': { ms: 55000, at: 4 } } };
     const div = document.createElement('div'); div.dataset.lbTrack = 'fairway'; document.body.appendChild(div); chLbRender(div, 'fairway');
     return { html: div.innerText, again: (chLbRender(div, 'fairway'), div.innerText), ph: NameFilter.fallback('u_bad'), ph2: NameFilter.fallback('u_ws') };
   });

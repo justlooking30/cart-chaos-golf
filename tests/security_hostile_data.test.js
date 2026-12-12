@@ -22,7 +22,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
     const o = {}; o.polluted = ({}).polluted === 1; o.ttProto = Object.getPrototypeOf(CHS.tt) === Object.prototype; o.diff = G.diff; o.resume = roundLoad() === null;
     // hostile shared docs: bad timestamps, wrong types, markup in names
     SB.db = {}; SB.status = 'live';
-    SB.docs = { a: { name: '<img src=x onerror=window.__xss=1>', park: { ms: 61000, at: 1e20 } }, b: { name: 'Ok Golfer', park: { ms: 62000, at: 'garbage' } }, c: { name: { x: 1 }, park: { ms: 63000, at: -5 } }, d: { name: 'Fine Name', park: { ms: 64000, at: Date.now() } }, e: null, f: 7 };
+    SB.docs = { a: { name: '<img src=x onerror=window.__xss=1>', 'park-0-1': { ms: 61000, at: 1e20 } }, b: { name: 'Ok Golfer', 'park-0-1': { ms: 62000, at: 'garbage' } }, c: { name: { x: 1 }, 'park-0-1': { ms: 63000, at: -5 } }, d: { name: 'Fine Name', 'park-0-1': { ms: 64000, at: Date.now() } }, e: null, f: 7 };
     const el = document.createElement('div'); document.body.appendChild(el);
     try { chLbRender(el, 'park-0-1'); o.threw = false; } catch (e) { o.threw = String(e); }
     o.rows = el.querySelectorAll('tr').length; o.imgs = el.querySelectorAll('img').length; o.xss = window.__xss === 1;

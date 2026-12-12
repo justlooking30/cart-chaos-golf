@@ -90,17 +90,17 @@ const base = { 'ccg-mode': 'chaos', 'ccg-guided': 'done' };
     await page.waitForFunction(() => SB.status === 'live', null, { timeout: 20000 });
     const day = await page.evaluate(() => dailyToday());
     const docs = [
-      { id: '__proto__', data: { ghost: { name: 'Proto Pete', park: { ms: 30000, at: 1 } } } },
-      { id: 'xss', data: { name: XSS, park: { ms: 61000, at: 1e20 } } },
-      { id: 'rtl', data: { name: '‮evil‬', park: { ms: 62000, at: 'x' } } },
-      { id: 'zw', data: { name: 'Fa​ke', park: { ms: 62500, at: -3 } } },
-      { id: 'huge', data: { name: 'y'.repeat(100000), park: { ms: 63000, at: 1 } } },
-      { id: 'obj', data: { name: { a: 1 }, park: { ms: 64000, at: {} } } },
-      { id: 'tiny', data: { name: 'Speedy', park: { ms: 1, at: 1 } } },
-      { id: 'big', data: { name: 'Slowpoke', park: { ms: 1e300, at: 1 } } },
-      { id: 'str', data: { name: 'Stringy', park: { ms: '5', at: 1 } } },
+      { id: '__proto__', data: { ghost: { name: 'Proto Pete', 'park-0-1': { ms: 30000, at: 1 } } } },
+      { id: 'xss', data: { name: XSS, 'park-0-1': { ms: 61000, at: 1e20 } } },
+      { id: 'rtl', data: { name: '‮evil‬', 'park-0-1': { ms: 62000, at: 'x' } } },
+      { id: 'zw', data: { name: 'Fa​ke', 'park-0-1': { ms: 62500, at: -3 } } },
+      { id: 'huge', data: { name: 'y'.repeat(100000), 'park-0-1': { ms: 63000, at: 1 } } },
+      { id: 'obj', data: { name: { a: 1 }, 'park-0-1': { ms: 64000, at: {} } } },
+      { id: 'tiny', data: { name: 'Speedy', 'park-0-1': { ms: 1, at: 1 } } },
+      { id: 'big', data: { name: 'Slowpoke', 'park-0-1': { ms: 1e300, at: 1 } } },
+      { id: 'str', data: { name: 'Stringy', 'park-0-1': { ms: '5', at: 1 } } },
       { id: 'null', data: null }, { id: 'num', data: 7 }, { id: 'arr', data: [1, 2] },
-      { id: 'ok', data: { name: 'Real Golfer', park: { ms: 70000, at: Date.now() } } },
+      { id: 'ok', data: { name: 'Real Golfer', 'park-0-1': { ms: 70000, at: Date.now() } } },
     ];
     const r = await page.evaluate(([docs, day]) => {
       __fake.set('laps', docs); __fake.set('daily-' + day, docs.map(d => ({ id: d.id, data: d.data && typeof d.data === 'object' && d.data.park ? { name: d.data.name, ms: d.data.park.ms, at: d.data.park.at } : d.data })));

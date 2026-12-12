@@ -319,7 +319,7 @@ function chSharedSubmit(course, ms, name) {
     if (!SB.loaded) { try { const sn = await ref.get(); cur = sn.exists ? sn.data() : undefined; } catch (e) {} }
     const prev = cur && cur[course] && cur[course].ms;
     if (prev != null && ms >= prev) { chShNote('Your shared best is still ' + chFmt(prev / 1000)); return 'kept'; }
-    const body = { name }; for (const k of ['park', 'coast']) if (cur && cur[k]) body[k] = { ms: cur[k].ms, at: cur[k].at }; body[course] = { ms, at: Date.now() };
+    const body = { name }; if (cur) for (const k of Object.keys(cur)) if (CH_RACE_ID.test(k) && cur[k] && typeof cur[k].ms === 'number') body[k] = { ms: cur[k].ms, at: cur[k].at }; body[course] = { ms, at: Date.now() };
     SB.writes++; await ref.set(body); chShNote('Saved to the shared board'); return 'saved';
   }).catch(() => { chShNote("Couldn't save to the shared board. Your best is kept on this device."); return 'failed'; });
   return SB.chain;
@@ -556,6 +556,7 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace, named) {
   const finish = () => { chFinishClose(); }, save = () => {
     if (qualifies) { const nm = chEl('chName').value.trim().replace(/[<>&"]/g, ''), ck = NameFilter.check(nm); if (!ck.ok) { chEl('chNameErr').textContent = ck.reason === 'length' ? 'Please use 3 to 12 characters' : 'Pick another name (try the dice button)'; return false; } entry.name = nm; CHS.name = entry.name; if (rank < 10) { board.push(entry); board.sort((a, b) => a.t - b.t); board.length = Math.min(board.length, 10); } }
     else entry.name = CHS.name || 'Driver';
+    chSharedSubmit(tr.board, Math.round(entry.t * 1000), CHS.name || entry.name);
     if (newBest && trace) CHS.ghost[track] = trace.map(p => [+p[0].toFixed(1), +p[1].toFixed(1), +p[2].toFixed(1), +p[3].toFixed(2), p[4] || 0]); chSave(); return true;
   };
   chShNote(''); let saved = !qualifies; if (!qualifies) save();
@@ -569,7 +570,7 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace, named) {
 function chFinishClose() { chEl('chFinish').classList.remove('open'); if (CH.hold === 'ui') CH.hold = null; }
 function chLbRender(el, track, pending, mark) {
   el.dataset.lbTrack = track; el.textContent = '';
-  const shared = false; // hole races keep local boards (the shared board was per retired route); the Daily Challenge has its own
+  const course = TRACKS[track].board, shared = (SB.status === 'live' || SB.status === 'cached') && SB.db; // the shared board is per race (course-start-holes)
   let rows;
   if (shared) rows = chSharedEntries(course).map(e => ({ name: e.name, t: e.t, date: chSafeAt(e.at) ? new Date(e.at).toISOString().slice(0, 10) : '', me: e.me }));
   else rows = chBoard(track).map(e => ({ name: e.name, t: e.t, date: e.date, me: true }));

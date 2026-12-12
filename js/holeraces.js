@@ -53,7 +53,7 @@ function hrBuildTracks() { // one race per course, start hole and length; the ol
   for (const c of hrCourses()) for (let n = 1; n <= 3; n++) for (let s = 0; s + n <= c.holes.length; s++) {
     const legs = []; for (let i = 0; i < n; i++) legs.push(hrLeg(c.key, s + i));
     const nums = legs.map(l => l.hole + 1), yards = legs.reduce((a, l) => a + l.yards, 0);
-    TRACKS[`${c.key}-${s}-${n}`] = { course: c.key, courseName: c.name, startHole: s, n, legs, yards, shared: false,
+    TRACKS[`${c.key}-${s}-${n}`] = { course: c.key, courseName: c.name, startHole: s, n, legs, yards, board: `${c.key}-${s}-${n}`,
       name: n === 1 ? `Hole ${nums[0]}: ${legs[0].name}` : `Holes ${nums.join(' → ')}`,
       desc: legs.map(l => `${l.hole + 1}. ${l.name} (par ${l.par})`).join(' · ') + ` · about ${yards} yd` };
   }
