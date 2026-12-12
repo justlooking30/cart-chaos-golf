@@ -198,18 +198,22 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && !chEl('lbSheet').c
 }
 function fdPickRender() {
   const panel = chEl('fdSheet').firstElementChild; panel.textContent = ''; hrSelValid(); const S = HR.sel, cs = hrCourses(), c = hrCourse(S.course);
-  panel.append(hrEl('h2', '', 'Free drive'), hrEl('p', 'sub', 'No timer, no pressure. Pick a hole to start at; a light guide shows the way from tee to green.'));
+  panel.append(hrEl('h2', '', 'Free drive'), hrEl('p', 'sub', 'No timer, no pressure. Pick a hole to drive; a light guide shows the way from tee to green.'));
   if (cs.length > 1) { const r = hrEl('div', 'hrRow'), seg = hrEl('div', 'hrSeg'); seg.setAttribute('role', 'tablist'); for (const k of cs) { const b = hrEl('button', k.key === S.course ? 'on' : '', k.name); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k.key === S.course); b.dataset.course = k.key; b.onclick = () => { S.course = k.key; fdPickRender(); }; seg.appendChild(b); } r.appendChild(seg); panel.appendChild(r); }
   const list = hrEl('div', 'hrList'); c.holes.forEach((h, i) => { const b = hrEl('button', i === (HR.free && HR.free.course === c.key ? HR.free.hole : -1) ? 'on' : ''); b.type = 'button'; b.dataset.hole = i; b.append(hrEl('span', '', `${i + 1}. ${h.name}`), hrEl('small', '', `Par ${h.par} · about ${hrLeg(c.key, i).yards} yd`)); b.onclick = () => fdStart(c.key, i); list.appendChild(b); });
   const close = hrEl('button', 'go alt sheetClose', 'Back'); close.type = 'button'; close.onclick = fdPickClose; panel.append(list, close);
 }
 function fdPickOpen() { fdPickRender(); chEl('fdSheet').classList.remove('hidden'); }
 function fdPickClose() { chEl('fdSheet').classList.add('hidden'); }
-function fdStart(ck, hole) { fdPickClose(); if (G.state === 'drive') hrFreeSwitch(ck, hole); else startDrive({ course: ck, hole }); }
+function fdStart(ck, hole) { fdPickClose(); try { localStorage.setItem('ccg-fd-hole', JSON.stringify({ course: ck, hole })); } catch (e) {} if (G.state === 'drive') hrFreeSwitch(ck, hole); else startDrive({ course: ck, hole }); }
 function hrFreeSwitch(ck, hole) { // already driving: move to another hole's tee
   if (TT.run) ttStop(); endFishing(); HR.free = { course: ck, hole }; hrEnsureWorld(ck, hole); DRV.boat = false; if (typeof updateBoatLook === 'function') updateBoatLook(0); hrFreeSpawn();
 }
-chEl('driveBtn').onclick = () => { fdPickOpen(); };
+function hrFreeDefault() { // Free drive starts at once, on the hole you last picked (hole 3 the first time, as before); Menu > Change hole picks another
+  let r = null; try { r = JSON.parse(localStorage.getItem('ccg-fd-hole') || 'null'); } catch (e) {}
+  const c = r && hrCourses().find(c => c.key === r.course); return c && Number.isInteger(r.hole) && r.hole >= 0 && r.hole < c.holes.length ? { course: r.course, hole: r.hole } : { course: hrCourses()[0].key, hole: Math.min(2, hrCourses()[0].holes.length - 1) };
+}
+chEl('driveBtn').onclick = () => startDrive(hrFreeDefault());
 addEventListener('keydown', e => { if (e.code === 'Escape' && !chEl('fdSheet').classList.contains('hidden')) { e.preventDefault(); e.stopPropagation(); fdPickClose(); } }, true);
 
 hrBuildTracks();

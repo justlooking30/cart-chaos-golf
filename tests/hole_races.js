@@ -85,14 +85,12 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
       check(await p.evaluate(() => /Hole 4 · GATE 1\//.test(document.querySelector('#chTT .gt').textContent) || /Hole 4/.test(document.querySelector('#chTT .gt').textContent)), 'the HUD line names the hole');
       await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(500);
     }
-    // Free drive: a hole picker, no timer, the light guide
-    await p.evaluate(() => document.getElementById('driveBtn').click()); await p.waitForTimeout(300);
-    check(await p.evaluate(() => !document.getElementById('fdSheet').classList.contains('hidden') && G.state !== 'drive' && document.querySelectorAll('#fdSheet .hrList button').length === 9), 'Free drive opens a hole picker (9 holes) before it starts');
-    f = await fits('#fdSheet .panel'); check(f.inside && !f.hscroll && f.tiny === 0, `the picker fits (${f.h} of ${f.vh} px)`);
-    await p.evaluate(() => document.querySelector('#fdSheet .hrList [data-hole="3"]').click()); await p.waitForFunction(() => G.state === 'drive', null, { timeout: 30000 }); await p.waitForTimeout(500);
-    const fd = await p.evaluate(() => ({ key: H.hrKey, run: !!TT.run, tt: document.getElementById('chTT').classList.contains('on'), guide: !!HR.guide && HR.guide.children.length >= 3, atTee: Math.hypot(cart.pos.x, cart.pos.z) < 15, hole: !!document.getElementById('dHole') }));
-    check(fd.key === 'park:3' && !fd.run && !fd.tt && fd.guide && fd.atTee && fd.hole, 'picking hole 4: on its tee, light guide up, no race clock, "Change hole" in the menu');
+    // Free drive: starts at once on a hole with the light guide and no timer; Menu > Change hole picks another
+    await p.evaluate(() => document.getElementById('driveBtn').click()); await p.waitForFunction(() => G.state === 'drive', null, { timeout: 30000 }); await p.waitForTimeout(500);
+    const fd = await p.evaluate(() => ({ key: H.hrKey, run: !!TT.run, tt: document.getElementById('chTT').classList.contains('on'), guide: !!HR.guide && HR.guide.children.length >= 3, atTee: Math.hypot(cart.pos.x - hrLeg('park', 2).tee[0], cart.pos.z - hrLeg('park', 2).tee[1]) < 15, hole: !!document.getElementById('dHole') }));
+    check(fd.key === 'park:2' && !fd.run && !fd.tt && fd.guide && fd.atTee && fd.hole, 'Free drive: on a tee at once, light guide up, no race clock, "Change hole" in the menu');
     await p.evaluate(() => { document.getElementById('dHole').click(); }); await p.waitForTimeout(300);
+    check(await p.evaluate(() => !document.getElementById('fdSheet').classList.contains('hidden') && document.querySelectorAll('#fdSheet .hrList button').length === 9), 'Change hole opens a picker of the 9 holes'); { const f2 = await fits('#fdSheet .panel'); check(f2.inside && !f2.hscroll && f2.tiny === 0, `the picker fits (${f2.h} of ${f2.vh} px)`); }
     await p.evaluate(() => { document.querySelector('#fdSheet .hrList [data-hole="6"]').click(); }); await p.waitForTimeout(800);
     check(await p.evaluate(() => G.state === 'drive' && H.hrKey === 'park:6' && !!HR.guide && Math.hypot(cart.pos.x, cart.pos.z) < 15), 'Change hole while driving moves to the new tee with its guide');
     await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(300);

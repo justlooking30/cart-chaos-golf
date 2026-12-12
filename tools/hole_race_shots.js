@@ -37,8 +37,9 @@ const SIZES = [{ n: '390x844', w: 390, h: 844, mobile: true, dsf: 2 }, { n: '128
     await p.evaluate(() => chFinishClose());
     // 5. Free drive: pick a hole, then the light guide
     await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(800);
-    await p.evaluate(() => document.getElementById('driveBtn').click()); await p.waitForTimeout(400); await shot('5a-free-drive-picker');
-    await p.evaluate(() => document.querySelector('#fdSheet .hrList [data-hole="3"]').click()); await p.waitForFunction(() => G.state === 'drive', null, { timeout: 30000 }); await p.waitForTimeout(2500);
+    await p.evaluate(() => document.getElementById('driveBtn').click()); await p.waitForFunction(() => G.state === 'drive', null, { timeout: 30000 }); await p.waitForTimeout(500);
+    await p.evaluate(() => document.getElementById('dHole').click()); await p.waitForTimeout(400); await shot('5a-free-drive-picker');
+    await p.evaluate(() => document.querySelector('#fdSheet .hrList [data-hole="3"]').click()); await p.waitForTimeout(2500);
     await shot('5-free-drive-guides'); await c.close();
   }
   await b.close();
