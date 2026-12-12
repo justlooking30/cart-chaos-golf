@@ -1,11 +1,11 @@
 // Coastal courses (#184): a tee-view still of every hole on both courses, a contact sheet of them, and an overhead map of each course.
-//   node tools/coastal_sheet.js <prefix> [gameRoot] [landscape|portrait]   ->  docs/shots/coastal-courses/<prefix>-<view>-tee-<course>-<n>.jpg, <prefix>-<view>-sheet-<course>.jpg, <prefix>-map-<course>.png   (portrait = a 390x844 phone)
+//   node tools/coastal_sheet.js <prefix> [gameRoot] [landscape|portrait|desktop]   ->  docs/shots/coastal-courses/<prefix>-<view>-tee-<course>-<n>.jpg, <prefix>-<view>-sheet-<course>.jpg, <prefix>-map-<course>.png   (portrait = a 390x844 phone)
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
-const VIEW = process.argv[4] === 'portrait' ? 'portrait' : 'landscape', PORT = VIEW === 'portrait', prefix = (process.argv[2] || 'after') + '-' + VIEW, MAPPREFIX = process.argv[2] || 'after', ROOT = path.resolve(process.argv[3] || path.join(__dirname, '..')), OUT = path.resolve(__dirname, '..', 'docs/shots/coastal-courses');
+const VIEW = process.argv[4] === 'portrait' ? 'portrait' : process.argv[4] === 'desktop' ? 'desktop' : 'landscape', PORT = VIEW === 'portrait', prefix = (process.argv[2] || 'after') + '-' + VIEW, MAPPREFIX = process.argv[2] || 'after', ROOT = path.resolve(process.argv[3] || path.join(__dirname, '..')), OUT = path.resolve(__dirname, '..', 'docs/shots/coastal-courses');
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const ctx = await browser.newContext({ viewport: PORT ? { width: 390, height: 844 } : { width: 800, height: 450 }, deviceScaleFactor: 1 }); const page = await ctx.newPage(); page.setDefaultTimeout(180000);
+  const ctx = await browser.newContext({ viewport: PORT ? { width: 390, height: 844 } : VIEW === 'desktop' ? { width: 1280, height: 720 } : { width: 800, height: 450 }, deviceScaleFactor: 1 }); const page = await ctx.newPage(); page.setDefaultTimeout(180000);
   await ctx.addInitScript(() => { try { localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} });
   await page.route('**/*', r => /^https?:/.test(r.request().url()) ? r.abort() : r.continue());
   await page.goto('file://' + ROOT + '/index.html'); await page.waitForFunction(() => window.__golf);

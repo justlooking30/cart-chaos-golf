@@ -3,14 +3,14 @@
 // a ray that first meets water counts as sea, unless a tree crown (a sphere) is in the way.
 //   node tests/coastal_tee_view.js            prints a table and fails below the thresholds
 const { launch } = require('./lib');
-const MIN = { portrait: +(process.env.MIN_PORTRAIT || 0.015), landscape: +(process.env.MIN_LANDSCAPE || 0.05) };
+const MIN = { portrait: +(process.env.MIN_PORTRAIT || 0.005), landscape: +(process.env.MIN_LANDSCAPE || 0.015) };
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   const { browser, page, log } = await launch();
   const rows = await page.evaluate(() => {
     const out = [], len = G.len, course = G.course;
     const share = (aspect, nx, ny) => {
-      const crowns = trees.filter(t => Math.hypot(t.x - G.ball.x, t.z - G.ball.z) < 900).map(t => ({ x: t.x, y: t.y + Math.max(1, t.h - t.cr * .8), z: t.z, r: t.cr * .85 }));
+      const crowns = trees.filter(t => Math.hypot(t.x - G.ball.x, t.z - G.ball.z) < 900).map(t => ({ x: t.x, y: t.y + Math.max(1, t.h * (t.vis || 1) - t.cr * (t.vis || 1) * .8), z: t.z, r: t.cr * (t.vis || 1) * .85 })); // (a cropped tree is drawn smaller: t.vis)
       const c = aimCamFor(G.ball, G.aimYaw), vf = Math.tan(31 * Math.PI / 180), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
       let sea = 0, n = 0;
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {

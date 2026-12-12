@@ -10,7 +10,7 @@
 // The ocean is always east (+x) of the coast line, which is the player's LEFT when facing down the hole (yaw: forward is -z, so a view toward +z has +x on the left). A cove is a coast that swings west (-x) across the line of play.
 const CLIFF_HOLES = [
   /* 4. Fairway on the cliff edge: the short line hugs the drop, the whole inland side is safe. */
-  { name: 'Tern Point', par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, cover: [[-24, 150], [-26, 318], [27, 140], [26, 176], [-30, 110], [-30, 200], [-32, 262]], aim: [6, 170], seed: 51, minWind: 7,
+  { name: 'Tern Point', knoll: [0, -10, 105, 6, 1], par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, cover: [[-24, 150], [-26, 318], [27, 140], [26, 176], [-30, 110], [-30, 200], [-32, 262]], aim: [6, 170], seed: 51, minWind: 7,
     tag: 'The cliff edge is the short way. Right is safe.',
     fairway: [[0, 30], [8, 140], [4, 230], [-4, 315]], coast: [[44, -80], [44, 60], [32, 130], [25, 200], [24, 255], [38, 330], [44, 380], [10, 415], [-50, 435], [-100, 460]],
     stacks: [[66, 120, 5, 2.6], [62, 262, 4, 2]], route: [[-20, 60], [-14, 200], [-18, 300]],
@@ -22,7 +22,7 @@ const CLIFF_HOLES = [
     stacks: [[58, 70, 4.5, 2.4], [52, 150, 3.4, 1.8]], route: [[-16, 50], [-14, 100]],
     bunkers: [[-30, 126, 5], [-27, 147, 5], [4, 159, 5], [22, 152, 4]], water: [] },
   /* 6. Blind tee shot over a ridge of dunes: aim at the striped marker on the crest, the fairway is beyond. */
-  { name: 'Heron Dunes', par: 4, pin: [16, 348], green: [15, 346, 13], fw: 19, cover: [[28, 72], [32, 144], [-16, 178], [-19, 274], [-16, 308], [-18, 100], [-28, 40], [34, 196]], aim: [3, 90], seed: 57, minWind: 6,
+  { name: 'Heron Dunes', knoll: [0, -10, 105, 6, 1], par: 4, pin: [16, 348], green: [15, 346, 13], fw: 19, cover: [[28, 72], [32, 144], [-16, 178], [-19, 274], [-16, 308], [-18, 100], [-28, 40], [34, 196]], aim: [3, 90], seed: 57, minWind: 6,
     tag: 'Blind drive. Aim at the marker on the dune.',
     fairway: [[0, 30], [6, 150], [14, 250], [16, 320]], coast: [[56, -80], [56, 120], [58, 260], [60, 340], [56, 380], [10, 410], [-60, 425], [-120, 445]],
     dunes: [[2, 88, 16, 6.5], [-20, 88, 15, 5], [25, 88, 15, 5.2], [-42, 92, 14, 4], [40, 90, 14, 4], [-42, 190, 14, 4], [38, 205, 14, 4.5], [-38, 285, 12, 3.5], [44, 300, 12, 4], [-30, 380, 12, 3.5]],
@@ -35,13 +35,13 @@ const CLIFF_HOLES = [
     stacks: [[-8, 96, 4, 2.2], [-6, 106, 5, 2.6], [-24, 120, 3, 1.6]], route: [[-46, 40], [-52, 90], [-44, 130], [-20, 150]], drops: [[-20, 152]],
     bunkers: [[6, 153, 4.5], [31, 160, 4], [-9, 173, 5]], water: [] },
   /* 8. Green on a headland: the bay bites in on the right, so bend the approach round the corner or carry it. */
-  { name: 'Gannet Head', par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, cover: [[-30, 70], [-36, 170], [-28, 262], [-8, 300], [-20, 282], [86, 312], [-20, 168], [-28, 112], [-24, 216]], aim: [8, 190], seed: 61, minWind: 8,
+  { name: 'Gannet Head', knoll: [0, -10, 105, 6, 1], par: 4, pin: [72, 324], green: [70, 322, 13], fw: 18, cover: [[-30, 70], [-36, 170], [-28, 262], [-8, 300], [-20, 282], [86, 312], [-20, 168], [-28, 112], [-24, 216]], aim: [8, 190], seed: 61, minWind: 8,
     tag: 'The green sits out on the headland. Sea three sides.',
     fairway: [[0, 30], [2, 150], [12, 240], [40, 308]], coast: [[46, -80], [46, 150], [42, 200], [44, 280], [96, 291], [100, 345], [48, 356], [46, 440]],
     stacks: [[80, 240, 5, 2.6], [116, 304, 4, 2.2], [66, 380, 4.5, 2.4]], markers: [[34, 304, 16]], route: [[-6, 120], [10, 230], [36, 306]],
     bunkers: [[-22, 235, 7], [26, 322, 5], [88, 334, 5], [56, 340, 4]], water: [] },
   /* 9. The finisher: a par 5 that bends round a bay to a green on the far headland. Cut across the water if you dare. */
-  { name: 'Cormorant Bay', par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, cover: [[-50, 92], [-104, 238], [-122, 312], [-62, 118], [-92, 220], [-66, 166], [-11, 472], [-108, 280]], aim: [-52, 190], seed: 65, minWind: 8,
+  { name: 'Cormorant Bay', knoll: [0, -10, 105, 6, 1], par: 5, pin: [46, 486], green: [45, 484, 14], fw: 19, cover: [[-50, 92], [-104, 238], [-122, 312], [-62, 118], [-92, 220], [-66, 166], [-11, 472], [-108, 280]], aim: [-52, 190], seed: 65, minWind: 8,
     tag: 'Round the bay, or take it on over the sea.',
     fairway: [[0, 30], [-30, 150], [-75, 270], [-62, 390], [-4, 445], [40, 470]],
     coast: [[46, -80], [48, 130], [34, 200], [-6, 250], [-30, 290], [-34, 340], [-14, 400], [30, 440], [62, 462], [80, 488], [72, 524], [40, 558], [30, 700]],

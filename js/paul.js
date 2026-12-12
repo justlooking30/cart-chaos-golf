@@ -632,7 +632,7 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
   if (G.club !== PUTTER) { // choose where this shot should land: a safe spot (not water, not out of bounds, not behind a tree) as close to the pin as he can reach. This lays him up short of a cove or pond he cannot carry, steers him round trees and corners of a bay, and keeps him on the hole
     const base = G.aimYaw, want = Math.min(d, clubCarry(0) * lie);
     const clear = (yaw, reach, tight) => { const f = fwdOf(yaw), x = G.ball.x + f.x * reach * 1.04, z = G.ball.z + f.z * reach * 1.04; // the landing spot (with a little roll) and a ring round it: dry, in bounds
-      const R = Math.max(3, reach * (G.diff === 'easy' ? .07 : G.diff === 'pro' ? .13 : .1)) * (tight ? .35 : 1); // how far a shot can stray: the room he wants round the landing spot grows with the length of the shot and the level
+      const R = Math.max(3, reach * (G.diff === 'easy' ? (H.coastal && !H.shore ? .11 : .07) : G.diff === 'pro' ? .13 : .1)) * (tight ? .35 : 1); // how far a shot can stray: the room he wants round the landing spot grows with the length of the shot and the level
       const rt = rightOf(yaw); // samples round (and beyond) the landing spot, along the shot and across it: the shot can run on, fall short or stray either side
       for (const a of [-.6, 0, .6, 1.3]) for (const c of [-1, -.5, 0, .5, 1]) { const sf = surfAt(x + (f.x * a + rt.x * c) * R, z + (f.z * a + rt.z * c) * R); if (sf === 'water' || sf === 'ob') return false; }
       return !(canopyBlocks(G.ball, x, z) || trees.some(t => { const u = (t.x - G.ball.x) * f.x + (t.z - G.ball.z) * f.z; return u > 0 && u < reach && Math.hypot(t.x - (G.ball.x + f.x * u), t.z - (G.ball.z + f.z * u)) < t.tr + 1.2; })); };
@@ -655,6 +655,7 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
   else {
     power = clamp(dAdj / (clubCarry(G.club) * lie) * (H.carry ? (G.strokes === 0 ? .96 : 1.05) : 1), .05, 1) * (1 + gauss() * .035 * (G.diff === 'easy' ? 1.6 : 1) * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
     let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
+    if (H.coastal && G.diff === 'easy') sd *= 1.3; // the sea in view and a breeze off it (#184: every hole is on the shore now): Easy Paul swings a little looser, so he stays around par to bogey
     acc = gauss() * sd;
   }
   PAUL.lastSpot = { x: G.ball.x, z: G.ball.z, club: G.club };
