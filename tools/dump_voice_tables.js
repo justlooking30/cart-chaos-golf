@@ -16,7 +16,7 @@ const T = ['LINES','ENT_LINE','MIX_LINES','DMG_LINES','RIDE_LINES','EJ_LINES','E
     return r.abort();
   });
   p.on('pageerror', e => console.error('pageerror', e.message));
-  await p.goto('file://' + path.resolve(root) + '/index.html'); await p.waitForTimeout(3000);
+  await p.goto('file://' + path.resolve(root) + '/index.html', { timeout: 180000 }); await p.waitForTimeout(3000);
   const res = await p.evaluate(T => { const o = {}; for (const n of T) { try { o[n] = (0, eval)(n); } catch (e) { o[n] = 'ERR ' + e.message; } } return JSON.parse(JSON.stringify(o)); }, T);
   fs.writeFileSync(out, JSON.stringify(res, null, 1)); await b.close();
 })();
