@@ -1,8 +1,31 @@
 // Cart shadow (#?): close-up stills of the cart's shadow and a frame-time measure. node tests/cart_shadow.js <label>   (writes docs/shots/cart-shadow/<label>-<w>x<h>.png and prints ms per frame)
 const { launch } = require('./lib'); const fs = require('fs'), path = require('path');
 const LABEL = process.argv[2] || 'after', OUT = path.resolve(__dirname, '..', 'docs', 'shots', 'cart-shadow');
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+// The shadow box must not pop when the cart comes into view: scenery shadows (the long tree shadow by the tee) are compared before and after the cart moves, with the cart itself behind the camera (not in the frame).
+async function popCheck(w, h, phone) {
+  process.env.VW = w; process.env.VH = h;
+  const { browser, page, log } = await launch(phone ? { device: 'iphone' } : {});
+  await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => G.state === 'aim');
+  await page.evaluate(() => { clock.getDelta = function () { this.elapsedTime += 1 / 60; return 1 / 60; }; window.requestAnimationFrame = () => 0; G.paused = false; for (let i = 0; i < 30; i++) frameStep();
+    window.__cartAt = d => { const f = fwdOf(cam.yaw); cart.group.visible = true; cart.active = false; cart.v = 0; cart.pos.set(cam.pos.x - f.x * d, 0, cam.pos.z - f.z * d); cart.pos.y = heightAt(cart.pos.x, cart.pos.z); cart.group.position.copy(cart.pos); };
+    window.__grab = () => { const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4); frameStep(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    window.__diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n / (a.length / 4); }; });
+  const r = await page.evaluate(() => { const out = {}; const settle = (d, n = 150) => { __cartAt(d); for (let i = 0; i < n; i++) frameStep(); };
+    settle(47); const A = __grab(); out.box47 = sun.shadow.camera.right;
+    settle(43, 90); const B = __grab(); out.d47to43 = __diff(A, B); out.box43 = sun.shadow.camera.right;
+    // and the crossing itself: tighten (under 40 yd), sampling every frame for the biggest single-frame change while it eases
+    settle(47); let prev = __grab(), worst = 0, tot = 0; __cartAt(35); for (let i = 0; i < 120; i++) { const g = __grab(); worst = Math.max(worst, __diff(prev, g)); prev = g; } out.tightenWorstFrame = worst; out.tightenTotal = __diff(A, prev); out.box35 = sun.shadow.camera.right;
+    __cartAt(55); for (let i = 0; i < 150; i++) frameStep(); out.widen = sun.shadow.camera.right; return out; });
+  console.log(`${w}x${h}`, JSON.stringify(r), log.errors.length ? log.errors : '');
+  ok(r.d47to43 < .003, `${w}x${h}: the cart moving 47 to 43 yd from the camera changes ${(r.d47to43 * 100).toFixed(2)}% of the frame (under 0.3%)`);
+  ok(r.tightenWorstFrame < .004, `${w}x${h}: while the box tightens (cart at 35 yd) no single frame changes more than ${(r.tightenWorstFrame * 100).toFixed(2)}% (under 0.4%: eased, no pop)`);
+  ok(r.box43 === 65 && r.box35 === 30 && r.widen === 65, `${w}x${h}: the box is wide at 43 yd (hysteresis), tight at 35 yd, wide again at 55 yd`);
+  await browser.close();
+}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
+  if (process.argv[3] === 'pop') { await popCheck(1280, 720, false); await popCheck(390, 844, true); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0); }
   for (const [w, h, phone] of [[390, 844, true], [1280, 720, false]]) {
     process.env.VW = w; process.env.VH = h;
     const { browser, page, log } = await launch(phone ? { device: 'iphone' } : {});
