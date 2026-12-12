@@ -79,6 +79,7 @@ function updateDrive(dt) {
       if (n === steps - 1) trackTurn(DRV.hPrev ?? cart.h, dt);
       const px = cart.pos.x, pz = cart.pos.z;
       cart.pos.addScaledVector(cartFwd(), cart.v * h); siReef(h); // (island.js: a current turns boats back from the secret island)
+      driveSolidHit(solidCart()); // boulders and sea stacks (solid.js)
       const lvl = waterLevelAt(cart.pos.x, cart.pos.z);
       if (lvl === null || heightAt(cart.pos.x, cart.pos.z) > lvl - .25) { leaveBoat(); continue; } // beached: back to a cart
       const swell = lvl + .3 + Math.sin(nowB * 1.3 + cart.pos.x * .08) * .12 + Math.sin(nowB * 2.1 + cart.pos.z * .11) * .07;
@@ -114,13 +115,14 @@ function updateDrive(dt) {
       cart.pos.y = yNext; DRV.air += h;
       DRV.pitch = lerp(DRV.pitch, clamp(-Math.atan2(cart.vy, Math.max(4, Math.abs(cart.v))) * .7, -.5, .5), Math.min(1, h * 2.5));
     }
+    driveSolidHit(solidCart()); // every fixed structure (solid.js), checked in every sub-step (after the height is settled) so even 120 mph cannot tunnel through a rail
   }
   if (!wasAir && DRV.air > 0) DRV.airStart = cart.pos.y;
   DRV.dist += Math.abs(cart.v) * dt;
   // trees and the course boundary
   for (const t of trees) {
     const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.15;
-    if (d < min && cart.pos.y - t.y < t.h * .5) {
+    if (d < min && !t.boxed && cart.pos.y - t.y < t.h * .5) {
       cart.pos.x = t.x + dx / d * min; cart.pos.z = t.z + dz / d * min;
       driveTreeHit();
     }
