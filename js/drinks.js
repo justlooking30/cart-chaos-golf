@@ -19,8 +19,8 @@ const DRINK_POOL = [
 const FOOTLONG = { name: 'Footlong hot dog', price: 0, desc: 'A full twelve inches. Mustard already on it.', line: "One footlong! A full twelve inches, mustard's already on it." };
 /* Cigars are not on the menu: when alcohol & cigars is on, Daisy sometimes offers one after an alcoholic drink (cigarOfferGate). */
 const CIGARS = [
-  { name: 'Cigar', alc: true, price: 8, desc: 'A mild one from her cedar box. She can light it for you.', line: 'One cigar, from the cedar box.', cigar: true },
-  { name: 'Premium cigar', alc: true, price: 15, desc: 'Hand-rolled, darker wrapper, in its own cedar sleeve.', line: 'The premium one! Straight from the cedar box.', cigar: true },
+  { name: 'Cigar', alc: true, price: 0, desc: 'A mild one from her cedar box. She can light it for you.', line: 'One cigar, from the cedar box.', cigar: true },
+  { name: 'Premium cigar', alc: true, price: 0, desc: 'Hand-rolled, darker wrapper, in its own cedar sleeve.', line: 'The premium one! Straight from the cedar box.', cigar: true },
 ];
 const DRINKS = []; // the menu as shown right now (5 items); ui.js picks from it with keys 1-5
 let OFFER_CHANCE = .3; // how often an alcoholic drink is followed by a cigar offer (when alcohol & cigars is on)
@@ -56,7 +56,7 @@ function showDrinkMenu() {
   DRINKS.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button';
     const nm = document.createElement('b'); nm.textContent = `${i + 1}. ` + d.name;
-    const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = d.price ? '$' + d.price : 'On the house';
+    const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = 'On the house';
     const ef = document.createElement('span'); ef.className = 'eff'; ef.textContent = d.desc;
     b.append(pr, nm, ef); b.onclick = () => chooseDrink(d); list.appendChild(b);
   });
@@ -77,17 +77,17 @@ function openDrinks() {
   startEncounter('order', pick(['What can I get you, hon?', 'Somebody order a drink? What sounds good?', 'Cart girl at your service! What are we having?', ...(drinksOfDay(dateKey(), ADULT.alcohol).some(d => /Special/.test(d.name)) ? MIX_LINES.greet : [])]));
 }
 function chooseDrink(d) {
-  hideDrinkMenu(); dmgDrink(d); if (d.price) G.tab += d.price; else G.served++; /* food and drink are on the house; only a cigar is still charged */ if (d.perk) G.perks[d.perk] = true; sfx.cheer();
+  hideDrinkMenu(); dmgDrink(d); G.served++; /* food, drink and cigars are all on the house: the HUD counts what she has served */ if (d.perk) G.perks[d.perk] = true; sfx.cheer();
   const made = !!(d.mix || d.cigar);
   MIX.offer = ADULT.alcohol && !!d.alc && !d.cigar && Math.random() < OFFER_CHANCE; // after the handover she may offer a cigar
   if (G.state === 'drive') {
-    say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · on the house'), d.perk ? d.desc : '', 2.4);
+    say(d.line, 3); showMsg(d.name + ' · on the house', d.perk ? d.desc : '', 2.4);
     const after = () => cigarOfferDrive(); // Free Drive: once the drink has been handed over she may offer a cigar
     if (made) startMix(d, () => { if (!serveBegin(null, after)) { DRV.serveT = 2.4; setTimeout(after, 3000); } }); else { DRV.serveT = 2.4; setTimeout(after, 3000); } // on foot when parked (see serveBegin), else across from the seat
     return;
   }
   if (G.enc && G.enc.type === 'order') {
-    const e = G.enc; e.t = 0; e.foot = undefined; e.offered = !!d.cigar || !MIX.offer; say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · on the house'), d.perk ? d.desc : '', 2.6);
+    const e = G.enc; e.t = 0; e.foot = undefined; e.offered = !!d.cigar || !MIX.offer; say(d.line, 3); showMsg(d.name + ' · on the house', d.perk ? d.desc : '', 2.6);
     if (made) { e.phase = 'mix'; startMix(d, () => { if (G.enc === e) { e.phase = 'serve'; e.t = 0; } }); } else e.phase = 'serve';
   }
 }
@@ -209,7 +209,7 @@ function startMix(d, onDone) {
    asks whether to light it); No carries on. It reuses the "light it?" dialog and its Y / N keys. ---- */
 function cigarOfferAsk(onYes, onNo) {
   MIX.asking = true; MIX.askKind = 'offer'; MIX.offerYes = onYes; MIX.offerNo = onNo; MIX.offer = false;
-  const box = $('cigarAsk'); box.querySelector('b').textContent = 'Care for a cigar with that? ($8)'; box.setAttribute('aria-label', 'Cigar?'); box.classList.remove('hidden');
+  const box = $('cigarAsk'); box.querySelector('b').textContent = 'Care for a cigar with that? (On the house)'; box.setAttribute('aria-label', 'Cigar?'); box.classList.remove('hidden');
   say('Care for a cigar to go with that?', 30);
 }
 function cigarOfferGate(e) { // golf and ride-along: called when the encounter would end after a serve; true if the offer is up and the encounter waits for the answer

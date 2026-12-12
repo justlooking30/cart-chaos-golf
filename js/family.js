@@ -5,9 +5,9 @@
 const FAM_KEEP = new WeakMap(); // object -> { key: its Full chaos value }: kept per object, since several objects share keys like 'desc' and 'line'
 function famSwap(obj, key, famVal) { let k = FAM_KEEP.get(obj); if (!k) FAM_KEEP.set(obj, k = {}); if (!(key in k)) k[key] = obj[key]; obj[key] = k[key]; if (famOn() && famVal !== undefined) obj[key] = famVal; }
 // Food and drink are on the house (members' privileges): the HUD counts what she has served, "Drinks 3" in Classic and "Snacks 3" in Family.
-// (only a cigar, Classic, is still charged: G.tab holds that small total)
+// (cigars, Classic only, are on the house too and count alongside the drinks)
 const tabName = () => famOn() ? 'Snacks' : 'Drinks';
-const tabText = () => (G.served || 0) + (G.tab > 0 ? ` · cigars $${G.tab}` : '');
+const tabText = () => String(G.served || 0); // just the count: there is no money in the HUD
 function famApply() {
   { const a = $('tabLbl'); if (a) a.textContent = tabName(); }
   document.body.classList.toggle('family', famOn());

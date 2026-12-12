@@ -1,7 +1,7 @@
 // Food and drink are on the house (members' privileges). Run: node tests/free_food_drink.js   (GAME_ROOT optional; software GL)
 // In Classic and Family it orders every drink in the pool and the footlong through the real menu buttons and checks: the menu says "On the house" (no $ anywhere in it),
-// the order message has no $, the HUD count (Drinks / Snacks) goes up by one and shows no money, the money tab stays 0; a cigar (Classic) is the only thing still charged;
-// the hole card and the Paul match card show no $ for food and drink; an old saved round (with a drink-money tab) loads with the tab cleared.
+// the order message has no $, the HUD count (Drinks / Snacks) goes up by one and shows no money, the money tab stays 0;
+// cigars (Classic) are on the house too, count alongside the drinks and the cigar prompt shows no price; the hole card and the Paul match card show no $; an old saved round (with a drink-money tab) loads with the tab cleared.
 const { launch } = require('./lib');
 let fails = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c || d === undefined ? '' : ' ' + JSON.stringify(d))); if (!c) fails++; };
 (async () => {
@@ -19,6 +19,7 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     await page.evaluate(() => startDrive()); await page.waitForFunction(() => __golf.G.state === 'drive', null, { timeout: 60000 });
     const items = await page.evaluate(() => [...DRINK_POOL.filter(d => ADULT.alcohol || !d.alc), FOOTLONG].map(d => d.name));
     ok(items.length >= (fam ? 8 : 11), `${label}: ${items.length} food and drink items to order (${items.slice(0, 3).join(', ')}, ... ${items[items.length - 1]})`);
+    await page.evaluate(() => { window.__msgs = []; const o = showMsg; showMsg = (a, b, ...r) => { __msgs.push(String(a) + ' ' + String(b || '')); return o(a, b, ...r); }; });
     let bad = [];
     for (let i = 0; i < items.length; i++) {
       const r = await page.evaluate(async idx => {
@@ -27,7 +28,7 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m
         const save = menuToday; menuToday = () => [d]; showDrinkMenu(); menuToday = save;
         const menu = $('drinkMenu'), btn = menu.querySelector('.drinkList button'), priceTxt = btn.querySelector('.price').textContent, menuTxt = menu.textContent, sub = menu.querySelector('.sub').textContent;
         const before = { served: G.served, tab: G.tab }; btn.click();
-        const msg = $('msg').textContent; updateHud(.016);
+        const msg = __msgs[__msgs.length - 1] || ''; updateHud(.016);
         return { name: d.name, price: d.price, priceTxt, menuMoney: /\$/.test(menuTxt), sub, msg, msgMoney: /\$/.test(msg), dServed: G.served - before.served, dTab: G.tab - before.tab, hud: $('tab').textContent, hudMoney: /\$/.test($('tabLbl').parentElement.textContent), served: G.served };
       }, i);
       const good = r.price === 0 && r.priceTxt === 'On the house' && !r.menuMoney && /on the house/i.test(r.sub) && !r.msgMoney && /on the house/i.test(r.msg) && r.dServed === 1 && r.dTab === 0 && r.hud === String(r.served) && !r.hudMoney;
@@ -36,13 +37,18 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     }
     ok(!bad.length, `${label}: every item is "On the house", the order message has no $, the HUD count goes up by one and the money tab stays 0 (${items.length - bad.length}/${items.length})`, bad.slice(0, 2));
     const total = await page.evaluate(() => ({ served: G.served, tab: G.tab }));
-    ok(total.served === items.length && total.tab === 0, `${label}: the HUD count is ${total.served} after ${items.length} orders and the tab is $${total.tab} (so it never shows "$0" either)`, total);
-    // 3. the cigar is still priced (Classic only: Family has no cigars)
+    ok(total.served === items.length && total.tab === 0, `${label}: the HUD count is ${total.served} after ${items.length} orders and no money was added`, total);
+    // 3. cigars (Classic only: Family has no cigars) are on the house too and count alongside the drinks
     if (!fam) {
-      const c = await page.evaluate(() => { const cig = CIGARS[0]; MIX.active = false; MIX.holding = false; SERVE.on = false; const s0 = G.served; chooseDrink(cig); updateHud(.016); return { price: cig.price, tab: G.tab, served: G.served - s0, hud: $('tab').textContent }; });
-      ok(c.price === 8 && c.tab === 8 && c.served === 0 && /cigars \$8/.test(c.hud), `Classic: a cigar still costs $8 and shows as "cigars $8" in the HUD, without touching the drink count ("${c.hud}")`, c);
+      const c = await page.evaluate(() => {
+        const out = []; for (const cig of CIGARS) { MIX.active = false; MIX.holding = false; SERVE.on = false; MIX.offer = false; const s0 = G.served, m0 = __msgs.length; chooseDrink(cig); updateHud(.016); out.push({ name: cig.name, price: cig.price, dServed: G.served - s0, tab: G.tab, hud: $('tab').textContent, hudMoney: /\$/.test($('tabLbl').parentElement.textContent), msg: __msgs.slice(m0).join('|') }); }
+        MIX.active = false; MIX.holding = false; SERVE.on = false; cigarOfferAsk(() => {}, () => {}); const ask = $('cigarAsk').textContent; $('cigarAsk').classList.add('hidden'); MIX.asking = false; MIX.askKind = '';
+        return { out, ask };
+      });
+      ok(c.out.length === 2 && c.out.every(x => x.price === 0 && x.dServed === 1 && x.tab === 0 && !x.hudMoney && !/\$/.test(x.msg) && /on the house/i.test(x.msg)), `Classic: the cigar and the premium cigar are on the house, counted with the drinks (HUD ${c.out.map(x => x.hud).join(' then ')}), no $`, c.out);
+      ok(!/\$/.test(c.ask) && /on the house/i.test(c.ask), `Classic: the "Care for a cigar with that?" prompt has no price ("${c.ask.trim().slice(0, 60)}")`, c.ask);
     } else {
-      ok(await page.evaluate(() => !ADULT.alcohol), 'Family: no alcohol, so no cigar offer and nothing is charged');
+      ok(await page.evaluate(() => !ADULT.alcohol), 'Family: no alcohol, so no cigar offer');
     }
     // 4. the hole card and a Paul match card carry no $ for food and drink
     await page.evaluate(() => backToTitle()); await page.waitForTimeout(300);
