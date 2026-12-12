@@ -455,7 +455,7 @@ function scatterGrass(center) { GL_FAR.cursor = GL_NEAR.cursor = 0; streamGrass(
 
 function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
-  holeGroup = new THREE.Group(); scene.add(holeGroup);
+  holeGroup = new THREE.Group(); scene.add(holeGroup); clubDispose(); // (the clubhouse, js/clubhouse.js, is rebuilt below when this hole has one)
   H = Object.assign({}, opts.range ? RANGE_HOLE : opts.isle ? ISLE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
   if (H.isle) { H.coast = [[9999, -9999], [9999, 9999]]; H.beach = true; } // secret island (island.js): open sea on every side, so the coast code stays out of the way (the coast is far off)
   else if (H.drive) { H.coast = [[188, -260], [192, 140], [204, 360], [222, 760]]; H.beach = true; H.seaY = -1.5; }
@@ -571,7 +571,9 @@ function loadHole(i, opts = {}) {
     if (H.coastal && (side === 1 || x > coastX(clamp(z, minZ, maxZ)) - 15)) continue;
     const pine = r() < .35; H.farTrees.push({ x, z, y: 0, tr: .7, cr: pine ? 4 + r() * 2 : 6 + r() * 4, h: pine ? 18 + r() * 8 : 15 + r() * 9, pine, tint: r(), far: true }); H.farTrees[H.farTrees.length - 1].y = heightAt(x, z);
   }
+  const club = clubWanted(i, opts); if (club) trees = trees.filter(t => !clubClear(t.x, t.z, 2 + (t.cr || 0) * .4)); // no trees on the clubhouse lawn
   buildTrees();
+  if (club) clubBuild(holeGroup); // after the trees are drawn: its solid parts join `trees` as circle colliders
   }
   buildBridges();
   buildRocks(); gullsPlace(); cliffBuild();

@@ -16,11 +16,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         pts.forEach(([x, z], i) => {
           G.ball.set(x, heightAt(x, z) + BALL_R, z); const c = autoClub(); if (c === PUTTER) return; out.n++;
           const d = d2(G.ball, H.pinV), lie = SURF[surfAt(x, z)] ? SURF[surfAt(x, z)].lie || 1 : 1, yw = yawTo(H.pin[0] - x, H.pin[1] - z);
-          const reach = clubCarry(c) * lie + windDrift(c, clubCarry(c) * lie, yw).along, need = Math.max(20, d - dropK());
+          const reach = clubCarry(c) * lie + windDrift(c, clubCarry(c) * lie, yw).along, need = Math.max(20, d - dropK()) * (typeof rollAllow === 'function' ? rollAllow(c) : 1);
           const wf = waterAhead(G.ball, H.pin[0], H.pin[1], d + 20);
           const nowhere = c === 0; // nothing reaches: the longest club
           const tag = `${diff}/${course}${quick ? '/quick' : ''} ${H.name} ${Math.round(d)}y ${CLUBS[c].name}`;
-          if (!nowhere && reach < Math.min(need, wf ? Math.max(d - 3, wf + 4) : need) - .01) out.bad.push(tag + ` carries ${Math.round(reach)}`);
+          if (!nowhere && reach < (wf ? Math.max(d - 3, wf + 4) : need) - .01) out.bad.push(tag + ` carries ${Math.round(reach)}`);
           if (i === 0 && H.par === 3) out.par3.push(tag + ` carries ${Math.round(reach)}`);
           if (H.name === 'Lily Pad' && i === 0) out.lily.push(diff + ':' + CLUBS[c].name);
         });
