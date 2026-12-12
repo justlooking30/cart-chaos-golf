@@ -77,11 +77,11 @@ function hrFreeSpawn() { // Free drive: on the tee of the chosen hole, pointing 
 function hrGuideClear() { if (HR.guide) { scene.remove(HR.guide); HR.guide.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); HR.guide = null; } }
 function hrGuideBuild(leg) {
   hrGuideClear(); const g = new THREE.Group(), pts = [leg.tee, ...leg.gates], samples = [];
-  for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], L = hrDist(a, b), yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); for (let d = i ? 0 : 12; d < L - 4; d += 7) samples.push([a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L, yaw]); }
+  for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], L = hrDist(a, b), yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); for (let d = i ? 0 : 12; d < L - 4; d += 9) samples.push([a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L, yaw]); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 1.6, -1.5, 0, -1.1, 0, 0, -.3, 0, 0, 1.6, 0, 0, -.3, 1.5, 0, -1.1]), 3));
-  const mat = new THREE.MeshBasicMaterial({ color: 0xf2fff6, transparent: true, opacity: .62, depthWrite: false, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide });
   const im = new THREE.InstancedMesh(geo, mat, Math.max(1, samples.length)); im.frustumCulled = false; im.renderOrder = 2;
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new V3(), sc = new V3(1, 1, 1);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new V3(), sc = new V3(2.2, 1, 2.2);
   samples.forEach(([x, z, yaw], i) => { e.set(0, yaw, 0); q.setFromEuler(e); p.set(x, Math.max(heightAt(x, z), H.seaY) + .22, z); m.compose(p, q, sc); im.setMatrixAt(i, m); }); im.count = samples.length; g.add(im);
   const ring = (x, z, r0, r1, col, op) => { const mesh = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide })); mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, heightAt(x, z) + .3, z); mesh.renderOrder = 2; g.add(mesh); };
   ring(leg.tee[0], leg.tee[1], 2.6, 3.4, 0xffffff, .5); ring(leg.green[0], leg.green[1], leg.r * 1.05, leg.r * 1.05 + .9, 0xffe58a, .6);
