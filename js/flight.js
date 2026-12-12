@@ -100,7 +100,7 @@ function flightStart() {
   Object.assign(FL, { on: true, hold: 0, s: Math.abs(cart.v), p: .34, r: 0, grace: 2.2, air: 0, sayT: 2.2, edgeT: 0, }); FL.vy = Math.max(14, FL.s * Math.sin(FL.p)); // an immediate climb impulse
   cart.pos.y += 1.6; // and a lift, so the wheels are clear of the ground within a few frames
   endFishing(); DRV.air = 1; cart.vy = 0; camShake = Math.max(camShake, .5);
-  noise(.9, .3, 2600); tone(260, .8, 'sawtooth', .05, 900); tone(520, .5, 'triangle', .06, 700, .1);
+  sfx.takeoff();
   showMsg('WINGS! 🪽', isTouch ? 'Flying! Stick forward to climb, back to dive · BOOST for speed' : 'Flying! W / ↑ climb · S / ↓ dive · A D steer · Shift boost', 3);
   flyHintShow();
   setTimeout(() => { if (FL.on) say(pick(FLY_LINES[G.pax === 'paul' ? 'paul' : 'daisy']), 2.6); }, 700);
