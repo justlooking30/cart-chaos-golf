@@ -48,19 +48,19 @@ const base = { 'ccg-mode': 'chaos', 'ccg-guided': 'done' };
     check(!errors.length, 'no JS errors', errors); await ctx.close(); }
 
   console.log('2. Tampered ccg-chal / ccg-best-fish / ccg-daily / voice / text size');
-  if (run(2)) { const chal = JSON.stringify({ done: { splash: 1, bigair: 1, tonup: 1, stunt: 1, fish: 1, survivor: 1, lap: 1, evil: 1 }, sel: { radio: 99, horn: -5, paint: 'x', trail: {} }, tt: { fairway: 'oops', beach: [{ t: 'a', name: { x: 1 }, date: 5 }, null, 7, { t: 80, name: XSS + 'long', date: '2026-01-01', splits: 'x' }] },
-      name: ['Bob'], best: { air: 'x', mph: null }, ghost: { fairway: [[1, 2, 3, 4], [null]], beach: [[1, 2, 3, 4], [5, 6, 7, 8]] } });
+  if (run(2)) { const chal = JSON.stringify({ done: { splash: 1, bigair: 1, tonup: 1, stunt: 1, fish: 1, survivor: 1, lap: 1, evil: 1 }, sel: { radio: 99, horn: -5, paint: 'x', trail: {} }, tt: { 'park-0-1': 'oops', 'park-1-1': [{ t: 'a', name: { x: 1 }, date: 5 }, null, 7, { t: 80, name: XSS + 'long', date: '2026-01-01', splits: 'x' }] },
+      name: ['Bob'], best: { air: 'x', mph: null }, ghost: { 'park-0-1': [[1, 2, 3, 4], [null]], 'park-1-1': [[1, 2, 3, 4], [5, 6, 7, 8]] } });
     const { ctx, page, errors } = await open(browser, { storage: { ...base, 'ccg-chal': chal, 'ccg-best-fish': JSON.stringify({ name: XSS, wt: 'x' }), 'ccg-daily': '{"2026-12-10":"x","__proto__":{"a":1},"2020-01-01":-5,"2026-12-09":1e999}',
       'ccg-daisy-voice': '../../x', 'ccg-textsize': 'constructor' } });
     const r = await page.evaluate(() => { const o = {}; try { chRefreshQuick(); o.quick = 'ok'; } catch (e) { o.quick = String(e); }
-      try { for (const t of ['fairway', 'beach']) { const d = document.createElement('div'); document.body.appendChild(d); chLbRender(d, t); } o.lb = 'ok'; } catch (e) { o.lb = String(e); }
+      try { for (const t of ['park-0-1', 'park-1-1']) { const d = document.createElement('div'); document.body.appendChild(d); chLbRender(d, t); } o.lb = 'ok'; } catch (e) { o.lb = String(e); }
       try { chPanelRender(); o.panel = 'ok'; } catch (e) { o.panel = String(e); }
       try { chHonk(); o.horn = 'ok'; } catch (e) { o.horn = String(e); }
-      o.sel = JSON.stringify(CHS.sel); o.name = typeof CHS.name; o.tt = Array.isArray(CHS.tt.fairway) && Array.isArray(CHS.tt.beach); o.beach = CHS.tt.beach.length; o.ghost = Object.keys(CHS.ghost).join(','); o.done = Object.keys(CHS.done).sort().join(',');
+      o.sel = JSON.stringify(CHS.sel); o.name = typeof CHS.name; o.tt = Array.isArray(CHS.tt['park-0-1']) && Array.isArray(CHS.tt['park-1-1']); o.beach = CHS.tt['park-1-1'].length; o.ghost = Object.keys(CHS.ghost).join(','); o.done = Object.keys(CHS.done).sort().join(',');
       o.daily = [dailyLocalBest('2026-12-10'), dailyLocalBest('2026-12-09'), dailyLocalBest('2020-01-01')].join(','); o.voice = daisyVoice; o.ts = document.documentElement.dataset.textSize; return o; });
     check(r.quick === 'ok' && r.lb === 'ok' && r.panel === 'ok' && r.horn === 'ok', 'radio, horn, board and Goals panel survive a damaged ccg-chal', r);
     check(r.sel === '{"radio":0,"horn":0,"paint":0,"trail":1}', 'out-of-range selections reset', r.sel);
-    check(r.name === 'string' && r.tt && r.beach === 1 && r.ghost === 'beach' && !/evil/.test(r.done), 'name, boards, ghost and unlock ids are clamped to what the game writes', r);
+    check(r.name === 'string' && r.tt && r.beach === 1 && r.ghost === 'park-1-1' && !/evil/.test(r.done), 'name, boards, ghost and unlock ids are clamped to what the game writes', r);
     check(r.daily === ',,', 'a daily best that is not a real lap time (text, negative, Infinity) is ignored', r.daily);
     check(r.voice === 'heart' && !(await page.$('script[src*="../"]')), 'a path in ccg-daisy-voice never becomes a script URL', r.voice);
     check(r.ts === 'normal', 'prototype key in ccg-textsize falls back to normal', r.ts);
@@ -106,7 +106,7 @@ const base = { 'ccg-mode': 'chaos', 'ccg-guided': 'done' };
       __fake.set('laps', docs); __fake.set('daily-' + day, docs.map(d => ({ id: d.id, data: d.data && typeof d.data === 'object' && d.data.park ? { name: d.data.name, ms: d.data.park.ms, at: d.data.park.at } : d.data })));
       const o = {}; o.protoNull = Object.getPrototypeOf(SB.docs) === null; o.ghostId = Object.keys(SB.docs).includes('ghost');
       const el = document.createElement('div'); document.body.appendChild(el);
-      try { chLbRender(el, 'fairway'); o.lb = 'ok'; } catch (e) { o.lb = String(e); }
+      try { chLbRender(el, 'park-0-1'); o.lb = 'ok'; } catch (e) { o.lb = String(e); }
       o.lbRows = [...el.querySelectorAll('tr')].slice(1).map(tr => [...tr.cells].map(c => c.textContent)); o.lbImgs = el.querySelectorAll('img').length;
       DAILY.status = 'live'; const d2 = document.createElement('div'); document.body.appendChild(d2);
       try { DAILY.docs = SB.docs; dailyWatch(day); DAILY.status = 'live'; DAILY.docs = (() => { const m = Object.create(null); __fake.cols['daily-' + day].forEach(x => { if (x.data && typeof x.data === 'object') m[x.id] = x.data; }); return m; })(); dailyRender(d2); o.daily = 'ok'; } catch (e) { o.daily = String(e); }

@@ -14,7 +14,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
   p.on('pageerror', e => errors.push(e.message));
   // tampered saved state, loaded before any game script runs
   await p.addInitScript(() => { try {
-    localStorage.setItem('ccg-chal', '{"__proto__":{"polluted":1},"tt":{"__proto__":{"evil":1},"fairway":[]},"sel":{"constructor":1},"name":"<img src=x onerror=window.__xss=1>"}');
+    localStorage.setItem('ccg-chal', '{"__proto__":{"polluted":1},"tt":{"__proto__":{"evil":1},"park-0-1":[]},"sel":{"constructor":1},"name":"<img src=x onerror=window.__xss=1>"}');
     localStorage.setItem('ccg-diff', 'constructor'); localStorage.setItem('ccg-round', '{"v":1,"course":"coast","hole":0,"scores":[],"diff":"constructor","strokes":0}');
   } catch (e) {} });
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
@@ -24,7 +24,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
     SB.db = {}; SB.status = 'live';
     SB.docs = { a: { name: '<img src=x onerror=window.__xss=1>', park: { ms: 61000, at: 1e20 } }, b: { name: 'Ok Golfer', park: { ms: 62000, at: 'garbage' } }, c: { name: { x: 1 }, park: { ms: 63000, at: -5 } }, d: { name: 'Fine Name', park: { ms: 64000, at: Date.now() } }, e: null, f: 7 };
     const el = document.createElement('div'); document.body.appendChild(el);
-    try { chLbRender(el, 'fairway'); o.threw = false; } catch (e) { o.threw = String(e); }
+    try { chLbRender(el, 'park-0-1'); o.threw = false; } catch (e) { o.threw = String(e); }
     o.rows = el.querySelectorAll('tr').length; o.imgs = el.querySelectorAll('img').length; o.xss = window.__xss === 1;
     return o;
   });

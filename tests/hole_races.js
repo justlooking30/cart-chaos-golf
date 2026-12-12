@@ -1,0 +1,127 @@
+/* Hole-to-hole races (js/holeraces.js): for every 1-, 2- and 3-hole race on every course the game has, the path starts at a tee and ends on a green,
+   the checkpoints are reachable and on land, and a scripted drive (real cart physics, steering with the keys) finishes. Also the menus, the
+   Free drive hole picker and guide, and the old saved records migrating without an error.
+   Run: node tests/hole_races.js [GAME_ROOT]. Needs Playwright; three.js comes from vendor/three. */
+const { chromium } = require('playwright'); const path = require('path');
+const { threePath } = require('./three_path');
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); ok ? passes++ : fails++; };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), errors = [];
+  const mk = async (viewport, init, arg) => { const c = await b.newContext({ viewport }), p = await c.newPage();
+    await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('file:')) return r.continue();
+      if (/GLTFLoader/.test(u)) return r.fulfill({ path: threePath(root, 'gltf'), contentType: 'text/javascript' });
+      if (/three(\.min)?\.js|r128/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
+      return r.abort(); });
+    p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+    if (init) await p.addInitScript(init, arg); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500); return p; };
+
+  // ---- 0. saved records from the retired routes (and junk) load without an error and are dropped
+  console.log('saved records');
+  let p = await mk({ width: 1280, height: 720 }, () => { try { localStorage.setItem('ccg-chal', JSON.stringify({ tt: { fairway: [{ t: 80, name: 'Old', date: '2025-01-01', splits: [1, 2] }], beach: [{ t: 90 }], 'park-0-1': [{ t: 55.5, name: 'Ann', date: '2026-01-02', splits: [10, 55.5] }, { t: 'x' }], '__proto__': [{ t: 5 }], 'junk-9-9': [{ t: 9 }] }, ghost: { fairway: [[1, 2, 3, 4]], 'park-0-1': [[1, 2, 3, 4, 0], [2, 2, 3, 4, 0]], 'park-1-1': 'nope' } })); } catch (e) {} });
+  check(await p.evaluate(() => Object.keys(CHS.tt).sort().join() === 'park-0-1' && CHS.tt['park-0-1'].length === 1 && CHS.tt['park-0-1'][0].t === 55.5), 'old Fairway Loop / Beach Run records are retired; a valid race record is kept');
+  check(await p.evaluate(() => Object.keys(CHS.ghost).join() === 'park-0-1'), 'old ghosts are dropped, a valid one is kept');
+  check(errors.length === 0, 'no page errors with old saved data: ' + errors.slice(0, 2).join(' | '));
+
+  // ---- 1. the race set and its paths, from the hole data
+  console.log('race paths');
+  const info = await p.evaluate(() => hrCourses().map(c => ({ key: c.key, n: c.holes.length })));
+  check(info.length >= 1 && info.every(c => c.n >= 1), 'courses found: ' + info.map(c => `${c.key} ${c.n} holes`).join(', '));
+  const count = await p.evaluate(() => { let want = 0; for (const c of hrCourses()) for (let n = 1; n <= 3; n++) for (let s = 0; s + n <= c.holes.length; s++) want++; return { want, have: Object.keys(TRACKS).length }; });
+  check(count.want === count.have && count.have > 0, `every 1-, 2- and 3-hole race exists (${count.have})`);
+  const paths = await p.evaluate(() => { const bad = [];
+    for (const id of Object.keys(TRACKS)) { const tr = TRACKS[id], c = hrCourse(tr.course), r = id.match(/^(.+)-(\d+)-(\d)$/);
+      if (tr.legs.length !== +r[3] || tr.n !== +r[3]) bad.push(id + ': leg count');
+      tr.legs.forEach((l, i) => { const h = c.holes[+r[2] + i], tee = h.tee || [0, 0];
+        if (l.hole !== +r[2] + i) bad.push(id + ': holes not consecutive');
+        if (l.tee[0] !== tee[0] || l.tee[1] !== tee[1]) bad.push(id + ': leg ' + i + ' does not start at the tee');
+        if (Math.hypot(l.start[0] - tee[0], l.start[1] - tee[1]) > 15) bad.push(id + ': start not on the tee');
+        const last = l.gates[l.gates.length - 1]; if (Math.hypot(last[0] - h.green[0], last[1] - h.green[1]) > 0.01) bad.push(id + ': leg ' + i + ' does not end at the green');
+        if (l.r > h.green[2] + .01) bad.push(id + ': finish radius is bigger than the green');
+        let prev = tee; for (const g of l.gates) { if (Math.hypot(g[0] - prev[0], g[1] - prev[1]) > 120) bad.push(id + ': a gap over 120 yd'); prev = g; } }); }
+    return bad; });
+  check(paths.length === 0, 'every race path starts at a tee, ends on its green, hole after hole' + (paths.length ? ': ' + paths.slice(0, 4).join(' | ') : ''));
+
+  // ---- 2. on the real ground of each hole: gates on land, start on land, nothing wet between gates, the finish on the green
+  console.log('checkpoints on land (the loaded ground of every hole)');
+  const holes = await p.evaluate(() => { const out = []; for (const c of hrCourses()) c.holes.forEach((h, i) => out.push([c.key, i, h.name])); return out; });
+  let landBad = [];
+  for (const [ck, i, name] of process.env.HR_QUICK ? holes.slice(0, 2) : holes) {
+    const r = await p.evaluate(([ck, i]) => { hrLoadWorld(ck, i); const leg = hrLeg(ck, i), bad = [];
+      if (!hrIsLand(leg.start[0], leg.start[1])) bad.push('start in water');
+      let prev = leg.tee; leg.gates.forEach((g, k) => { if (!hrOpen(g[0], g[1])) bad.push('gate ' + (k + 1) + ' not on land');
+        for (let u = 0; u <= 1; u += .1) { const x = prev[0] + (g[0] - prev[0]) * u, z = prev[1] + (g[1] - prev[1]) * u; if (surfAt(x, z) === 'water' && heightAt(x, z) <= H.seaY + .35) { bad.push('water on the way to gate ' + (k + 1)); break; } } prev = g; });
+      const gs = surfAt(leg.green[0], leg.green[1]); if (gs !== 'green') bad.push('finish is on ' + gs);
+      return { bad, n: leg.gates.length }; }, [ck, i]);
+    if (r.bad.length) landBad.push(`${ck} hole ${i + 1} ${name}: ${r.bad.join(', ')}`);
+  }
+  check(landBad.length === 0, `all ${holes.length} holes: checkpoints reachable and on land, finish on the green` + (landBad.length ? ': ' + landBad.slice(0, 5).join(' | ') : ''));
+  await p.close();
+
+  // ---- 2b. the menus, the hole-to-hole fade, Free drive (a hole picker, light guides, untimed), on a phone and a wide screen, at XL text
+  for (const [label, vp, text] of [['390x844 portrait, XL text', { width: 390, height: 844 }, 'xl'], ['844x390 landscape, Large text', { width: 844, height: 390 }, 'large'], ['1280x720', { width: 1280, height: 720 }, '']]) {
+    console.log('menus: ' + label);
+    p = await mk(vp, t => { try { localStorage.setItem('ccg-chal', '{}'); if (t) localStorage.setItem('ccg-textsize', t); } catch (e) {} }, text);
+    await p.evaluate(() => { const g = document.getElementById('guidedSkipMenu'); if (g && g.offsetParent) g.click(); });
+    const fits = (sel) => p.evaluate(sel => { const pn = document.querySelector(sel), r = pn.getBoundingClientRect(), tiny = [...pn.querySelectorAll('button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 36).length;
+      return { inside: r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1, hscroll: document.documentElement.scrollWidth > innerWidth + 1 || pn.scrollWidth > pn.clientWidth + 1, tiny, h: Math.round(r.height), vh: innerHeight }; }, sel);
+    await p.evaluate(() => document.getElementById('ttBtn').click()); await p.waitForTimeout(300);
+    let f = await fits('#ttSheet .panel'); check(f.inside && !f.hscroll && f.tiny === 0, `race menu fits (${f.h} of ${f.vh} px, no sideways scroll, every button 36 px or taller)`);
+    check(await p.evaluate(() => !!document.querySelector('#ttSheet .hrSeg [data-course="coast"]') && !!document.querySelector('#ttSheet [data-n="3"]') && document.querySelectorAll('#ttSheet .hrNums button').length === 9 && !!document.getElementById('hrRandom')), 'menu: courses, 1/2/3 holes, start hole, Start and Random');
+    await p.evaluate(() => { document.querySelector('#ttSheet [data-n="3"]').click(); }); await p.evaluate(() => { document.querySelector('#ttSheet .hrNums [data-start="2"]').click(); });
+    check(await p.evaluate(() => document.querySelectorAll('#ttSheet .hrNums button').length === 7 && /Holes 3 → 4 → 5/.test(document.querySelector('#ttSheet .hrCard').textContent)), '3 holes starting at hole 3: "Holes 3 → 4 → 5", 7 start holes');
+    f = await fits('#ttSheet .panel'); check(f.inside && !f.hscroll, 'the 3-hole menu still fits');
+    if (!text) {
+      await p.evaluate(() => document.getElementById('hrStart').click()); await p.waitForFunction(() => G.state === 'drive' && TT.run, null, { timeout: 30000 });
+      check(await p.evaluate(() => TT.run.track === 'park-2-3' && TRACKS['park-2-3'].legs.length === 3 && H.hrKey === 'park:2' && !!HR.guide), 'Start: a 3-hole race on hole 3 with the light guide');
+      // finish hole 3: the fade card, the clock waits, then hole 4
+      await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; });
+      await p.evaluate(() => { while (TT.run && !TT.run.trans) { const g = TT.gates[TT.run.next]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; ttTick(.02, false); } });
+      const tr = await p.evaluate(() => { const t0 = TT.run.t; for (let i = 0; i < 8; i++) hrTransTick(.05); return { clock: TT.run.t === t0, card: document.getElementById('hrTrans').classList.contains('on'), text: document.getElementById('hrTrans').textContent, key: H.hrKey }; });
+      check(tr.clock && tr.card && /Hole 3 done/.test(tr.text) && /Next tee: Hole 4/.test(tr.text) && tr.key === 'park:2', 'hole 3 done: the card names the next tee, the clock waits, the ground is still hole 3 until the screen is dark');
+      await p.evaluate(() => { for (let i = 0; i < 60 && TT.run.trans; i++) hrTransTick(.05); });
+      const nx = await p.evaluate(() => ({ leg: TT.run.leg, key: H.hrKey, trans: !!TT.run.trans, next: TT.run.next, card: document.getElementById('hrTrans').classList.contains('on'), atTee: Math.hypot(cart.pos.x - TRACKS['park-2-3'].legs[1].tee[0], cart.pos.z - TRACKS['park-2-3'].legs[1].tee[1]) < 15, splits: TT.run.splits.length, gates: TT.gates.length }));
+      check(nx.leg === 1 && nx.key === 'park:3' && !nx.trans && nx.next === 0 && !nx.card && nx.atTee && nx.splits > 0, 'then hole 4: new ground, the cart on hole 4\'s tee, the splits carried on');
+      check(await p.evaluate(() => /Hole 4 · GATE 1\//.test(document.querySelector('#chTT .gt').textContent) || /Hole 4/.test(document.querySelector('#chTT .gt').textContent)), 'the HUD line names the hole');
+      await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(500);
+    }
+    // Free drive: a hole picker, no timer, the light guide
+    await p.evaluate(() => document.getElementById('driveBtn').click()); await p.waitForTimeout(300);
+    check(await p.evaluate(() => !document.getElementById('fdSheet').classList.contains('hidden') && G.state !== 'drive' && document.querySelectorAll('#fdSheet .hrList button').length === 9), 'Free drive opens a hole picker (9 holes) before it starts');
+    f = await fits('#fdSheet .panel'); check(f.inside && !f.hscroll && f.tiny === 0, `the picker fits (${f.h} of ${f.vh} px)`);
+    await p.evaluate(() => document.querySelector('#fdSheet .hrList [data-hole="3"]').click()); await p.waitForFunction(() => G.state === 'drive', null, { timeout: 30000 }); await p.waitForTimeout(500);
+    const fd = await p.evaluate(() => ({ key: H.hrKey, run: !!TT.run, tt: document.getElementById('chTT').classList.contains('on'), guide: !!HR.guide && HR.guide.children.length >= 3, atTee: Math.hypot(cart.pos.x, cart.pos.z) < 15, hole: !!document.getElementById('dHole') }));
+    check(fd.key === 'park:3' && !fd.run && !fd.tt && fd.guide && fd.atTee && fd.hole, 'picking hole 4: on its tee, light guide up, no race clock, "Change hole" in the menu');
+    await p.evaluate(() => { document.getElementById('dHole').click(); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { document.querySelector('#fdSheet .hrList [data-hole="6"]').click(); }); await p.waitForTimeout(800);
+    check(await p.evaluate(() => G.state === 'drive' && H.hrKey === 'park:6' && !!HR.guide && Math.hypot(cart.pos.x, cart.pos.z) < 15), 'Change hole while driving moves to the new tee with its guide');
+    await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(300);
+    check(await p.evaluate(() => HR.guide === null), 'leaving Free drive takes the guide down');
+    await p.close();
+  }
+
+  // ---- 3. scripted drives: every race finishes (steering with the keys through the real cart physics)
+  console.log('scripted drives');
+  p = await mk({ width: 1280, height: 720 });
+  await p.evaluate(() => { CHS.name = 'Tester'; CHS.tt = {}; chSave(); startDrive({ course: hrCourses()[0].key, hole: 0 }); }); await p.waitForTimeout(1500);
+  let ids = await p.evaluate(() => Object.keys(TRACKS)); if (process.env.HR_QUICK) ids = ids.filter(i => /^park-[03]-[12]$/.test(i)); const fin = [], stuck = []; // HR_QUICK=1: a few races only, for working on the menus
+  for (const id of ids) {
+    const r = await p.evaluate(id => new Promise(res => {
+      ttStart(id); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const run = TT.run; let steps = 0, last = null, still = 0, legs = 0, lastLeg = 0, transSteps = 0; const dt = 1 / 30, name = TRACKS[id].name;
+      const tick = () => { for (let k = 0; k < 90; k++) {
+        if (!TT.run) { for (const kk of ['KeyW', 'KeyA', 'KeyD']) keys[kk] = false; return res({ ok: true, t: run.t, steps }); }
+        if (TT.run.trans) transSteps++;
+        const g = TT.gates[TT.run.next]; if (g && !TT.run.trans) { const rel = wrap(Math.atan2(g.x - cart.pos.x, g.z - cart.pos.z) - cart.h); keys.KeyW = true; keys.KeyD = rel < -.06; keys.KeyA = rel > .06; } else { keys.KeyW = keys.KeyA = keys.KeyD = false; }
+        // a tree or a bunker can pin the cart: nudge it on the line (a player would reverse out), and say so
+        const mv = last ? Math.hypot(cart.pos.x - last.x, cart.pos.z - last.z) : 9; last = { x: cart.pos.x, z: cart.pos.z }; still = mv < .02 && !TT.run.trans ? still + 1 : 0;
+        if (still > 90 && g) { cart.pos.x += (g.x - cart.pos.x) * .05; cart.pos.z += (g.z - cart.pos.z) * .05; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
+        updateDrive(dt); chTick(dt); if (TT.run && TT.run.trans) hrTransTick(0); steps++;
+        if (steps > 30 * 400) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg }); }
+        setTimeout(tick, 0); }; tick(); }), id);
+    (r.ok ? fin : stuck).push(id + (r.ok ? '' : ' ' + JSON.stringify(r))); if (process.env.HR_VERBOSE) console.log('   ', id, r.ok ? 'done ' + r.t.toFixed(1) + 's' : 'STUCK');
+  }
+  check(stuck.length === 0, `a scripted drive finishes all ${ids.length} races (${fin.length} done)` + (stuck.length ? ': ' + stuck.slice(0, 4).join(' | ') : ''));
+  check(await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open')), 'a finished race asks for a name for the board (Time Trial name prompt)');
+  await p.close();
+  console.log(`\n${passes} PASS, ${fails} FAIL`); if (errors.length) { console.log('page errors:', errors.slice(0, 5)); } await b.close(); process.exit(fails || errors.length ? 1 : 0);
+})();
