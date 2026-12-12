@@ -112,6 +112,16 @@ const sfx = {
   land() { SND.stats.sfx++; let k = 'turf'; try { k = landKind(surfAt(G.ball.x, G.ball.z)); } catch (e) {} landSound(k, 1); },
   horn() { SND.stats.sfx++; toot(415, 0, .17, .12); toot(523, 0, .17, .1); toot(415, .24, .26, .12); toot(523, .24, .26, .1); },
   splat() { SND.stats.sfx++; nz(.4, .8, { f: 900, f2: 200 }); pt(200, .42, .4, { f2: 55, type: 'triangle' }); for (let i = 0; i < 3; i++) pt(260 + i * 60, .08, .1, { f2: 120, delay: .06 + i * .07 }); },
+  hiss() { // the clubhouse sauna: water on hot stones. A soft rising whoosh of filtered noise with a few crackle ticks (#185)
+    nz(1.5, .2, { type: 'bandpass', f: 2600, f2: 5200, q: .6, a: .08 }); nz(2.4, .12, { type: 'highpass', f: 3800, f2: 6500, q: .5, a: .25 }); nz(.5, .1, { f: 400, f2: 160 });
+    for (let i = 0; i < 6; i++) nz(.03, .07, { type: 'highpass', f: 3000, delay: .05 + Math.random() * 1.1 });
+  },
+  crackle() { // the stove: a tiny wood-fire tick or two, very quiet
+    const n = 1 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) nz(.025 + Math.random() * .03, .035 + Math.random() * .03, { type: 'bandpass', f: 1200 + Math.random() * 2400, q: 1.2, delay: Math.random() * .5 });
+  },
+  creak() { // low wood creaking under you: two short falling groans
+    const f = 90 + Math.random() * 50; pt(f, .35, .045, { type: 'sawtooth', f2: f * .8, lp: 260, a: .05 }); pt(f * 1.5, .22, .03, { type: 'triangle', f2: f * 1.25, lp: 300, delay: .12, a: .04 });
+  },
   cheer() { // a crowd swell, a few claps and a little bell run
     SND.stats.sfx++; nz(1.0, .26, { type: 'bandpass', f: 1000, f2: 1600, q: .6, a: .25 });
     for (let i = 0; i < 7; i++) nz(.05, .2, { type: 'bandpass', f: 1800 + Math.random() * 900, q: 1.2, delay: .08 + i * .09 + Math.random() * .04 });
@@ -300,7 +310,7 @@ const g_ = () => (typeof G !== 'undefined' ? G : null), h_ = () => (typeof H !==
 function wantedTrack() {
   const G_ = g_(); if (!G_) return null; const st = G_.state;
   if (typeof RAD !== 'undefined' && RAD.timer && st === 'drive') return null; // the radio is on: it is the music
-  if (st === 'title') return 'menu';
+  if (st === 'title' || (typeof CLUBI !== 'undefined' && CLUBI.on)) return 'menu'; // the clubhouse plays the menu track (js/clubhouse_interior.js)
   if (G_.volc) return 'gardens';
   if (G_.secret || (typeof SI !== 'undefined' && SI.on)) return 'island';
   if (st === 'chase') return 'chase';
@@ -350,7 +360,7 @@ function audioTick() {
   const vd = voiceActive() ? .28 : 1; if (vd !== _voiceDuck) { _voiceDuck = vd; musDuck.gain.setTargetAtTime(vd, AC.currentTime, vd < 1 ? .08 : .6); ambBus.gain.setTargetAtTime(AMB_BASE * VOL_STEPS[audioVol.fx] * (vd < 1 ? .5 : 1), AC.currentTime, vd < 1 ? .08 : .6); }
   SND.duck = vd;
   // ---- ambience ----
-  if (!VOL_STEPS[audioVol.fx] || muted || !G_ || !H_ || G_.state === 'title') { for (const k in lv) lv[k] = 0; }
+  if (!VOL_STEPS[audioVol.fx] || muted || !G_ || !H_ || G_.state === 'title' || (typeof CLUBI !== 'undefined' && CLUBI.on)) { for (const k in lv) lv[k] = 0; }
   else {
     const st = G_.state, drive = st === 'drive', isle = !!(H_.isle || G_.secret || G_.volc);
     let pos = drive ? cart.pos : (st === 'chase' ? player.pos : (typeof G_.ball !== 'undefined' ? G_.ball : cart.pos));

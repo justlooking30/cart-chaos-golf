@@ -23,6 +23,7 @@ function aimCamFor(ballPos, yaw) {
   return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) + lift };
 }
 const dropK = () => Math.max(0, G.ball.y - H.pinV.y) * 1.1; // shooting down to the green carries farther: play it shorter by about the drop
+const rollAllow = i => 1 - .08 * (1 - CLUBS[i].spin); // the share of the distance a club must carry: a long club runs on (8% allowed), a spinning wedge hardly at all
 function autoClub() {
   const d = Math.max(20, d2(G.ball, H.pinV) - dropK()); const s = surfAt(G.ball.x, G.ball.z);
   if (s === 'green' || (s === 'fringe' && d < 30)) return PUTTER;
@@ -30,7 +31,7 @@ function autoClub() {
   const yw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); // a tailwind / headwind changes which club reaches
   // water in front: the ball must CARRY it all the way to the pin, so no 8% grace and the club's carry (not its roll) counts
   const wf = waterAhead(G.ball, H.pin[0], H.pin[1], d + 20), need = wf ? Math.max(d2(G.ball, H.pinV) - 3, wf + 4) : d * .92; // (the drop to a low green doesn't shorten a water carry: club for the full distance)
-  let best = 0; for (let i = 0; i < PUTTER; i++) { const c = clubCarry(i) * lie; if (c + windDrift(i, c, yw).along >= need) best = i; }
+  let best = 0; for (let i = 0; i < PUTTER; i++) { const c = clubCarry(i) * lie; if (c + windDrift(i, c, yw).along >= (wf ? need : d * rollAllow(i))) best = i; } // (a spinning short iron or wedge rolls out less, so it has to carry nearer the whole way: the 8% roll allowance shrinks with the club's spin)
   if (wf && clubCarry(0) * lie + windDrift(0, clubCarry(0) * lie, yw).along < need) best = 0; // nothing reaches: the longest club
   return best;
 }
@@ -94,6 +95,11 @@ function updateMeter(dt) {
   else if (m.phase === 2) { m.v -= dt * 1.25 * steady; if (m.v <= METER_MIN) { showMsg('Too late!', 'Tap SWING while the needle is in the white zone', 2.2); hit(m.power, METER_MIN); } }
 }
 
+function spinOf(club, lieS, power, err, shank) { // backspin 0..1 of a shot: the club's own spin, cut by the lie (rough and sand kill it), scaled by power and by contact (a mishit or shank has little). Deterministic: no randomness.
+  if (!club.spin || shank) return 0;
+  return club.spin * (SPIN_LIE[lieS] == null ? 1 : SPIN_LIE[lieS]) * (.55 + .45 * clamp(power, 0, 1)) * (1 - .5 * Math.abs(err));
+}
+
 function hit(power, acc) {
   power = Number.isFinite(power) ? clamp(power, 0, 1.5) : 0; acc = Number.isFinite(acc) ? clamp(acc, -1, 1) : 0; if (!Number.isFinite(G.aimYaw)) G.aimYaw = 0; // red team: a shot can only be as wild as the swing meter can make it (a NaN or Infinity here put the ball into a flight that never ends)
   swingTutDone();
@@ -102,7 +108,7 @@ function hit(power, acc) {
   const club = CLUBS[G.club];
   const lieS = surfAt(G.ball.x, G.ball.z);
   G.shotFrom.copy(G.ball); G.shotStartDist = d2(G.ball, H.pinV); G.strokes++;
-  const sim = { mode: 'air', vel: new V3(), side: new V3(), putt: false, shank: Math.abs(err) > D.shank, tree: false, carry: 0, err, landed: false, hitTrees: new Set(), t: 0 };
+  const sim = { spin: 0, mode: 'air', vel: new V3(), side: new V3(), putt: false, shank: Math.abs(err) > D.shank, tree: false, carry: 0, err, landed: false, hitTrees: new Set(), t: 0 };
   const yaw = G.aimYaw + err * (club.loft ? .05 : .12);
   const dir = fwdOf(yaw);
   if (G.club === PUTTER) {
@@ -111,7 +117,8 @@ function hit(power, acc) {
   } else {
     let lie = (SURF[lieS] && SURF[lieS].lie) || 1; if (lieS === 'bunker' && club.name === 'Sand Wedge') lie = .92;
     let carry = clubCarry(G.club) * power * lie; if (sim.shank) carry *= .5;
-    const th = club.loft * Math.PI / 180; const v = Math.sqrt(carry * GRAV / Math.sin(2 * th));
+    sim.spin = spinOf(club, lieS, power, err, sim.shank) * (G.pturn ? .5 : 1); sim.dir = dir.clone(); sim.fmax = 0; sim.back = 0; // (Paul's contact is less crisp: half the spin)
+    const th = (club.loft + sim.spin * 3) * Math.PI / 180; const v = Math.sqrt(carry * GRAV / Math.sin(2 * th)); // spin lifts the ball: a slightly higher, steeper flight with the same carry (the launch is re-solved for the same range)
     sim.vel.copy(dir).multiplyScalar(v * Math.cos(th)); sim.vel.y = v * Math.sin(th);
     const t = 2 * v * Math.sin(th) / GRAV;
     sim.side.copy(rightOf(yaw)).multiplyScalar(t > 1e-3 ? -err * 2 * .24 * D.curve * carry / (t * t) : 0); // (a zero-power swing has no flight time: 0 / 0 made the whole ball velocity NaN)
@@ -139,7 +146,8 @@ function stepBall(dt) {
       if (surf === 'water') return ballStop('water');
       if (surf === 'ob') return ballStop('ob');
       const S = SURF[surf];
-      if (Math.abs(s.vel.y) > 1.5 && S.rest > 0) { s.vel.y = -s.vel.y * S.rest; s.vel.x *= S.keep; s.vel.z *= S.keep; sfx.land(); }
+      const grip = (s.spin || 0) * (SPIN_LAND[surf] || 0); // backspin bites: less bounce, less skip forward
+      if (Math.abs(s.vel.y) > 1.5 && S.rest > 0) { const k = S.keep * (1 - .65 * grip); s.vel.y = -s.vel.y * S.rest * (1 - .5 * grip); s.vel.x *= k; s.vel.z *= k; s.spin = (s.spin || 0) * (1 - .15 * (SPIN_LAND[surf] || 0)); sfx.land(); }
       else { if (Math.abs(s.vel.y) > 1.5) sfx.land(); s.vel.y = 0; s.mode = 'roll'; if (surf === 'bunker') { s.vel.set(0, 0, 0); } }
     }
   } else {
@@ -147,12 +155,18 @@ function stepBall(dt) {
     if (surf === 'water') return ballStop('water');
     if (surf === 'ob') return ballStop('ob');
     // slopes pull the ball downhill; friction slows it
-    const P = rollPhys(b.x, b.z, surf), slopeA = P.slopeA, dec = P.dec;
+    const P = rollPhys(b.x, b.z, surf), slopeA = P.slopeA; let dec = P.dec;
     s.vel.x += P.ax * dt; s.vel.z += P.az * dt;
+    if (s.spin > .001 && s.dir) { // backspin on the ground: it grips (more friction), above a threshold it pulls the ball back toward the shooter, and it dies as the ball rolls (fast on rough and fringe)
+      const sp0 = s.spin; dec *= 1 + .6 * sp0;
+      if (sp0 > SPIN_PULL && surf !== 'rough' && surf !== 'fringe') { const ab = (sp0 - SPIN_PULL) * SPIN_ACC; s.vel.x -= s.dir.x * ab * dt; s.vel.z -= s.dir.z * ab * dt; }
+      s.spin = sp0 * Math.exp(-(SPIN_DECAY[surf] || 99) * dt); if (s.spin < .02) s.spin = 0;
+    }
     const sp = Math.hypot(s.vel.x, s.vel.z), ns = Math.max(0, sp - dec * dt);
     s.rollT = (s.rollT || 0) + dt;
-    if ((ns <= .05 && slopeA < dec) || s.rollT > 30) { s.vel.set(0, 0, 0); b.y = heightAt(b.x, b.z) + BALL_R; return ballStop('rest'); }
+    if ((ns <= .05 && slopeA < dec && !(s.spin > SPIN_PULL)) || s.rollT > 30) { s.vel.set(0, 0, 0); b.y = heightAt(b.x, b.z) + BALL_R; return ballStop('rest'); }
     if (sp > 0) s.vel.multiplyScalar(ns / sp); b.addScaledVector(s.vel, dt); b.y = heightAt(b.x, b.z) + BALL_R;
+    if (s.dir && s.land) { const pd = (b.x - G.shotFrom.x) * s.dir.x + (b.z - G.shotFrom.z) * s.dir.z; s.fmax = Math.max(s.fmax || 0, pd); s.back = Math.max(0, s.fmax - pd); if (s.back >= SPIN_BACK_MAX * .55) s.spin = 0; if (s.back > SPIN_BACK_MAX) { const k = (s.back - SPIN_BACK_MAX); b.x += s.dir.x * k; b.z += s.dir.z * k; b.y = heightAt(b.x, b.z) + BALL_R; s.vel.set(0, 0, 0); s.back = SPIN_BACK_MAX; } } // how far it has spun back from its farthest point; capped
     const dc = d2(b, H.pinV);
     if (dc < .17) { if (ns < 3.6) return ballStop('holed'); s.vel.x += (Math.random() - .5) * 1.2; s.vel.z += (Math.random() - .5) * 1.2; s.vel.multiplyScalar(.7); }
   }
@@ -192,6 +206,7 @@ function ballStop(res) {
   else if (s.shank) { good = false; title = 'SHANK!'; sub = 'That one went sideways'; }
   else if (surf === 'bunker') { good = false; title = 'In the sand'; sub = 'Bunker'; }
   else if (s.tree) { good = false; title = 'Timber!'; sub = 'You hit a tree'; }
+  else if (s.back >= 3 && surf === 'green') { great = dPin < 4; title = 'Spin! Checks up'; sub = `Backed up ${Math.round(s.back)} yd · ${dPin < 4 ? `${(dPin * 3).toFixed(0)} ft from the pin` : `${Math.round(dPin)} to go`}`; }
   else if (G.shotStartDist > 15 && dPin > G.shotStartDist * .8) { good = false; title = 'Barely moved it...'; sub = `${Math.round(d2(G.ball, G.shotFrom))} yds`; }
   else if (surf === 'rough' && s.carry > 60) { good = false; title = 'In the rough'; sub = `${Math.round(d2(G.ball, G.shotFrom))} yds`; }
   else if (dPin < 4) { great = true; title = 'Stuck it close!'; sub = `${(dPin * 3).toFixed(0)} ft from the pin`; }

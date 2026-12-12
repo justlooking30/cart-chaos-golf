@@ -239,7 +239,7 @@ function updateChase(dt) {
       else cart.target.copy(e.lastKnown);
     }
     e.sees = sees;
-    const nearTree = trees.some(t => Math.hypot(t.x - player.pos.x, t.z - player.pos.z) < e.cfg.tree);
+    const nearTree = trees.some(t => !t.solid && Math.hypot(t.x - player.pos.x, t.z - player.pos.z) < e.cfg.tree);
     if (!sees && nearTree) e.hide += dt * e.cfg.fill; else e.hide = Math.max(0, e.hide - dt * 1.2);
     $('chaseTitle').textContent = sees ? 'RUN!' : (nearTree ? 'Stay hidden...' : 'Find cover!');
     e.taunt -= dt; if (e.taunt < 0 && sees) { e.taunt = 3.5 + Math.random() * 2; say(pick(LINES.chase), 1.8, true); if (Math.random() < .5) sfx.horn(); }
@@ -367,7 +367,7 @@ function chaseGuideUpdate(dt) { // called each frame once the camera is placed
     e.glowT -= dt;
     if (e.glowT <= 0 || !e.glowTree) {
       e.glowT = .4; let best = null, bd = 1e9;
-      for (const t of trees) { if (t.tr < .3) continue; const d = Math.hypot(t.x - player.pos.x, t.z - player.pos.z) - (t === e.glowTree ? 3 : 0); if (d < bd) { bd = d; best = t; } }
+      for (const t of trees) { if (t.tr < .3 || t.solid) continue; const d = Math.hypot(t.x - player.pos.x, t.z - player.pos.z) - (t === e.glowTree ? 3 : 0); if (d < bd) { bd = d; best = t; } }
       e.glowTree = best;
     }
     const t = e.glowTree;

@@ -200,12 +200,15 @@ function onlOnSync(d) { // the guest asks for the record: answered at most once 
   if (ONL.role !== 'host') return; const now = performance.now(); if (now - ONL.lastSyncReply < 1500) return; ONL.lastSyncReply = now;
   onlSendState();
 }
+function onlLacksMyShot(M) { // the host's record is at the same number as mine but does not hold my unacknowledged shot (a host that reloaded while I shot restarts one above its saved record, which is where my own count had got to): the shot must be sent again
+  const ps = ONL.pendingShot; return !!ps && (M.hole < ps.hole || (M.hole === ps.hole && M.st[onlMe()] < ps.st));
+}
 function onlOnState(d) { // the host's record (guest side)
   if (ONL.role !== 'guest') return; const M = onlSanitizeM(d.m); if (!M) return;
   if (ONL.pendingShot && ONL.M && M.e === ONL.M.e && (M.hole !== ONL.pendingShot.hole || M.st[onlMe()] >= ONL.pendingShot.st || M.phase === 'over')) ONL.pendingShot = null; // (the record has my shot: acknowledged)
   { const ps = ONL.pendingShot, me = onlMe(), old = ONL.M; // a rewind is honoured only for my own shot that the record does not have yet, and only inside the same hole with nothing finished moved back
     if (ONL.forceNext && performance.now() - ONL.forceNext < 5000 && ps && old && M.e === old.e && M.hole === old.hole && M.hole === ps.hole && M.phase === old.phase && old.st[me] >= ps.st && M.st[me] < ps.st && JSON.stringify(M.sc) === JSON.stringify(old.sc) && onlOwnOk(old, M, me)) { ONL.forceNext = 0; ONL.pendingShot = null; ONL.M = M; ONL.rollback = true; onlPersist(); return; } } // (the host refused my last shot: take its record, which can only be behind mine)
-  if (ONL.M && (M.e < ONL.M.e || (M.e === ONL.M.e && M.seq <= ONL.M.seq))) { if (M.e === ONL.M.e && M.seq < ONL.M.seq && ONL.lastShot && performance.now() - (ONL.resentAt || 0) > 1500) { ONL.resentAt = performance.now(); onlSend('shot', ONL.lastShot); } return; } // (ahead of the host: my last shot may not have got there)
+  if (ONL.M && (M.e < ONL.M.e || (M.e === ONL.M.e && M.seq <= ONL.M.seq))) { if (M.e === ONL.M.e && (M.seq < ONL.M.seq || (M.seq === ONL.M.seq && onlLacksMyShot(M))) && (ONL.lastShot || (ONL.pendingShot && ONL.pendingShot.cue)) && performance.now() - (ONL.resentAt || 0) > 1500) { ONL.resentAt = performance.now(); if (ONL.pendingShot && ONL.pendingShot.cue) onlSend('cue', { k: 'runover', hole: ONL.pendingShot.hole, st: ONL.pendingShot.st }); else onlSend('shot', ONL.lastShot); } return; } // (ahead of the host: my last shot may not have got there)
   if (M.phase === 'over' && !G.online) return; // (a match that is already finished: nothing to join)
   if (M.e > (ONL.M ? ONL.M.e + 3 : 50) || M.seq > (ONL.M && ONL.M.e === M.e ? ONL.M.seq + 400 : 2000)) return; // (a record that jumps far ahead is not a real one: it would lock out the real host)
   if (ONL.M ? (ONL.M.e !== M.e && !(ONL.M.phase === 'over' && !ONL.M.why && M.e === ONL.M.e + 1 && onlIsFresh(M) && JSON.stringify(M.set) === JSON.stringify(ONL.M.set))) : (!ONL.restoring && !onlIsFresh(M))) { ONL.mismatch = true; ONL.status = 'Score mismatch, match paused'; return; } // (a new match is only ever an empty one, right after a finished match or at the start)
@@ -354,21 +357,22 @@ function onlRender() {
 function onlRenderLobby(panel, status) {
   if (ONL.full) { panel.append(onlEl('p', 'sub', 'Code ' + ONL.code), status); return; }
   const hp = onlHostP(), gp = onlGuestP(), host = ONL.role === 'host', S = host ? ONL.set : (hp && hp.set) || null, ready = host ? ONL.ready : ONL.ready;
-  const codeBox = onlEl('div', 'onlCodeBox'); codeBox.append(onlEl('span', 'sub', host ? 'Share this code with your friend' : 'Match code'), onlEl('b', 'onlCode', ONL.code)); codeBox.firstChild.id = 'onlCodeLbl'; codeBox.querySelector('b').id = 'onlCodeShown'; panel.append(codeBox);
-  if (!host && !hp) { const sp = onlEl('div', 'onlWait'); const ring = onlEl('i', 'onlSpin'); ring.id = 'onlSpin'; ring.setAttribute('aria-hidden', 'true'); sp.append(ring, status); panel.append(sp); return; } // (looking for the match: a spinner, and the button below says Cancel)
-  if (host) { const cp = onlEl('button', 'go alt', 'Copy invite'); cp.type = 'button'; cp.id = 'onlCopy'; cp.onclick = () => onlCopy(cp); panel.append(cp); }
+  const wrap = onlEl('div', 'onlLobby'), main = onlEl('div', 'onlMain'); const foot = onlEl('div', 'onlFoot'); wrap.append(main); panel.append(wrap); // (main: players and settings; foot: the buttons. Short landscape screens set them side by side)
+  const codeBox = onlEl('div', 'onlCodeBox'); codeBox.append(onlEl('span', 'sub', host ? 'Share this code with your friend' : 'Match code'), onlEl('b', 'onlCode', ONL.code)); codeBox.firstChild.id = 'onlCodeLbl'; codeBox.querySelector('b').id = 'onlCodeShown'; main.append(codeBox);
+  if (!host && !hp) { const sp = onlEl('div', 'onlWait'); const ring = onlEl('i', 'onlSpin'); ring.id = 'onlSpin'; ring.setAttribute('aria-hidden', 'true'); sp.append(ring, status); main.append(sp); return; } // (looking for the match: a spinner, and the button below says Cancel)
+  if (host) { const cp = onlEl('button', 'go alt', 'Copy invite'); cp.type = 'button'; cp.id = 'onlCopy'; cp.onclick = () => onlCopy(cp); foot.append(cp); }
   const list = onlEl('div', 'onlPlayers'); list.id = 'onlPlayers';
   const row = (p, label, fallback) => { const r = onlEl('div', 'onlPlayer' + (p ? '' : ' empty')); r.append(onlEl('span', 'onlWho', p ? p.name : fallback), onlEl('small', 'onlTag', p ? `${label} · ${p.fam ? 'Family' : 'Classic'}` : ''), onlEl('b', 'onlRdy' + (p && p.ready ? ' on' : ''), p ? (p.ready ? 'Ready ✓' : 'Not ready') : '')); return r; };
   const me = onlPres().find(p => p.me); const mine = me || { name: ONL.name, ready: ONL.ready, fam: famOn() };
-  list.append(row(host ? mine : hp, 'Host', 'Waiting for the host…'), row(host ? gp : mine, 'Guest', 'Waiting for a friend…')); panel.append(list);
+  list.append(row(host ? mine : hp, 'Host', 'Waiting for the host…'), row(host ? gp : mine, 'Guest', 'Waiting for a friend…')); main.append(list);
   const setRow = (label, key, opts) => { const r = onlEl('div', 'segRow'); r.append(onlEl('span', 'segLabel', label)); const seg = onlEl('div', 'seg'); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', label);
     for (const k of Object.keys(opts)) { const b = onlEl('button', S && S[key] === k ? 'on' : '', opts[k]); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S && S[key] === k ? 'true' : 'false'); b.dataset.k = k; b.disabled = !host; if (host) b.onclick = () => { ONL.set[key] = k; ONL.ready = false; onlMyPresence(); onlRender(); }; seg.append(b); }
     r.append(seg); return r; };
-  if (S) { panel.append(onlEl('p', 'sub', host ? 'You choose the course and level; your friend\'s game follows.' : 'The host chooses the course, round and level; your game follows.')); panel.append(setRow('Course', 'course', ONL_COURSES), setRow('Round', 'len', ONL_LENS), setRow('Level', 'diff', ONL_DIFFS)); }
-  panel.append(status);
-  const foot = onlEl('div', 'onlFoot'); panel.append(foot); // (Ready, Start and Leave stay in view at any text size)
+  if (S) { main.append(onlEl('p', 'sub', host ? 'You choose the course and level; your friend\'s game follows.' : 'The host chooses the course, round and level; your game follows.')); main.append(setRow('Course', 'course', ONL_COURSES), setRow('Round', 'len', ONL_LENS), setRow('Level', 'diff', ONL_DIFFS)); }
+  main.append(status);
+  wrap.append(foot); // (Ready, Start and Leave stay in view at any text size)
   const rd = onlEl('button', ready ? 'go alt' : 'go', ready ? 'Not ready' : 'Ready'); rd.type = 'button'; rd.id = 'onlReady'; rd.setAttribute('aria-pressed', ready ? 'true' : 'false'); rd.disabled = ONL.full || ONL.removedMe || (!host && !hp); rd.onclick = () => { ONL.ready = !ONL.ready; onlMyPresence(); onlRender(); }; foot.append(rd);
-  if (host && gp) { const kk = onlEl('button', 'go alt', 'Remove player'); kk.type = 'button'; kk.id = 'onlKick'; kk.onclick = () => onlKick(); panel.append(kk); }
+  if (host && gp) { const kk = onlEl('button', 'go alt', 'Remove player'); kk.type = 'button'; kk.id = 'onlKick'; kk.onclick = () => onlKick(); foot.append(kk); }
   if (host) { const ok = !!gp && gp.ready && ONL.ready; const st = onlEl('button', 'go', 'Start match'); st.type = 'button'; st.id = 'onlStart'; st.disabled = !ok; st.onclick = () => onlHostStart(); foot.append(st); if (!ok) foot.append(onlEl('p', 'sub onlHint', gp ? 'Both of you press Ready, then start.' : 'Waiting for your friend to join.')); }
   else if (!ONL.full) foot.append(onlEl('p', 'sub onlHint', 'Press Ready. The host starts the match.'));
 }
@@ -477,7 +481,7 @@ function onlReportShot(x) { // my shot has just finished: tell the other side, a
 }
 function onlSettleEnc() { // after Daisy's visit: a run-over adds a stroke the other side has not heard about
   const M = ONL.M, me = onlMe(); if (!M) return;
-  if (M.phase === 'play' && M.hole === G.hole && !M.done[me] && G.strokes === M.st[me] + 1) { onlSend('cue', { k: 'runover', hole: G.hole, st: G.strokes }); ONL.pendingShot = { hole: G.hole, st: G.strokes }; onlApplyStrokes(M, me, G.hole, G.strokes); onlPersist(); if (ONL.role === 'host') onlSendState(); }
+  if (M.phase === 'play' && M.hole === G.hole && !M.done[me] && G.strokes === M.st[me] + 1) { onlSend('cue', { k: 'runover', hole: G.hole, st: G.strokes }); ONL.pendingShot = { hole: G.hole, st: G.strokes, cue: true }; onlApplyStrokes(M, me, G.hole, G.strokes); onlPersist(); if (ONL.role === 'host') onlSendState(); }
 }
 
 /* ---------------- The other player's shot: replay ---------------- */
@@ -543,7 +547,7 @@ function onlCard(final) {
   tot.cells[0].append(onlEl('b', null, 'Total')); tot.cells[2].append(onlEl('b', null, String(a)), ` (${relName(onlRel(M.sc[me], M.n))})`); tot.cells[3].append(onlEl('b', null, String(b)), ` (${relName(onlRel(M.sc[op], M.n))})`); tb.append(tot);
   wrap.append(tb);
   const line = onlEl('p', 'match'); line.style.cssText = 'font:700 18px var(--display);margin:4px 0';
-  if (final) { line.textContent = (res.kind === 'win' ? '🏆 ' : '') + res.text + (res.kind === 'win' ? '!' : '.'); wrap.append(line); if (res.kind !== 'none') wrap.append(onlEl('p', 'sub', famOn() ? (res.kind === 'win' ? 'Lemonades are on ' + n + '. 🍋' : res.kind === 'lose' ? 'You owe ' + n + ' a lemonade. 🍋' : 'Lemonades for everyone. 🍋') : (res.kind === 'win' ? n + ' buys the round. 🍹' : res.kind === 'lose' ? 'Drinks are on you. 🍹' : 'Halved: split the round. 🍹'))); }
+  if (final) { line.textContent = (res.kind === 'win' ? '🏆 ' : '') + res.text + (res.kind === 'win' ? '!' : '.'); wrap.prepend(line); if (res.kind !== 'none') line.after(onlEl('p', 'sub', famOn() ? (res.kind === 'win' ? 'Lemonades are on ' + n + '. 🍋' : res.kind === 'lose' ? 'You owe ' + n + ' a lemonade. 🍋' : 'Lemonades for everyone. 🍋') : (res.kind === 'win' ? n + ' buys the round. 🍹' : res.kind === 'lose' ? 'Drinks are on you. 🍹' : 'Halved: split the round. 🍹'))); }
   else { line.textContent = ms.label.replace(/^Paul/, () => n) + (ms.remaining ? ` · ${ms.remaining} to play` : ''); wrap.append(line); }
   body.append(wrap);
   if (!final) { const nx = onlEl('button', 'go', 'Next hole'); nx.id = 'cardBtn'; nx.type = 'button'; nx.onclick = () => { $('card').classList.add('hidden'); if (ONL.M && ONL.M.phase === 'play' && ONL.M.hole > G.hole) { G.hole = ONL.M.hole; onlSyncScores(); startHole(); } else { ONL.cardKey = ''; } }; body.append(nx); }

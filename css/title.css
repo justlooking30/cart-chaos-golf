@@ -57,7 +57,7 @@ html body #title .tChips .seg button { min-height: 40px; }
   #title .tChips { grid-area: chips; margin-top: 6px; } html body #title .tSecondary #dailyBtn { grid-column: auto; } #title .tmain[data-primary="play"] #startBtn { min-height: 50px; font-size: calc(20px * var(--ts, 1)); } #title .tmain[data-primary="play"] #quickBtn { min-height: 40px; } #title .tChips .segRow { margin: 3px 0; } html body #title .tChips .seg button { min-height: 34px; } html body #title .tmain { padding-top: 6px; padding-bottom: 6px; } #title .tChips .segRow { margin: 2px 0; } #title .tOptions > summary { min-height: 34px; } #title .tOptions { grid-area: opt; margin-top: 2px; } #title .tIcons { grid-area: icons; justify-content: flex-start; margin-top: 4px; }
   #title .tOptions .segRow { margin: 4px 0; }
 }
-@media (max-width: 360px) { html body #title .tmain { padding: 14px 12px 8px; } #title .iconBtn { min-width: 56px; } #title .tPrimary #quickBtn { font-size: calc(24px * var(--ts, 1)); } }
+@media (max-width: 360px) { html body #title .tmain { padding: 14px 12px 8px; } #title .iconBtn { min-width: 52px; padding: 2px 3px; } #title .tPrimary #quickBtn { font-size: calc(24px * var(--ts, 1)); } }
 
 /* Daily challenge: a full-width secondary button with today's track under the label */
 #title .tSecondary:has(#onlineBtn[hidden]) #dailyBtn { grid-column: auto; } /* without Online match, Range and Daily share a row */
