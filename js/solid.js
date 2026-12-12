@@ -52,6 +52,18 @@ function solidAt(x, z, rad, y, ai) {
   for (const c of a) { if (solidActive(c, y, ai) && solidPushOut(c, x, z, rad)) return c; }
   return null;
 }
+// the shortest distance from a point to any solid's surface (negative inside one); for tests and placement checks. Soft ones are skipped unless asked for.
+function solidClear(x, z, withSoft) {
+  let best = 1e9;
+  for (const c of SOLID.all) {
+    if (c.soft && !withSoft) continue;
+    let d;
+    if (c.k === 0) d = Math.hypot(x - c.x, z - c.z) - c.r;
+    else { const dx = x - c.x, dz = z - c.z, u = Math.abs(dx * c.sa + dz * c.ca) - c.hu, v = Math.abs(dx * c.ca - dz * c.sa) - c.hv; d = u > 0 || v > 0 ? Math.hypot(Math.max(u, 0), Math.max(v, 0)) : Math.max(u, v); }
+    if (d < best) best = d;
+  }
+  return best;
+}
 // Push the cart (cart.pos, cart.h, cart.v) out of every solid it overlaps. Called after each physics step by every way the cart can be driven.
 // Returns null, or { c: the structure, nx, nz: its surface normal, into: yards per second the cart was moving into it, v0: the speed it had } for the hardest hit.
 function solidCart(opts = {}) {
