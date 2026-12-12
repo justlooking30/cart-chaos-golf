@@ -458,7 +458,7 @@ function streamGrass(center, budget) { // refresh the next slice of slots around
 function scatterGrass(center) { GL_FAR.cursor = GL_NEAR.cursor = 0; streamGrass(center, CLUMPS); }
 
 /* Open the view of the sea from the tee (#184): rays across the tee camera's picture (a phone held upright and a wide screen) are marched over the ground; wherever one meets the sea, any tree whose
-   crown is in front of it is taken out. Hand-placed trees (hole option plant) and the cover clumps (chase hiding places, cliffside.js) stay. */
+   crown is in front of it is cut down to a low, wind-cropped tree. Hand-placed trees (hole option plant) and the cover clumps (chase hiding places, cliffside.js) stay. */
 function openSeaView() {
   if (!H.coastal || H.drive || H.isle || H.range || !trees.length) return;
   const ball = new V3(0, heightAt(0, 0) + BALL_R, 0), yaw = yawTo(H.pin[0], H.pin[1]), c = aimCamFor(ball, yaw), vf = Math.tan(31 * Math.PI / 180), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
@@ -472,7 +472,7 @@ function openSeaView() {
     if (!hit) continue;
     for (const q of cand) { const ox = q.x - c.pos.x, oy = q.y - c.pos.y, oz = q.z - c.pos.z, tc = ox * dx + oy * ddy + oz * dz; if (tc < 1 || tc > hit) continue; if (ox * ox + oy * oy + oz * oz - tc * tc < q.r * q.r) drop.add(q.t); }
   }
-  if (drop.size) trees = trees.filter(t => !drop.has(t));
+  for (const t of drop) { t.h *= .5; t.cr *= .6; } // (kept as low, wind-cropped trees, not removed: their trunks are still hiding places for a chase)
 }
 function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
@@ -589,7 +589,7 @@ function loadHole(i, opts = {}) {
     }
   }
   for (const t of cliffCover()) trees.push(t); // clumps of windswept cypress to duck behind in a chase (cliffside.js, hole option cover)
-  openSeaView(); // the sea must show from the tee: take out the trees that stand in front of it
+  openSeaView(); // the sea must show from the tee: crop the trees that stand in front of it
   H.farTrees = []; // a forest out to the horizon (scenery only)
   for (let n = 0; n < (LOWQ ? 160 : 340); n++) {
     const side = Math.floor(r() * 4), u = r(), depth = 10 + r() * 140; let x, z;
