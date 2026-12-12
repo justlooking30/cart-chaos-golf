@@ -18,7 +18,11 @@ check(DC.dayKey(new Date('2026-12-07T23:59:59.999Z')) === '2026-12-07' && DC.day
 check(DC.dayKey(new Date('2026-12-07T23:30:00-08:00')) === '2026-12-08', 'the day key is UTC whatever the local time zone');
 let st = {}; for (let i = 1; i <= 9; i++) st = DC.withBest(st, '2026-12-0' + i, 5000 + i);
 check(Object.keys(st).length === 7 && !st['2026-12-01'] && st['2026-12-09'] === 5009, 'local bests keep the last 7 days');
-check(DC.withBest({ a: 5000 }, 'a', 6000).a === 5000 && DC.withBest({ a: 5000 }, 'a', 4000).a === 4000, 'a local best only ever improves');
+{ const D = '2026-12-05'; // (local bests are keyed by day: withBest ignores anything that is not a YYYY-MM-DD key)
+  check(DC.withBest({ [D]: 5000 }, D, 6000)[D] === 5000 && DC.withBest({ [D]: 5000 }, D, 4000)[D] === 4000 && DC.withBest({ [D]: 5000 }, D, 5000)[D] === 5000, 'a local best only ever improves');
+  check(DC.withBest({}, D, 6000)[D] === 6000 && DC.withBest({ [D]: 'x' }, D, 6000)[D] === 6000 && DC.withBest({ [D]: -4 }, D, 6000)[D] === 6000, 'the first run, or one after a damaged saved value, becomes the best');
+  const junk = [NaN, Infinity, -Infinity, -1, 0, '4000', null, undefined, {}, [4000]]; check(junk.every(v => DC.withBest({ [D]: 5000 }, D, v)[D] === 5000 && !(D in DC.withBest({}, D, v))), 'a time that is not a number, or not above zero, is never stored and never replaces a best');
+  check(Object.keys(DC.withBest({}, 'a', 4000)).length === 0 && Object.keys(DC.withBest({}, '__proto__', 4000)).length === 0 && !('x' in DC.withBest(JSON.parse('{"__proto__":{"x":1},"constructor":5,"2026-12-01":7000}'), D, 6000)), 'a key that is not a day, or a prototype key in a saved best, is ignored'); }
 const docs = { u1: { name: 'Cassidy', ms: 90000 }, u2: { name: 'b1tch', ms: 80000 }, u3: { name: 'Ok Name', ms: 'x' }, u4: { name: 'Zed Park', ms: -5 }, u5: null, u6: { name: 'Pat Lee', ms: 85000 } };
 const rows = DC.entries(docs, NF, 'u1');
 check(rows.length === 3 && rows.map(r => r.id).join() === 'u2,u6,u1', 'invalid entries are dropped and rows are sorted fastest first');
@@ -37,14 +41,16 @@ const FAKE_DB = `(() => { const store = {}; const col = n => store[n] = store[n]
   const db = { collection: n => ({ onSnapshot(cb) { (subs[n] = subs[n] || []).push(cb); setTimeout(() => cb(snap(n)), 0); return () => {}; },
     doc: id => ({ get: async () => ({ exists: id in col(n), data: () => col(n)[id] }), set: async v => { col(n)[id] = JSON.parse(JSON.stringify(v)); window.__writes.push([n, id]); fire(n); }, update: async v => { Object.assign(col(n)[id] = col(n)[id] || {}, v); fire(n); } }) }) };
   window.claude = { use: async k => k === 'db' ? db : k === 'user' ? { id: async () => 'me1' } : null }; })();`;
+let openBrowser = null;
 async function run(name, opts, shared) {
   console.log(name + (shared ? ' (shared board)' : ' (offline)'));
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext(opts), p = await c.newPage(), errors = [];
+  const b = openBrowser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext(opts), p = await c.newPage(), errors = [];
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('file:')) return r.continue();
     if (/GLTFLoader/.test(u)) return r.fulfill({ path: threePath(root, 'gltf'), contentType: 'text/javascript' });
     if (/three(\.min)?\.js|r128/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
     return r.abort(); });
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+  await p.addInitScript(() => { try { localStorage.setItem('ccg-guided', 'done'); } catch (e) {} }); // (the first-launch guided-hole offer replaces the title buttons: this test is about the normal title)
   if (shared) await p.addInitScript(FAKE_DB);
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
   await p.evaluate(() => { const m = document.getElementById('modePick'); if (m && !m.classList.contains('hidden')) document.getElementById('pickChaos').click(); localStorage.removeItem('ccg-daily'); });
@@ -55,7 +61,7 @@ async function run(name, opts, shared) {
   check(tb.inside, `the title (with the button) still fits one screen (panel bottom ${Math.round(tb.mb)} of ${tb.vh})`);
   check(await p.evaluate(() => new Set([...document.querySelectorAll('#title button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect().top + ':' + x.getBoundingClientRect().left)).size > 5), 'no two title buttons sit on top of each other');
   // helpers
-  const finishRun = async () => { await p.waitForFunction(() => TT.run && TT.run.daily, null, { timeout: 20000 }); await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; });
+  const finishRun = async () => { await p.waitForFunction(() => TT.run && TT.run.daily, null, { timeout: 20000 }); await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; TT.run.t = 60; }); // (a lap the board accepts: the game only posts times from 5 s to 1 h, and teleporting through the gates takes about 2 s)
     const n = await p.evaluate(() => TT.gates.length); for (let i = 0; i < n; i++) { await p.evaluate(i => { const g = TT.gates[i]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; }, i); await p.waitForFunction(i => !TT.run || TT.run.next > i, i, { timeout: 8000 }); } await p.waitForTimeout(300); };
   const ui = () => p.evaluate(() => ({ prompt: document.getElementById('chNamePrompt').classList.contains('open'), card: document.getElementById('chFinish').classList.contains('open'), cardText: document.getElementById('chFinish').innerText, store: localStorage.getItem('ccg-daily') }));
   // quit: no prompt, no card, no best
@@ -78,7 +84,7 @@ async function run(name, opts, shared) {
   const local = JSON.parse((await ui()).store || '{}'); check(local[today] > 0, 'the local daily best is saved (ccg-daily) under ' + today);
   const first = local[today];
   // a slower run keeps the best; a faster one replaces it
-  await p.evaluate(() => { dailyBegin(); }); await p.waitForFunction(() => TT.run && TT.run.daily, null, { timeout: 10000 }); await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; TT.run.t = 5000; });
+  await p.evaluate(() => { dailyBegin(); }); await p.waitForFunction(() => TT.run && TT.run.daily, null, { timeout: 10000 }); await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; TT.run.t = 600; });
   { const n = await p.evaluate(() => TT.gates.length); for (let i = 0; i < n; i++) { await p.evaluate(i => { const g = TT.gates[i]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; }, i); await p.waitForFunction(i => !TT.run || TT.run.next > i, i, { timeout: 8000 }); } }
   await p.waitForTimeout(400); if (shared) { if (await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open'))) await p.click('#chPromptOk'); await p.waitForTimeout(500); }
   const second = JSON.parse((await ui()).store)[today]; check(second === first, 'a slower run does not replace the daily best');
@@ -93,8 +99,8 @@ async function run(name, opts, shared) {
   await b.close();
 }
 (async () => {
-  await run('phone 390x844', { ...dev('iPhone 14'), viewport: { width: 390, height: 844 } }, false);
-  await run('phone 390x844', { ...dev('iPhone 14'), viewport: { width: 390, height: 844 } }, true);
-  await run('desktop 1280x720', { viewport: { width: 1280, height: 720 } }, true);
+  for (const [name, opts, shared] of [['phone 390x844', { ...dev('iPhone 14'), viewport: { width: 390, height: 844 } }, false], ['phone 390x844', { ...dev('iPhone 14'), viewport: { width: 390, height: 844 } }, true], ['desktop 1280x720', { viewport: { width: 1280, height: 720 } }, true]]) {
+    try { await run(name, opts, shared); } catch (e) { fails++; try { await openBrowser.close(); } catch (x) {} console.log('  FAIL ' + name + (shared ? ' (shared board)' : ' (offline)') + ' stopped: ' + String(e.message || e).split('\n')[0]); } // (a stuck step is a failed check, not a crash with a stack dump; the browser is closed below)
+  }
   console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();

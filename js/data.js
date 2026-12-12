@@ -60,19 +60,19 @@ const QUICK_HOLES = {
   parkland: { name: 'Warm-Up', par: 3, pin: [3, 140], green: [3, 139, 17], fw: 26, fairway: [[0, 16], [2, 100]],
     bunkers: [[-24, 146, 6], [26, 130, 5]], water: [], seed: 43, tag: 'A short one to start. Aim at the flag.' },
 };
-const CLUBS = [ // carry = nominal full-swing yards on Normal (see clubCarry() for the difficulty scale); a mid-handicap bag
-  { name: 'Driver', carry: 225, loft: 12 },
-  { name: '3 Wood', carry: 205, loft: 14 },
-  { name: 'Hybrid', carry: 190, loft: 16 },
-  { name: '5 Iron', carry: 175, loft: 19 },
-  { name: '6 Iron', carry: 165, loft: 21 },
-  { name: '7 Iron', carry: 155, loft: 24 },
-  { name: '8 Iron', carry: 145, loft: 28 },
-  { name: '9 Iron', carry: 135, loft: 32 },
-  { name: 'Pitching Wedge', carry: 120, loft: 38 },
-  { name: 'Gap Wedge', carry: 105, loft: 44 },
-  { name: 'Sand Wedge', carry: 85, loft: 50 },
-  { name: 'Putter', carry: 40, loft: 0 },
+const CLUBS = [ // carry = nominal full-swing yards on Normal (see clubCarry() for the difficulty scale); a mid-handicap bag; spin = backspin on a full, clean strike from a good lie (0 none .. 1 the most: low for long clubs, rising through the irons to the wedges), see spinOf() in golf.js
+  { name: 'Driver', carry: 225, loft: 12, spin: 0.04 },
+  { name: '3 Wood', carry: 205, loft: 14, spin: 0.07 },
+  { name: 'Hybrid', carry: 190, loft: 16, spin: 0.14 },
+  { name: '5 Iron', carry: 175, loft: 19, spin: 0.26 },
+  { name: '6 Iron', carry: 165, loft: 21, spin: 0.36 },
+  { name: '7 Iron', carry: 155, loft: 24, spin: 0.48 },
+  { name: '8 Iron', carry: 145, loft: 28, spin: 0.6 },
+  { name: '9 Iron', carry: 135, loft: 32, spin: 0.76 },
+  { name: 'Pitching Wedge', carry: 120, loft: 38, spin: 0.8 },
+  { name: 'Gap Wedge', carry: 105, loft: 44, spin: 0.9 },
+  { name: 'Sand Wedge', carry: 85, loft: 50, spin: 0.95 },
+  { name: 'Putter', carry: 40, loft: 0, spin: 0 },
 ];
 const PUTTER = CLUBS.length - 1;
 const GRAV = 10.7;
@@ -86,6 +86,11 @@ const SURF = {
   water:   { decel: 99, rest: 0, keep: 0, lie: 0, label: 'water' },
   ob:      { decel: 13, rest: .2, keep: .45, lie: 0, label: 'out of bounds' },
 };
+const SPIN_LIE = { tee: 1, fairway: 1, green: 1, fringe: .55, rough: .12, bunker: .1, ob: 0, water: 0 }; // how much of a club's spin survives the lie it is hit from (rough and sand kill it)
+const SPIN_LAND = { green: 1, tee: .6, fairway: .6, fringe: .3, rough: 0, bunker: 0, water: 0, ob: 0 }; // how much of it grips the surface the ball lands on (a firm green most)
+const SPIN_DECAY = { green: .85, tee: 1.3, fairway: 1.3, fringe: 7, rough: 14, bunker: 99, water: 99, ob: 99 }; // 1/s: spin dies as the ball rolls (rough and fringe kill it)
+const SPIN_PULL = .25, SPIN_ACC = 40; // live spin above SPIN_PULL pulls a rolling ball back toward the shooter at (spin - SPIN_PULL) x SPIN_ACC yd/s^2
+const SPIN_BACK_MAX = 4.5; // yards: the farthest a ball can spin back, however much spin
 const SURF_IDS = [[0, 'rough'], [30, 'tee'], [60, 'fairway'], [110, 'fringe'], [160, 'green'], [210, 'bunker'], [250, 'water']];
 
 /* ---------------- Lines for Daisy ---------------- */

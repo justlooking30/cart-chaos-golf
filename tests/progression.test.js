@@ -16,7 +16,7 @@ async function run(mode, vp) {
   const { browser, page, log } = await launch({ mode }); await page.waitForTimeout(1200);
   const fam = mode === 'family';
   // a fresh install: nothing recorded, one tidy entry point, no extra title buttons
-  check(await page.evaluate(() => document.querySelectorAll('#title .iconBtn').length === 4 && !!document.getElementById('progLine')), 'title has one Stats & goals entry and still four icon buttons');
+  check(await page.evaluate(() => document.querySelectorAll('#title .iconBtn').length === 5 && !!document.getElementById('progLine')), 'title has one Stats & goals entry and five icon buttons (Clubhouse included)');
   const goalsN = await page.evaluate(() => progGoalsNow().length); check(goalsN >= 8 && goalsN <= 12, `${goalsN} golf goals in ${mode}`);
   const ids = await page.evaluate(() => progGoalsNow().map(g => g.id));
   check(fam ? !ids.includes('steal') && !ids.includes('escape3') && !ids.includes('nowham') : ids.includes('steal') && ids.includes('escape3') && ids.includes('nowham'), 'chase goals are Classic only');

@@ -4,6 +4,12 @@ Scripts used to build Cart Chaos Golf's assets. Install the tooling with `setup_
 add-on (MPFB) with free CC0 and CC-BY asset packs, and the Kokoro text-to-speech model. three.js r128 is vendored in `vendor/three`, so the headless tests need nothing
 from `/opt`.
 
+- `build_clubhouse.py`: builds the Kittiwake Links clubhouse (`models/clubhouse.glb`): a made-up seaside club, all original geometry and painted textures (numpy), no downloaded assets and no real club's name or logo.
+  A one-and-a-half-storey clapboard building with a shingled roof, dormers, chimney and framed windows, a covered veranda (posts, balusters, chairs), steps, a flagstone patio with a low wall,
+  lanterns, tables, umbrellas and planters, the sign (modelled lettering), a flagpole and four parked carts. Parts are named `near_<material>`, `hi_<material>` (small detail, hidden in LOWQ),
+  `far_<material>` (a 2k-triangle stand-in for distance) and an empty `door`. Metres; the front (veranda and patio) is +Z in the GLB. Run
+  `blender -b --factory-startup --python tools/build_clubhouse.py -- OUT.glb [RENDER_DIR]` (`NORENDER=1` skips the previews, `SAMPLES=n`), then
+  `python3 tools/glbslim.py OUT.glb models/clubhouse.glb 512 256 && python3 tools/glb2js.py models/clubhouse.glb`. `js/clubhouse.js` loads it in the background and keeps a procedural stand-in until it is in.
 - `build_daisy.py`: builds Daisy in Blender with MakeHuman and exports a rigged `.glb` and preview renders.
   Run it with `DAISY_H=0.42 HAIR=ponytail01 blender -b --factory-startup --python tools/build_daisy.py -- OUTDIR`.
 - `build_daisy_glb.py`: builds the shipped Daisy (`models/daisy.glb`). Run it with
@@ -20,6 +26,9 @@ from `/opt`.
 - `preview_poses.py`: renders stand, seated, serve, walk and help-up previews of a rigged Daisy `.glb` in Blender:
   `blender -b --factory-startup --python tools/preview_poses.py -- models/daisy_family.glb tools/renders/daisy_family`.
 - `check_daisy_family_ingame.js`: headless Playwright check that serves `daisy_family.glb.js` to the game as Daisy (nothing in the game is changed), runs her
+- `build_clubhouse_interior.py`: the clubhouse interior (#185): a lobby with a pro-shop counter, two simulator bays (mat, impact screen, projector, launch monitor) and a sauna annex (benches, stove with hot stones, bucket and ladle, thermometer, sand timer, two cartoon robed figures). Everything is original geometry and generated textures: no asset pack, no brands or logos. Run it with
+  `NORENDER=1 blender -b --factory-startup --python tools/build_clubhouse_interior.py -- OUT.glb` (without `NORENDER=1` it also renders Cycles stills of the rooms into `tools/renders/`), then
+  `python3 tools/glbslim.py OUT.glb models/clubhouse_interior.glb 512 256 && python3 tools/glb2js.py models/clubhouse_interior.glb`. The game loads `models/clubhouse_interior.glb.js` only when the player first goes inside (`js/clubhouse.js`). Named parts the game drives: `screen_bay1/2`, `lm_bay1/2`, `board_lobby`, `sand_top`, `sand_bot`, `thermo_fill`, `ladle`, `steam_origin`, `daisy`, `paul`.
   good-shot visit, a drink serve and a Free Drive ride at desktop and phone sizes, and saves screenshots: `node tools/check_daisy_family_ingame.js OUTDIR`.
 
 ### Asset credits for the Family-mode Daisy

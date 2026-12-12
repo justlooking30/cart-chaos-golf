@@ -623,7 +623,7 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
     if (PAUL.stuck >= 1) { const f = fwdOf(paulRouteAim(10)); for (const k of [8, 6, 10, 4, 12]) { const x = G.ball.x + f.x * k, z = G.ball.z + f.z * k, sf = surfAt(x, z); if (sf !== 'water' && sf !== 'ob' && !trees.some(t => Math.hypot(t.x - x, t.z - z) < t.tr + 2)) { G.ball.set(x, heightAt(x, z) + BALL_R, z); G.strokes++; break; } } PAUL.stuck = 0; } }
   else PAUL.stuck = 0;
   G.club = autoClub();
-  if (G.club === PUTTER && d2(G.ball, H.pinV) > 40) { G.club = 0; const dd = d2(G.ball, H.pinV) - dropK(); for (let i = 0; i < PUTTER; i++) if (clubCarry(i) >= dd * .92) G.club = i; } // (a ball dropped on a pond's blurred edge can read as 'green': that is not a putt)
+  if (G.club === PUTTER && d2(G.ball, H.pinV) > 40) { G.club = 0; const dd = d2(G.ball, H.pinV) - dropK(); for (let i = 0; i < PUTTER; i++) if (clubCarry(i) >= dd * rollAllow(i)) G.club = i; } // (a ball dropped on a pond's blurred edge can read as 'green': that is not a putt)
   const club = CLUBS[G.club]; let d = G.club === PUTTER ? Math.max(.3, d2(G.ball, H.pinV)) : Math.max(5, d2(G.ball, H.pinV) - dropK()), // (a putt, or a chip from just off the green, is as long as it is)
      lieS = surfAt(G.ball.x, G.ball.z), lie0 = (SURF[lieS] && SURF[lieS].lie) || 1, lf = ci => lieS === 'bunker' && CLUBS[ci].name === 'Sand Wedge' ? .92 : lie0; // (the same lie hit() uses: a sand wedge from a bunker loses little)
   let lie = lf(G.club);
@@ -642,7 +642,7 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
       const yaw = base + sg * k * .07; if (!clear(yaw, reach, tight)) continue; const f = fwdOf(yaw), x = G.ball.x + f.x * reach, z = G.ball.z + f.z * reach, sf = surfAt(x, z);
       if (Math.hypot(H.pin[0] - x, H.pin[1] - z) > d2(G.ball, H.pinV) - 1.5 && d2(G.ball, H.pinV) > 12) continue; // (it must bring him closer to the pin)
       const cost = Math.hypot(H.pin[0] - x, H.pin[1] - z) + (sf === 'bunker' ? 18 : sf === 'rough' ? 6 : 0) + k * 5 + (1 - frac) * 6; if (!best || cost < best.cost) best = { yaw, reach, cost, frac }; } } }
-    if (best && (best.frac < 1 || Math.abs(best.yaw - base) > 1e-6)) { G.aimYaw = best.yaw; if (best.frac < 1) { d = Math.max(5, best.reach); G.club = 0; for (let i = 0; i < PUTTER; i++) if (clubCarry(i) * lf(i) >= d * .92) G.club = i; lie = lf(G.club); } }
+    if (best && (best.frac < 1 || Math.abs(best.yaw - base) > 1e-6)) { G.aimYaw = best.yaw; if (best.frac < 1) { d = Math.max(5, best.reach); G.club = 0; for (let i = 0; i < PUTTER; i++) if (clubCarry(i) * lf(i) >= d * rollAllow(i)) G.club = i; lie = lf(G.club); } }
     else if (!best && G.strokes > 0) { G.club = 0; lie = lf(0); d = Math.max(20, Math.min(60, d)); G.aimYaw = paulRouteAim(d); } // boxed in: a low punch out along the route
   }
   let dAdj = d; // Paul reads the wind and the break roughly: he allows for about 70% of it, give or take
@@ -653,7 +653,7 @@ function paulPlan() { // pick a club, aim and swing for Paul's ball (call with h
   let power, acc;
   if (G.club === PUTTER) { power = clamp((dAdj + .45) * (1 + gauss() * .09) / clubCarry(G.club), .04, 1); acc = gauss() * .028; }
   else {
-    power = clamp(dAdj / (clubCarry(G.club) * lie) * (H.carry ? (G.strokes === 0 ? .96 : 1.05) : 1), .05, 1) * (1 + gauss() * .035 * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
+    power = clamp(dAdj / (clubCarry(G.club) * lie) * (H.carry ? (G.strokes === 0 ? .96 : 1.05) : 1), .05, 1) * (1 + gauss() * .035 * (G.diff === 'easy' ? 1.6 : 1) * (H.carry ? 1.9 : 1) - (H.carry ? .01 : 0)); // a carry over water makes him a touch short and loose: usually across, sometimes in the drink
     let sd = lieS === 'rough' || lieS === 'bunker' ? .1 : .068; if (Math.random() < .12) sd *= 2.3; // the odd loose swing
     acc = gauss() * sd;
   }
