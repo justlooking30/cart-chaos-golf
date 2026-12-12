@@ -33,8 +33,12 @@ function frameStep() {
   surfUpdate(t); gullUpdate(t);
   rippleTex.offset.set(t * .012, t * .007); oceanU.uTime.value = t;
   if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); }
-  { // keep the sun's shadow box centred just ahead of the viewer
-    const f = fwdOf(cam.yaw), cx = Math.round(cam.pos.x + f.x * 35), cz = Math.round(cam.pos.z + f.z * 35);
+  { // the sun's shadow box: centred just ahead of the viewer; with the cart in view it shrinks to a tight box round the cart, so the cart's shadow gets about twice the texels (a soft, clean edge, not stair-steps). The box centre snaps to whole shadow texels, so the shadow never crawls or shimmers as the cart or camera moves.
+    const f = fwdOf(cam.yaw), cartNear = cart.group.visible && Math.hypot(cart.pos.x - cam.pos.x, cart.pos.z - cam.pos.z) < 45, half = cartNear ? SHADOW_HALF_CART : SHADOW_HALF;
+    let cx = cartNear ? cart.pos.x + f.x * 6 : cam.pos.x + f.x * 35, cz = cartNear ? cart.pos.z + f.z * 6 : cam.pos.z + f.z * 35;
+    if (sun.shadow.camera.right !== half) { const sc = sun.shadow.camera; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
+    const ts = 2 * half / sun.shadow.mapSize.x, lf = SUN_DIR.clone().negate(), lr = new V3().crossVectors(lf, new V3(0, 1, 0)).normalize(), lu = new V3().crossVectors(lr, lf); // the light's own right and up axes
+    const u = cx * lr.x + cz * lr.z, v = cx * lu.x + cz * lu.z, du = Math.round(u / ts) * ts - u, dv = Math.round(v / ts) * ts - v; cx += lr.x * du + lu.x * dv; cz += lr.z * du + lu.z * dv;
     sun.target.position.set(cx, 0, cz); sun.position.set(cx + SUN_DIR.x * 300, SUN_DIR.y * 300, cz + SUN_DIR.z * 300);
   }
 
