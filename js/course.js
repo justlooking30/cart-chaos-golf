@@ -202,6 +202,7 @@ function cartPathPoints() { // a concrete path along the right of the hole that 
     for (let d = 0; d < L; d += 4) {
       let x = ax + (bx - ax) * d / L - nx * (H.fw + 11), z = az + (bz - az) * d / L - nz * (H.fw + 11);
       for (const [hx, hz, hr] of [...H.waterBlobs, ...H.bunkerBlobs]) { const dd = Math.hypot(x - hx, z - hz), need = hr + 6; if (dd < need) { x = hx + (x - hx) / dd * need; z = hz + (z - hz) / dd * need; } }
+      if (H.coastal && seaD(x, z) < 10) continue; // (the path stays on land: an inlet across the hole leaves a gap in it)
       out.push([x, z]);
     }
   }
@@ -461,7 +462,7 @@ function scatterGrass(center) { GL_FAR.cursor = GL_NEAR.cursor = 0; streamGrass(
    crown is in front of it is cut down to a low, wind-cropped tree. Hand-placed trees (hole option plant) and the cover clumps (chase hiding places, cliffside.js) stay. */
 function openSeaView() {
   if (!H.coastal || H.drive || H.isle || H.range || !trees.length) return;
-  const ball = new V3(0, heightAt(0, 0) + BALL_R, 0), yaw = yawTo(H.pin[0], H.pin[1]), c = aimCamFor(ball, yaw), vf = Math.tan(31 * Math.PI / 180), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+  const ball = new V3(0, heightAt(0, 0) + BALL_R, 0), yaw = yawTo((H.aim || H.fairway[0])[0], (H.aim || H.fairway[0])[1]), c = aimCamFor(ball, yaw), vf = Math.tan(31 * Math.PI / 180), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const cand = trees.filter(t => !t.keep && !t.cover && Math.hypot(t.x, t.z) < 700).map(t => ({ t, x: t.x, y: t.y + Math.max(1, t.h - t.cr * .8), z: t.z, r: t.cr * .85 })), drop = new Set();
   for (const [aspect, nx, ny] of [[390 / 844, 9, 18], [16 / 9, 18, 9]]) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {

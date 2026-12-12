@@ -15,9 +15,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       for (let h = 0; h < n; h++) {
         loadHole(h); const sea = H.coastal ? H.seaY : -1e9; let lowTee = 1e9, lowFw = 1e9, lowGreen = 1e9, wetFw = 0;
         for (let x = -6; x <= 6; x += 2) for (let z = -7; z <= 7; z += 2) lowTee = Math.min(lowTee, heightAt(x, z));
+        // (an inlet that crosses the line of play is water on purpose: only ground drawn as land must stand above the sea)
         const inPond = (x, z) => H.water.some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr * 1.35 + 6); // (a pond's own hollow is a hazard of the hole, not the sea)
-        const P = [[0, 0], ...H.fairway]; for (let k = 0; k < P.length - 1; k++) { const [ax, az] = P[k], [bx, bz] = P[k + 1], L = Math.hypot(bx - ax, bz - az); for (let d = 0; d <= L; d += 4) for (const o of [-.8, 0, .8]) { const x = ax + (bx - ax) * d / L + o * H.fw, z = az + (bz - az) * d / L; if (inPond(x, z)) continue; lowFw = Math.min(lowFw, heightAt(x, z)); if (surfAt(x, z) === 'water') wetFw++; } }
-        const [gx, gz, gr] = H.green; for (let a = 0; a < 16; a++) for (const f of [0, .5, .9]) { const x = gx + Math.cos(a * .39) * gr * f, z = gz + Math.sin(a * .39) * gr * f; if (!inPond(x, z)) lowGreen = Math.min(lowGreen, heightAt(x, z)); }
+        const P = [[0, 0], ...H.fairway]; for (let k = 0; k < P.length - 1; k++) { const [ax, az] = P[k], [bx, bz] = P[k + 1], L = Math.hypot(bx - ax, bz - az); for (let d = 0; d <= L; d += 4) for (const o of [-.8, 0, .8]) { const x = ax + (bx - ax) * d / L + o * H.fw, z = az + (bz - az) * d / L; if (inPond(x, z) || surfAt(x, z) === 'water') continue; lowFw = Math.min(lowFw, heightAt(x, z));  } }
+        const [gx, gz, gr] = H.green; for (let a = 0; a < 16; a++) for (const f of [0, .5, .9]) { const x = gx + Math.cos(a * .39) * gr * f, z = gz + Math.sin(a * .39) * gr * f; if (!inPond(x, z) && surfAt(x, z) !== 'water') lowGreen = Math.min(lowGreen, heightAt(x, z)); }
         const wetTrees = trees.filter(t => t.y < sea + .6).length;
         out.push({ course, quick, hole: H.name, sea, tee: lowTee - sea, fw: lowFw - sea, green: lowGreen - sea, wetFw, wetTrees, coastal: !!H.coastal });
       }

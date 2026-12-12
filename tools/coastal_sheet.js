@@ -15,7 +15,7 @@ const VIEW = process.argv[4] === 'portrait' ? 'portrait' : process.argv[4] === '
     const n = await page.evaluate(c => (c === 'coast' ? COAST_HOLES : HOLES).length, course); info[course] = [];
     for (let h = 0; h < n; h++) {
       info[course].push(await page.evaluate(([c, h]) => {
-        G.course = c; G.hole = h; G.len = 'full9'; startHole(); G.state = 'aim'; G.meter.phase = 0; G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); Object.assign(cam, aimCamFor(G.ball, G.aimYaw));
+        G.course = c; G.hole = h; G.len = 'full9'; startHole(); G.state = 'aim'; G.meter.phase = 0;; Object.assign(cam, aimCamFor(G.ball, G.aimYaw));
         if (!document.getElementById('stillCss')) { const st = document.createElement('style'); st.id = 'stillCss'; st.textContent = '#hud > :not(#pinMark) { visibility: hidden !important; } #msg, #msgBox { opacity: 0 !important; }'; document.head.appendChild(st); }
         window.__still = 1; const hold = () => { if (window.__still) { Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); setTimeout(hold, 30); } }; hold();
         return { name: H.name, par: H.par, coastal: !!H.coastal, shore: (H.shore || (H.coastal ? 'cliff' : 'none')) + (H.cs < 0 ? ' · sea right' : ''), teeToSea: H.coastal ? Math.round(coastX(0) - 0) : null };

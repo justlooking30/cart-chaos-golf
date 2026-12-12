@@ -10,16 +10,16 @@
 // The ocean is always east (+x) of the coast line, which is the player's LEFT when facing down the hole (yaw: forward is -z, so a view toward +z has +x on the left). A cove is a coast that swings west (-x) across the line of play.
 const CLIFF_HOLES = [
   /* 4. Fairway on the cliff edge: the short line hugs the drop, the whole inland side is safe. */
-  { name: 'Tern Point', knoll: [0, -10, 105, 6, 1], par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, cover: [[-24, 150], [-26, 318], [27, 140], [26, 176], [-30, 110], [-30, 200], [-32, 262]], aim: [6, 170], seed: 51, minWind: 7,
-    tag: 'The cliff edge is the short way. Right is safe.',
-    fairway: [[0, 30], [8, 140], [4, 230], [-4, 315]], coast: [[44, -80], [44, 60], [32, 130], [25, 200], [24, 255], [38, 330], [44, 380], [10, 415], [-50, 435], [-100, 460]],
-    stacks: [[66, 120, 5, 2.6], [62, 262, 4, 2]], route: [[-20, 60], [-14, 200], [-18, 300]],
+  { name: 'Tern Point', knoll: [0, -8, 55, 9, 1], par: 4, pin: [-6, 338], green: [-7, 336, 13], fw: 17, cover: [[-24, 150], [-26, 318], [26, 176], [-50, 108], [-30, 200], [-32, 262], [-46, 56], [-42, 136]], aim: [6, 170], seed: 51, minWind: 7,
+    tag: 'Carry the inlet off the tee, or swing round it to the right.',
+    fairway: [[4, 160], [4, 230], [-4, 315]], coast: [[44, -80], [44, 10], [30, 30], [-20, 50], [-40, 76], [-40, 104], [-24, 128], [16, 144], [32, 164], [26, 200], [24, 255], [38, 330], [44, 380], [10, 415], [-50, 435], [-100, 460]],
+    stacks: [[66, 120, 5, 2.6], [62, 262, 4, 2]], route: [[-56, 40], [-56, 104], [-44, 150], [-14, 200], [-18, 300]],
     bunkers: [[-24, 190, 7], [-19, 300, 6], [8, 322, 5], [9, 346, 4]], water: [] },
   /* 5. Downhill par 3: tee on a high headland, green nearly at beach level with the surf on the right. */
-  { name: 'Shell Beach', par: 3, pin: [-3, 127], green: [-4, 128, 17], fw: 16, cover: [[-26, 26]], aim: [-3, 128], seed: 53, minWind: 6, knoll: [0, -6, 75, 10], seaY: -6, camLift: -.1,
-    tag: 'Downhill to the beach. The sea breeze matters.',
-    fairway: [[0, 8], [-2, 60], [-3, 105]], coast: [[46, -80], [46, 40], [34, 90], [26, 150], [40, 230]],
-    stacks: [[58, 70, 4.5, 2.4], [52, 150, 3.4, 1.8]], route: [[-16, 50], [-14, 100]],
+  { name: 'Shell Beach', carry: 1, sparse: true, drops: [[-34, 120]], par: 3, pin: [-3, 127], green: [-4, 128, 17], fw: 16, cover: [[-26, 26]], aim: [-3, 128], seed: 53, minWind: 6, knoll: [0, -8, 50, 12], seaY: -6, camLift: -.1,
+    tag: 'Carry the surf to the beach green. Right is the long way round.',
+    fairway: [[0, 8], [1, 21]], coast: [[46, -80], [46, 20], [36, 36], [8, 50], [-30, 70], [-40, 92], [-30, 104], [30, 106], [42, 134], [38, 170], [40, 230]],
+    stacks: [[58, 70, 4.5, 2.4], [52, 150, 3.4, 1.8]], route: [[-48, 50], [-50, 100], [-34, 122]],
     bunkers: [[-30, 126, 5], [-27, 147, 5], [4, 159, 5], [22, 152, 4]], water: [] },
   /* 6. Blind tee shot over a ridge of dunes: aim at the striped marker on the crest, the fairway is beyond. */
   { name: 'Heron Dunes', knoll: [0, -10, 105, 6, 1], par: 4, pin: [16, 348], green: [15, 346, 13], fw: 19, cover: [[28, 72], [32, 144], [-16, 178], [-19, 274], [-16, 308], [-18, 100], [-28, 40], [34, 196]], aim: [3, 90], seed: 57, minWind: 6,

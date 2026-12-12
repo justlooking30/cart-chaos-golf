@@ -14,7 +14,7 @@ const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..')), FRAMES
   for (const course of ['parkland', 'coast']) {
     const n = await page.evaluate(c => (c === 'coast' ? COAST_HOLES : HOLES).length, course);
     for (let h = 0; h < n; h++) {
-      await page.evaluate(([c, h]) => { G.course = c; G.hole = h; G.len = 'full9'; startHole(); G.state = 'aim'; G.meter.phase = 0; G.aimYaw = yawTo(H.pin[0] - G.ball.x, H.pin[1] - G.ball.z); window.__still = 1; const hold = () => { if (window.__still) { Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); setTimeout(hold, 30); } }; hold(); }, [course, h]);
+      await page.evaluate(([c, h]) => { G.course = c; G.hole = h; G.len = 'full9'; startHole(); G.state = 'aim'; G.meter.phase = 0;; window.__still = 1; const hold = () => { if (window.__still) { Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); setTimeout(hold, 30); } }; hold(); }, [course, h]);
       await page.waitForTimeout(1500);
       const r = await page.evaluate(frames => new Promise(res => { const ts = []; let last = performance.now(); const f = now => { ts.push(now - last); last = now; if (ts.length < frames) requestAnimationFrame(f); else { ts.sort((a, b) => a - b); res({ name: H.name, coastal: !!H.coastal, med: ts[ts.length >> 1], p90: ts[Math.floor(ts.length * .9)], calls: renderer.info.render.calls, tris: renderer.info.render.triangles }); } }; requestAnimationFrame(f); }), FRAMES);
       await page.evaluate(() => { window.__still = 0; });
