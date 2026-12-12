@@ -1,11 +1,11 @@
 'use strict';
 // The Kittiwake Links clubhouse (#183): scenery behind the first tee of the Cliffside course (hole 1 and the quick Warm-Up hole).
-// The building is a Blender model (models/clubhouse.glb.js, built by tools/build_clubhouse.py: a one-and-a-half-storey clubhouse with a covered veranda and a flagstone patio facing the sea, sign, flagpole,
-// parked carts), fetched in the background like the cart; until it arrives a procedural stand-in (a few merged meshes, about 3.7k triangles) is drawn, and its path to the tee stays. Only the main mass casts a shadow, and not at all in LOWQ.
+// The building is a Blender model (models/clubhouse.glb.js, built by tools/build_clubhouse.py: a grand two-storey brick country club with a white-columned portico, a clock tower, slate hip roofs and dormers, wings with
+// balconies over a veranda of rocking chairs, a fountain court and an awning-covered 19th-hole terrace facing the sea, sign, flagpoles, parked carts; a putting green beside it is drawn here, on the ground), fetched in the background like the cart; until it arrives a procedural stand-in (a few merged meshes, about 3.7k triangles) is drawn, and its path to the tee stays. Only the main mass casts a shadow, and not at all in LOWQ.
 // It sits behind the tee, so the aim view and the swing camera (which look down the hole) never see it; the title screen's camera is moved round in front of the tee to show it
 // (clubTitleCam, used by main.js). Solid parts are circle colliders pushed onto `trees` (course.js calls clubBuild after buildTrees), so the chase, the cart you steal and Daisy's cart
 // steer round and bounce off it like a trunk; they carry `solid: true`, which the chase's hiding-tree logic ignores (encounters.js).
-// Test hooks: CLUB (on, tris, meshes, group, solids, rect), clubBuild(), clubClear(x, z).
+// Test hooks: CLUB (on, tris, meshes, group, solids, footprint, rect), clubBuild(), clubClear(x, z).
 
 const CLUB = { on: false, tris: 0, meshes: 0, group: null, solids: [], cx: -2, cz: -31, rot: .1, pad: 0, W: 22, D: 9, lowq: false, name: 'Kittiwake Links Golf Club' };
 let _clubTex = null;
@@ -167,6 +167,18 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
   const pathPts = []; { const s0 = clubLocal(-12.6, vz1 + 1.2 + 5.7), s1 = { x: 2.5, z: -6 }, n = lo ? 6 : 10; for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
   worldFlat.add(strip(pathPts, 3.6, 0x8d887a, .05), 0xffffff, { w: true }); worldFlat.add(strip(pathPts, 2.8, 0xbdb9ac, .08), 0xffffff, { w: true });
 
+  // --- a putting green beside the clubhouse (tee side), laid on the ground: fringe, green, cup and flag. In world space so it follows the terrain; it stays when the model replaces the stand-in
+  { const gx = -18.5, gz = -.5, rx = 4.6, rz = 3.3, N = lo ? 14 : 24;
+    const blob = (rx_, rz_, hex, lift, wob) => { const P = [], Nn = [], C = [], I = [], col = new THREE.Color(hex).convertSRGBToLinear(), c0 = clubLocal(gx, gz); P.push(c0.x, heightAt(c0.x, c0.z) + lift, c0.z); Nn.push(0, 1, 0); C.push(col.r, col.g, col.b);
+      for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, r = 1 + wob * Math.sin(a * 3 + .6), w = clubLocal(gx + Math.cos(a) * rx_ * r, gz + Math.sin(a) * rz_ * r); P.push(w.x, heightAt(w.x, w.z) + lift, w.z); Nn.push(0, 1, 0); C.push(col.r, col.g, col.b); I.push(0, 1 + k, 1 + (k + 1) % N); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; };
+    worldFlat.add(blob(rx + .7, rz + .7, 0x4f8f3a, .04, .1), 0xffffff, { w: true }); worldFlat.add(blob(rx, rz, 0x78c04e, .07, .1), 0xffffff, { w: true });
+    const cp = clubLocal(gx + 1.2, gz - .3), cy = heightAt(cp.x, cp.z); worldFlat.add(new THREE.CylinderGeometry(.22, .22, .02, 8), 0x1a1a1a, { w: true, x: cp.x, y: cy + .09, z: cp.z });
+    worldFlat.add(new THREE.CylinderGeometry(.03, .03, 2.4, 5), 0xf4f4f4, { w: true, x: cp.x, y: cy + 1.3, z: cp.z }); worldFlat.add(new THREE.BoxGeometry(.7, .42, .03), 0xe8473a, { w: true, x: cp.x + .36, y: cy + 2.25, z: cp.z });
+  }
+  // the footprint, for the layout and for solid collision (yards, in the building's own frame: lx right, lz in front; a box is { lx0, lx1, lz0, lz1, h })
+  CLUB.footprint = { rot: CLUB.rot, cx: CLUB.cx, cz: CLUB.cz, boxes: [{ name: 'hall', lx0: -11.6, lx1: 11.6, lz0: -5, lz1: 8.4, h: 12 }, { name: 'court', lx0: -11.6, lx1: 11.6, lz0: 8.7, lz1: 19.4, h: 1 }, { name: 'putting green', lx0: -24, lx1: -13, lz0: -4.5, lz1: 3.5, h: 0 }] };
+
   // --- meshes
   const tex = clubTextures(), g = new THREE.Group(); g.name = 'clubhouse';
   const mBody = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.board, roughness: .9, metalness: 0 }), mRoof = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.shingle, roughness: .85, metalness: 0 });
@@ -244,7 +256,7 @@ function clubTitleCam(ct) { // the title's slow sweep, moved round in front of t
   const regs = [[0, r.left, 0, vh, 1], [r.right, vw, 0, vh, 1], [0, vw, 0, Math.max(0, r.top - 4), 1.15], [0, vw, Math.min(vh, r.bottom + 4), vh, .9]]; // x0, x1, y0, y1, taste
   let best = null, bs = -1; for (const g of regs) { const sc = Math.min((g[1] - g[0]) / 24, (g[3] - g[2]) / 11) * g[4]; if (sc > bs) { bs = sc; best = g; } }
   const side = regs.indexOf(best), [x0, x1, y0, y1] = best, rh = Math.max(40, y1 - y0), lim = side < 2 ? Math.max(40, x1 - x0) * 1.05 : vw * .92, tv = Math.tan(camera.fov * Math.PI / 360), th = tv * (vw / vh);
-  const tc = clubLocal(0, 6), tx = tc.x, tz = tc.z, ty = CLUB.pad + 3.5, pts = [[-16, 0, 4], [-16, 3, 9], [13, 0, 21], [-13, 0, 21], [12, 10, -5], [-12, 10, -5], [13, 0, -5], [-13, 0, -5]].map(([a, b, c]) => { const w = clubLocal(a, c); return [w.x, CLUB.pad + b, w.z]; });
+  const tc = clubLocal(0, 6), tx = tc.x, tz = tc.z, ty = CLUB.pad + 3.5, pts = [[-16, 0, 4], [-16, 3, 9], [13, 0, 21], [-13, 0, 21], [12, 11, -5], [-12, 11, -5], [0, 18, 0], [13, 0, -5], [-13, 0, -5]].map(([a, b, c]) => { const w = clubLocal(a, c); return [w.x, CLUB.pad + b, w.z]; });
   const view = (dist, phi, nx, ny, hh) => { // camera `dist` yd in front of the building at angle phi; aimed so the building's middle lands on screen point (nx, ny); returns the pose and the box the building covers (px)
     const px = tx + Math.sin(phi) * dist, pz = tz + Math.cos(phi) * dist, py = Math.max(heightAt(px, pz), CLUB.pad) + hh, dx = tx - px, dz = tz - pz, hz = Math.hypot(dx, dz);
     let yaw = yawTo(dx, dz) + Math.atan(nx * th), pitch = Math.atan2(ty - py, hz) - Math.atan(ny * tv), box;
@@ -263,7 +275,7 @@ function clubTitleCam(ct) { // the title's slow sweep, moved round in front of t
     // how high: Daisy's parked cart (entrance.js) is fitted to the strip beside or under the menu by where the screen's lower edge meets the ground, so keep that
     // ground as far from the lens as it was under the old title camera (about 24 yd along the ray): a pitched-down phone view needs a higher vantage
     let hh = 12; for (; hh < 46; hh += 2) { const v = view(50, .2, nx, ny, hh); if (v && hh / Math.sin(clamp(camera.fov * Math.PI / 360 - v.pitch, .2, 1.5)) >= 24) break; }
-    let d = 26; for (; d < 90; d += 2) { const v = view(d, .2, nx, ny, hh); if (v && v.box.w <= lim && v.box.h <= .8 * rh) break; } _clubTC.key = key; _clubTC.dist = d; _clubTC.h = hh;
+    let d = 26; for (; d < 170; d += 2) { const v = view(d, .2, nx, ny, hh); if (v && v.box.w <= lim && v.box.h <= .9 * rh) break; } _clubTC.key = key; _clubTC.dist = d; _clubTC.h = hh;
   }
   const v = view(_clubTC.dist, .2 + Math.sin(ct * .05) * .14, nx, ny, _clubTC.h); if (!v) return false;
   cam.pos.set(v.px, v.py, v.pz); cam.yaw = v.yaw; cam.pitch = v.pitch; cam.roll = 0;
