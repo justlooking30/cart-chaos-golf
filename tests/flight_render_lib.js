@@ -2,7 +2,7 @@
 // pageRender runs inside the game page: which = 'old' (the bed and take-off burst as they were before "Softer flight sound") or 'new' (the game's own code).
 exports.pageRender = async function ({ which, secs, SR, scen }) {
   AC = null; const oc = new OfflineAudioContext(2, Math.ceil(SR * secs), SR); audioVol.music = 1; audioVol.fx = 2; muted = false; audioInit(oc); audioApplyVol(); engGain.disconnect();
-  // The story: wings out at 1 s, boosted climb to 8 s, glide to 12 s, bank left 12-15 s and right 15-18 s, glide down to 23.3 s, wings fold. (bed styles: 'old' = before #174, '174' = the low-pass bed of #174, 'a' 'b' 'c' = the game's own)
+  // The story: wings out at 1 s, boosted climb to 8 s, glide to 12 s, bank left 12-15 s and right 15-18 s, glide down to 23.3 s, wings fold. (bed styles: 'old' = before #174, '174' = the low-pass bed of #174, 'new' = the game's own swoosh)
   const TK = 1, LAND = 23.3, secsEnd = secs, ramp = (t, a, b, x, y) => x + (y - x) * Math.min(1, Math.max(0, (t - a) / (b - a)));
   const frame = scen === 'cruise' ? () => ({ on: true, s: 60, p: -.05, r: 0, boost: false }) : t => {
     if (t < TK || t >= LAND) return { on: false, s: 50, p: 0, r: 0, boost: false };
@@ -21,10 +21,9 @@ exports.pageRender = async function ({ which, secs, SR, scen }) {
     atTime(TK, () => { // the take-off burst of that version
       const n = AC.createBufferSource(); n.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; const ng = AC.createGain(); ng.gain.setValueAtTime(which === 'old' ? .3 : .1, TK); ng.gain.exponentialRampToValueAtTime(.001, TK + (which === 'old' ? .9 : .5)); n.connect(f); f.connect(ng); ng.connect(fxBus); n.start(TK, 0, .92); });
   } else {
-    setFlySound(which); ambBuild(); const A = AMB.n;
-    for (let t = 0; t < secsEnd; t += .1) { const f = frame(t); if (!f.on) { A.fly.g.gain.setTargetAtTime(0, t, .45); A.rum.g.gain.setTargetAtTime(0, t, .5); continue; }
-      const fr = flyFrame(which, f); A.fly.g.gain.setTargetAtTime(fr.swGain, t, .45); A.rum.g.gain.setTargetAtTime(fr.ruGain, t, .5); for (const n of [A.fly.b, A.fly.b2]) n.frequency.setTargetAtTime(fr.swFreq, t, .5); A.rum.b.frequency.setTargetAtTime(fr.ruFreq, t, .5);
-      if (Math.random() < fr.crackle * .1) atTime(t, () => flyCrackle(FLY_TUNE.crackleVol)); }
+    ambBuild(); const A = AMB.n;
+    for (let t = 0; t < secsEnd; t += .1) { const f = frame(t); if (!f.on) { A.fly.g.gain.setTargetAtTime(0, t, .45); continue; }
+      const fr = flyFrame(f); A.fly.g.gain.setTargetAtTime(fr.gain, t, .45); for (const n of [A.fly.b, A.fly.b2]) n.frequency.setTargetAtTime(fr.freq, t, .5); }
     atTime(TK, () => sfx.takeoff()); atTime(LAND, () => sfx.flyland());
   }
   const buf = await oc.startRendering(), d = buf.getChannelData(0);
