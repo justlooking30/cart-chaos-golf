@@ -59,7 +59,7 @@ async function func(browser) {
   const out = await page.evaluate(() => ({ st: G.state, title: !document.getElementById('title').classList.contains('hidden'), ui: document.getElementById('ciUI').classList.contains('hidden'), on: __ci.CLUBI.on }));
   ok(`${T}: Leave returns to the title`, out.st === 'title' && out.title && out.ui && !out.on, out);
   // the door on Cliffside hole 1: offered near it, the hole is intact when you come back
-  await page.evaluate(() => { __golf.G.course = 'coast'; document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
+  await page.evaluate(() => { setLen('back9'); document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
   await page.waitForFunction(() => !document.getElementById('ciDoor').classList.contains('hidden'), null, { timeout: 20000 });
   ok(`${T}: on Cliffside hole 1 the tee shows "Enter the clubhouse"`, await vis(page, '#ciDoor'));
   const before = await page.evaluate(() => ({ hole: G.hole, strokes: G.strokes, club: G.club, yaw: G.aimYaw, x: G.ball.x, z: G.ball.z }));
@@ -70,9 +70,9 @@ async function func(browser) {
   const after = await page.evaluate(() => ({ hole: G.hole, strokes: G.strokes, club: G.club, yaw: G.aimYaw, x: G.ball.x, z: G.ball.z, course: G.course, hud: !document.getElementById('hud').classList.contains('hidden') }));
   ok(`${T}: leaving returns to the same hole, tee, club and aim, even after a simulator game`, after.course === 'coast' && after.hud && Math.abs(after.yaw - before.yaw) < 1e-6 && after.hole === before.hole && after.strokes === before.strokes && after.club === before.club && Math.hypot(after.x - before.x, after.z - before.z) < .01, [before, after]);
   await page.evaluate(() => { document.getElementById('ciBack').click; golfQuit(); }); await page.waitForFunction(() => G.state === 'title');
-  await page.evaluate(() => { __golf.G.course = 'parkland'; document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
+  await page.evaluate(() => { setLen('front9'); document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
   ok(`${T}: no Enter button on other courses' tees`, !(await vis(page, '#ciDoor')));
-  await page.evaluate(() => golfQuit()); await page.waitForFunction(() => G.state === 'title'); await page.evaluate(() => { __golf.G.course = 'coast'; });
+  await page.evaluate(() => golfQuit()); await page.waitForFunction(() => G.state === 'title'); await page.evaluate(() => { setLen('back9'); });
   await enter(page);
 
   await page.evaluate(() => { localStorage.removeItem('ccg-round'); localStorage.removeItem('ccg-progress'); progReload(); }); // (the round started for the door check is not part of the simulator checks)
@@ -159,7 +159,7 @@ async function func(browser) {
   ok(`${T}: the Relaxed bonus survives the too-hot exit`, await page.evaluate(() => PROG.sim.relax === 3));
   // the relaxed bonus works in a round: three steadier swings
   await page.evaluate(() => document.getElementById('ciBack').click());
-  await page.evaluate(() => { __golf.G.course = 'coast'; document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
+  await page.evaluate(() => { setLen('back9'); document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
   const steady = await page.evaluate(() => { const o = []; for (let i = 0; i < 4; i++) { enterAim(); o.push([G.perks.steady, PROG.sim.relax]); G.meter.phase = 0; hit(.5, 0); } return o; });
   const left = steady[3][1];
   ok(`${T}: the Relaxed bonus makes the next 3 swings steadier, then runs out (${JSON.stringify(steady)})`, steady[0][0] && steady[1][0] && steady[2][0] && !steady[3][0] && left === 0, steady);
@@ -226,7 +226,7 @@ async function layout(browser, vp, ts) {
     ok(`${T}: the sauna framing keeps Daisy, Paul and the steam on screen (${JSON.stringify(fr)})`, Object.values(fr).every(q => Math.abs(q[0]) < .98 && Math.abs(q[1]) < .98 && q[2] < 1), fr); }
     await check('sauna (sitting, ladled)'); await shotN(page, `sauna-${vp}-${ts}`);
   // on the tee of hole 1 the Enter button keeps clear of the round controls
-  await page.evaluate(() => { document.getElementById('ciBack').click(); document.getElementById('ciBack').click(); }); await page.evaluate(() => { __golf.G.course = 'coast'; document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
+  await page.evaluate(() => { document.getElementById('ciBack').click(); document.getElementById('ciBack').click(); }); await page.evaluate(() => { setLen('back9'); document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
   await page.waitForFunction(() => !document.getElementById('ciDoor').classList.contains('hidden'), null, { timeout: 20000 }); await page.evaluate(() => { const t = document.getElementById('swingTut'); if (t) t.style.display = 'none'; }); await page.waitForTimeout(500);
   { const rs = await rectOf(page, ['#ciDoor', '.tbtn', '#tl', '#tr', '#meterWrap', '#msg', '#drinkBtn', '#golfMenuBtn', '#bagBtn']); const ov = overlaps(rs).filter(x => /ciDoor/.test(x)), out = inside(rs, w, h);
     ok(`${T}: the tee's door button is clear of the round controls (${rs.length} boxes)`, !ov.length && !out.length, { ov, out }); }

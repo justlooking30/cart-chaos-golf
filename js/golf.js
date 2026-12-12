@@ -5,8 +5,12 @@
 const G = {
   state: 'title', hole: 0, strokes: 0, scores: [], club: 0, aimYaw: Math.PI,
   ball: new V3(), shotFrom: new V3(), sim: null, meter: { phase: 0, v: 0, dir: 1, power: 0 },
-  len: (() => { try { const v = localStorage.getItem('ccg-len'); return v === 'full9' || v === 'quick' ? v : 'front3'; } catch (e) { return 'front3'; } })(), enc: null, tween: null, msgT: 0, pendingPenalty: 0, course: 'coast', tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
+  len: (() => { try { const v = localStorage.getItem('ccg-len'); return TITLE_LENS[v] ? v : TITLE_LENS[lenFromOld(v, 'parkland')] ? lenFromOld(v, 'parkland') : 'front9'; } catch (e) { return 'front9'; } })(), enc: null, tween: null, msgT: 0, pendingPenalty: 0, tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
 };
+let _courseSet = null; // G.course: the hole's style, derived (see audio.js); set by hand only for 'secret', and by the legacy lengths, the clubhouse simulator and the time trials. null gives control back
+Object.defineProperty(G, 'course', { enumerable: true, configurable: true,
+  get() { if (_courseSet === 'secret') return 'secret'; if (_courseSet && !NEW_LENS[G.len]) return _courseSet; return G.quick || G.len === 'quick' ? 'coast' : G.len === 'quickp' ? 'parkland' : styleOf(roundOff() + G.hole); },
+  set(v) { _courseSet = v || null; } });
 const cam = { pos: new V3(), yaw: Math.PI, pitch: -.15, roll: 0 };
 const player = { pos: new V3(), yaw: 0, stamina: 2.5 };
 const bubble = { text: '', until: 0, angry: false };
@@ -14,7 +18,7 @@ const bubble = { text: '', until: 0, angry: false };
 function showMsg(text, sub = '', secs = 2.6) { $('msg').innerHTML = text + (sub ? `<small>${sub}</small>` : ''); $('msg').style.opacity = 1; G.msgT = secs; }
 function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until = performance.now() / 1000 + secs; bubble.angry = angry; if (G.state === 'drive' && G.pax === 'paul' && (typeof paulOwnsLine !== 'function' || paulOwnsLine(text))) speakPaul(text); else speak(text, angry ? 'angry' : 'happy'); }
 function relName(n) { if (n === 0) return 'E'; return n > 0 ? '+' + n : String(n); }
-function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles()[i].par); return s; }
+function totalRel() { let s = 0; const hs = curHoles(); G.scores.forEach((sc, i) => { if (hs[i] && sc != null) s += sc - hs[i].par; }); return s; } // (the scores of a longer round can outlive a change of round on the title)
 
 function phoneAimShift() { // #180: the portrait-phone buttons moved up to make room for the meter under them: look down a little so the ball stays clear of them
   try { if (G.range || (H && H.isle) || !document.body.classList.contains('touch')) return 0; /* (the secret island keeps its own camLift and its own meter solver) */ if (innerHeight <= 520 && innerWidth > innerHeight) return 46 * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; /* landscape phone: the meter (with its first-swing tip) now runs along the bottom */ if (innerWidth > 520 || innerHeight < innerWidth) return 0; return Math.min((parseFloat(getComputedStyle(document.body).getPropertyValue('--mh')) || 80) * .97, innerHeight * .14) * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; } catch (e) { return 0; }
@@ -43,16 +47,16 @@ function startGame(notQuick) {
   if (G.len === 'quick' && notQuick !== true) { startQuick(); return; } // the Round selector on the title screen: Quick is the Warm-Up hole
   G.quick = false;
   document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
-  audioInit(); roundClear(); G.hole = 0; G.scores = []; startHole();
+  audioInit(); roundClear(); G.course = null; G.hole = 0; G.scores = []; startHole();
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
 }
 function startHole() {
   dmgBetweenHoles();
-  loadHole(G.hole); holeEnv(G.course, G.hole); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0;
+  loadHole(G.hole); holeEnv(G.course, NEW_LENS[G.len] && G.course === 'coast' ? roundOff() + G.hole - HOLES.length : G.hole); G.strokes = 0; G.ballHidden = false; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); G.club = 0;
   G.aimYaw = yawTo((H.aim || H.fairway[0])[0], (H.aim || H.fairway[0])[1]);
   Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
   paulHoleInit();
-  showMsg(`Hole ${G.hole + 1}: ${H.name}`, `Par ${H.par} · ${H.length} yds` + (H.tag ? `<br>${H.tag}` : ''), 3);
+  showMsg(`Hole ${holeNo()}: ${H.name}`, `Par ${H.par} · ${H.length} yds` + (H.tag ? `<br>${H.tag}` : ''), 3);
   enterAim();
 }
 function canopyBlocks(a, bx, bz) { // does a tree crown sit across the straight line from a to (bx,bz)?

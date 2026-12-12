@@ -113,6 +113,24 @@ function speak(text, mood = 'happy', force = false) {
     speechSynthesis.speak(u);
   });
 }
-const ROUND_LENS = { quick: 1, front3: 3, full9: 9 }; // round lengths offered on the title screen; G.len holds the choice (saved as ccg-len)
-const roundCount = (len = G.len) => ROUND_LENS[len] || 3;
-const curHoles = () => G.course === 'secret' ? SECRET_HOLES : G.quick ? [G.course === 'coast' ? QUICK_HOLES.coast : QUICK_HOLES.parkland] : (G.course === 'coast' ? COAST_HOLES : HOLES).slice(0, roundCount()); // the quick round has its own short hole (data.js); the secret island its own (island.js)
+/* One course of 18 holes (#201): holes 1-9 are Parkland's data (HOLES), holes 10-18 the coastal data (COAST_HOLES). G.len is the round: 'front9', 'back9' or 'full18' (the title's Round
+   chip, saved as ccg-len), 'quick' (the Warm-Up hole), and two legacy lengths kept for old saves and tests: 'front3' (the first three holes) and 'full9' (nine holes of the course G.course names,
+   which the clubhouse simulator and old saves set). roundOff() is where the round starts in the 18; courseNow() is the hole's style ('parkland' or 'coast'), which the terrain, flag colours, wind
+   seeds and progress keys use: derived from the hole being played, unless the legacy lengths (or 'secret') set G.course by hand. */
+const ROUND_LENS = { quick: 1, quickp: 1, front3: 3, coast3: 3, front9: 9, back9: 9, full18: 18, full9: 9 }; // (quick: the first Cliffside hole, quickp: the first Parkland hole, as an older game's online Quick match had them)
+const NEW_LENS = { front3: 1, coast3: 1, front9: 1, back9: 1, full18: 1 }; // rounds whose holes (and style) follow from the length alone
+const ROUND_NAMES = { quick: 'Quick', front3: 'Front 3', coast3: 'Cliffside 3', front9: 'Front 9', back9: 'Back 9', full18: 'Full 18', full9: 'Full 9' };
+const TITLE_LENS = { quick: 1, front9: 1, back9: 1, full18: 1 }; // what the title's Round chip offers
+const roundCount = (len = G.len) => ROUND_LENS[len] || 9;
+const allHoles = () => HOLES.concat(COAST_HOLES);
+const roundOff = (len = G.len) => len === 'back9' || len === 'coast3' ? HOLES.length : 0;
+const holeNo = (i = G.hole) => G.quick ? 1 : roundOff() + i + 1; // the hole's number in the 18 (a Back 9 starts at hole 10)
+const styleOf = abs => abs < HOLES.length ? 'parkland' : 'coast';
+function lenFromOld(len, course) { // an old save's length and course -> a round of the one course. Old Cliffside rounds keep their holes: Full 9 becomes Back 9 and Front 3 becomes the hidden coast3
+  if (len === 'quick') return course === 'parkland' ? 'quickp' : 'quick';
+  if (len === 'full9') return course === 'coast' ? 'back9' : 'front9';
+  if (len === 'front3') return course === 'coast' ? 'coast3' : 'front3';
+  return ROUND_LENS[len] ? len : 'front9';
+}
+const QUICK_FIRST = { quick: () => COAST_HOLES[0], quickp: () => HOLES[0] };
+const curHoles = () => { const c = G.course; return c === 'secret' ? SECRET_HOLES : G.quick ? [c === 'parkland' ? QUICK_HOLES.parkland : QUICK_HOLES.coast] : QUICK_FIRST[G.len] ? [QUICK_FIRST[G.len]()] : NEW_LENS[G.len] || !(c === 'coast' || c === 'parkland') ? allHoles().slice(roundOff(), roundOff() + roundCount()) : (c === 'coast' ? COAST_HOLES : HOLES).slice(0, roundCount()); }; // the quick round has its own short hole (data.js); the secret island its own (island.js)

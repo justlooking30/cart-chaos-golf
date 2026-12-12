@@ -23,9 +23,9 @@ function golfMenuOpen() {
   GM.open = true; G.paused = true; GM.armed = false;
   for (const k in keys) keys[k] = false; joyReset(); drag = null; // nothing stays held while paused
   if (typeof bagOpen !== 'undefined' && bagOpen) bagToggle(false);
-  $('gmSub').textContent = G.quick ? 'Quick round' : `Hole ${G.hole + 1} · ${G.strokes} stroke${G.strokes === 1 ? '' : 's'}${G.vsPaul ? ' · match vs Paul' : ''}`;
+  $('gmSub').textContent = G.quick ? 'Quick round' : `Hole ${holeNo()} · ${G.strokes} stroke${G.strokes === 1 ? '' : 's'}${G.vsPaul ? ' · match vs Paul' : ''}`;
   gmEl.classList.remove('hidden'); $('gmQuit').textContent = G.online ? 'Leave match' : 'Quit to title'; $('gmRestart').hidden = !!G.online; $('gmKick').hidden = !(G.online && typeof ONL !== 'undefined' && ONL.role === 'host' && !!ONL.opp); // (an online match cannot be restarted or saved: leaving ends it)
-  if (G.online) $('gmSub').textContent = `Online match · Hole ${G.hole + 1}`; $('gmResume').focus({ preventScroll: true });
+  if (G.online) $('gmSub').textContent = `Online match · Hole ${holeNo()}`; $('gmResume').focus({ preventScroll: true });
 }
 function golfMenuClose() {
   if (!GM.open) return; GM.open = false; G.paused = false; GM.armed = false; gmEl.classList.add('hidden');

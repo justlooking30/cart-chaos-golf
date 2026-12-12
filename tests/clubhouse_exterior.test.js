@@ -15,9 +15,9 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
 (async () => {
   // 1. Classic: on the title, on hole 1, light, shadows only on the main mass
   let s = await launch({ mode: 'chaos' }); let { page, log } = s;
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1500); await page.evaluate(() => { setLen('back9'); loadHole(0); }); // (the clubhouse stands behind the first Cliffside tee: hole 10 of the one course, the Back 9's first)
   let t = await page.evaluate(() => ({ course: G.course, hole: H.name, solids: CLUB.solids.length, standIn: CLUB.on && !CLUB.glb, tris0: CLUB.tris, lowq: LOWQ }));
-  ok(t.course === 'coast' && t.hole === "Gull's Rest", 'the default course is Cliffside and the title shows its hole 1', t);
+  ok(t.course === 'coast' && t.hole === "Gull's Rest", 'the Back 9 starts on Cliffside\'s hole 1 (Gull\'s Rest)', t);
   ok(t.solids > 20, 'the clubhouse is built on the title (Cliffside hole 1) with solid colliders; a procedural stand-in shows until the model loads', t);
   await LOADED(page);
   t = await page.evaluate(() => { const r = CLUB.glb.root, m = []; r.traverse(o => { if (o.isMesh) m.push(o); }); const vis = m.filter(o => o.visible), mats = new Set(vis.map(o => o.material.uuid)); const names = n => m.filter(o => o.name.startsWith(n));
@@ -62,7 +62,7 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   ok(!fl.hit && fl.min > 5, 'a tee shot flies clear of the clubhouse (closest it came: ' + Math.round(fl.min) + ' yd from a collider)', fl);
 
   // 4. a chase: Daisy's cart starts behind the clubhouse, the player stands in front; she must not enter it and must not get stuck
-  await page.evaluate(() => { backToTitle(); }); await page.waitForTimeout(300); await startGolf(page);
+  await page.evaluate(() => { backToTitle(); setLen('back9'); }); await page.waitForTimeout(300); await startGolf(page);
   await page.evaluate(() => __golf.hit(0.9, -0.25)); await page.waitForFunction(() => G.state === 'chase', null, { timeout: 180000 });
   await page.waitForFunction(() => G.enc && G.enc.phase === 'hunt', null, { timeout: 180000 });
   await noRender(page, true);
@@ -80,7 +80,7 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   // 5. Driving: the cart you steal in a chase (movePlayer, driving) and Daisy's own cart (cartDrive) stop at it or slide round, never enter it, never go NaN, and can back away.
   //    (Free Drive has no clubhouse: its runway must stay clear, tests/flight_regression.js drives 120 mph straight back from the start.)
   s = await launch({ mode: 'chaos' }); ({ page, log } = s);
-  await page.waitForTimeout(800); await startGolf(page); await noRender(page, true);
+  await page.waitForTimeout(800); await page.evaluate(() => setLen('back9')); await startGolf(page); await noRender(page, true);
   const stats = `(lx, lz, hd) => { const w = clubLocal(lx, lz); cart.pos.set(w.x, heightAt(w.x, w.z), w.z); cart.h = Math.PI + CLUB.rot + hd; cart.v = 0; cart.vy = 0; cart.stall = 0; cart.active = 'drive'; return { clr: 1e9, nan: false, vmax: 0 }; }`;
   const steer = async (lx, lz, hd, keyNames, secs) => page.evaluate(`(() => { const r = (${stats})(${lx}, ${lz}, ${hd}); const w0 = clubLocal(0, 0);
     for (const k of ${JSON.stringify(keyNames)}) keys[k] = true;
@@ -110,7 +110,7 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
 
   // 6. LOWQ (phones): cheaper build, no shadows at all
   s = await launch({ mode: 'chaos' }); ({ page, log } = s);
-  await page.evaluate(() => localStorage.setItem('ccg-quality', 'low')); await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
+  await page.evaluate(() => { localStorage.setItem('ccg-quality', 'low'); localStorage.setItem('ccg-len', 'back9'); }); await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
   await LOADED(page); await page.waitForTimeout(500);
   const lo = await page.evaluate(() => { const m = []; CLUB.glb.root.traverse(o => { if (o.isMesh) m.push(o); }); const hiVis = m.filter(o => o.name.startsWith('hi_') && o.visible).length; return { lowq: LOWQ, on: CLUB.on, tris: CLUB.tris, drawn: m.filter(o => o.visible).length, hiVis, cast: m.some(o => o.castShadow || o.receiveShadow), solids: CLUB.solids.length }; });
   ok(lo.lowq && lo.on && lo.tris > 15000 && !lo.cast && lo.hiVis === 0, 'LOWQ: the small detail (chairs, balusters, lanterns, hedges) is left out and nothing casts or receives shadows (' + Math.round(lo.tris) + ' triangles, ' + lo.drawn + ' meshes)', lo);
@@ -119,10 +119,10 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
 
   // 7. Family mode: the same scenery; and it is only on Cliffside's first tee (not Parkland, the range, hole 2)
   s = await launch({ mode: 'family' }); ({ page, log } = s);
-  await page.waitForTimeout(1200); await startGolf(page);
+  await page.waitForTimeout(1200); await page.evaluate(() => setLen('back9')); await startGolf(page);
   await LOADED(page); const fm = await page.evaluate(() => ({ on: CLUB.on, tris: CLUB.tris, solids: CLUB.solids.length }));
   ok(fm.on && fm.tris > 15000 && fm.solids > 20, 'Family mode: the clubhouse is on hole 1 too', fm);
-  const where = await page.evaluate(() => { const o = {}; loadHole(1); o.hole2 = CLUB.on; G.course = 'parkland'; loadHole(0); o.parkland = CLUB.on; const t = trees.some(x => x.solid); o.parkTrees = t; G.course = 'coast'; loadHole(0, { range: true }); o.range = CLUB.on; loadHole(0); o.back = CLUB.on; return o; });
+  const where = await page.evaluate(() => { const o = {}; loadHole(1); o.hole2 = CLUB.on; setLen('front9'); loadHole(0); o.parkland = CLUB.on; const t = trees.some(x => x.solid); o.parkTrees = t; setLen('back9'); loadHole(0, { range: true }); o.range = CLUB.on; loadHole(0); o.back = CLUB.on; return o; });
   ok(!where.hole2 && !where.parkland && !where.parkTrees && !where.range && where.back, 'not on Cliffside hole 2, on Parkland, or the range; back on hole 1 afterwards', where);
   ok(!bad(log).length, 'Family mode: no errors', bad(log)); await s.browser.close();
 

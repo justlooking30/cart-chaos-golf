@@ -743,7 +743,7 @@ function paulFinish() { // back to you (or Paul plays on if you are already fini
   walkToBall();
 }
 /* scorecard pieces */
-const paulRel = () => { let s = 0; G.pscores.forEach((sc, i) => { if (sc != null) s += sc - curHoles()[i].par; }); return s; };
+const paulRel = () => { let s = 0; const hs = curHoles(); G.pscores.forEach((sc, i) => { if (sc != null && hs[i]) s += sc - hs[i].par; }); return s; };
 function paulCardCell(i, h) { const sc = G.pscores[i], rel = sc != null ? sc - h.par : null; return `<td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td>`; }
 function paulCardTotal() { let t = 0; G.pscores.forEach(s => { if (s != null) t += s; }); return `<td><b>${t}</b> (${relName(paulRel())})</td>`; }
 /* Match play: each hole goes to whoever took fewer strokes (a tie halves it); the match is "N UP" for whoever has won more holes, and is over as soon as the lead is bigger than the holes left

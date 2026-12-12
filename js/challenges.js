@@ -688,7 +688,6 @@ function ttPickOpen() { ttPickRender(); chEl('ttSheet').classList.remove('hidden
 function ttPickClose() { chEl('ttSheet').classList.add('hidden'); }
 function ttStartFromTitle(track) { // Free Drive straight into the trial: flyover, then 3-2-1
   ttPickClose(); G.course = TRACKS[track].course === 'coast' ? 'coast' : 'parkland';
-  document.querySelectorAll('.courseBtn').forEach(o => { const on = o.dataset.course === G.course; o.classList.toggle('on', on); o.setAttribute('aria-checked', on); });
   startDrive(); ttStart(track);
 }
 chEl('ttBtn').onclick = ttPickOpen;
