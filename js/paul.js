@@ -505,11 +505,11 @@ const PAUL_LINES = {
 };
 /* Match-play stakes (issue #108): the loser buys the drinks (Classic) or the lemonades (Family). Paul's line and Daisy's line for each result; keys are YOUR result. All recorded clips. */
 const MATCH_PAUL = {
-  classic: { win: ['You got me. Drinks are on me.'], lose: ['Drinks are on you, then. Something cold, please.'], tie: ['Halved. We split the tab.'] },
+  classic: { win: ['You got me. Drinks are on me.'], lose: ['Drinks are on you, then. Something cold, please.'], tie: ['Halved. Honours even, then.'] },
   family: { win: ['Well played. The lemonades are on me.'], lose: ['Well played, me. You owe me a lemonade.'], tie: ['Halved. We both get a lemonade.'] },
 };
 const MATCH_DAISY = {
-  classic: { win: ["Paul's buying, hon! Cold ones all round!"], lose: ["Paul won! You're buying the round, hon!"], tie: ['A tie? Then you split the tab!'] },
+  classic: { win: ["Paul's buying, hon! Cold ones all round!"], lose: ["Paul won! You're buying the round, hon!"], tie: ['A tie? Then nobody gets bragging rights!'] },
   family: { win: ["Paul's buying the lemonades!"], lose: ["You're buying the lemonades, champ!"], tie: ['Halved! Lemonades for everyone!'] },
 };
 const PAUL_RIDE = {
