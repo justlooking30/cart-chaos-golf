@@ -17,6 +17,7 @@ async function run(name, opts) {
     return r.abort(); });
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
+  await p.evaluate(() => { const c = document.getElementById('pickChaos'); if (c && c.offsetParent) c.click(); }); // the first-launch content choice would otherwise sit over the title and swallow Enter and Esc
   await p.evaluate(() => { CHS.name = ''; CHS.tt = {}; chSave(); document.getElementById('driveBtn').click(); }); await p.waitForTimeout(2500);
   const open = sel => p.evaluate(s => document.getElementById(s).classList.contains('open'), sel);
   // start a trial and drive through the gates; `gates` = how many to cross (default all). Returns after the frames have run.
