@@ -41,7 +41,7 @@ Beds are noise or oscillators through filters with slow swells, faded by where y
 | Birdsong (random chirps) | Parkland and the putting gardens, fading near the cliff edge |
 | Surf and gulls | Cliffside, and in Free Drive louder as you near the cliff edge; the secret island |
 | Volcano rumble | The secret island, and in Free Drive louder the nearer the volcano |
-| Flight wind | Cart wings out, rising with speed |
+| Flight swoosh | Cart wings out: smooth two-stage low-passed noise, like wind rushing past. Pitch (230 to about 800 Hz) and level follow airspeed and banking, with a slow gust. Take-off is a short rising swish, landing a falling one. Tune in `FLY_TUNE` / `flyFrame()` |
 | Skid | Braking hard or swerving fast on the ground |
 | Boat motor | Amphibious cart in the water (the engine also changes timbre) |
 

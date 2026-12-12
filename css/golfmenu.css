@@ -14,10 +14,28 @@ body.chasing #golfMenuBtn { display: none !important; }
 /* Cancel: the CLUB button reads CANCEL while the needle runs in the power phase */
 #tClub.cancel { background: rgba(255,97,89,.78) !important; border-color: #fff; font-size: calc(12px * var(--ts, 1)) !important; }
 
-/* Swing meter: on portrait phones it docks under the score cards (like the landscape layout) so the ball and the aim line stay clear. */
+/* Swing meter (#180): on phones it sits at the very bottom, under the aim / CLUB / SWING buttons and inside the home-indicator inset, so the top of the screen shows only the
+   hole and club cards and the scene. The buttons (and the drink button) move up by --mh to make room; the help line (or the guided step) sits just above the bar. */
 @media (orientation: portrait) and (max-width: 520px) {
-  body.touch:not(.ranging):not(.driving) #meterWrap { top: calc(max(8px, var(--sat, 0px)) + 146px); bottom: auto; }
-  body.touch:not(.ranging):not(.driving) #msg { top: max(22%, 264px); }
+  body.touch:not(.ranging):not(.driving) { --mh: 92px; }
+  body.touch:not(.ranging):not(.driving) #meterWrap { top: auto; bottom: max(8px, var(--sab, 0px)); }
+  body.touch:not(.ranging):not(.driving) #tAimL, body.touch:not(.ranging):not(.driving) #tAimR, body.touch:not(.ranging):not(.driving) #tSwing { bottom: calc(var(--iy) + var(--mh)); }
+  body.touch:not(.ranging):not(.driving) #tClub { bottom: calc(var(--iy) + var(--mh) + 14px); }
+  html[data-text-size="large"] body.touch:not(.ranging):not(.driving) { --mh: 106px; }
+  html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) { --mh: 124px; }
+  body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 160px); }
+  body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 208px); } /* online: the opponent line makes the hole card taller, so the Menu chip sits lower */
+  html[data-text-size="large"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 172px); }
+  html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 186px); }
+  body.touch:not(.ranging):not(.driving) #swingTut { margin-top: 4px; }
+  /* the clubhouse door button (#192) sits above SWING at the right, narrow, so it stays clear of the ball, the drink button and the raised controls */
+  body.touch:not(.ranging):not(.driving) #ciDoor { left: auto; right: var(--ir); transform: none; bottom: calc(var(--iy) + var(--mh) + 104px); max-width: 128px; text-align: center; line-height: 1.15; }
+  body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"]) #meterHelp { display: none; } /* the first-swing step takes the help line's place */
+  body.touch.gOn #guideTip { left: 8px; transform: none; top: auto !important; bottom: calc(max(8px, var(--sab, 0px)) + 38px); flex-direction: row; align-items: flex-end; width: max-content; max-width: calc(100vw - 16px); }
+  body.touch.gOn #guideTip .gBody { order: 2; flex: 1 1 auto; }
+  body.touch.gOn #guideTip .gSkip { order: 1; flex: none; }
+  body.touch.gOn #meterHelp { display: none; }
+  body.touch.gOn #swingTut { margin-left: 112px; }
 }
 
 /* First-swing tutorial: one line under the meter that shows only the current step, at full strength (was three lines at 60 % over the ball). */
@@ -35,3 +53,7 @@ body.chasing #golfMenuBtn { display: none !important; }
 /* Flight hint: stays about 8 s on the first flights */
 #flyHint { position: absolute; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%); max-width: min(92vw, 520px); box-sizing: border-box; padding: 7px 14px; border-radius: 12px; background: rgba(18,44,30,.82); text-align: center; font: 700 calc(14px * var(--ts, 1))/1.35 var(--body); text-shadow: 0 1px 3px #000; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 3; }
 #flyHint.on { opacity: 1; } #flyHint b { color: var(--gold, #ffd54a); }
+
+@media (orientation: portrait) and (max-width: 520px) {
+  html body.touch:not(.driving):not(.ranging):not(.chasing) #drinkBtn { bottom: calc(var(--iy) + var(--mh) + 74px); }
+}

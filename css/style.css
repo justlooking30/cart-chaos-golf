@@ -247,7 +247,7 @@ body.touch #cardBtn { position: sticky; bottom: 0; box-shadow: 0 4px 0 #b8860b, 
 /* landscape phone: the power meter goes to the top between the two HUD cards so it never crosses the ball */
 @media (orientation: landscape) and (max-height: 520px) {
   body.touch #tl { width: 230px; max-width: none; } body.touch #tr { width: 180px; max-width: none; }
-  body.touch #meterWrap { top: max(8px, var(--sat)); bottom: auto; left: calc(max(8px, var(--sal)) + 240px); right: calc(max(8px, var(--sar)) + 190px); width: auto; transform: none; }
+  body.touch #meterWrap { top: auto; bottom: max(8px, var(--sab, 0px)); left: calc(var(--il) + 150px); right: calc(var(--ir) + 180px); width: auto; transform: none; } /* #180: along the bottom, between the two button clusters */
   body.touch #meterHelp { text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 }
 
@@ -308,7 +308,7 @@ body.touch #rangeHud .rSum { margin: 0 0 8px; } body.touch #rangeHud ol { displa
 body.touch #rangeHud .rBtns { justify-content: stretch; } body.touch #rangeHud .rBtns button { flex: 1; min-height: 44px; }
 /* landscape phone range: the swing meter drops under the slim bar, and the per-shot readout drops under the meter */
 @media (orientation: landscape) and (max-height: 520px) {
-  body.touch.ranging #meterWrap { top: calc(max(6px, var(--sat)) + 54px); left: calc(max(8px, var(--sal)) + 170px); right: calc(max(8px, var(--sar)) + 170px); }
+  body.touch.ranging #meterWrap { bottom: auto; top: calc(max(6px, var(--sat)) + 54px); left: calc(max(8px, var(--sal)) + 170px); right: calc(max(8px, var(--sar)) + 170px); }
   body.touch.ranging #rangeHud .rLast { top: calc(100% + 56px); }
   body.touch.ranging #msg { top: calc(max(6px, var(--sat)) + 118px); font-size: calc(20px * var(--ts, 1)); } body.touch.ranging #msg small { font-size: calc(12px * var(--ts, 1)); margin-top: 2px; } /* under the bar and the swing meter, not behind them */
 }

@@ -68,7 +68,7 @@ function bagPlace() { // sit under the HUD cards (portrait / desktop) or under t
   if (topMeter) { top = m.bottom + 6; left = m.left; width = m.width; maxH = innerHeight - top - pad; }
   else {
     width = Math.min(innerWidth - 2 * pad, 300 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1)); left = innerWidth - pad - width;
-    top = Math.max(tr.bottom, tl.bottom, drinkTop ? drinkTop.bottom : 0) + 6; if (dm && dm.right > left - 4) top = Math.max(top, dm.bottom + 6); maxH = (m ? m.top : innerHeight) - top - 8;
+    top = Math.max(tr.bottom, tl.bottom, drinkTop ? drinkTop.bottom : 0) + 6; if (dm && dm.right > left - 4) top = Math.max(top, dm.bottom + 6); maxH = Math.min(m ? m.top : innerHeight, ...['tSwing', 'tClub', 'tAimR'].map(id => { const e = $(id), q = e && e.offsetParent !== null ? e.getBoundingClientRect() : null; return q && q.right > left ? q.top : innerHeight; })) - top - 8;
   }
   const s = bagEl.style; s.top = top + 'px'; s.left = Math.max(pad, left) + 'px'; s.width = width + 'px'; s.maxHeight = Math.max(80, maxH) + 'px';
 }
