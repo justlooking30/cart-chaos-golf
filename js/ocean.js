@@ -75,7 +75,7 @@ function oceanBake() { // a coarse water-depth texture around the coast of the c
   if (!H.coastal) { oceanU.uDepthOn.value = 0; return; }
   const c0 = H.coast[0][1] - 150, c1 = H.coast[H.coast.length - 1][1] + 150, cell = 2; let xa = 1e9, xb = -1e9;
   for (let z = c0; z <= c1; z += 20) { const x = coastX(z); xa = Math.min(xa, x); xb = Math.max(xb, x); }
-  const x0 = Math.floor((xa - 60) / cell) * cell, x1 = Math.ceil((xb + 150) / cell) * cell, w = Math.round((x1 - x0) / cell), h = Math.round((c1 - c0) / cell), data = new Uint8Array(w * h * 2), dist = new Float32Array(w * h);
+  const x0 = Math.floor((xa - (H.cs < 0 ? 150 : 60)) / cell) * cell, x1 = Math.ceil((xb + (H.cs < 0 ? 60 : 150)) / cell) * cell, w = Math.round((x1 - x0) / cell), h = Math.round((c1 - c0) / cell), data = new Uint8Array(w * h * 2), dist = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = clamp((H.seaY - heightAt(x0 + (i + .5) * cell, c0 + (j + .5) * cell)) / 24, 0, 1); data[(j * w + i) * 2] = Math.round(d * 255); dist[j * w + i] = d > .001 ? 1e3 : 0; }
   // distance (in metres) from the waterline for every water texel, by a two-pass chamfer sweep: the foam band follows steep cliffs too, where the depth changes too fast to use
   const D1 = cell, D2 = cell * 1.414, at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h) ? 1e3 : dist[j * w + i];
