@@ -137,7 +137,10 @@ function entLoop(now) {
     cart.v = (1 - k) * (ENT.len / (ENT_MS / 1000)) * 3; placeCart(); cart.wheels.forEach(w => { w.rotation.x += cart.v * dt / .3; }); trackTurn(h0, dt);
     poseGirl(cart.girl, 'sit', t);
     if (!ENT.honked && k > .55) { ENT.honked = true; sfx.horn(); setTimeout(() => { if (G.state === 'title') sfx.horn(); }, 260); }
-    if (k >= 1) { ENT.state = 'park'; cart.v = 0; entPark(); entSay(); }
+    if (k >= 1) {
+      if (ENT.leave) { ENT.state = 'leave'; ENT.t = 0; ENT.hl = cart.h; entSay(); } // no room to park clear of the menu (#177): she drives through and straight back out, never sitting parked over or behind the panel
+      else { ENT.state = 'park'; cart.v = 0; entPark(); entSay(); }
+    }
   } else if (ENT.state === 'park') {
     if (t - (ENT.poseT || 0) > .08) { ENT.poseT = t; poseGirl(cart.girl, 'sit', t); const u = cart.girl.userData; if (u) { u.lookYaw = .3 * Math.sin(t * .8); u.lookPitch = 0; u.lookT = t; } } // a gentle idle at ~12 Hz keeps the parked cart cheap (Low quality)
     if (ENT.capUntil && t > ENT.capUntil) { ENT.capUntil = 0; entEl().classList.add('hidden'); }
