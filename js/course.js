@@ -135,9 +135,7 @@ function rawHeight(x, z) {
   return (H.range ? .3 : 1) * (ramps + k * (hl + fbm(x / 85, z / 85) * 3.4 + fbm(x / 28 + 11, z / 28 - 4) * .45) + rw * (fbm(x / 28 + 11, z / 28 - 4) * .75 + fbm(x / 10 - 3, z / 10 + 9) * .75));
 }
 function knollAt(x, z) { // a rounded headland raised under the tee (hole option knoll: [x, z, radius, height])
-  const k = H.knoll; if (!k) return 0; const u = Math.min(1, Math.hypot(x - k[0], z - k[1]) / k[2]);
-  if (k[4]) { const c = Math.cos(u * Math.PI / 2); return k[3] * c * c; } // a 5th number (1) = a soft rounded bell, for the Parkland / Cliffside raised tees (#184): no flat top, no ledge at the foot
-  return k[3] * (1 - sstep(0, 1, u));
+  const k = H.knoll; if (!k) return 0; return k[3] * (1 - sstep(0, 1, Math.hypot(x - k[0], z - k[1]) / k[2]));
 }
 function moundAt(x, z) { // raised ground (hole option mounds: [[x, z, radius, height]]): a rise to a green on a hill, or a crest that hides it
   let m = 0; for (const [mx, mz, mr, mh] of H.mounds || []) m += mh * (1 - sstep(0, 1, Math.hypot(x - mx, z - mz) / mr)); return m;
@@ -147,7 +145,7 @@ function landHeight(x, z) {
   let h = rawHeight(x, z) + knollAt(x, z) + moundAt(x, z) + (H.dunes ? duneAt(x, z) : 0);
   const [gx, gz, gr] = H.green, gw = 1 - sstep(gr + 1, gr + 13, Math.hypot(x - gx, z - gz));
   if (gw > 0) { const gh = H.greenH + (x - gx) * H.gTilt[0] + (z - gz) * H.gTilt[1] + Math.sin((x - gx) / 5.5 + H.seed) * Math.cos((z - gz) / 6.5) * .16; h += (gh - h) * gw; }
-  const tw = 1 - sstep(0, H.knoll && H.knoll[4] ? 18 : 7, H.isle ? Math.hypot(x, z - 3) - 8 : Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
+  const tw = 1 - sstep(0, 7, H.isle ? Math.hypot(x, z - 3) - 8 : Math.max(Math.abs(x) - 5, Math.abs(z) - 6)); if (tw > 0) h += (H.teeH - h) * tw;
   const e = Math.min(x - H.b.minX, H.b.maxX - x, z - H.b.minZ, H.b.maxZ - z);
   return h * sstep(0, 35, e);
 }
@@ -488,7 +486,7 @@ function loadHole(i, opts = {}) {
   H.bunkerBlobs = blobs(H.bunkers, H.seed);
   H.waterBlobs = blobs(H.water, H.seed + 1);
   const xs = [0, ...H.fairway.map(p => p[0]), H.green[0]], zs = [0, ...H.fairway.map(p => p[1]), H.green[1]];
-  let minX = Math.min(...xs) - 110, maxX = Math.max(...xs) + (H.drive ? 300 : 110), minZ = H.knoll && H.knoll[4] ? -100 : -60, maxZ = Math.max(...zs) + 70; // free drive gets open sea to boat around
+  let minX = Math.min(...xs) - 110, maxX = Math.max(...xs) + (H.drive ? 300 : 110), minZ = -60, maxZ = Math.max(...zs) + 70; // free drive gets open sea to boat around
   if (H.isle) { minX = ISLE.cx - ISLE.ax - 14; maxX = ISLE.cx + ISLE.ax + 14; minZ = ISLE.cz - ISLE.az - 14; maxZ = ISLE.cz + ISLE.az + 14; } // the whole island and its beach
   H.b = { minX, maxX, minZ, maxZ, W: maxX - minX, Hh: maxZ - minZ };
   H.ob = { minX: minX + 22, maxX: maxX - 22, minZ: minZ + 18, maxZ: maxZ - 14 };

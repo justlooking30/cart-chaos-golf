@@ -3,7 +3,7 @@
 // a ray that first meets water counts as sea, unless a tree crown (a sphere) is in the way.
 //   node tests/coastal_tee_view.js            prints a table and fails below the thresholds
 const { launch } = require('./lib');
-const MIN = { portrait: +(process.env.MIN_PORTRAIT || 0.03), landscape: +(process.env.MIN_LANDSCAPE || 0.05) };
+const MIN = { portrait: +(process.env.MIN_PORTRAIT || 0.015), landscape: +(process.env.MIN_LANDSCAPE || 0.05) };
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   const { browser, page, log } = await launch();

@@ -16,11 +16,13 @@ function say(text, secs = 3, angry = false) { bubble.text = text; bubble.until =
 function relName(n) { if (n === 0) return 'E'; return n > 0 ? '+' + n : String(n); }
 function totalRel() { let s = 0; G.scores.forEach((sc, i) => s += sc - curHoles()[i].par); return s; }
 
+const TEE_CAM = 13; // yards the camera is raised on a coastal tee shot
 function aimCamFor(ballPos, yaw) {
   const f = fwdOf(yaw), p = ballPos.clone().addScaledVector(f, -3); p.y = Math.max(heightAt(p.x, p.z), ballPos.y - BALL_R) + 1.8;
+  const p0y = p.y; if (H && H.coastal && !H.drive && !H.isle && !H.range && Math.hypot(ballPos.x, ballPos.z) < 20) p.y += H.teeCam ?? TEE_CAM; // a coastal tee: the camera stands up high so the sea shows (it looks the same way; only the viewpoint is raised, the ball and its flight are untouched, #184)
   const ahead = ballPos.clone().addScaledVector(f, 11.5);
   const lift = H && H.camLift && (H.isle || Math.hypot(ballPos.x, ballPos.z) < 20) ? H.camLift : 0; // (the secret island keeps its lift on every shot: it keeps the ball clear of the controls) // a tee shot over a view: raise the camera's gaze to show it
-  return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p.y, 11.5) + lift };
+  return { pos: p, yaw, pitch: Math.atan2(heightAt(ahead.x, ahead.z) - p0y, 11.5) + lift };
 }
 const dropK = () => Math.max(0, G.ball.y - H.pinV.y) * 1.1; // shooting down to the green carries farther: play it shorter by about the drop
 const rollAllow = i => 1 - .08 * (1 - CLUBS[i].spin); // the share of the distance a club must carry: a long club runs on (8% allowed), a spinning wedge hardly at all
