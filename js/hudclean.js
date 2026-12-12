@@ -46,7 +46,7 @@ const hcMk = (tag, id, cls) => { const e = document.createElement(tag); if (id) 
   addEventListener('pointerdown', e => { if (BAR.classList.contains('open') && !BAR.contains(e.target)) BAR.classList.remove('open'); }, true);
   // Settings: Quiet Daisy
   const row = hcMk('div', null, 'voiceRow'); row.innerHTML = '<span>Quiet Daisy (fewer lines while driving)</span> <button type="button" id="quietBtn" role="switch" aria-checked="false">Off</button>';
-  const close = document.querySelector('#settingsSheet .sheetClose'); close.parentNode.insertBefore(row, close);
+  $('setSound').append(row); // inside the Sound section of the scrolling list (it used to sit outside the list, above Done)
   const qb = $('quietBtn'), syncQ = () => { qb.textContent = HC.quiet ? 'On' : 'Off'; qb.classList.toggle('on', HC.quiet); qb.setAttribute('aria-checked', HC.quiet); };
   qb.onclick = () => { HC.quiet = !HC.quiet; hcLS.set('ccg-quiet', HC.quiet ? '1' : '0'); syncQ(); }; syncQ();
   // unseen unlocks: a red dot on Menu (and on Goals inside it) until the Goals panel is opened
