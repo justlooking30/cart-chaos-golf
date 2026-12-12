@@ -71,7 +71,9 @@ async function func(browser) {
   ok(`${T}: leaving returns to the same hole, tee, club and aim, even after a simulator game`, after.course === 'coast' && after.hud && Math.abs(after.yaw - before.yaw) < 1e-6 && after.hole === before.hole && after.strokes === before.strokes && after.club === before.club && Math.hypot(after.x - before.x, after.z - before.z) < .01, [before, after]);
   await page.evaluate(() => { document.getElementById('ciBack').click; golfQuit(); }); await page.waitForFunction(() => G.state === 'title');
   await page.evaluate(() => { setLen('front9'); document.getElementById('startBtn').click(); }); await page.waitForFunction(() => G.state === 'aim');
-  ok(`${T}: no Enter button on other courses' tees`, !(await vis(page, '#ciDoor')));
+  await page.waitForTimeout(400); ok(`${T}: the door is also offered on hole 1 of the front nine`, await vis(page, '#ciDoor'));
+  await page.evaluate(() => { G.hole = 1; startHole(); }); await page.waitForFunction(() => G.state === 'aim'); await page.waitForTimeout(400);
+  ok(`${T}: no Enter button on the other holes' tees`, !(await vis(page, '#ciDoor')));
   await page.evaluate(() => golfQuit()); await page.waitForFunction(() => G.state === 'title'); await page.evaluate(() => { setLen('back9'); });
   await enter(page);
 
