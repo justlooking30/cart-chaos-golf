@@ -49,8 +49,8 @@ body.onlWatch #tr, body.onlWatch #bagBtn, body.onlWatch #bagPanel, body.onlWatch
 
 /* portrait phones with larger text: the online lines make the corner cards taller, so the swing meter docks lower (js/a11y.js); the message sits below it */
 @media (orientation: portrait) {
-  html[data-text-size="large"] body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 318px); }
-  html[data-text-size="xl"] body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 352px); }
+  html[data-text-size="large"] body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 240px); }
+  html[data-text-size="xl"] body.touch.onlPlay:not(.ranging):not(.driving) #msg { top: max(22%, 262px); }
 }
 
 /* short landscape phones (#176): the lobby is two columns, players and settings on the left, the buttons on the right, so nothing stacks over anything */
