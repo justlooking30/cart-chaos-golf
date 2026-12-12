@@ -238,7 +238,7 @@ function clubAttachModel() {
 }
 function clubUpdate() { // main.js, every frame: near / far versions by distance, small detail only when close and not on a phone
   const g = CLUB.glb; if (!g || !CLUB.on) return;
-  const d = Math.hypot(cam.pos.x - CLUB.cx, cam.pos.z - CLUB.cz), k = d < 150 ? (d < 100 && !LOWQ ? 'full' : 'near') : 'far'; if (k === CLUB.lod) return; CLUB.lod = k;
+  const d = Math.hypot(cam.pos.x - CLUB.cx, cam.pos.z - CLUB.cz), k = d < 230 ? (d < 190 && !LOWQ ? 'full' : 'near') : 'far'; if (k === CLUB.lod) return; CLUB.lod = k;
   g.lod.near.forEach(m => { m.visible = k !== 'far'; }); g.lod.hi.forEach(m => { m.visible = k === 'full'; }); g.lod.far.forEach(m => { m.visible = k === 'far'; });
 }
 function clubWanted(i, opts = {}) { // Cliffside's first tee only (hole 1 and the quick Warm-Up); never Free Drive (it has its own open runway: tests/flight_regression.js drives 120 mph straight back from the start), the range, the island or the secret holes
@@ -256,14 +256,14 @@ function clubTitleCam(ct) { // the title's slow sweep, moved round in front of t
   const regs = [[0, r.left, 0, vh, 1], [r.right, vw, 0, vh, 1], [0, vw, 0, Math.max(0, r.top - 4), 1.15], [0, vw, Math.min(vh, r.bottom + 4), vh, .9]]; // x0, x1, y0, y1, taste
   let best = null, bs = -1; for (const g of regs) { const sc = Math.min((g[1] - g[0]) / 24, (g[3] - g[2]) / 11) * g[4]; if (sc > bs) { bs = sc; best = g; } }
   const side = regs.indexOf(best), [x0, x1, y0, y1] = best, rh = Math.max(40, y1 - y0), lim = side < 2 ? Math.max(40, x1 - x0) * 1.05 : vw * .92, tv = Math.tan(camera.fov * Math.PI / 360), th = tv * (vw / vh);
-  const tc = clubLocal(0, 6), tx = tc.x, tz = tc.z, ty = CLUB.pad + 3.5, pts = [[-16, 0, 4], [-16, 3, 9], [13, 0, 21], [-13, 0, 21], [12, 11, -5], [-12, 11, -5], [0, 18, 0], [13, 0, -5], [-13, 0, -5]].map(([a, b, c]) => { const w = clubLocal(a, c); return [w.x, CLUB.pad + b, w.z]; });
-  const view = (dist, phi, nx, ny, hh) => { // camera `dist` yd in front of the building at angle phi; aimed so the building's middle lands on screen point (nx, ny); returns the pose and the box the building covers (px)
+  const tc = clubLocal(0, 6), tx = tc.x, tz = tc.z, ty = CLUB.pad + 3.5, pts = [[-16, 0, 4], [-16, 3, 9], [13, 0, 21], [-13, 0, 21], [12, 11, -5], [-12, 11, -5], [13, 0, -5], [-13, 0, -5]].map(([a, b, c]) => { const w = clubLocal(a, c); return [w.x, CLUB.pad + b, w.z]; }), tw = clubLocal(0, 0), ptsT = pts.concat([[tw.x, CLUB.pad + 18, tw.z]]); // (ptsT adds the clock tower: used when the gap is roomy enough to show it whole)
+  const view = (dist, phi, nx, ny, hh, PTS = pts) => { // camera `dist` yd in front of the building at angle phi; aimed so the building's middle lands on screen point (nx, ny); returns the pose and the box the building covers (px)
     const px = tx + Math.sin(phi) * dist, pz = tz + Math.cos(phi) * dist, py = Math.max(heightAt(px, pz), CLUB.pad) + hh, dx = tx - px, dz = tz - pz, hz = Math.hypot(dx, dz);
     let yaw = yawTo(dx, dz) + Math.atan(nx * th), pitch = Math.atan2(ty - py, hz) - Math.atan(ny * tv), box;
     for (let pass = 0; pass < 7; pass++) { // (a wide lens stretches things at the edge of the picture: aim again from where the box really falls)
       const sy = Math.sin(yaw), cyw = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), f = [-sy * cp, sp, -cyw * cp], rt = [cyw, 0, -sy], up = [rt[1] * f[2] - rt[2] * f[1], rt[2] * f[0] - rt[0] * f[2], rt[0] * f[1] - rt[1] * f[0]];
       let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
-      for (const [x, y, z] of pts) { const d = [x - px, y - py, z - pz], dep = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; if (dep < .5) return null; const u = (d[0] * rt[0] + d[2] * rt[2]) / dep / th, v = (d[0] * up[0] + d[1] * up[1] + d[2] * up[2]) / dep / tv; a0 = Math.min(a0, u); a1 = Math.max(a1, u); b0 = Math.min(b0, v); b1 = Math.max(b1, v); }
+      for (const [x, y, z] of PTS) { const d = [x - px, y - py, z - pz], dep = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; if (dep < .5) return null; const u = (d[0] * rt[0] + d[2] * rt[2]) / dep / th, v = (d[0] * up[0] + d[1] * up[1] + d[2] * up[2]) / dep / tv; a0 = Math.min(a0, u); a1 = Math.max(a1, u); b0 = Math.min(b0, v); b1 = Math.max(b1, v); }
       box = { w: (a1 - a0) / 2 * vw, h: (b1 - b0) / 2 * vh };
       if (pass < 6) { yaw -= Math.atan(((a0 + a1) / 2 - nx) * th) * .8; pitch += Math.atan(((b0 + b1) / 2 - ny) * tv) * .8; }
     }
@@ -275,9 +275,9 @@ function clubTitleCam(ct) { // the title's slow sweep, moved round in front of t
     // how high: Daisy's parked cart (entrance.js) is fitted to the strip beside or under the menu by where the screen's lower edge meets the ground, so keep that
     // ground as far from the lens as it was under the old title camera (about 24 yd along the ray): a pitched-down phone view needs a higher vantage
     let hh = 12; for (; hh < 46; hh += 2) { const v = view(50, .2, nx, ny, hh); if (v && hh / Math.sin(clamp(camera.fov * Math.PI / 360 - v.pitch, .2, 1.5)) >= 24) break; }
-    let d = 26; for (; d < 170; d += 2) { const v = view(d, .2, nx, ny, hh); if (v && v.box.w <= lim && v.box.h <= .9 * rh) break; } _clubTC.key = key; _clubTC.dist = d; _clubTC.h = hh;
+    const tall = rh >= 150; let d = 26; for (; d < (tall ? 170 : 90); d += 2) { const v = view(d, .2, nx, ny, hh, tall ? ptsT : pts); if (v && v.box.w <= lim && v.box.h <= (tall ? .9 : .8) * rh) break; } _clubTC.key = key; _clubTC.dist = d; _clubTC.h = hh; _clubTC.tall = tall;
   }
-  const v = view(_clubTC.dist, .2 + Math.sin(ct * .05) * .14, nx, ny, _clubTC.h); if (!v) return false;
+  const v = view(_clubTC.dist, .2 + Math.sin(ct * .05) * .14, nx, ny, _clubTC.h, _clubTC.tall ? ptsT : pts); if (!v) return false;
   cam.pos.set(v.px, v.py, v.pz); cam.yaw = v.yaw; cam.pitch = v.pitch; cam.roll = 0;
   return true;
 }

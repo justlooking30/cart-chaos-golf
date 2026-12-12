@@ -382,7 +382,7 @@ def build(group, hi_group, far=False):
     cyl(group, 'water', 1.9, 1.9, .06, (0, FOUNT_F, fz0 + .35), seg=24 if not far else 10)
     nb = 14 if not far else 8
     for k in range(nb):
-        a = k * 2 * PI / nb; B('stone', (2 * PI * 2.05 / nb + .02, .5, .62), (2.05 * math.cos(a), FOUNT_F + 2.05 * math.sin(a), fz0 + .31), rot=(0, 0, -(a + PI / 2)), bev=.015 if not far else 0, tile=1.2)
+        a = k * 2 * PI / nb; box(hi_group if not far else group, 'stone', (2 * PI * 2.05 / nb + .02, .5, .62), (2.05 * math.cos(a), FOUNT_F + 2.05 * math.sin(a), fz0 + .31), rot=(0, 0, -(a + PI / 2)), bev=.015 if not far else 0, tile=1.2)
     cyl(group, 'stone', .55, .75, .5, (0, FOUNT_F, fz0 + .5), seg=12 if not far else 6, tile=1.)
     cyl(group, 'stone', .22, .3, 1.1, (0, FOUNT_F, fz0 + 1.2), seg=10 if not far else 6)
     cyl(group, 'stone', 1.15, .5, .4, (0, FOUNT_F, fz0 + 1.05), seg=18 if not far else 8)
