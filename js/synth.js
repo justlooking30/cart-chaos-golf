@@ -337,7 +337,7 @@ function ambBuild() {
   A.wind = mk('bandpass', 520, .5, .11); lfo(.07, 180, A.wind.b.frequency);
   A.surf = mk('lowpass', 520, .6, .09); lfo(.1, 160, A.surf.b.frequency);
   A.rumble = mk('lowpass', 110, .8); { const o = AC.createOscillator(); o.frequency.value = 38; const g = AC.createGain(); g.gain.value = 0; o.connect(g); g.connect(ambBus); o.start(); A.rumbleOsc = g; lfo(.17, 8, o.frequency); }
-  A.fly = mk('lowpass', FLY_TUNE.f0, .5, .17, .22, true); lfo(.11, 35, A.fly.b.frequency); lfo(.11, 35, A.fly.b2.frequency); /* swoosh: two soft stages and a slow gust */
+  A.fly = mk('lowpass', FLY_TUNE.f0, .5, .17, .22, true); lfo(.11, 35, A.fly.b.frequency); lfo(.11, 35, A.fly.b2.frequency); /* swoosh: two soft stages and a slow gust */ A.skid = mk('bandpass', 1900, 3); A.boat = mk('lowpass', 380, .8);
 }
 function setAmb(node, v, tc = .4) { if (!Number.isFinite(v) || !Number.isFinite(tc)) return; node.gain.setTargetAtTime(v, AC.currentTime, tc); } // (a non-finite value would throw out of the audio timer)
 function birdCall(vol) {
