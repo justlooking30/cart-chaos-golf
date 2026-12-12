@@ -512,7 +512,6 @@ const MATCH_DAISY = {
   classic: { win: ["Paul's buying, hon! Cold ones all round!"], lose: ["Paul won! You're buying the round, hon!"], tie: ['A tie? Then you split the tab!'] },
   family: { win: ["Paul's buying the lemonades!"], lose: ["You're buying the lemonades, champ!"], tie: ['Halved! Lemonades for everyone!'] },
 };
-const MATCH_ROUND = 12; // the round of drinks, in bar-tab dollars (Classic only)
 const PAUL_RIDE = {
   air: ['Whoa!', 'Now we are flying!', 'Nice air!', 'Hold on!'],
   big: ['That was huge!', 'Okay, that is a record.', 'We were flying!'],
@@ -774,9 +773,7 @@ function paulMatchLine(last, ms = matchState()) {
   let stake;
   if (mode === 'family') stake = k === 'win' ? 'Paul buys the lemonades. 🍋' : k === 'lose' ? 'You buy the lemonades. 🍋' : 'Lemonades for everyone. 🍋';
   else {
-    const owe = k === 'lose' ? MATCH_ROUND : k === 'tie' ? MATCH_ROUND / 2 : 0;
-    if (!G.stakeDone) { G.stakeDone = true; G.tab += owe; }
-    stake = k === 'win' ? 'Paul buys the round. 🍹 Nothing added to your tab.' : k === 'lose' ? `Drinks are on you: +$${owe} on your bar tab. 🍹` : `Halved: you split the round, +$${owe} on your bar tab. 🍹`;
+    stake = k === 'win' ? "Paul buys the round. 🍹 It's all on the house anyway." : k === 'lose' ? "Paul wins the round. 🍹 Drinks are on the house, so you owe him bragging rights." : "Halved: you split the bragging rights. 🍹 Drinks are on the house.";
   }
   return `${k === 'win' ? '🏆 ' : ''}${ms.final}${k === 'win' ? '!' : '.'}<br><span class="sub" style="font:600 14px var(--body)">${stake}</span>`;
 }

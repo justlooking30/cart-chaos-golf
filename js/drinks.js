@@ -5,18 +5,18 @@
 /* The full list of drinks Daisy can make. The menu shows 4 of them each day (see drinksOfDay) plus the footlong. alc: contains alcohol. */
 const DRINK_POOL = [
   { name: 'Ice water', price: 0, desc: 'On the house.', line: "Ice water, coming right up. Hydration first, hon!", mix: { liquid: 0xcfe9ff, clear: true, ice: true, garnish: 'lemon' } },
-  { name: 'Fresh lemonade', price: 4, desc: 'Squeezed this morning.', line: 'One lemonade! Fresh squeezed, just for you.', mix: { liquid: 0xfff07a, ice: true, garnish: 'lemon' } },
-  { name: 'Iced tea', price: 4, desc: 'Sweet or unsweet, your call.', line: "Iced tea! I made it sweet. You're welcome.", mix: { liquid: 0x9a5220, ice: true, garnish: 'lemon' } },
-  { name: 'Half & half', price: 5, desc: 'Half iced tea, half lemonade.', line: 'Half tea, half lemonade. A classic choice.', mix: { liquid: 0xd39a3a, ice: true, garnish: 'lemon' } },
-  { name: 'Sports drink', price: 4, desc: 'Your sprint lasts twice as long in your next chase.', perk: 'sprint', line: "Sports drink! You'll need it if you keep hitting it into the trees.", mix: { liquid: 0x3fa9ff, ice: true } },
-  { name: 'Cold brew', price: 5, desc: 'Steady hands: the swing meter moves slower on your next shot.', perk: 'steady', line: 'Cold brew, extra strong. Steady hands now!', mix: { liquid: 0x3a2214, ice: true } },
-  { name: 'Beer', alc: true, price: 7, desc: 'Ice cold, from the bottom of the cooler.', line: 'One cold beer. Pace yourself, champ!', mix: { liquid: 0xe3a52a, ice: false } },
-  { name: 'Hard seltzer', alc: true, price: 7, desc: 'Lime, naturally.', line: 'Lime seltzer! Ooh, fancy.', mix: { liquid: 0xeef8dc, clear: true, ice: true, garnish: 'lime' } },
-  { name: "Daisy's Special: Cart Path Cooler", alc: true, price: 10, desc: 'Her own recipe: watermelon, cucumber, honey-lime, a splash of gin and soda, with fresh mint.', line: "My Cart Path Cooler! Watermelon, cucumber and a little gin. I invented it myself.", mix: { liquid: 0xff6f8a, ice: true, garnish: 'mint' } },
-  { name: 'Transfusion', alc: true, price: 9, desc: 'Vodka, grape juice, ginger ale and a squeeze of lime.', line: 'A Transfusion! Vodka, grape and ginger ale. The back nine favorite.', mix: { liquid: 0x8e3f86, ice: true, garnish: 'lime' } },
-  { name: 'Virgin Transfusion', price: 5, desc: 'Grape juice, ginger ale and lime. No vodka.', line: 'Virgin Transfusion! All the grape, none of the vodka.', mix: { liquid: 0x9a4a90, ice: true, garnish: 'lime' } },
+  { name: 'Fresh lemonade', price: 0, desc: 'Squeezed this morning.', line: 'One lemonade! Fresh squeezed, just for you.', mix: { liquid: 0xfff07a, ice: true, garnish: 'lemon' } },
+  { name: 'Iced tea', price: 0, desc: 'Sweet or unsweet, your call.', line: "Iced tea! I made it sweet. You're welcome.", mix: { liquid: 0x9a5220, ice: true, garnish: 'lemon' } },
+  { name: 'Half & half', price: 0, desc: 'Half iced tea, half lemonade.', line: 'Half tea, half lemonade. A classic choice.', mix: { liquid: 0xd39a3a, ice: true, garnish: 'lemon' } },
+  { name: 'Sports drink', price: 0, desc: 'Your sprint lasts twice as long in your next chase.', perk: 'sprint', line: "Sports drink! You'll need it if you keep hitting it into the trees.", mix: { liquid: 0x3fa9ff, ice: true } },
+  { name: 'Cold brew', price: 0, desc: 'Steady hands: the swing meter moves slower on your next shot.', perk: 'steady', line: 'Cold brew, extra strong. Steady hands now!', mix: { liquid: 0x3a2214, ice: true } },
+  { name: 'Beer', alc: true, price: 0, desc: 'Ice cold, from the bottom of the cooler.', line: 'One cold beer. Pace yourself, champ!', mix: { liquid: 0xe3a52a, ice: false } },
+  { name: 'Hard seltzer', alc: true, price: 0, desc: 'Lime, naturally.', line: 'Lime seltzer! Ooh, fancy.', mix: { liquid: 0xeef8dc, clear: true, ice: true, garnish: 'lime' } },
+  { name: "Daisy's Special: Cart Path Cooler", alc: true, price: 0, desc: 'Her own recipe: watermelon, cucumber, honey-lime, a splash of gin and soda, with fresh mint.', line: "My Cart Path Cooler! Watermelon, cucumber and a little gin. I invented it myself.", mix: { liquid: 0xff6f8a, ice: true, garnish: 'mint' } },
+  { name: 'Transfusion', alc: true, price: 0, desc: 'Vodka, grape juice, ginger ale and a squeeze of lime.', line: 'A Transfusion! Vodka, grape and ginger ale. The back nine favorite.', mix: { liquid: 0x8e3f86, ice: true, garnish: 'lime' } },
+  { name: 'Virgin Transfusion', price: 0, desc: 'Grape juice, ginger ale and lime. No vodka.', line: 'Virgin Transfusion! All the grape, none of the vodka.', mix: { liquid: 0x9a4a90, ice: true, garnish: 'lime' } },
 ];
-const FOOTLONG = { name: 'Footlong hot dog', price: 8, desc: 'A full twelve inches. Mustard already on it.', line: "One footlong! A full twelve inches, mustard's already on it." };
+const FOOTLONG = { name: 'Footlong hot dog', price: 0, desc: 'A full twelve inches. Mustard already on it.', line: "One footlong! A full twelve inches, mustard's already on it." };
 /* Cigars are not on the menu: when alcohol & cigars is on, Daisy sometimes offers one after an alcoholic drink (cigarOfferGate). */
 const CIGARS = [
   { name: 'Cigar', alc: true, price: 8, desc: 'A mild one from her cedar box. She can light it for you.', line: 'One cigar, from the cedar box.', cigar: true },
@@ -56,7 +56,7 @@ function showDrinkMenu() {
   DRINKS.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button';
     const nm = document.createElement('b'); nm.textContent = `${i + 1}. ` + d.name;
-    const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = d.price ? '$' + d.price : 'free';
+    const pr = document.createElement('span'); pr.className = 'price'; pr.textContent = d.price ? '$' + d.price : 'On the house';
     const ef = document.createElement('span'); ef.className = 'eff'; ef.textContent = d.desc;
     b.append(pr, nm, ef); b.onclick = () => chooseDrink(d); list.appendChild(b);
   });
@@ -77,17 +77,17 @@ function openDrinks() {
   startEncounter('order', pick(['What can I get you, hon?', 'Somebody order a drink? What sounds good?', 'Cart girl at your service! What are we having?', ...(drinksOfDay(dateKey(), ADULT.alcohol).some(d => /Special/.test(d.name)) ? MIX_LINES.greet : [])]));
 }
 function chooseDrink(d) {
-  hideDrinkMenu(); dmgDrink(d); G.tab += d.price; if (d.perk) G.perks[d.perk] = true; sfx.cheer();
+  hideDrinkMenu(); dmgDrink(d); if (d.price) G.tab += d.price; else G.served++; /* food and drink are on the house; only a cigar is still charged */ if (d.perk) G.perks[d.perk] = true; sfx.cheer();
   const made = !!(d.mix || d.cigar);
   MIX.offer = ADULT.alcohol && !!d.alc && !d.cigar && Math.random() < OFFER_CHANCE; // after the handover she may offer a cigar
   if (G.state === 'drive') {
-    say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.4);
+    say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · on the house'), d.perk ? d.desc : '', 2.4);
     const after = () => cigarOfferDrive(); // Free Drive: once the drink has been handed over she may offer a cigar
     if (made) startMix(d, () => { if (!serveBegin(null, after)) { DRV.serveT = 2.4; setTimeout(after, 3000); } }); else { DRV.serveT = 2.4; setTimeout(after, 3000); } // on foot when parked (see serveBegin), else across from the seat
     return;
   }
   if (G.enc && G.enc.type === 'order') {
-    const e = G.enc; e.t = 0; e.foot = undefined; e.offered = !!d.cigar || !MIX.offer; say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · free'), d.perk ? d.desc : '', 2.6);
+    const e = G.enc; e.t = 0; e.foot = undefined; e.offered = !!d.cigar || !MIX.offer; say(d.line, 3); showMsg(d.name + (d.price ? ` · $${d.price}` : ' · on the house'), d.perk ? d.desc : '', 2.6);
     if (made) { e.phase = 'mix'; startMix(d, () => { if (G.enc === e) { e.phase = 'serve'; e.t = 0; } }); } else e.phase = 'serve';
   }
 }

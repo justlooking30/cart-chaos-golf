@@ -4,10 +4,12 @@
 
 const FAM_KEEP = new WeakMap(); // object -> { key: its Full chaos value }: kept per object, since several objects share keys like 'desc' and 'line'
 function famSwap(obj, key, famVal) { let k = FAM_KEEP.get(obj); if (!k) FAM_KEEP.set(obj, k = {}); if (!(key in k)) k[key] = obj[key]; obj[key] = k[key]; if (famOn() && famVal !== undefined) obj[key] = famVal; }
-// Family mode has no bar: the running total of what she has served is the "Snack tab"
-const tabName = lower => famOn() ? (lower ? 'your snack tab' : 'Snack tab') : (lower ? 'your tab' : 'Bar tab');
+// Food and drink are on the house (members' privileges): the HUD counts what she has served, "Drinks 3" in Classic and "Snacks 3" in Family.
+// (only a cigar, Classic, is still charged: G.tab holds that small total)
+const tabName = () => famOn() ? 'Snacks' : 'Drinks';
+const tabText = () => (G.served || 0) + (G.tab > 0 ? ` · cigars $${G.tab}` : '');
 function famApply() {
-  { const a = $('tabLbl'), b = $('menuTab'); if (a) a.textContent = tabName(); if (b) b.textContent = tabName(true); }
+  { const a = $('tabLbl'); if (a) a.textContent = tabName(); }
   document.body.classList.toggle('family', famOn());
   for (const k of Object.keys(FAMILY_LINES)) famSwap(LINES, k, FAMILY_LINES[k]);
   famSwap(FOOTLONG, 'desc', FAMILY_FOOTLONG.desc); famSwap(FOOTLONG, 'line', FAMILY_FOOTLONG.line);
@@ -19,14 +21,6 @@ function famApply() {
   if (famOn() && typeof ensureFamilyModel === 'function') ensureFamilyModel();
   else if (!famOn() && typeof ensureDaisyModel === 'function') ensureDaisyModel(); // Family loads her everyday outfit last: make sure it is on its way when Classic is picked
   if (typeof daisyOutfit === 'function') daisyOutfit();
-}
-// The drink menu's "goes on your tab" wording is fixed up after every showDrinkMenu (whichever code path built the text), so it can never lag behind the mode
-{
-  const show = showDrinkMenu;
-  showDrinkMenu = function () {
-    show(); const sub = document.querySelector('#drinkMenu .sub'); if (!sub) return;
-    const w = document.createTreeWalker(sub, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeValue = n.nodeValue.replace(/your (snack )?tab/, tabName(true));
-  };
 }
 // first launch: nothing stored yet, so ask before the first game
 {
