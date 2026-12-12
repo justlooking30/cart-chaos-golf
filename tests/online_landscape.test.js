@@ -44,6 +44,10 @@ const CHECK = ([sel, mode]) => { // sel: panel selector; mode 'top' = scrolled t
   return bad;
 };
 const chk = async (p, sel) => { await sleep(450); return [...await E(p, CHECK, [sel, 'bottom']), ...await E(p, CHECK, [sel, 'top'])]; };
+// first view (nothing scrolled): on a short landscape screen the Course / Round / Level rows, both players and every button are whole in the panel, with no scrolling to find them (#176)
+const FIT = () => { const panel = document.querySelector('#onlSheet .panel'); panel.scrollTop = 0; const pr = panel.getBoundingClientRect(), cut = [], bot = Math.min(pr.bottom, innerHeight) - 2;
+  for (const el of panel.querySelectorAll('.segRow, .onlPlayer, .onlFoot button, .onlStatus:not(:empty), .onlHint')) { const r = el.getBoundingClientRect(); if (r.width < 2) continue; if (r.bottom > bot || r.top < pr.top - 1) cut.push((el.id || el.className || el.textContent).toString().slice(0, 16) + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom) + ' of ' + Math.round(bot)); }
+  return cut; };
 const shot = async (p, name) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive: true }); await p.page.screenshot({ path: path.join(SHOT, PFX + name + '.png') }); } };
 
 async function lobbyCase(vw, ts) {
@@ -59,6 +63,7 @@ async function lobbyCase(vw, ts) {
     const must = await E(p, () => { const sh = document.querySelector('#onlSheet'); const vis = s => { const e = sh.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }; return ['#onlPlayers', '#onlReady', '#onlClose', '.onlHint', '.onlRdy', '.seg'].filter(s => !vis(s)); });
     ok(`${label}: ${who} sees the player list, status, hint, settings and buttons`, !must.length, must);
   }
+  if (VIEWS[vw][1] <= 520) for (const [who, p] of [['host', host], ['guest', guest]]) { const cut = await E(p, FIT); ok(`${label}: ${who} first view (nothing scrolled) shows both players, Course, Round, Level and every button whole`, !cut.length, cut); }
   await shot(host, `lobby-host-${vw}-${ts}`); await shot(guest, `lobby-guest-${vw}-${ts}`);
   await guest.page.click('#onlReady'); await host.page.click('#onlReady'); await waitF(host, () => !document.getElementById('onlStart').disabled);
   for (const [who, p] of [['host', host], ['guest', guest]]) { bad = await chk(p, '#onlSheet .panel'); ok(`${label}: ${who} both ready has no overlap or clipping`, !bad.length, bad); }
@@ -86,6 +91,9 @@ async function finalCase(vw, ts) {
     ok(`${label}: card text sits above its buttons, nothing overlaps or clips`, !bad.length, bad);
     const txt = await E(p, () => { const c = document.querySelector('#card .cardScroll'), b = document.querySelector('#card .panel .go'); const s = c.querySelector('p.match'); if (!s) return 'noline'; c.scrollTop = 0; const r = s.getBoundingClientRect(), br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); return (r.bottom <= cr.bottom + 1 && r.top >= cr.top - 1 && r.bottom <= br.top + 1) ? '' : 'result line not fully visible above the buttons ' + [r.top, r.bottom, cr.top, cr.bottom, br.top].map(Math.round); });
     ok(`${label}: the result line is visible without scrolling, above the buttons`, txt === '', txt);
+    const fin = await E(p, () => { const pn = document.querySelector('#card .panel'), a = (getComputedStyle(pn).backgroundColor.match(/[\d.]+/g) || []).map(Number), sc = document.querySelector('#card .cardScroll'); sc.scrollTop = 0; const tot = [...sc.querySelectorAll('table.sc tr')].pop().cells[2].getBoundingClientRect(), c = sc.getBoundingClientRect(); return { alpha: a.length > 3 ? a[3] : 1, totalIn: tot.bottom <= c.bottom + 1 && tot.top >= c.top - 1, short: innerHeight <= 520 && innerWidth > innerHeight }; });
+    ok(`${label}: the card is opaque (the message behind never shows through)`, fin.alpha >= .97, fin);
+    if (fin.short) ok(`${label}: the Total row is in view without scrolling`, fin.totalIn, fin);
     if (['win', 'tie'].includes(kind) && role === 'guest' || kind === 'left' && role === 'host') await shot(p, `final-${LEN}-${kind}-${role}-${vw}-${ts}`);
   }
   await p.ctx.close();

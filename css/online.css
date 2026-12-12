@@ -69,3 +69,16 @@ body.onlWatch #tr, body.onlWatch #bagBtn, body.onlWatch #bagPanel, body.onlWatch
   #onlSheet .onlLobby .segRow { margin: 4px 0; }
   #onlSheet .onlLobby .onlStatus { margin: 2px 0 0; }
 }
+
+/* #176 follow-up, short landscape: Course, Round and Level and every button are whole in the first view (no scrolling to find the level);
+   a scroll fade is the safety net where a panel can still scroll */
+@media (orientation: landscape) and (max-height: 520px) {
+  #onlSheet .onlLobby .onlMain > p.sub:not(.onlStatus) { display: none; }                    /* the long "you choose…" hint */
+  #onlSheet .onlLobby .onlCodeBox { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 12px; }
+  #onlSheet .onlLobby .onlCode { font-size: calc(22px * var(--ts, 1)); }
+  #onlSheet .onlLobby .onlPlayers { grid-template-columns: repeat(2, minmax(0, 1fr)); }       /* host and guest side by side */
+  #onlSheet .onlLobby .onlPlayer { padding: 4px 8px; }
+  #onlSheet .onlLobby .onlStatus { min-height: 0; margin: 0; }
+  #onlSheet .onlLobby .segRow { margin: 3px 0; }
+  #onlSheet .panel:has(.onlLobby) { background: linear-gradient(#122c1e 30%, rgba(18,44,30,0)) 0 0 / 100% 22px no-repeat local, linear-gradient(rgba(18,44,30,0), #122c1e 70%) 0 100% / 100% 22px no-repeat local, linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,0)) 0 0 / 100% 10px no-repeat scroll, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.5)) 0 100% / 100% 14px no-repeat scroll, var(--panel); }
+}
