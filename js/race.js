@@ -42,19 +42,10 @@ function raceLoadFigModel(f) { // a second copy of the character model (the base
   };
   document.head.appendChild(s);
 }
-function raceRecolour(root, id) { // Flo's racing look on Daisy's model: a hot-pink jacket, dark shorts, a visor in her colour. Paul keeps his own clothes.
-  if (id !== 'flo') return;
-  root.traverse(o => {
-    if (!o.isMesh) return; const m = o.material, n = (m && m.name) || ''; let col = null;
-    if (/ponytail|hair/i.test(n)) col = 0x6a2418; else if (/tank|top|shirt/i.test(n)) col = 0xff5f8a; else if (/pleated|skirt/i.test(n)) col = 0x2a2d3a; else if (/tennis|shoe/i.test(n)) col = 0xf4f4f4; else if (/visor|cap/i.test(n)) col = 0xff5f8a;
-    if (col == null) return; o.material = m.clone(); o.material.map = null; o.material.color.setHex(col).convertSRGBToLinear(); o.material.needsUpdate = true;
-  });
-}
+function raceRecolour(root, id) { if (id === 'flo' && typeof siRecolour === 'function') siRecolour(root, 'flo', true); } // Flo keeps the look she already has (js/isleplay.js): her teal hibiscus top, orange skirt, red hair. Paul keeps his own clothes.
 function raceMakeFig(r) {
   const isPaul = r.id === 'paul', fig = isPaul ? makeGuy() : makeGirl(); fig.visible = false; fig.userData.standing = false;
-  if (!isPaul) { // a racing visor in her cart colour over the stand-in's own visor, and a number-plate-pink jacket on the stand-in
-    fig.userData.body.forEach(o => { if (o.material && o.material.color && o.material.color.getHex() === new THREE.Color(0xd8586e).getHex()) o.material = o.material.clone(), o.material.color.setHex(0xff5f8a); });
-  }
+  if (!isPaul && typeof siHairFlower === 'function') fig.userData.head.add(siHairFlower()); // her hibiscus, as everywhere else she appears
   const cfg = Object.assign({}, isPaul ? PAUL : DAISY, { glb: null, modelRequested: false, std: null });
   const f = { id: r.id, fig, cfg, ready: false, loading: false }; raceLoadFigModel(f); return f;
 }
@@ -86,6 +77,11 @@ function raceRegistryColliders() { // worker 55's shared registry of fixed struc
   const list = reg && (typeof reg.list === 'function' ? reg.list() : Array.isArray(reg) ? reg : reg.items);
   return Array.isArray(list) ? raceNormColliders(list) : [];
 }
+function raceSolidColliders() { // js/solid.js (worker 55's shared registry): SOLID.all holds circles (k 0: x, z, r) and boxes (k 1: x, z, hu, hv, sa, ca) with absolute y0 / y1
+  if (typeof SOLID === 'undefined' || !SOLID || !Array.isArray(SOLID.all)) return [];
+  return SOLID.all.map(c => { const y0 = c.y0 > -1e8 ? c.y0 : heightAt(c.x, c.z) - .2, y1 = c.y1 < 1e8 ? c.y1 : y0 + 4, h = Math.min(8, Math.max(.4, y1 - y0));
+    return c.k === 1 ? { type: 'box', x: c.x, z: c.z, y: y0, hx: c.hv, hy: h / 2, hz: c.hu, yaw: Math.atan2(c.sa, c.ca), kind: 'structure' } : { type: 'cyl', x: c.x, z: c.z, y: y0, r: c.r, h, kind: 'structure' }; });
+}
 function raceNormColliders(list) { // accept {kind|type: 'cyl'|'circle'|'box'|'rect', x, z, r | w/d/hx/hz, y, h}
   const out = []; for (const o of list) { if (!o || !isFinite(o.x) || !isFinite(o.z)) continue; const y = o.y != null ? o.y : heightAt(o.x, o.z), ty = o.type || o.kind;
     if (/box|rect/.test(ty)) out.push({ type: 'box', x: o.x, z: o.z, y, hx: o.hx || (o.w || 2) / 2, hy: o.hy || (o.h || 2) / 2, hz: o.hz || (o.d || 2) / 2, yaw: o.yaw || o.rot || 0, kind: 'structure' });
@@ -103,7 +99,7 @@ function raceBuildWorld() {
     let near = false; for (let i = 0; i < P.n; i += 4) if (Math.abs(P.x[i] - t.x) < 16 && Math.abs(P.z[i] - t.z) < 16) { near = true; break; }
     if (near) { rpAddStatic({ type: 'cyl', x: t.x, z: t.z, y: t.y, r: Math.max(.5, t.tr), h: 6, kind: 'tree' }); nt++; }
   }
-  RACE.nTrees = nt; RACE.nRegistry = rpAddColliders(raceRegistryColliders());
+  RACE.nTrees = nt; RACE.nRegistry = rpAddColliders(raceRegistryColliders().concat(raceSolidColliders()));
   // curbs on the inside of the three sharpest corners: a low raised kerb you can catch a wheel on
   const peaks = []; for (let i = 0; i < P.n; i++) { const k = Math.abs(P.kap[i]); let isMax = k > .018; for (let j = -12; j <= 12 && isMax; j++) if (Math.abs(P.kap[(i + j + P.n) % P.n]) > k) isMax = false; if (isMax) peaks.push(i); }
   RACE.curbs = []; for (const i of peaks.slice(0, 5)) {

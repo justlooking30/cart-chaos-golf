@@ -16,10 +16,10 @@ const RACE_HOLE = {
     [0, 96, 5, .55, true], [150, 190, 5, .5, true], [135, 40, 5, .5, true],                               // three low bumps: a little air, no more
   ],
 };
-/* The rivals. Paul: calm, dry. Flo: Daisy's cheerful sister from the island (js/isleplay.js), here as a competitive driver in a racing look of her own (pink jacket, dark shorts, visor) and her own cart. A cartoon: nobody real. */
+/* The rivals. Paul: calm, dry. Flo: Daisy's cheerful sister from the island (js/isleplay.js), here as a competitive driver with her usual look (teal hibiscus top, orange skirt, hibiscus in her hair) and a cart in her red-orange. A cartoon: nobody real. */
 const RACERS = [
   { id: 'paul', name: 'Paul', short: 'PAUL', cart: 0x2f5da8, accent: '#2f5da8', skill: .93, aggr: .45, grid: [2.3, -4.5], sound: 'paul' },
-  { id: 'flo', name: 'Flo', short: 'FLO', cart: 0xff5f8a, accent: '#ff5f8a', skill: .97, aggr: .8, grid: [-2.3, -9], sound: 'flo' },
+  { id: 'flo', name: 'Flo', short: 'FLO', cart: 0xc4452a, accent: '#c4452a', skill: .97, aggr: .8, grid: [-2.3, -9], sound: 'flo' },
 ];
 /* Lines: RACE_LINES[who][event] is what they say in Classic; RACE_LINES_FAM[who][event] is the toned-down set for Family mode (any event missing there uses the Classic one). Every one is recorded
    (voices/voice-race.js: Kokoro-82M, see tools/build_race_voice.py, which reads tools/race_lines.json, dumped from this table by tools/dump_race_lines.js). Events:
