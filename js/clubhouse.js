@@ -229,9 +229,10 @@ function clubUpdate() { // main.js, every frame: near / far versions by distance
   const d = Math.hypot(cam.pos.x - CLUB.cx, cam.pos.z - CLUB.cz), k = d < 150 ? (d < 100 && !LOWQ ? 'full' : 'near') : 'far'; if (k === CLUB.lod) return; CLUB.lod = k;
   g.lod.near.forEach(m => { m.visible = k !== 'far'; }); g.lod.hi.forEach(m => { m.visible = k === 'full'; }); g.lod.far.forEach(m => { m.visible = k === 'far'; });
 }
-function clubWanted(i, opts = {}) { // Cliffside's first tee only (hole 1 and the quick Warm-Up); never Free Drive (it has its own open runway: tests/flight_regression.js drives 120 mph straight back from the start), the range, the island or the secret holes
-  if (opts.range || opts.isle || G.volc || G.secret) return false;
-  if (opts.drive || G.course !== 'coast' || i !== 0) return false;
+function clubWanted(i, opts = {}) { // behind hole 1 and hole 10 of the one course (the first tee of Front 9 / Full 18, and of Back 9, where Cliffside begins) and the quick Warm-Up; never Free Drive (it has its own open runway: tests/flight_regression.js drives 120 mph straight back from the start), the range, the island or the secret holes. A stopgap until the shared clubhouse (#195) decides where it stands
+  if (opts.range || opts.isle || G.volc || G.secret || opts.drive) return false;
+  const abs = G.quick || G.len === 'quick' ? HOLES.length : G.len === 'quickp' ? 0 : NEW_LENS[G.len] ? roundOff() + i : (G.course === 'coast' ? HOLES.length + i : i);
+  if (abs !== 0 && abs !== HOLES.length) return false;
   clubPlan(); return true;
 }
 function clubDispose() { // loadHole disposes the geometries it finds in holeGroup; reset the bookkeeping (the model's own geometry is kept for the next hole: it hangs off the scene, not the hole)

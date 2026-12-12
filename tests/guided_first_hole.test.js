@@ -155,7 +155,7 @@ async function scenario(browser, view, scen) {
   } else {
     await finishHole(page); await toMenu(page);
   }
-  ok(await page.evaluate(() => /You're ready/.test(document.getElementById('cardBody').innerText) && ['Play a round', 'Daily Challenge', 'Free Drive', 'Driving Range', 'Settings', 'Text size', 'Round options'].every(s => document.getElementById('cardBody').innerText.includes(s))), `${tag}: "You're ready" card lists the four choices and Settings`);
+  ok(await page.evaluate(() => /You're ready/.test(document.getElementById('cardBody').innerText) && ['Play a round', 'Daily Challenge', 'Free Drive', 'Driving Range', 'Settings', 'Text size', 'Level'].every(s => document.getElementById('cardBody').innerText.includes(s))), `${tag}: "You're ready" card lists the four choices and Settings`);
   ok(await page.evaluate(() => { const r = document.querySelector('#card .panel').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }) || view === 'landscape' || view === 'iphoneSE', `${tag}: ready card fits the screen`);
   await shot(page, view, mode, '12-ready');
   ok(await page.evaluate(() => localStorage.getItem('ccg-guided') === 'done'), `${tag}: flag stored`);

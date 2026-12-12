@@ -5,6 +5,7 @@ function setTextSize(key, save = true) {
   if (!Object.prototype.hasOwnProperty.call(TEXT_SIZES, key)) key = 'normal';
   document.documentElement.style.setProperty('--ts', TEXT_SIZES[key]); document.documentElement.dataset.textSize = key;
   document.querySelectorAll('.tsBtn').forEach(b => { const on = b.dataset.ts === key; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  if (typeof sheetMoreAll === 'function') requestAnimationFrame(sheetMoreAll); // the list grows with the text: refresh the "more below" fade
   if (save) { try { localStorage.setItem('ccg-textsize', key); } catch (e) {} }
 }
 {
