@@ -591,7 +591,7 @@ function loadHole(i, opts = {}) {
     const pine = r() < .35; H.farTrees.push({ x, z, y: 0, tr: .7, cr: pine ? 4 + r() * 2 : 6 + r() * 4, h: pine ? 18 + r() * 8 : 15 + r() * 9, pine, tint: r(), far: true }); H.farTrees[H.farTrees.length - 1].y = heightAt(x, z);
   }
   const club = clubWanted(i, opts); if (club) trees = trees.filter(t => !clubClear(t.x, t.z, 2 + (t.cr || 0) * .4)); // no trees on the clubhouse lawn
-  for (const t of [...trees, ...H.farTrees]) if (!t.solid && !t.invisible) { t.h *= TREE_K; t.cr *= 1.12; t.tr *= 1.2; } // taller, fuller trees (the collision numbers grow with them)
+  for (const t of [...trees, ...H.farTrees]) if (!t.solid && !t.invisible && !t.cover) { t.h *= TREE_K; t.cr *= 1.12; t.tr *= 1.2; } // taller, fuller trees (the collision numbers grow with them; the cliffside cover clumps keep theirs, they are tuned not to cost shots)
   if (H.pin && (H.aim || H.fairway) && !H.drive && !H.range && !H.isle) trees = trees.filter(t => t.solid || t.invisible || !treeHidesStart(t)); // thin out any tall tree that would stand between the default tee camera and the ball or the flag
   buildTrees();
   if (club) clubBuild(holeGroup); // after the trees are drawn: its solid parts join `trees` as circle colliders
