@@ -66,7 +66,7 @@ function frameStep() {
     updateDrive(dt);
   } else if (G.state === 'title') {
     const ct = typeof ENT !== 'undefined' && ENT.camT != null ? ENT.camT : t; // Daisy's entrance (js/entrance.js) holds the camera still while she is parked
-    cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12;
+    if (!clubTitleCam(ct)) { cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12; } // (Cliffside's first hole shows its clubhouse from in front of the tee)
   }
 
   // keep the grass patch centred on whoever is moving
@@ -100,7 +100,7 @@ function frameStep() {
   skyU.time.value = t; skyDome.position.copy(cam.pos);
   mixFollow(dt);
   { // a gentle zoom while Daisy mixes a drink for you on the course
-    const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62);
+    clubUpdate(); const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62);
     if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
   }
   chTick(dt);

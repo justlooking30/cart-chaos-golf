@@ -88,6 +88,16 @@ async function visit(S, label) {
   await S.frames(4); await S.shot('03-flo-and-paul');
   const cs = await S.ev(() => ({ on: SI.on, isle: !!H.isle, st: G.state, flo: SIP.figs && SIP.figs.flo.visible, ip: SIP.figs && SIP.figs.ip.visible, glbF: SIP.figs && SIP.figs.floCfg.glb ? 1 : 0, glbP: SIP.figs && SIP.figs.ipCfg.glb ? 1 : 0 }));
   check(cs.on && cs.isle && cs.st === 'drive' && cs.flo && cs.ip, tag + `landed: the island hole is loaded, Flo and Island Paul are there (${JSON.stringify(cs)})`);
+  { // the palms (issue #182): varied and grouped, not a wall; standing on dry land, clear of the tee, green, Flo, Paul and the cart; instanced with a modest triangle budget
+    const pm = await S.ev(() => { const m = []; scene.traverse(o => { if (o.isInstancedMesh && o.geometry === SI.gear.palm.trunk) m.push(o); }); const o = m.sort((a, b) => b.count - a.count)[0], q = new THREE.Matrix4(), p = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Quaternion(), pts = [];
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, q); q.decompose(p, e, sc); pts.push([p.x, p.z, sc.y / sc.x, heightAt(p.x, p.z)]); }
+      const nn = pts.map((a, i) => Math.min(...pts.map((b, j) => j === i ? 1e9 : Math.hypot(a[0] - b[0], a[1] - b[1])))), mean = nn.reduce((a, b) => a + b, 0) / nn.length, sd = Math.sqrt(nn.reduce((a, b) => a + (b - mean) ** 2, 0) / nn.length), ratios = pts.map(a => a[2]), rm = ratios.reduce((a, b) => a + b, 0) / ratios.length;
+      const keep = [SIP.figs.flo.position, SIP.figs.ip.position, cart.pos].map(v => [v.x, v.z]), bad = pts.filter(a => a[3] < .5 || (Math.abs(a[0]) < 14 && a[1] < H.green[1] + 4) || Math.hypot(a[0] - H.green[0], a[1] - H.green[1]) < H.green[2] + 5 || keep.some(k => Math.hypot(a[0] - k[0], a[1] - k[1]) < 1.5)).length;
+      const tris = (o.geometry.index.count + SI.gear.palm.fronds.index.count) / 3; return { n: o.count, meshes: m.length, cv: sd / mean, ysd: Math.sqrt(ratios.reduce((a, b) => a + (b - rm) ** 2, 0) / ratios.length), bad, tris, instColor: !!o.instanceColor }; });
+    check(pm.n > 40 && pm.n <= 190 && pm.tris <= 1300, tag + `palms stay instanced with a modest budget (${pm.n} palms, ${Math.round(pm.tris)} triangles each)`);
+    check(pm.cv > .45 && pm.ysd > .08 && pm.instColor, tag + `palms are varied and grouped, not evenly spaced (gap variation ${pm.cv.toFixed(2)}, height variation ${pm.ysd.toFixed(2)})`);
+    check(pm.bad === 0, tag + `no palm in water, on the tee corridor or green, or on Flo, Paul or the cart (${pm.bad} bad)`);
+  }
   check(cs.glbF === 1 && cs.glbP === 1, tag + 'Flo and Island Paul use the character models (Daisy and Paul rigs, recoloured)');
   const said = await S.ev(() => ({ b: bubble.text, who: SIP.who })); check(/Aloha|Flo|lagoon/i.test(said.b) && /Flo|Paul/.test(said.who), tag + `Flo and Island Paul speak (${said.who}: ${said.b})`);
   // the welcome: you have stepped out of the cart, and Flo and Island Paul are on screen, face-on, with nothing between you and them

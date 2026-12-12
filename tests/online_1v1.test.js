@@ -532,6 +532,33 @@ async function reach() { // the shot limit must never reject a real shot: every 
   noErr('reach', [p]); await closeAll([p]);
 }
 
+async function spinreach() { // backspin (#179): a big seeded sweep of honest shots (every club, any lie, any swing, any aim, real wind) through the real physics, each asked of onlShotOk. 0 false rejects; no spin shot comes back farther than it was hit.
+  const bus = new Bus(), p = await player(bus, 'S');
+  const r = await E(p, () => {
+    let seed = 179; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const savedStop = ballStop; let cap = null; ballStop = function (res) { cap = res; };
+    const r2 = v => Math.round(v * 100) / 100, bad = [], hist = { n: 0, spun: 0, backs: 0, maxBack: 0 };
+    for (const course of ['coast', 'parkland']) for (const diff of ['easy', 'normal', 'pro']) for (let hi = 0; hi < 9; hi++) {
+      G.course = course; G.len = 'full9'; G.diff = diff; G.hole = hi; loadHole(hi); holeEnv(course, hi);
+      for (let it = 0; it < 80; it++) {
+      let x, z, sf, tries = 0; do { const a = rnd() * Math.PI * 2, rad = rnd() < .5 ? rnd() * 45 : rnd() * 260; const q = rnd() < .5 ? [H.pin[0], H.pin[1]] : (H.fairway && H.fairway.length ? H.fairway[Math.floor(rnd() * H.fairway.length)] : [0, 0]);
+        x = q[0] + Math.cos(a) * rad; z = q[1] + Math.sin(a) * rad; sf = surfAt(x, z); } while ((sf === 'water' || sf === 'ob') && ++tries < 40); if (sf === 'water' || sf === 'ob') continue;
+      const club = Math.floor(rnd() * PUTTER), pw = rnd() < .3 ? 1 : .05 + rnd() * .95, acc = rnd() < .4 ? 0 : (rnd() * 2 - 1) * (rnd() < .5 ? .3 : 1);
+      G.ball.set(x, heightAt(x, z) + BALL_R, z); G.club = club; G.strokes = 0; G.aimYaw = yawTo(H.pin[0] - x, H.pin[1] - z) + (rnd() - .5) * .8; cap = null; G.perks.steady = false; hit(pw, acc);
+      const sp0 = G.sim.spin; for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
+      const sim = G.sim, M = { set: { course, len: 'full9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
+      const to = [r2(G.ball.x), r2(G.ball.z)], pen = cap === 'water' || cap === 'ob' ? 1 : 0;
+      hist.n++; if (sp0 > .3) hist.spun++; if (sim.back > .3) hist.backs++; hist.maxBack = Math.max(hist.maxBack, sim.back || 0);
+      if (!onlShotOk(M, 'h', { hole: hi, n: 0, st: 1 + pen, from: [r2(x), r2(z)], to, end: to, club, pw, yaw: G.aimYaw, res: cap })) bad.push({ c: course[0], d: diff[0], h: hi, club, pw: r2(pw), acc: r2(acc), res: cap, surf: sf, dist: Math.round(Math.hypot(to[0] - x, to[1] - z)) });
+      }
+    }
+    ballStop = savedStop; return { hist, bad: bad.slice(0, 8), nbad: bad.length };
+  });
+  ok(`spinreach: ${r.hist.n} seeded honest shots (${r.hist.spun} with real spin, ${r.hist.backs} that backed up) all pass the shot check, 0 false rejects`, r.nbad === 0 && r.hist.n > 3500 && r.hist.backs > 20, r);
+  ok(`spinreach: no ball spins back more than the cap (${r.hist.maxBack.toFixed(2)} yd)`, r.hist.maxBack <= 4.5 + 1e-6, r.hist);
+  noErr('spinreach', [p]); await closeAll([p]);
+}
+
 async function resync() { // a rejected shot never locks the match: the shooter goes back to the last agreed spot and plays on
   for (const side of (process.env.SIDE ? [process.env.SIDE] : ['guest', 'host'])) {
     const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
@@ -551,7 +578,7 @@ async function resync() { // a rejected shot never locks the match: the shooter 
 async function main() {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, kick, ux, reach, resync, layout };
+  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, hostile, family, rematch, redteam, kick, ux, reach, spinreach, resync, layout };
   const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SECTIONS);
   for (const k of want) { console.log('--- ' + k); try { await SECTIONS[k](); } catch (e) { fails++; console.log('FAIL ' + k + ' threw ' + (e && e.stack || e)); } }
   await browser.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
