@@ -288,6 +288,64 @@ async function Hfinal() {
 }
 const onlParMax = M => 4 + 8; // par + 8 is the largest stroke count a record can hold
 
+// ---- reload races and the resend path (#196 / PR #200) ----
+const H1v1 = require('./online_1v1.test.js'), { reloadKeepStorage } = require('./lib');
+const lookTo = async (ps, cond, ms = 150000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await cond()) return true; for (const p of ps) await E(p, H1v1.STEP); await sleep(40); } return false; };
+const finalCard = p => E(p, () => !!document.getElementById('cardLeave') && !document.getElementById('card').classList.contains('hidden'));
+const bothFinalCard = async ps => (await Promise.all(ps.map(finalCard))).every(Boolean);
+async function rejoin(p) { await p.page.evaluate(() => { const r = __golf.renderer; r.__orig = r.__orig || r.render.bind(r); r.render = () => {}; }); await waitF(p, () => window.__golf && ONL.avail === 'ok');
+  if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlRejoin', { timeout: 20000 }); await p.page.click('#onlRejoin'); }
+async function reloadAndRejoin(p) { await reloadKeepStorage(p.page); await rejoin(p); }
+const recordsMatch = async ps => { const [a, b] = await Promise.all(ps.map(snap)); return a.phase === 'over' && JSON.stringify(a.sc) === JSON.stringify(b.sc) && JSON.stringify(a.st) === JSON.stringify(b.st); };
+const finishAndCheck = async (L, ps) => { const done = await lookTo(ps, () => bothFinalCard(ps), 300000); ok(`${L}: the match still reaches the final card on both pages`, done); if (done) ok(`${L}: and the two records are identical`, await recordsMatch(ps), await Promise.all(ps.map(snap))); ok(`${L}: no JS errors`, ps.every(p => !p.errors.length), ps.map(p => p.errors)); };
+
+async function Ireload() {
+  console.log('I. reloads at other moments, and the resend path under attack');
+  // I1: the guest reloads while its ball is in the air (the shot never gets reported)
+  { const bus = new Bus(), { host, guest } = await startMatch(bus, 'Sam', 'Kim'); await H1v1.setBrowser; const ps = [host, guest];
+    const air = await lookTo(ps, () => E(guest, () => G.state === 'flight'), 120000); ok('I1 setup: the guest is in flight', air);
+    if (air) { await reloadAndRejoin(guest); await finishAndCheck('I1 guest reloads mid-flight', ps); }
+    for (const p of ps) await p.ctx.close(); }
+  // I2: the host reloads right as the guest's hole-out is reported (hole end)
+  { const bus = new Bus(), { host, guest } = await startMatch(bus, 'Sam', 'Kim'); const ps = [host, guest];
+    const holed = await lookTo(ps, () => E(guest, () => ONL.M.done.g || ONL.M.done.h || ONL.M.phase === 'over'), 200000); ok('I2 setup: a player has just holed out', holed);
+    if (holed && !(await bothFinalCard(ps))) { await reloadAndRejoin(host); await finishAndCheck('I2 host reloads at hole end', ps); } else if (holed) ok('I2: (the match was already over when the reload came; covered by I4)', true);
+    for (const p of ps) await p.ctx.close(); }
+  // I3: both reload at the same moment, both aiming
+  { const bus = new Bus(), { host, guest } = await startMatch(bus, 'Sam', 'Kim'); const ps = [host, guest];
+    const mid = await lookTo(ps, () => E(guest, () => ONL.M.st.h >= 1 && ONL.M.st.g >= 1 && ONL.M.phase === 'play' && G.state === 'aim'), 200000); ok('I3 setup: both have played a shot', mid);
+    if (mid) { await Promise.all([reloadKeepStorage(host.page), reloadKeepStorage(guest.page)]); await rejoin(host); await rejoin(guest); await finishAndCheck('I3 both reload together', ps); }
+    for (const p of ps) await p.ctx.close(); }
+  // I4: reloads at the final card, host then guest
+  { const bus = new Bus(), { host, guest } = await startMatch(bus, 'Sam', 'Kim'); const ps = [host, guest];
+    const fin = await lookTo(ps, () => bothFinalCard(ps), 300000); ok('I4 setup: both on the final card', fin);
+    if (fin) { await reloadKeepStorage(host.page); await waitF(host, () => window.__golf && ONL.avail === 'ok'); await sleep(1500);
+      const h = await E(host, () => ({ st: G.state, role: ONL.role, hasRejoin: !!document.querySelector('#onlRejoin'), saved: !!ONL.saved })); ok('I4: a reloaded host after the match is over is not stuck (title or a card, no half-restored match)', h.st === 'title' || h.st === 'card', h);
+      await reloadKeepStorage(guest.page); await waitF(guest, () => window.__golf && ONL.avail === 'ok'); await sleep(1000); const g = await E(guest, () => ({ st: G.state })); ok('I4: and the guest as well', g.st === 'title' || g.st === 'card', g); }
+    ok('I4: no JS errors', ps.every(p => !p.errors.length), ps.map(p => p.errors)); for (const p of ps) await p.ctx.close(); }
+
+  // I5/I6: the resend path with the real pair; the host is made to lose the guest's shot (topic dropped), then a hostile "host" keeps saying "I lack your shot"
+  { const bus = new Bus(), { host, guest, code } = await startMatch(bus, 'Sam', 'Kim'); const ps = [host, guest];
+    const turn = await lookTo(ps, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === onlMe() && ONL.M.phase === 'play'), 150000); ok('I5 setup: it is the guest\'s turn', turn);
+    if (turn) {
+      bus.dropTopics.add('shot'); await E(guest, H1v1.STEP); let pend = false; for (let k = 0; k < 60 && !pend; k++) { pend = await E(guest, () => !!ONL.pendingShot); if (!pend) { await E(guest, H1v1.STEP); await sleep(150); } }
+      ok('I5 setup: the guest has an unacknowledged shot (the host never got it)', pend);
+      const gM = await snap(guest), hM = await snap(host), mine = gM.st.g; bus.log.length = 0;
+      // a hostile or confused host: the same record number as the guest's, without the shot, 200 times in a burst
+      await E(host, ([seq]) => { for (let i = 0; i < 200; i++) { const m = JSON.parse(JSON.stringify(ONL.M)); m.seq = seq; onlSend('state', { m }); } }, [gM.seq]); await sleep(3500);
+      const resent = bus.log.filter(l => l.topic === 'shot' && l.from === guest.id).length; ok('I5: 200 "I lack your shot" records in a burst make the guest resend at most a few times (one per 1.5 s)', resent <= 4, { resent });
+      // let the shot through: the host applies it once, and repeated resends of the same shot change nothing
+      bus.dropTopics.delete('shot'); await E(guest, () => { ONL.lastShot && onlSend('shot', ONL.lastShot); }); await sleep(800);
+      const h1 = await snap(host); ok('I5: the host applies the resent shot exactly once (strokes ' + h1.st.g + ' = the guest\'s ' + mine + ')', h1.st.g === mine && h1.seq > hM.seq, { h1: h1.st, gM: gM.st });
+      const sent = bus.log.filter(l => l.topic === 'shot' && l.from === guest.id).map(l => l.data); const first = sent[0] || null;
+      await E(guest, () => { for (let i = 0; i < 6; i++) { ONL.lastShot && onlSend('shot', ONL.lastShot); } }); await sleep(800);
+      const h2 = await snap(host); ok('I6: replaying the same shot six more times does not add a stroke or move the ball', JSON.stringify(h2.st) === JSON.stringify(h1.st) && JSON.stringify(h2.ball) === JSON.stringify(h1.ball), { h1: h1.st, h2: h2.st });
+      await E(guest, ([pin]) => { const o = ONL.lastShot; onlSend('shot', Object.assign({}, o, { res: 'holed', end: pin, to: pin, st: o.st })); onlSend('shot', Object.assign({}, o, { n: o.n + 1, st: o.st + 1 })); }, [await E(host, () => onlHolesOf(ONL.M.set)[0].pin)]); await sleep(800);
+      const h3 = await snap(host); ok('I6: a changed copy of the shot (holed in the cup, or one stroke ahead) is not accepted in its place', !h3.done.g && h3.st.g === h1.st.g, { h1: h1.st, h3: h3.st, done: h3.done });
+      void first; }
+    ok('I5/I6: no JS errors', ps.every(p => !p.errors.length), ps.map(p => p.errors)); for (const p of ps) await p.ctx.close(); }
+}
+
 (async () => {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const only = process.argv[2];
@@ -299,5 +357,6 @@ const onlParMax = M => 4 + 8; // par + 8 is the largest stroke count a record ca
   if (!only || only === 'F') await Ffresh();
   if (!only || only === 'G') await Gfive();
   if (!only || only === 'H') await Hfinal();
+  if (!only || only === 'I') { H1v1.setBrowser(browser); await Ireload(); }
   await browser.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
 })();
