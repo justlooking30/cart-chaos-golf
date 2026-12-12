@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/golfmenu.css">
 <link rel="stylesheet" href="css/online.css">
 <link rel="stylesheet" href="css/clubhouse_interior.css">
+<link rel="stylesheet" href="css/race.css">
 </head>
 <body>
 <div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
@@ -182,11 +183,13 @@
     <h3>Characters</h3>
     <p>Daisy and Paul are built with <a href="http://www.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman</a> and the MPFB add-on for Blender. The base body, skeleton, skins, hair, eyes and eyebrows are CC0, from the MakeHuman community, and so is Paul's polo shirt (namuhekam). These clothing assets are licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY</a> and were fitted to the characters (colours adjusted):</p>
     <ul class="credList"><li>Ladies tank 1 (Daisy's top) by Elvaerwyn · CC-BY · <a href="http://www.makehumancommunity.org/node/1447" target="_blank" rel="noopener">source</a></li><li>Ladies sunglass 1 (Daisy's sunglasses) by Elvaerwyn · CC-BY · <a href="http://www.makehumancommunity.org/node/1414" target="_blank" rel="noopener">source</a></li><li>Pleated mini skirt (Daisy's skirt) by MTKnife · CC-BY · <a href="http://www.makehumancommunity.org/node/1961" target="_blank" rel="noopener">source</a></li><li>Sun visor / sports visor (Daisy's visor) by punkduck · CC-BY · <a href="http://www.makehumancommunity.org/node/694" target="_blank" rel="noopener">source</a></li><li>Tennis shoes (Daisy's and Paul's shoes) by punkduck · CC-BY · <a href="http://www.makehumancommunity.org/node/748" target="_blank" rel="noopener">source</a></li><li>Male trouser short 2 (Paul's shorts) by Elvaerwyn · CC-BY · <a href="http://www.makehumancommunity.org/node/1806" target="_blank" rel="noopener">source</a></li></ul>
+    <p>Flo, the Cart Race driver (and Daisy's sister), is built on the same MakeHuman and MPFB body, skeleton and skin as Daisy, with a recoloured racing jacket, shorts and visor. She is a cartoon character and does not look like anyone real. Nothing else was added to her.</p>
     <h3>Voices</h3>
-    <p>Daisy's and Paul's spoken lines are recorded with <a href="https://huggingface.co/hexgrad/Kokoro-82M" target="_blank" rel="noopener">Kokoro-82M</a> (Apache-2.0) by hexgrad, using the voices af_heart, af_nicole and bm_george, run through kokoro-onnx.</p>
+    <p>Daisy's and Paul's spoken lines are recorded with <a href="https://huggingface.co/hexgrad/Kokoro-82M" target="_blank" rel="noopener">Kokoro-82M</a> (Apache-2.0) by hexgrad, using the voices af_heart, af_nicole, af_bella and bm_george, run through kokoro-onnx. Paul's and Flo's Cart Race banter is recorded the same way.</p>
     <h3>Code, fonts and word list</h3>
     <ul class="credList">
       <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r128 and GLTFLoader · MIT</li>
+      <li><a href="https://github.com/pmndrs/cannon-es" target="_blank" rel="noopener">cannon-es</a> 0.20.0 (the physics engine in Cart Race: carts, bumps and tip-overs) · MIT</li>
       <li>Fredoka and Nunito fonts · SIL Open Font License 1.1 (OFL)</li>
       <li>Leaderboard name filter: a trimmed subset of the <a href="https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words" target="_blank" rel="noopener">LDNOOBW word list</a> · CC-BY-4.0</li>
       <li>The clubhouse (lobby, golf simulators and sauna) is original: modelled and textured from scratch in Blender, with no outside assets, and its sounds are generated in code.</li>
@@ -195,7 +198,7 @@
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
     <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. What is saved: your voice, passenger, difficulty, graphics quality, text size, sound and music volume, caddy mode and adult-content choices, your best times and scores, your golf stats, goals and chosen ball, tracer and flag, your leaderboard name, your challenge progress, whether a round is in progress and which tips you have already seen.</p>
-    <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-course, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-online, ccg-partner, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best.</p><p class="priv">Online match, in detail: The room's name starts with ccg-match-, followed by the match code (that is a room name in the claude.ai service, not a key saved on this device). To let a reload rejoin, this device saves the match code, your role, a random id, your nickname and the current match record under ccg-online; it is used for up to 4 hours and is cleared when you leave the match.</p></details>
+    <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-course, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-online, ccg-partner, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-race-best, ccg-race-seen, ccg-round, ccg-swing-tut, ccg-textsize, ccg-vol-fx, ccg-vol-music, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-volcano-best.</p><p class="priv">Online match, in detail: The room's name starts with ccg-match-, followed by the match code (that is a room name in the claude.ai service, not a key saved on this device). To let a reload rejoin, this device saves the match code, your role, a random id, your nickname and the current match record under ccg-online; it is used for up to 4 hours and is cleared when you leave the match.</p></details>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
     <p class="priv">The optional online match ("Online match" on the title screen) also exists only in the version that runs on claude.ai, and only works for people claude.ai admits to the game page. While you are in a match it shares, with the one friend you are playing, your nickname (filtered), whether you are ready, whether you play Family or Classic, and each shot's club, aim, power, accuracy, ball positions and result, through the claude.ai room for your match code. Nothing is stored there. This device remembers the last match's code and your nickname for up to 4 hours so a reload can rejoin it, and forgets them when you leave the match.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
@@ -215,6 +218,7 @@
     <div class="tSecondary" role="group" aria-label="More ways to play">
       <button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button>
       <button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button>
+      <button class="go alt" id="raceBtn" type="button" title="Race Paul and Flo round Paper Clip Park. Bumper carts: nudge them, and mind the corners.">🏁 Cart Race<i class="newBadge" id="raceNew">NEW</i></button>
       <button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button>
       <button class="go alt" id="onlineBtn" type="button" hidden>🌐 Online match<small>Play a friend · 1 v 1</small></button>
       <button class="go alt" id="dailyBtn" type="button" title="One seeded Time Trial a day, the same for everyone. Post your time to today's board.">📅 Daily challenge<small></small></button>
@@ -303,6 +307,10 @@
 <script src="js/a11y.js"></script>
 <script src="js/golfmenu.js"></script>
 <script src="js/clubhouse_interior.js"></script>
+<script src="js/vendor/cannon-es.js"></script>
+<script src="js/racedata.js"></script>
+<script src="js/racephys.js"></script>
+<script src="js/race.js"></script>
 <script src="js/main.js"></script>
 <script src="js/guided.js"></script>
 <script src="js/msgq.js"></script>
