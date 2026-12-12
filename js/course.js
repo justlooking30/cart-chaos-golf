@@ -310,6 +310,7 @@ function buildTrees() {
     trunks.push({ p: from.clone(), q: new THREE.Quaternion().setFromUnitVectors(up, dir), s: [rad, len, rad] });
   };
   const card = (pos, out, size, shade, kind, tint) => leaves.push({ pos, out, size, shade, kind, tint, spin: r() * 6.28 });
+  const leafLow = o => { dummy.position.copy(o.pos); dummy.scale.setScalar(o.size); dummy.lookAt(tmp.copy(o.pos).add(o.out)); dummy.rotateZ(o.spin); dummy.updateMatrix(); const e = dummy.matrix.elements; return e[13] - .5 * (Math.abs(e[1]) + Math.abs(e[5])); }; // lowest corner of a leaf card, placed the same way as below
   for (const t of [...trees, ...H.farTrees]) {
     const far = !!t.far, base = new V3(t.x, t.y, t.z), lean = t.cypress ? new V3(-.45 - r() * .25, 1, (r() - .5) * .3).normalize() : new V3((r() - .5) * .25, 1, (r() - .5) * .25).normalize();
     if (t.pine) {
@@ -329,7 +330,7 @@ function buildTrees() {
       continue;
     }
     // broadleaf: a trunk that forks into limbs, each ending in a lobe of foliage
-    const trunkH = t.h * (.38 + r() * .12), fork = base.clone().addScaledVector(lean, trunkH);
+    const trunkH = t.h * (.38 + r() * .12), trunkAt = trunks.length; let fork = base.clone().addScaledVector(lean, trunkH), lowLeaf = 1e9;
     trunks.push({ p: base.clone().setY(t.y - .3), q: new THREE.Quaternion().setFromUnitVectors(up, lean), s: [t.tr, trunkH + .3, t.tr] });
     const crownC = base.clone().add(new V3(lean.x * t.h * .6, t.h - t.cr * .95, lean.z * t.h * .6));
     const nl = far ? 3 : 5 + Math.floor(r() * 4), lobes = [];
@@ -338,7 +339,6 @@ function buildTrees() {
       const lr = t.cr * (.42 + r() * .3); lobes.push({ c: crownC.clone().add(new V3(Math.cos(a) * hr + (t.cypress ? -t.cr * .4 : 0), vy, Math.sin(a) * hr)), r: lr, flat: t.cypress ? .32 : 1 });
     }
     lobes.push({ c: crownC.clone().add(new V3(t.cypress ? -t.cr * .5 : 0, t.cr * (t.cypress ? .1 : .3), 0)), r: t.cr * .55, flat: t.cypress ? .3 : 1 }); // a crown top (flat-topped pads for a windswept cypress)
-    if (!far) for (const L of lobes) limb(fork, L.c.clone().lerp(fork, .25), t.tr * (.3 + r() * .15));
     const total = far ? 60 : 260, sumR = lobes.reduce((a, L) => a + L.r * L.r, 0);
     for (const L of lobes) {
       const m = Math.round(total * L.r * L.r / sumR);
@@ -351,9 +351,12 @@ function buildTrees() {
         if (L.flat < 1) { out.y = out.y * .5 + .5; out.normalize(); }
         const height = clamp((pos.y - t.y) / t.h, 0, 1);
         const shade = inner ? .38 + r() * .12 : .55 + .35 * (out.y * .5 + .5) * (.7 + .3 * height);
-        card(pos, out, (far ? 5.5 : 3.0) * (.75 + r() * .5), t.cypress ? shade * .8 : shade, t.cypress ? 2 : 0, t.tint);
+        card(pos, out, (far ? 5.5 : 3.0) * (.75 + r() * .5), t.cypress ? shade * .8 : shade, t.cypress ? 2 : 0, t.tint); lowLeaf = Math.min(lowLeaf, leafLow(leaves[leaves.length - 1]));
       }
     }
+    // the trunk must reach up into the crown whatever size the tree rolled (a tall, narrow crown would float above a short trunk): lengthen it to just inside the lowest leaf, then fork the limbs from its top
+    const reach = (lowLeaf + .5 - t.y) / lean.y; if (reach > trunkH) { trunks[trunkAt].s[1] = reach + .3; fork = base.clone().addScaledVector(lean, reach); }
+    if (!far) for (const L of lobes) limb(fork, L.c.clone().lerp(fork, .25), t.tr * (.3 + r() * .15));
   }
   const tm = new THREE.InstancedMesh(trunkGeo, barkMat, trunks.length);
   trunks.forEach((o, i) => { dummy.position.copy(o.p); dummy.quaternion.copy(o.q); dummy.scale.set(...o.s); dummy.updateMatrix(); tm.setMatrixAt(i, dummy.matrix); });

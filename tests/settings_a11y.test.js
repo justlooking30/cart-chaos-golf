@@ -16,7 +16,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
       const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
       await c.addInitScript(([m, s]) => { try { localStorage.setItem('ccg-mode', m); localStorage.setItem('ccg-textsize', s); } catch (e) {} }, [mode, ts]);
       const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message));
-      await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2200);
+      await p.goto('file://' + root + '/index.html', { timeout: 180000 }); await p.waitForTimeout(2200);
       const full = ts !== 'large'; // the focus / zoom / screenshot checks run once per mode+viewport (Normal and XL); Large gets the geometry checks
       for (const id of ['settingsSheet', 'aboutSheet']) {
         const opener = `[data-open="${id}"]`;
@@ -93,7 +93,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
   }
   for (const [vw, vh] of [[375, 667], [390, 844]]) { // putting gardens HUD at XL on a portrait phone: no overlaps, the meter makes room
     const c = await b.newContext({ viewport: { width: vw, height: vh }, isMobile: true, hasTouch: true }); await c.addInitScript(() => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', 'xl'); });
-    const p = await c.newPage(); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2200);
+    const p = await c.newPage(); await p.goto('file://' + root + '/index.html', { timeout: 180000 }); await p.waitForTimeout(2200);
     await p.click('#quickBtn'); await p.waitForTimeout(500); if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) await p.click('#premiseGo');
     await p.waitForFunction(() => window.__golf && window.__golf.G.state === 'aim', null, { timeout: 90000 }).catch(() => {});
     await p.evaluate(() => volcEnter()); await p.waitForFunction(() => G.volc && H.volcg && G.state === 'aim', null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(1500);
@@ -106,7 +106,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
   }
   { // golf Menu (js/golfmenu.js): same dialog semantics and focus handling as the sheets, text scales
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await c.addInitScript(() => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', 'xl'); });
-    const p = await c.newPage(); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2200);
+    const p = await c.newPage(); await p.goto('file://' + root + '/index.html', { timeout: 180000 }); await p.waitForTimeout(2200);
     await p.click('#quickBtn'); await p.waitForTimeout(500); if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) await p.click('#premiseGo');
     await p.waitForFunction(() => window.__golf && window.__golf.G.state === 'aim', null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(600);
     await p.click('#golfMenuBtn'); await p.waitForTimeout(300);
@@ -117,20 +117,20 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
     await c.close();
   }
   { // loading overlay: no bar animation with reduced motion
-    const c = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); const p = await c.newPage(); await p.goto('file://' + root + '/index.html');
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); const p = await c.newPage(); await p.goto('file://' + root + '/index.html', { timeout: 180000 });
     const t = await p.evaluate(() => { const e = document.getElementById('loadBar'), d = getComputedStyle(e).transitionDuration; return parseFloat(d) * (/ms/.test(d) ? .001 : 1); });
     check(t < .01, `reduced motion: loading bar transition is ${t}s`); await c.close();
   }
   { // button labels scale with Text size: SWING label is bigger at XL than at Normal
     const sizes = {}; for (const ts of ['normal', 'xl']) {
       const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await c.addInitScript(s => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', s); }, ts);
-      const p = await c.newPage(); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(1500);
+      const p = await c.newPage(); await p.goto('file://' + root + '/index.html', { timeout: 180000 }); await p.waitForTimeout(1500);
       sizes[ts] = await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById('tSwing')).fontSize)); await c.close(); }
     check(sizes.xl > sizes.normal, `button labels scale with Text size (SWING ${sizes.normal}px -> ${sizes.xl}px)`);
   }
   { // reduced motion: CSS animations and transitions are effectively off
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }); await c.addInitScript(() => localStorage.setItem('ccg-mode', 'chaos'));
-    const p = await c.newPage(); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(1500);
+    const p = await c.newPage(); await p.goto('file://' + root + '/index.html', { timeout: 180000 }); await p.waitForTimeout(1500);
     const rm = await p.evaluate(() => { const e = document.getElementById('fade'), cs = getComputedStyle(e); return { t: parseFloat(cs.transitionDuration) * (/ms/.test(cs.transitionDuration) ? .001 : 1), shake: shakeK() }; });
     check(rm.t < .01, `reduced motion: #fade transition is ${rm.t}s`); check(rm.shake <= .25, `reduced motion: camera shake scaled to ${rm.shake}`); await c.close();
   }

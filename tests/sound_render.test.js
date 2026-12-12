@@ -1,7 +1,7 @@
 /* Renders the generated sound offline (OfflineAudioContext) and measures it, since nobody can listen in CI: every music track and every sfx must be
    non-silent, finite, not clipping at the output, free of DC offset, and music must sit well below the effects. Prints a level table.
    Run: node tests/sound_render.test.js */
-const { launch } = require('./lib');
+const { launch } = require('./lib'); const { pageRender } = require('./flight_render_lib');
 const fails = []; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails.push(msg); };
 (async () => {
   const { browser, page, log } = await launch();
@@ -37,6 +37,15 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  
   for (const [n, s] of Object.entries(res.amb)) check(s.bad === 0 && s.clip === 0 && s.peak > .003 && s.peak < .6, `ambience ${n}: finite, audible, quiet (${db(s.peak)} dB peak)`);
   const lowRms = Math.max(...mrms) * .5; // measured at Music High; the default is Low (half the gain)
   check(lowRms < .03 && lowRms > .004, `at the default Music Low the music's average level (${db(lowRms)} dBFS) is background-quiet but audible`);
+  // the flight bed (a swoosh): at or under the level of the #174 bed and far below the original, low-passed (no hiss), alive (not a constant drone), following the flight, soft take-off and landing
+  { const R = (which, scen = 'story') => page.evaluate(pageRender, { which, secs: scen === 'cruise' ? 14 : 26, SR: 32000, scen }), old = await R('old'), ref = await R('174'), r = await R('new'), cr = await R('new', 'cruise'), sg = r.segs;
+    console.log(`flight bed rms: before #174 ${db(old.bedRms)}, #174 ${db(ref.bedRms)}, swoosh ${db(r.bedRms)} dBFS; centroid ${old.bedCentroid.toFixed(0)} / ${ref.bedCentroid.toFixed(0)} / ${r.bedCentroid.toFixed(0)} Hz; cruise level variation ${(cr.cv * 100).toFixed(0)} %; take-off peak ${db(sg.takeoffPeak)}, landing ${db(sg.landPeak)}`);
+    check(r.bedRms <= ref.bedRms * 1.05 && r.bedRms < old.bedRms * .5 && r.bedRms > .002, `flight bed: at or under the #174 bed, under half the original, audible (${db(r.bedRms)} dBFS)`);
+    check(r.bedCentroid > 150 && r.bedCentroid < 800, `flight bed: no hiss, spectral centroid ${r.bedCentroid.toFixed(0)} Hz`);
+    check(cr.cv > .08, `flight bed: not a constant drone, the level moves ${(cr.cv * 100).toFixed(0)} % in steady flight`);
+    check(r.bedRms < lowRms, 'flight bed: quieter than the music at Low');
+    check(sg.takeoffPeak < .08 && sg.landPeak < .06 && r.peak < .1, `soft take-off and landing (peaks ${db(sg.takeoffPeak)} / ${db(sg.landPeak)} dBFS)`);
+    check(sg.turn > sg.glide * 1.3, 'the swoosh swells when banking'); }
   check(!log.errors.length, 'no page errors' + (log.errors.length ? ': ' + log.errors[0] : ''));
   await browser.close(); console.log(fails.length ? fails.length + ' failed' : 'all passed'); process.exit(fails.length ? 1 : 0);
 })();
