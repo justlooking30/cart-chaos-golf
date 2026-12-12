@@ -30,3 +30,6 @@ body.touch #guideTip .gSkip { min-height: 40px; }
 .gMenu li { padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.07); line-height: 1.25; }
 .gMenu b { display: block; font-family: var(--display); font-size: calc(16px * var(--ts, 1)); color: var(--gold, #ffd54a); }
 .gMenu span { font-size: calc(13.5px * var(--ts, 1)); }
+
+/* #178: on the guided first hole only the current step (plus Skip) shows: the meter's hint line and the "Your first swing" card wait until the swing starts. */
+body.gStep #meterHelp, body.gStep #swingTut { display: none !important; }

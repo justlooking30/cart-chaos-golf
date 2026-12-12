@@ -48,7 +48,7 @@
   const fit = () => {
     if (!mw) return;
     mw.style.removeProperty('top');
-    if (!document.body.classList.contains('touch') || !portrait.matches || document.body.classList.contains('ranging') || document.body.classList.contains('driving') || !mw.getClientRects().length) return;
+    if (!document.body.classList.contains('touch') || !portrait.matches || mw.getBoundingClientRect().top > innerHeight / 2 || document.body.classList.contains('ranging') || document.body.classList.contains('driving') || !mw.getClientRects().length) return;
     let need = 0; for (const id of ['tl', 'tr', 'bagBtn', 'golfMenuBtn']) { const e = document.getElementById(id); if (e && e.getClientRects().length) need = Math.max(need, e.getBoundingClientRect().bottom); }
     if (need + 8 > mw.getBoundingClientRect().top) mw.style.setProperty('top', Math.ceil(need + 8) + 'px');
   };
