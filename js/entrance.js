@@ -105,6 +105,10 @@ function entBegin() {
   if (reduceMotion()) { ENT.state = 'park'; entPark(); entSay(); return; } // reduced motion: a static pose, no drive-in
   ENT.state = 'drive'; cart.pos.copy(ENT.start); cart.h = ENT.h0; placeCart();
 }
+function entReplace() { // the title scene changed course while she is parked: park her again on the new ground
+  if (ENT.state !== 'park' || !ENT.shown) return;
+  const pick = entPickSpot(); ENT.spot = pick.spot; ENT.start = pick.start; ENT.sx = pick.sx; ENT.sy = pick.sy; entFit(pick); entPark();
+}
 function entFinishLeave() { cart.group.visible = false; cart.v = 0; entUnscale(); ENT.shown = false; ENT.state = 'done'; entEl().classList.add('hidden'); }
 function entEnd(hide) { // leaving the title (or skipping): stop the voice and the caption
   ENT.state = 'done'; entEl().classList.add('hidden'); try { stopClip(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
@@ -133,7 +137,10 @@ function entLoop(now) {
     cart.v = (1 - k) * (ENT.len / (ENT_MS / 1000)) * 3; placeCart(); cart.wheels.forEach(w => { w.rotation.x += cart.v * dt / .3; }); trackTurn(h0, dt);
     poseGirl(cart.girl, 'sit', t);
     if (!ENT.honked && k > .55) { ENT.honked = true; sfx.horn(); setTimeout(() => { if (G.state === 'title') sfx.horn(); }, 260); }
-    if (k >= 1) { ENT.state = 'park'; cart.v = 0; entPark(); entSay(); }
+    if (k >= 1) {
+      if (ENT.leave) { ENT.state = 'leave'; ENT.t = 0; ENT.hl = cart.h; entSay(); } // no room to park clear of the menu (#177): she drives through and straight back out, never sitting parked over or behind the panel
+      else { ENT.state = 'park'; cart.v = 0; entPark(); entSay(); }
+    }
   } else if (ENT.state === 'park') {
     if (t - (ENT.poseT || 0) > .08) { ENT.poseT = t; poseGirl(cart.girl, 'sit', t); const u = cart.girl.userData; if (u) { u.lookYaw = .3 * Math.sin(t * .8); u.lookPitch = 0; u.lookT = t; } } // a gentle idle at ~12 Hz keeps the parked cart cheap (Low quality)
     if (ENT.capUntil && t > ENT.capUntil) { ENT.capUntil = 0; entEl().classList.add('hidden'); }
