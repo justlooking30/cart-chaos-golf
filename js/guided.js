@@ -53,7 +53,7 @@ function guidedFinish() {
     <li><b>Daily Challenge</b><span>One new cart race a day, same for everyone.</span></li>
     <li><b>Free Drive</b><span>Cruise Daisy's cart. No golf.</span></li>
     <li><b>Driving Range</b><span>Unlimited balls, any club.</span></li></ul>
-    <p class="sub">Text size is in Settings and difficulty is in Round options on the title. You can replay this tutorial in Settings.</p>
+    <p class="sub">Text size is in Settings and difficulty is the Level on the title. You can replay this tutorial in Settings.</p>
     <button class="go" id="cardBtn">Go to the menu</button>`;
   $('card').classList.remove('hidden');
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); backToTitle(); };
