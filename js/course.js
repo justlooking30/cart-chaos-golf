@@ -293,36 +293,23 @@ leafMat.onBeforeCompile = sh => { // hide leaf sprays seen almost edge-on, which
 leafTex.encoding = THREE.sRGBEncoding; barkTex.encoding = THREE.sRGBEncoding; hairTex.encoding = THREE.sRGBEncoding;
 const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTex, alphaTest: .3 });
 const barkMat = new THREE.MeshStandardMaterial({ map: barkTex, roughness: 1, color: 0xc8bba8 });
-const TREE_K = 1.7; // how much taller the trees are than the first version (1.5-2x)
 const trunkGeo = new THREE.CylinderGeometry(.62, 1, 1, 10, 1); trunkGeo.translate(0, .5, 0);
 const leafGeo = new THREE.PlaneGeometry(1, 1);
-// does this (grown) tree stand between the default tee-shot camera and the ball or the flag? Tested on its crown (a sphere over the top 55% of its height) and its trunk.
-function treeHidesStart(t) {
-  const ball = new V3(0, heightAt(0, 0) + BALL_R, 0), cam = aimCamFor(ball, yawTo((H.aim || H.fairway[0])[0], (H.aim || H.fairway[0])[1])).pos, flag = new V3(H.pin[0], heightAt(H.pin[0], H.pin[1]) + 3.5, H.pin[1]);
-  for (const to of [ball, flag]) {
-    const dx = to.x - cam.x, dz = to.z - cam.z, L2 = dx * dx + dz * dz || 1, u = clamp(((t.x - cam.x) * dx + (t.z - cam.z) * dz) / L2, 0, 1); if (u > .98) continue; // (a tree behind the target does not matter)
-    const d = Math.hypot(cam.x + dx * u - t.x, cam.z + dz * u - t.z), y = cam.y + (to.y - cam.y) * u - t.y;
-    if ((d < (t.cr || 0) * .95 + .6 && y > t.h * .45 - .5 && y < t.h + .5) || (d < t.tr + .6 && y < t.h * .5)) return true;
-  }
-  return false;
-}
 function buildTrees() {
   const r = rng(H.seed * 7 + 1);
-  const trunks = [], leaves = [], palms = [], minZ = H.b.minZ, maxZ = H.b.maxZ;
+  const trunks = [], leaves = [];
   const dummy = new THREE.Object3D(), up = new V3(0, 1, 0), tmp = new V3(), dir = new V3();
   const limb = (from, to, rad) => { // a branch from one point to another
     dir.copy(to).sub(from); const len = dir.length(); dir.normalize();
     trunks.push({ p: from.clone(), q: new THREE.Quaternion().setFromUnitVectors(up, dir), s: [rad, len, rad] });
   };
   const card = (pos, out, size, shade, kind, tint) => leaves.push({ pos, out, size, shade, kind, tint, spin: r() * 6.28 });
-  const stump = (base, t, lean) => trunks.push({ p: base.clone().setY(t.y - .3), q: new THREE.Quaternion().setFromUnitVectors(up, lean), s: [t.tr * 1.55, t.h * .05 + .3, t.tr * 1.55] }); // a flared foot, so the trunk widens into the ground
   const leafLow = o => { dummy.position.copy(o.pos); dummy.scale.setScalar(o.size); dummy.lookAt(tmp.copy(o.pos).add(o.out)); dummy.rotateZ(o.spin); dummy.updateMatrix(); const e = dummy.matrix.elements; return e[13] - .5 * (Math.abs(e[1]) + Math.abs(e[5])); }; // lowest corner of a leaf card, placed the same way as below
   for (const t of [...trees, ...H.farTrees]) {
-    const far = !!t.far, base = new V3(t.x, t.y, t.z), lean = t.cypress ? new V3(-.45 - r() * .25, 1, (r() - .5) * .3).normalize() : new V3((r() - .5) * .4, 1, (r() - .5) * .4).normalize();
+    const far = !!t.far, base = new V3(t.x, t.y, t.z), lean = t.cypress ? new V3(-.45 - r() * .25, 1, (r() - .5) * .3).normalize() : new V3((r() - .5) * .25, 1, (r() - .5) * .25).normalize();
     if (t.pine) {
       const trunkTop = base.clone().addScaledVector(lean, t.h * .95);
       trunks.push({ p: base.clone().setY(t.y - .3), q: new THREE.Quaternion().setFromUnitVectors(up, lean), s: [t.tr, t.h * .95 + .3, t.tr] });
-      stump(base, t, lean);
       const tiers = far ? 5 : 9;
       for (let k = 0; k < tiers; k++) { // drooping tiers of boughs, narrowing to the tip
         const f = k / (tiers - 1), cy = t.h * (.3 + .68 * f), rad = t.cr * (1.05 - .85 * f) + .3, cnt = far ? 6 : Math.round(10 + 14 * (1 - f));
@@ -336,11 +323,9 @@ function buildTrees() {
       card(trunkTop, up.clone(), far ? 2.5 : 1.4, .9, 1, t.tint);
       continue;
     }
-    if (H.coastal && !far && t.tint < .3 && t.x > coastX(clamp(t.z, minZ, maxZ)) - 55) { palms.push([t.x, t.z, Math.min(2.1, t.h / 9.5), r() * 6.283, t.y]); continue; } // on the shore: a coconut palm (island.js model, instanced)
     // broadleaf: a trunk that forks into limbs, each ending in a lobe of foliage
     const trunkH = t.h * (.38 + r() * .12), trunkAt = trunks.length; let fork = base.clone().addScaledVector(lean, trunkH), lowLeaf = 1e9;
     trunks.push({ p: base.clone().setY(t.y - .3), q: new THREE.Quaternion().setFromUnitVectors(up, lean), s: [t.tr, trunkH + .3, t.tr] });
-    stump(base, t, lean);
     const crownC = base.clone().add(new V3(lean.x * t.h * .6, t.h - t.cr * .95, lean.z * t.h * .6));
     const nl = far ? 3 : 5 + Math.floor(r() * 4), lobes = [];
     for (let k = 0; k < nl; k++) {
@@ -367,8 +352,8 @@ function buildTrees() {
     const reach = (lowLeaf + .5 - t.y) / lean.y; if (reach > trunkH) { trunks[trunkAt].s[1] = reach + .3; fork = base.clone().addScaledVector(lean, reach); }
     if (!far) for (const L of lobes) limb(fork, L.c.clone().lerp(fork, .25), t.tr * (.3 + r() * .15));
   }
-  const tm = new THREE.InstancedMesh(trunkGeo, barkMat, trunks.length), barkTint = new THREE.Color();
-  trunks.forEach((o, i) => { dummy.position.copy(o.p); dummy.quaternion.copy(o.q); dummy.scale.set(...o.s); dummy.updateMatrix(); tm.setMatrixAt(i, dummy.matrix); tm.setColorAt(i, barkTint.setScalar(.78 + r() * .4)); });
+  const tm = new THREE.InstancedMesh(trunkGeo, barkMat, trunks.length);
+  trunks.forEach((o, i) => { dummy.position.copy(o.p); dummy.quaternion.copy(o.q); dummy.scale.set(...o.s); dummy.updateMatrix(); tm.setMatrixAt(i, dummy.matrix); });
   tm.castShadow = tm.receiveShadow = true; holeGroup.add(tm);
   const lm = new THREE.InstancedMesh(leafGeo, leafMat, leaves.length); lm.customDepthMaterial = leafDepth;
   const col = new THREE.Color();
@@ -380,7 +365,6 @@ function buildTrees() {
     lm.setColorAt(i, col);
   });
   lm.castShadow = !LOWQ; lm.receiveShadow = true; holeGroup.add(lm);
-  if (palms.length && typeof isleInstances === 'function') isleInstances(holeGroup, palms, 'palm');
 }
 
 /* Grass: clumps of curved, tapered blades around the golfer, coloured from the ground beneath, standing still. Two layers share the blade
@@ -591,8 +575,6 @@ function loadHole(i, opts = {}) {
     const pine = r() < .35; H.farTrees.push({ x, z, y: 0, tr: .7, cr: pine ? 4 + r() * 2 : 6 + r() * 4, h: pine ? 18 + r() * 8 : 15 + r() * 9, pine, tint: r(), far: true }); H.farTrees[H.farTrees.length - 1].y = heightAt(x, z);
   }
   const club = clubWanted(i, opts); if (club) trees = trees.filter(t => !clubClear(t.x, t.z, 2 + (t.cr || 0) * .4)); // no trees on the clubhouse lawn
-  for (const t of [...trees, ...H.farTrees]) if (!t.solid && !t.invisible) { t.h *= TREE_K; t.cr *= 1.12; t.tr *= 1.2; } // taller, fuller trees (the collision numbers grow with them)
-  if (H.pin && (H.aim || H.fairway) && !H.drive && !H.range && !H.isle) trees = trees.filter(t => t.solid || t.invisible || !treeHidesStart(t)); // thin out any tall tree that would stand between the default tee camera and the ball or the flag
   buildTrees();
   if (club) clubBuild(holeGroup); // after the trees are drawn: its solid parts join `trees` as circle colliders
   }
