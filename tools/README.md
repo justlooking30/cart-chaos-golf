@@ -26,6 +26,9 @@ from `/opt`.
 - `preview_poses.py`: renders stand, seated, serve, walk and help-up previews of a rigged Daisy `.glb` in Blender:
   `blender -b --factory-startup --python tools/preview_poses.py -- models/daisy_family.glb tools/renders/daisy_family`.
 - `check_daisy_family_ingame.js`: headless Playwright check that serves `daisy_family.glb.js` to the game as Daisy (nothing in the game is changed), runs her
+- `build_clubhouse_interior.py`: the clubhouse interior (#185): a lobby with a pro-shop counter, two simulator bays (mat, impact screen, projector, launch monitor) and a sauna annex (benches, stove with hot stones, bucket and ladle, thermometer, sand timer, two cartoon robed figures). Everything is original geometry and generated textures: no asset pack, no brands or logos. Run it with
+  `NORENDER=1 blender -b --factory-startup --python tools/build_clubhouse_interior.py -- OUT.glb` (without `NORENDER=1` it also renders Cycles stills of the rooms into `tools/renders/`), then
+  `python3 tools/glbslim.py OUT.glb models/clubhouse_interior.glb 512 256 && python3 tools/glb2js.py models/clubhouse_interior.glb`. The game loads `models/clubhouse_interior.glb.js` only when the player first goes inside (`js/clubhouse.js`). Named parts the game drives: `screen_bay1/2`, `lm_bay1/2`, `board_lobby`, `sand_top`, `sand_bot`, `thermo_fill`, `ladle`, `steam_origin`, `daisy`, `paul`.
   good-shot visit, a drink serve and a Free Drive ride at desktop and phone sizes, and saves screenshots: `node tools/check_daisy_family_ingame.js OUTDIR`.
 
 ### Asset credits for the Family-mode Daisy

@@ -1,0 +1,52 @@
+/* Clubhouse (#185): lobby, simulator bays, sauna. Sizes use --ts so Normal / Large / XL all fit; phones get 44 px targets. */
+#ciUI { position: fixed; inset: 0; z-index: 12; pointer-events: none; font-family: var(--body); color: var(--ink); }
+#ciUI.hidden, #ciUI [hidden] { display: none !important; }
+#ciUI button { pointer-events: auto; font: 700 calc(15px * var(--ts, 1)) var(--display); color: var(--ink); background: rgba(18,44,30,.88); border: 1px solid var(--line); border-radius: 14px; min-height: 44px; padding: 6px 12px; cursor: pointer; backdrop-filter: blur(6px); }
+#ciUI button:hover, #ciUI button:focus-visible { background: rgba(60,100,70,.95); outline: 2px solid var(--gold); outline-offset: 1px; }
+#ciUI button:disabled { opacity: .5; cursor: default; }
+#ciLoad { position: fixed; inset: 0; z-index: 99; pointer-events: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #14301c; color: #f3ead0; font-family: Georgia, serif; }
+#ciLoad .lTitle { font-size: calc(28px * var(--ts, 1)); letter-spacing: .06em; } #ciLoad .lTrack { width: min(260px, 70vw); height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; } #ciLoadBar { height: 100%; width: 20%; background: #e8c46a; transition: width .3s; } #ciLoad .lSub { font-size: calc(13px * var(--ts, 1)); opacity: .7; }
+#ciUI *, #ciDoor { box-sizing: border-box; }
+#ciHead { position: absolute; left: max(8px, var(--sal)); right: max(8px, var(--sar)); top: max(8px, var(--sat)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#ciTop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#ciStack { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; justify-content: space-between; }
+#ciTitle { flex: 1 1 120px; min-width: 0; background: rgba(18,44,30,.82); border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px; text-align: center; line-height: 1.15; }
+#ciTitle b { display: block; font: 700 calc(17px * var(--ts, 1)) var(--display); color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#ciTitle small { display: block; font-size: calc(12.5px * var(--ts, 1)); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ciBack { white-space: nowrap; flex: none; }
+#ciZoom { white-space: nowrap; flex: none; }
+#ciNav { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(10px, var(--sab)); width: min(560px, calc(100vw - 16px)); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#ciNav button { flex: 1 1 calc(33% - 8px); min-width: 72px; }
+#ciPills { position: absolute; inset: 0; } #ciPills button { position: absolute; left: 0; top: 0; min-height: 36px; padding: 4px 12px; background: rgba(20,44,30,.8); border-color: var(--gold); }
+#ciInfo { max-width: min(330px, calc(100vw - 16px)); font-size: calc(var(--hud-min, 13px) * var(--ts, 1)); line-height: 1.3; padding: 6px 10px; }
+#ciLaunch { margin-left: auto; width: min(330px, calc(100vw - 16px)); padding: 8px 10px; background: rgba(8,24,16,.9); border-color: #2e8f60; }
+#ciLaunch .lcHead { display: flex; justify-content: space-between; gap: 8px; font: 700 calc(14px * var(--ts, 1)) var(--display); color: #6cffb0; } #ciLaunch .lcHead span { color: var(--dim); font-weight: 600; }
+#ciLaunch .lcGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 4px; text-align: center; }
+#ciLaunch .lcGrid b { display: block; font: 700 calc(17px * var(--ts, 1)) var(--display); color: #d8ffe9; } #ciLaunch .lcGrid span { display: block; font-size: calc(10.5px * var(--ts, 1)); line-height: 1.1; color: #8fd8b3; }
+@media (max-width: 560px) { #ciLaunch .lcGrid { grid-template-columns: repeat(3, 1fr); } }
+#ciBubble { margin: 0 auto; width: min(420px, calc(100vw - 24px)); background: rgba(255,255,255,.95); color: #1b2b20; border-radius: 16px; padding: 8px 14px; font-size: calc(15px * var(--ts, 1)); line-height: 1.3; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+#ciBubble .who { display: block; font: 700 calc(12.5px * var(--ts, 1)) var(--display); color: #b3366f; margin-bottom: 2px; }
+#ciSauna { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(10px, var(--sab)); width: min(460px, calc(100vw - 16px)); padding: 8px 12px; }
+#ciSauna .sHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } #ciSauna .sHead b { font: 700 calc(24px * var(--ts, 1)) var(--display); color: var(--gold); } #ciSauna.hot .sHead b { color: #ff7a59; }
+.saBar { position: relative; height: 14px; border-radius: 8px; background: rgba(255,255,255,.18); overflow: hidden; margin: 4px 0; } .saBar i { display: block; height: 100%; width: 10%; background: linear-gradient(90deg, #ffd24a, #ff9a3c); transition: width .2s; } .saBar i.hot { background: linear-gradient(90deg, #ff9a3c, #ff4a3a); }
+.saBar u { position: absolute; top: 0; bottom: 0; left: 64%; right: 0; background: rgba(255,60,40,.25); border-left: 2px dashed rgba(255,255,255,.6); text-decoration: none; }
+#ciSauna .saRow { font-size: calc(13px * var(--ts, 1)); color: var(--dim); } #ciSauna .saBtns { display: flex; gap: 8px; margin-top: 6px; } #ciSauna .saBtns button { flex: 1; min-width: 0; padding: 6px 6px; }
+#ciHeat { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(255,120,70,0) 35%, rgba(255,70,40,.55) 100%); transition: opacity .6s; }
+#ciPanel { z-index: 6; pointer-events: auto; background: rgba(10,30,20,.62); } #ciPanel .panel { max-width: 520px; } #ciPanel h2 { margin-top: 0; } #ciPanel h3 { font: 700 calc(16px * var(--ts, 1)) var(--display); color: var(--gold); margin: 10px 0 4px; }
+#ciPanel .go { display: block; width: 100%; margin: 8px 0 0; } #ciPanel .modeCards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #ciPanel .modeCard { text-align: left; min-height: 64px; } #ciPanel .modeCard b { display: block; } #ciPanel .modeCard span { display: block; font: 600 calc(12px * var(--ts, 1)) var(--body); opacity: .85; margin-top: 2px; }
+#ciPanel .on { background: rgba(255,210,74,.28) !important; border-color: var(--gold) !important; } #ciPanel .seg { display: flex; gap: 8px; margin: 10px 0 0; } #ciPanel .seg button { flex: 1; }
+.ciHoles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 34vh; overflow: auto; } .ciHoles button { text-align: left; font-size: calc(13px * var(--ts, 1)) !important; } .ciHoles small { display: block; opacity: .8; font-weight: 600; }
+#ciPanel .verdict { font: 700 calc(17px * var(--ts, 1)) var(--display); color: var(--gold); }
+#ciDoor { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(20px, var(--sab)) + 205px); z-index: 9; font: 700 calc(16px * var(--ts, 1)) var(--display); color: #1b1305; background: var(--gold); border: 0; border-radius: 22px; min-height: 48px; padding: 8px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+#ciDoor.hidden { display: none; }
+/* the bay: the course HUD cards, ball marker and drink button stay out; the meter and the touch controls are the game's own */
+body.clubhouse #tl, body.clubhouse #tr, body.clubhouse #rangeHud, body.clubhouse #drinkBtn, body.clubhouse #ballMark, body.clubhouse #pMark, body.clubhouse #golfMenuBtn, body.clubhouse #bagBtn, body.clubhouse #paulHud { display: none !important; }
+body.clubhouse.clubbay.touch #meterWrap { top: auto; bottom: calc(var(--iy) + 102px); left: 50%; right: auto; transform: translateX(-50%); width: min(420px, calc(100vw - var(--il) - var(--ir))); }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.clubhouse.clubbay.touch #meterWrap { top: auto; bottom: var(--iy); left: 50%; width: min(400px, calc(100vw - 440px)); }
+  #ciInfo { max-width: 260px; } #ciLaunch { width: 300px; } #ciNav button { flex: 1 1 18%; min-width: 0; padding: 4px 4px; } #ciBubble { width: min(340px, 45vw); }
+  #ciSauna { width: min(420px, 50vw); }
+}
+@media (max-width: 560px) and (orientation: portrait) { #ciTitle { order: 3; flex: 1 0 100%; } #ciBack { order: 1; } #ciZoom { order: 2; margin-left: auto; } #ciLaunch { margin-left: 0; } }
+#ciUI.panelOpen #ciHead { visibility: hidden; } /* the panel has its own heading */
+#ciLoadCancel { pointer-events: auto; min-width: 120px; margin-top: 6px; }

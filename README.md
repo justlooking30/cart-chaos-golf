@@ -86,6 +86,8 @@ The same credits are in the game: title screen > **About**. Privacy: see [PRIVAC
 | Tennis shoes (`punkduck_tennis_shoes`) | Daisy's and Paul's shoes | punkduck | CC-BY | http://www.makehumancommunity.org/node/748 |
 | Male trouser short 2 (`elvs_male_trouser_short_2`) | Paul's shorts | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1806 |
 
+**Clubhouse interior.** The lobby, the two simulator bays and the sauna (`models/clubhouse_interior.glb`, `tools/build_clubhouse_interior.py`) are original: modelled and textured from scratch in Blender, with no asset pack and no CC-BY material, so there is nothing extra to credit. The sauna sounds are synthesised in code.
+
 **Voices.** Daisy's and Paul's lines are recorded with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0, by hexgrad; voices `af_heart`, `af_nicole`, `bm_george`) through `kokoro-onnx`; see `tools/build_voices.py`.
 
 **Code and fonts.** three.js r128 and its GLTFLoader (MIT), and the Fredoka and Nunito fonts (SIL OFL 1.1), are vendored under `vendor/`; the game has no network dependencies at load. Licence texts are in `vendor/LICENSES.md`.
