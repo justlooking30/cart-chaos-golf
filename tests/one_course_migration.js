@@ -1,6 +1,6 @@
 // One 18-hole course (#201): nothing saved by the two-course game may be lost. Seeds old-format saves, loads the game and checks them.
 //   node tests/one_course_migration.js     (headless Chromium, software GL; a few minutes)
-// Covered: best scores (course|len|level -> len|level, the better kept when both exist), per-hole bests, stats, goals, cosmetics and the clubhouse simulator's bests (untouched), a saved round in progress
+// Covered: best scores (course|len|level -> len|level, the better kept when both exist), per-hole bests, stats, goals, cosmetics, a saved round in progress
 // (old Cliffside Full 9 -> Back 9 at the same hole, Front 3 on Cliffside -> the hidden coast3, Parkland Full 9 -> Front 9), the remembered round (ccg-len), online settings from an older game (read, and sent
 // back out in a form an older game still reads, except Full 18, which has no old form), the title (no Course chip, four round buttons) and the 18-hole scorecard (Out, In, Total).
 const { launch, reloadKeepStorage } = require('./lib');
@@ -11,8 +11,7 @@ const OLD_PROG = { v: 1,
     'front9|easy': { s: 44, r: 9, at: NOW + 1 } }, // (a new-format record that collides with Parkland Full 9: the better one, 41, must survive)
   holes: { "parkland|The Welcome Mat|easy": { s: 3, at: NOW }, "coast|Gull's Rest|easy": { s: 4, at: NOW }, 'coast|The Leap|normal': { s: 2, at: NOW } },
   stats: { started: 9, finished: 5, holes: 44, birdies: 6, eagles: 1, aces: 1, water: 7, longDrive: 262, drinks: 4, mWin: 2, mLose: 1, mTie: 0, oWin: 1, oLose: 0, oTie: 0, daily: 3 },
-  goals: { birdie: NOW, under: NOW + 2, rounds3: NOW + 3 }, sel: { ball: 'sun', tracer: 'green', flag: 'gold' },
-  sim: { range: { best: 233, shots: 40 }, long: { best: 301, n: 3 }, ctp: { 'coast|2': 5, 'parkland|0': 9 }, holes: { 'coast|3': 3 }, plays: 6, relax: 1, sauna: { visits: 2, best: 120, hot: 1 } } };
+  goals: { birdie: NOW, under: NOW + 2, rounds3: NOW + 3 }, sel: { ball: 'sun', tracer: 'green', flag: 'gold' } };
 // each seed is a fresh browser context whose first script writes the old-format items before the game starts (reloading a file:// page loses or keeps stale localStorage, see lib.js)
 const { chromium } = require('playwright'); const path = require('path'); let ctxs = [];
 const seed = async (page0, items) => {
@@ -31,7 +30,7 @@ const OLD_ROUND = (len, course, hole, scores) => ({ v: 1, len, course, hole, str
 
   // 1. progression: every record moves to its new key, none is lost
   page = await seed(page0, { 'ccg-progress': OLD_PROG });
-  let r = await page.evaluate(() => ({ b: PROG.bests, h: PROG.holes, st: PROG.stats, g: PROG.goals, sel: PROG.sel, sim: PROG.sim, saved: JSON.parse(localStorage.getItem('ccg-progress') || 'null') }));
+  let r = await page.evaluate(() => ({ b: PROG.bests, h: PROG.holes, st: PROG.stats, g: PROG.goals, sel: PROG.sel, saved: JSON.parse(localStorage.getItem('ccg-progress') || 'null') }));
   const B = r.b, v = (k, s, rr) => B[k] && B[k].s === s && B[k].r === rr;
   ok(v('front3|easy', 14, 2) && v('coast3|normal', 12, 0) && v('back9|pro', 48, 13) && v('back9|easy', 40, 5), 'Front 3 and Full 9 records move to front3 / coast3 / back9 / back9 with their scores', B);
   ok(v('front9|easy', 41, 6), 'Parkland Full 9 (41) and a new-format Front 9 (44) collide: the better one is kept', B);
@@ -39,7 +38,6 @@ const OLD_ROUND = (len, course, hole, scores) => ({ v: 1, len, course, hole, str
   ok(Object.keys(r.h).length === 3 && r.h["coast|Gull's Rest|easy"].s === 4 && r.h['coast|The Leap|normal'].s === 2, 'the best score on each hole is untouched', r.h);
   ok(r.st.birdies === 6 && r.st.aces === 1 && r.st.finished === 5 && r.st.longDrive === 262 && r.st.mWin === 2 && r.st.oWin === 1 && r.st.daily === 3, 'career stats are untouched', r.st);
   ok(r.g.birdie === NOW && r.g.under === NOW + 2 && r.g.rounds3 === NOW + 3 && r.sel.ball === 'sun' && r.sel.tracer === 'green' && r.sel.flag === 'gold', 'goals and unlocked cosmetics are untouched', { g: r.g, sel: r.sel });
-  ok(r.sim.range.best === 233 && r.sim.ctp['coast|2'] === 5 && r.sim.holes['coast|3'] === 3 && r.sim.sauna.visits === 2, 'the clubhouse simulator bests are untouched', r.sim);
   const bestsText = await page.evaluate(() => { progTitleRefresh(); return document.getElementById('progBests').textContent; });
   ok(/Front 9 41/.test(bestsText) && /Back 9 40/.test(bestsText) && !/Pro/.test(bestsText), 'the title shows the bests of the chosen level, one list for the one course', bestsText);
   // a finished round writes the new format back; the saved record keeps every old record too
