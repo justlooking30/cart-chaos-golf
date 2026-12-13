@@ -266,9 +266,9 @@ function paintCourse(ctx, s, mode) {
   } else { const [px, pz] = P(-5, -6); ctx.fillStyle = tex ? '#529034' : idc(30); ctx.fillRect(px, pz, 10 * s, 12 * s);
     if (tex) { ctx.fillStyle = '#5c9c3a'; ctx.fillRect(px + .35 * s, pz + .35 * s, 9.3 * s, 11.3 * s); ctx.strokeStyle = 'rgba(30,60,20,.5)'; ctx.lineWidth = .45 * s; ctx.strokeRect(px, pz, 10 * s, 12 * s); } } // a neat mown tee box
   const [gx, gz, gr] = H.green;
-  circle(gx, gz, gr + 3, tex ? '#477f33' : idc(110)); // fringe
-  if (tex) circle(gx, gz, gr + 1.2, '#3f7a38');         // collar: a darker ring just outside the putting surface
-  circle(gx, gz, gr, tex ? '#4a9449' : idc(160));       // the green itself: finer and a little bluer
+  const feather = (rad, rgb, f) => { const [px, pz] = P(gx, gz), R = (rad + f) * s, g = ctx.createRadialGradient(px, pz, 0, px, pz, R); g.addColorStop(0, `rgb(${rgb})`); g.addColorStop((rad - f) / (rad + f), `rgb(${rgb})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, pz, R, 0, 7); ctx.fill(); }; // a disc whose edge melts into what is beneath: no hard pixel line
+  if (tex) { feather(gr + 4.2, '68,118,46', 1.6); feather(gr + 2.6, '71,127,51', 1.1); feather(gr + 1.2, '63,122,56', .7); feather(gr, '74,148,73', .4); } // first cut, fringe, a darker collar, then the putting surface
+  else { circle(gx, gz, gr + 3, idc(110)); circle(gx, gz, gr, idc(160)); } // (the id map keeps its crisp edges: lies are unchanged)
   if (H.targets) paintRangeTargets(circle, tex, idc);
   if (tex && H.dunes) dunePaint(ctx, s, P, soft); // Heron Dunes (cliffside.js)
   if (tex) { for (let i = 0; i < 140; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * gr; soft(ctx, gx + Math.cos(a) * d, gz + Math.sin(a) * d, 1 + r() * 2.6, r() < .5 ? '60,110,60' : '120,170,100', .08); } }
@@ -394,15 +394,15 @@ function buildTrees() {
 const grassSunView = { value: new THREE.Vector3(0, 1, 0) }; // sun direction in view space, set once per frame by updateGrassLight()
 function updateGrassLight(cam) { grassSunView.value.copy(SUN_DIR).transformDirection(cam.matrixWorldInverse); }
 const bladeGeo = (() => {
-  const pos = [], col = [], nrm = [], idx = []; const r = rng(3), NB = LOWQ ? 3 : 4;
+  const pos = [], col = [], nrm = [], idx = []; const r = rng(3), NB = LOWQ ? 3 : 5;
   for (let b = 0; b < NB; b++) {
     const seed = b === NB - 1, a = r() * 6.28, ox = (r() - .5) * .5, oz = (r() - .5) * .5, w = .05 + r() * .035, hgt = seed ? 1.28 : .6 + r() * .4, lean = .1 + r() * .32, la = r() * 6.28;
-    const cx = Math.cos(a), sx = Math.sin(a), base = pos.length / 3, tint = [1 + (r() - .5) * .16, 1 + (r() - .5) * .1, 1 - r() * .16 + (r() - .5) * .08]; // some blades more yellow, some bluer
+    const dryTip = r() < .4 ? .6 + r() * .6 : 0, cx = Math.cos(a), sx = Math.sin(a), base = pos.length / 3, tint = [1 + (r() - .5) * .16, 1 + (r() - .5) * .1, 1 - r() * .16 + (r() - .5) * .08]; // some blades more yellow, some bluer
     const rows = [[0, 1], [.3, .9], [.62, .62], [.86, .3], [1, 0]];
     rows.forEach(([t, wf]) => {
       const y = t * hgt, bend = lean * t * t, px = ox + Math.cos(la) * bend, pz = oz + Math.sin(la) * bend, hw = w * wf * .5;
       pos.push(px - cx * hw, y, pz - sx * hw, px + cx * hw, y, pz + sx * hw);
-      const c = .5 + .5 * t; col.push(c * tint[0], c * tint[1], c * tint[2], c * tint[0], c * tint[1], c * tint[2]); nrm.push(0, 1, 0, 0, 1, 0);
+      const c = .68 + .32 * t, dr = dryTip * Math.max(0, t - .55) * 1.6; col.push(c * tint[0] * (1 + dr * .5), c * tint[1] * (1 + dr * .2), c * tint[2] * (1 - dr * .5), c * tint[0] * (1 + dr * .5), c * tint[1] * (1 + dr * .2), c * tint[2] * (1 - dr * .5)); nrm.push(0, 1, 0, 0, 1, 0);
     });
     for (let k = 0; k < rows.length - 1; k++) { const i0 = base + k * 2; idx.push(i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2); }
     if (seed) { // a seed head: a short tan spindle at the top of the tallest stem (only long rough shows it)
@@ -420,7 +420,8 @@ grassMat.onBeforeCompile = sh => { // static blades, lit like leaves: dark at th
   sh.vertexShader = 'varying float vGh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGh = clamp(position.y * 1.6, 0.0, 1.0);');
   sh.fragmentShader = 'varying float vGh;\nuniform vec3 gSunDir;\n' + sh.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
-  diffuseColor.rgb *= .62 + .5 * vGh; // blades are darker and cooler down in the thatch, lighter at the tips`)
+  float ao = mix(.5, 1.0, smoothstep(.0, .4, vGh)); // dark where the blades crowd at the root
+  diffuseColor.rgb *= ao * (.86 + .36 * vGh) * mix(vec3(1.0), vec3(1.08, 1.0, .86), smoothstep(.7, 1.0, vGh)); // lighter, a touch sun-dried tips`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   { vec3 vdir = normalize(vViewPosition); float tr = pow(clamp(dot(-vdir, gSunDir), 0.0, 1.0), 3.0); // looking toward the sun: light glows through the blades
     reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.55, .62, .16) * tr * vGh * .55; }`);
