@@ -64,7 +64,7 @@ async function run(name, opts) {
   await trial(); await p.waitForTimeout(300); await p.fill('#chPromptName', 'Dana'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); s = await state();
   check(!s.prompt && s.card && s.name === 'Dana', 'Enter submits');
   // 6. no board to reach (offline and outside the local top 10): not asked
-  await p.evaluate(() => { chBoard('park-0-1').length = 0; for (let i = 0; i < 10; i++) chBoard('park-0-1').push({ t: 1 + i * .01, name: 'Fast' + i, date: '2020-01-01', splits: [1] }); });
+  await p.evaluate(() => { chBoard('park-0-1').length = 0; for (let i = 0; i < 10; i++) chBoard('park-0-1').push({ t: .01 + i * .001, name: 'Fast' + i, date: '2020-01-01', splits: [1] }); });
   await trial(); await p.waitForTimeout(300); s = await state(); check(!s.prompt && s.card, 'offline and not in the local top 10: no prompt, the results card opens');
   check(!errors.length, 'no JS errors' + (errors.length ? ': ' + errors[0] : ''));
   await b.close();
