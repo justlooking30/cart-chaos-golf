@@ -264,10 +264,10 @@ function paintCourse(ctx, s, mode) {
     const oval = (x, z, rx, rz, fill) => { const [px, pz] = P(x, z); ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(px, pz, rx * s, rz * s, 0, 0, 7); ctx.fill(); };
     oval(0, 3, 8.5, 9.5, tex ? '#4a8a30' : idc(30)); if (tex) oval(0, 3, 7.4, 8.4, '#5c9c3a');
   } else { const [px, pz] = P(-5, -6); ctx.fillStyle = tex ? '#529034' : idc(30); ctx.fillRect(px, pz, 10 * s, 12 * s);
-    if (tex) { ctx.fillStyle = '#5c9c3a'; ctx.fillRect(px + .35 * s, pz + .35 * s, 9.3 * s, 11.3 * s); ctx.strokeStyle = 'rgba(30,60,20,.5)'; ctx.lineWidth = .45 * s; ctx.strokeRect(px, pz, 10 * s, 12 * s); } } // a neat mown tee box
+    if (tex) { ctx.fillStyle = '#5c9c3a'; ctx.fillRect(px + .35 * s, pz + .35 * s, 9.3 * s, 11.3 * s); ctx.strokeStyle = 'rgba(40,78,28,.16)'; ctx.lineWidth = .9 * s; ctx.strokeRect(px, pz, 10 * s, 12 * s); ctx.strokeStyle = 'rgba(40,78,28,.14)'; ctx.lineWidth = .35 * s; ctx.strokeRect(px, pz, 10 * s, 12 * s); } } // a neat mown tee box
   const [gx, gz, gr] = H.green;
   const feather = (rad, rgb, f) => { const [px, pz] = P(gx, gz), R = (rad + f) * s, g = ctx.createRadialGradient(px, pz, 0, px, pz, R); g.addColorStop(0, `rgb(${rgb})`); g.addColorStop((rad - f) / (rad + f), `rgb(${rgb})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, pz, R, 0, 7); ctx.fill(); }; // a disc whose edge melts into what is beneath: no hard pixel line
-  if (tex) { feather(gr + 4.2, '68,118,46', 1.6); feather(gr + 2.6, '71,127,51', 1.1); feather(gr + 1.2, '63,122,56', .7); feather(gr, '74,148,73', .4); } // first cut, fringe, a darker collar, then the putting surface
+  if (tex) { feather(gr + 4.2, '68,118,46', 1.6); feather(gr + 2.6, '71,127,51', 1.1); feather(gr + 1.4, '66,128,58', 1.2); feather(gr, '74,148,73', .4); } // first cut, fringe, a darker collar, then the putting surface
   else { circle(gx, gz, gr + 3, idc(110)); circle(gx, gz, gr, idc(160)); } // (the id map keeps its crisp edges: lies are unchanged)
   if (H.targets) paintRangeTargets(circle, tex, idc);
   if (tex && H.dunes) dunePaint(ctx, s, P, soft); // Heron Dunes (cliffside.js)
