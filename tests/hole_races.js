@@ -131,8 +131,9 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
         // a tree or a bunker can pin the cart: nudge it on the line (a player would reverse out), and say so
         const mv = last ? Math.hypot(cart.pos.x - last.x, cart.pos.z - last.z) : 9; last = { x: cart.pos.x, z: cart.pos.z }; still = mv < .02 && !TT.run.trans ? still + 1 : 0;
         if (still > 90 && g) { const q = NAV.tgt || g, k = Math.min(.5, .05 * (1 + legs)); cart.pos.x += (q.x - cart.pos.x) * k; cart.pos.z += (q.z - cart.pos.z) * k; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
+        if (MIX && (MIX.stand || MIX.active || MIX.holding)) { MIX.stand = false; MIX.active = false; MIX.holding = false; } if (SERVE && SERVE.on) SERVE.on = false; // (Daisy's random drink and cigar offers park the cart while she stands up: not what this drives test)
         updateDrive(dt); chTick(dt); if (TT.run && TT.run.trans) hrTransTick(0); steps++;
-        if (steps > 30 * 400) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg }); }
+        if (steps > 30 * 400) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg, nudges: legs, why: { stand: !!(MIX && MIX.stand), mixActive: !!(MIX && MIX.active), serve: !!(SERVE && SERVE.on), eject: !!DRV.eject, boat: !!DRV.boat, hold: CH.hold, drinks: !!G.drinksMenu, air: DRV.air, v: +cart.v.toFixed(2), x: Math.round(cart.pos.x), z: Math.round(cart.pos.z) } }); }
         setTimeout(tick, 0); }; tick(); }), id);
     (r.ok ? fin : stuck).push(id + (r.ok ? '' : ' ' + JSON.stringify(r))); if (process.env.HR_VERBOSE) console.log('   ', id, r.ok ? 'done ' + r.t.toFixed(1) + 's' : 'STUCK', (Date.now() - t0) + ' ms wall');
   }
