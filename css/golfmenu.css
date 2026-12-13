@@ -25,8 +25,6 @@ body.chasing #golfMenuBtn { display: none !important; }
   html[data-text-size="large"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 172px); }
   html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 186px); }
   body.touch:not(.ranging):not(.driving) #swingTut { margin-top: 4px; }
-  /* the clubhouse door button (#192) sits above SWING at the right, narrow, so it stays clear of the ball, the drink button and the raised controls */
-  body.touch:not(.ranging):not(.driving) #ciDoor { left: auto; right: var(--ir); transform: none; bottom: calc(var(--iy) + var(--mh) + 104px); max-width: 128px; text-align: center; line-height: 1.15; }
   body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"]) #meterHelp { display: none; } /* the first-swing step takes the help line's place */
 }
 
