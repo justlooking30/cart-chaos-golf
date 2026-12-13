@@ -39,9 +39,9 @@ const SIM = () => {
     await page.evaluate(SIM);
     const agg = {};
     for (const course of ['parkland', 'coast']) {
-      const nHoles = await page.evaluate(c => (c === 'coast' ? COAST_HOLES : HOLES).length, course);
+      const nHoles = await page.evaluate(c => { G.quick = false; G.course = c; return Math.min(curHoles().length, 9); }, course);
       for (let h = 0; h < nHoles; h++) {
-        await page.evaluate(([c, h]) => { G.course = c; G.hole = h; G.len = 'full9'; G.paused = true; startHole(); G.paused = true; }, [course, h]);
+        await page.evaluate(([c, h]) => { G.quick = false; G.course = c; G.hole = h; G.len = 'full9'; G.paused = true; startHole(); G.paused = true; }, [course, h]);
         const spots = await page.evaluate(() => { const t = H.tee ? { x: H.tee[0], z: H.tee[1] } : { x: G.ball.x, z: G.ball.z }; const pin = { x: H.pin[0], z: H.pin[1] }; const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u });
           const back = d => { const u = d / Math.max(1, Math.hypot(pin.x - t.x, pin.z - t.z)); return mix(pin, t, u); };
           return { tee: { x: G.ball.x, z: G.ball.z }, mid: mix(t, pin, .5), green_edge: back(8), on_green: mix(pin, t, .02), near_pin: mix(pin, t, .005) }; });
