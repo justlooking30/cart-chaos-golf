@@ -153,6 +153,18 @@ const results = []; const ok = (name, pass, info) => { results.push({ name, pass
   await ev(() => { __ciWalk.place(0, -3.0, 0); __ciWalk.CW.moved = 5; __ciWalk.CW.bob = 1.5; }); await page.waitForTimeout(500);
   const rm = await ev(() => ({ y: __ciWalk.pose().pos.y, reduce: reduceMotion() })); ok('walk: reduced motion switches off the walking bob', rm.reduce && Math.abs(rm.y - 1.65) < 1e-6, rm);
   await nr(true); await ev(() => document.getElementById('ciBack').click()); await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  /* ---- phones: the walking stick never covers the nav buttons or the prompt (portrait and landscape) ---- */
+  for (const dn of ['iPhone 14', 'iPhone SE', 'iPhone 14 landscape', 'iPhone SE landscape']) {
+    const L = await lib.launch({ deviceName: dn }); const pg = L.page; await pg.waitForFunction(() => LOAD.ready, null, { timeout: 240000 }).catch(() => {}); await lib.noRender(pg, true);
+    await pg.evaluate(() => document.getElementById('ciBtn').click()); await pg.waitForFunction(() => __ci.CLUBI.mode === 'lobby' && document.getElementById('ciLoad').hidden, null, { timeout: 240000 });
+    await pg.evaluate(() => __ciWalk.place(5.6, -1.9, Math.PI)); await pg.waitForTimeout(800);
+    const r = await pg.evaluate(() => { const bb = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; }, hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+      const stick = [document.getElementById('joyBase')].map(bb)[0], vis = e => { const c = getComputedStyle(e); return !e.hidden && c.display !== 'none' && e.getBoundingClientRect().width > 1; };
+      const targets = [...document.querySelectorAll('#ciNav button'), document.getElementById('ciUse')].filter(vis); return { stick, shown: vis(document.getElementById('joyBase')), n: targets.length, hits: targets.filter(e => hit(bb(e), stick)).map(e => e.textContent.trim()), off: targets.filter(e => { const b = bb(e); return b.l < -1 || b.r > innerWidth + 1 || b.b > innerHeight + 1; }).map(e => e.textContent.trim()) }; });
+    ok(`walk: on ${dn} the stick overlaps no nav button or prompt, and nothing is off screen`, r.shown && r.n >= 7 && r.hits.length === 0 && r.off.length === 0, r);
+    await L.browser.close();
+  }
   ok('no page errors', errors.length === 0, errors.slice(0, 3));
   const fails = results.filter(r => !r.pass).length; console.log(`\n${results.length - fails}/${results.length} passed`); await browser.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error('FATAL', e); process.exit(2); });

@@ -55,15 +55,14 @@ body.clubhouse.clubbay.touch #meterWrap { top: auto; bottom: calc(var(--iy) + 10
 #ciUse kbd { font: inherit; font-size: .8em; background: rgba(0,0,0,.18); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
 body.touch #ciUse kbd { display: none; }
 body.clubwalk #tSprint, body.clubwalk #tSteal, body.clubwalk #stealWhy { display: none !important; } /* the stick walks you; there is no boost in the clubhouse */
-body.clubwalk.touch #ciNav { bottom: calc(var(--iy) + 124px); }
-body.clubwalk.touch #ciUse { bottom: calc(var(--iy) + 124px + 98px); }
-@media (min-width: 700px) and (orientation: landscape) { body.clubwalk.touch #ciNav { bottom: max(10px, var(--sab)); left: auto; right: max(10px, var(--sar)); transform: none; width: min(340px, 40vw); } body.clubwalk.touch #ciUse { bottom: calc(max(10px, var(--sab)) + 62px); } }
+body.clubwalk.touch #ciNav { bottom: calc(var(--iy) + 156px); } /* above the stick (its base is up to 136 px tall) */
+body.clubwalk.touch #ciUse { bottom: calc(var(--iy) + 156px + 104px); }
+@media (orientation: landscape) { body.clubwalk.touch #ciNav { bottom: max(10px, var(--sab)); left: auto; right: max(10px, var(--sar)); transform: none; width: min(340px, 40vw); } body.clubwalk.touch #ciUse { bottom: calc(max(10px, var(--sab)) + 112px); } }
 .barList { display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 46vh; overflow: auto; }
 .barItem { text-align: left; min-height: 56px; position: relative; padding-right: 96px !important; }
 .barItem b { display: block; } .barItem small { display: block; font-weight: 600; opacity: .85; line-height: 1.25; }
 .barItem .price { position: absolute; right: 10px; top: 8px; font: 700 calc(12px * var(--ts, 1)) var(--display); color: var(--gold); }
 #ciUse { bottom: calc(max(10px, var(--sab)) + 118px); }
-body.clubwalk.touch #ciUse { bottom: calc(var(--iy) + 124px + 98px); }
 /* the bar menu sits beside Gus (right on a wide screen, along the bottom on a tall one) so you can watch him pour */
 #ciPanel.barside { background: transparent; pointer-events: none; justify-content: flex-end; padding-right: max(12px, var(--sar)); } #ciPanel.barside .panel { pointer-events: auto; max-width: min(400px, 48vw); max-height: calc(100vh - 24px); overflow: auto; background: rgba(10,30,20,.9); }
 @media (max-width: 700px), (max-aspect-ratio: 1/1) { #ciPanel.barside { align-items: flex-end; justify-content: center; padding: 0 8px max(8px, var(--sab)); } #ciPanel.barside .panel { max-width: 560px; width: 100%; max-height: 54vh; } .barList { max-height: 24vh; } }
