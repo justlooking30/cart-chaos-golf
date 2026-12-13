@@ -178,7 +178,7 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
     worldFlat.add(new THREE.CylinderGeometry(.03, .03, 2.4, 5), 0xf4f4f4, { w: true, x: cp.x, y: cy + 1.3, z: cp.z }); worldFlat.add(new THREE.BoxGeometry(.7, .42, .03), 0xe8473a, { w: true, x: cp.x + .36, y: cy + 2.25, z: cp.z });
   }
   // the footprint, for the layout and for solid collision (yards, in the building's own frame: lx right, lz in front; a box is { lx0, lx1, lz0, lz1, h })
-  CLUB.footprint = { rot: CLUB.rot, cx: CLUB.cx, cz: CLUB.cz, boxes: [{ name: 'hall', lx0: -11.6, lx1: 11.6, lz0: -5, lz1: 8.4, h: 12 }, { name: 'court', lx0: -11.6, lx1: 11.6, lz0: 8.7, lz1: 19.4, h: 1 }, { name: 'putting green', lx0: -24, lx1: -13, lz0: -4.5, lz1: 3.5, h: 0 }] };
+  CLUB.footprint = { rot: CLUB.rot, cx: CLUB.cx, cz: CLUB.cz, boxes: [{ name: 'hall', lx0: -11.6, lx1: 11.6, lz0: -5, lz1: 8.4, h: 12 }, { name: 'court', lx0: -11.6, lx1: 11.6, lz0: 8.7, lz1: 19.8, h: 1 }, { name: 'putting green', lx0: -24, lx1: -13, lz0: -4.5, lz1: 3.5, h: 0 }] };
 
   // --- meshes
   const tex = clubTextures(), g = new THREE.Group(); g.name = 'clubhouse';
@@ -210,11 +210,11 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
 function clubSolidBoxes(pad, hb, hd, vz0, vz1, cartRow, sgn, fl, lo) { // the cart is stopped by exact oriented boxes (solid.js): the building with its veranda and patio, the sign, the flagpole, the corner bushes, the planters and the parked carts
   const box = (lx, lz, hx, hz, y0, y1, name) => { const w = clubLocal(lx, lz); solidBox(w.x, w.z, hz, hx, CLUB.rot, { y0: pad + y0, y1: pad + y1, name }); };
   const circ = (lx, lz, r, y1, name) => { const w = clubLocal(lx, lz); solidCircle(w.x, w.z, r, { y0: pad - 3, y1: pad + y1, name }); };
-  const pz1 = vz1 + .5 + 10.4 + .25, zc = (-hd - .25 + pz1) / 2;
-  box(0, zc, 11.55, (pz1 + hd + .25) / 2, -3, 9, 'clubhouse'); // walls, veranda (its posts and rails) and the patio with its low wall: one solid block, the lawn and the path stay open
+  const fb = CLUB.footprint.boxes, x1 = fb[0].lx1, z0 = fb[0].lz0, z1 = fb[1].lz1; // the grand clubhouse's footprint (hall, veranda, court), as exposed in CLUB.footprint
+  box(0, (z0 + z1) / 2, x1, (z1 - z0) / 2, -3, 11, 'clubhouse'); // walls, veranda (its posts and rails) and the court with its low wall: one solid block, the lawn and the path stay open
   box(sgn[0], sgn[1], 2.7, .2, -1, 3.4, 'club sign');
   circ(fl[0], fl[1], .45, 11, 'flagpole');
-  for (const sx of [-1, 1]) for (const z of lo ? [hd + .8] : [hd + .8, -hd - .8]) circ(sx * (hb + .9), z, .95, 2, 'hedge');
+  for (const sx of [-1, 1]) circ(sx * 12.5, hd + 1.0, 1.1, 2, 'hedge'); // the big bush at each end of the facade
   if (!lo) for (const sx of [-1, 1]) box(sx * 2.9, vz1 + .9, .75, .35, -1, 1.7, 'planter');
   for (const c of cartRow) solidBox(c.x, c.z, 1.25, .78, CLUB.rot, { y0: pad - .5, y1: pad + 2.2, name: 'parked cart' });
 }
