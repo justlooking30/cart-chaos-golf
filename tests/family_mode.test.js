@@ -76,12 +76,12 @@ async function run(profile) {
       await clipCheck(page).then(r => { ok(`${profile}: every Family line has a Kokoro clip (heart + nicole), none falls back to the browser voice`, !r.miss.length && !r.fallbacks.length, r); });
       const lines = await page.evaluate(() => { const all = []; const walk = x => { if (typeof x === 'string') all.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x) Object.values(x).forEach(walk); }; walk(FAMILY_LINES); walk(LINES); all.push(FOOTLONG.line, FOOTLONG.desc); return all; });
       ok(`${profile}: Family line set has no flirting (no Marry me, 💍, 😘)`, !lines.filter(t => flirty.test(t)).length && /^One footlong hot dog, mustard's on it!$/.test(await page.evaluate(() => FOOTLONG.line)), lines.filter(t => flirty.test(t)));
-      const tl = await page.evaluate(() => ({ hud: $('tabLbl').textContent, menu: $('menuTab').textContent, card: tabName() }));
-      ok(`${profile}: Family: no "Bar tab" wording (HUD, menu, card say Snack tab)`, tl.hud === 'Snack tab' && /snack tab/.test(tl.menu) && tl.card === 'Snack tab', tl);
+      const tl = await page.evaluate(() => ({ hud: $('tabLbl').textContent, money: /\$/.test($('tabLbl').parentElement.textContent), card: tabName() }));
+      ok(`${profile}: Family: no "Bar tab" wording and no money (HUD and card say Snacks)`, tl.hud === 'Snacks' && !tl.money && tl.card === 'Snacks', tl);
       await page.evaluate(() => { document.querySelector('.partnerBtn[data-partner=paul]').click(); });
       await startGolf(page); // the hole card (and the match / round-complete card: same table) in Family, solo and vs Paul
-      const cards = []; for (const vs of [false, true]) { cards.push(await page.evaluate(v => { G.vsPaul = v; G.hole = v ? 0 : 2; G.scores = v ? [] : [4, 4]; G.strokes = 4; G.tab = 8; holeDone(); const t = $('cardBody').textContent; $('card').classList.add('hidden'); return t; }, vs)); }
-      ok(`${profile}: Family: hole, match and round-complete cards say Snack tab, never Bar tab`, cards.every(t => /Snack tab: \$8/.test(t) && !/Bar tab/i.test(t)), cards);
+      const cards = []; for (const vs of [false, true]) { cards.push(await page.evaluate(v => { G.vsPaul = v; G.hole = v ? 0 : 2; G.scores = v ? [] : [4, 4]; G.strokes = 4; G.tab = 0; G.served = 3; holeDone(); const t = $('cardBody').textContent; $('card').classList.add('hidden'); return t; }, vs)); }
+      ok(`${profile}: Family: hole, match and round-complete cards say "Snacks: 3", with no $ and no tab`, cards.every(t => /Snacks: 3/.test(t) && !/\$/.test(t) && !/tab/i.test(t)), cards);
       await page.evaluate(() => { backToTitle(); document.querySelector('.partnerBtn[data-partner=solo]').click(); });
       await page.evaluate(() => { daisyVoice = 'heart'; voiceOn = true; muted = false; });
       await startGolf(page); await watchEnc(page); const s0 = await page.evaluate(() => G.strokes);
@@ -96,7 +96,7 @@ async function run(profile) {
       const menu = await menuInfo(page);
       ok(`${profile}: Family: the drink menu is alcohol-free (and so is every day's menu), no cigar offers`, menu.alc === 0 && menu.today.length === 5 && menu.today.includes('Footlong hot dog') && !menu.cig, menu);
       const sub = await page.evaluate(async () => { const out = [], vt = DRINK_POOL.find(d => d.name === 'Virgin Transfusion' || d.name === 'Grape fizz'); for (let i = 0; i < 4; i++) { hideDrinkMenu(); if (i === 2) { setMode('chaos', true); setMode('family'); } showDrinkMenu(); out.push(document.querySelector('#drinkMenu .sub').textContent); } return { out, vt: vt.name + ' | ' + vt.desc + ' | ' + vt.line }; });
-      ok(`${profile}: Family: drink menu subtitle always says snack tab (4 builds, incl. after a mode switch), Virgin Transfusion has no vodka`, sub.out.every(t => /snack tab/.test(t) && !/your tab/.test(t)) && !/vodka|virgin|transfusion/i.test(sub.vt), sub);
+      ok(`${profile}: Family: drink menu subtitle always says it is on the house (4 builds, incl. after a mode switch), Virgin Transfusion has no vodka`, sub.out.every(t => /on the house/.test(t) && !/tab/i.test(t)) && !/vodka|virgin|transfusion/i.test(sub.vt), sub);
       const pitchMax = []; await page.evaluate(() => { window.__camMax = -9; window.__camMinY = 99; setInterval(() => { window.__camMax = Math.max(window.__camMax, cam.pitch); window.__camMinY = Math.min(window.__camMinY, cam.pos.y - heightAt(cam.pos.x, cam.pos.z)); }, 20); });
       await page.evaluate(() => chooseDrink(DRINKS[0])); await wait(page, () => SERVE.ph === 'give' || (MIX.holding && SERVE.on), null, 400000).catch(() => {}); // software rendering is slow: the camera is sampled through the making and walk-over
       const cm = await page.evaluate(() => ({ max: __camMax, minAbove: __camMinY, offer: MIX.asking }));

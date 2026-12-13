@@ -14,7 +14,7 @@ Round length is picked under Round options on the title screen and remembered (`
 There are two courses, picked on the title screen: Parkland (tree-lined holes with a pond and a dogleg) and Cliffside
 Links, an original clifftop course where the ocean is a hazard. It has a par 3 across a rocky cove from an elevated tee,
 with windswept cypresses, sea stacks and surf. Cliffside is nine holes (par 35): the cliff-edge fairway of Tern Point, the downhill Shell Beach, the blind dune drive of Heron Dunes, the Mussel Cove carry, the headland green of Gannet Head and the par 5 round Cormorant Bay (`js/cliffside.js`; the cliff holes bring a steady sea wind). Press O (or the pink button) to order a drink from Daisy at any time:
-she drives over and hands it to you, and it goes on your bar tab. A sports drink doubles your sprint in the next chase
+she drives over and hands it to you, and it is on the house (members' privileges); only a cigar is still charged. A sports drink doubles your sprint in the next chase
 and cold brew slows the swing meter for your next shot.
 The back of Daisy's cart is now a proper drinks station: an open ice bin full of ice with bottles and cans in it, an ice
 scoop, a stack of clear cups, a garnish tray of lime and lemon, and a cedar cigar box with a lighter. When you order, she
@@ -25,7 +25,7 @@ chase camera swings round when you slow down. The menu adds Daisy's Special, the
 watermelon, cucumber, honey-lime, a splash of gin and soda, with mint), the Transfusion (vodka, grape juice, ginger ale
 and lime) and a Virgin Transfusion. She also sells a cigar and a premium cigar from her cedar box and asks whether you'd
 like it lit (Y or N): if you say yes she lights it with her lighter and hands it over trailing a little smoke. Everything
-goes on your bar tab. Keys 1 to 9 and 0 pick the first ten menu items; ↑ / ↓ and Enter reach the rest.
+is on the house. Keys 1 to 9 and 0 pick the first ten menu items; ↑ / ↓ and Enter reach the rest.
 Free drive (on the title screen) skips the golf: you drive Daisy's cart, with her riding shotgun, over a hilly course
 with jump ramps down the fairway and bridges to launch off: a broken bridge over the pond (jump the gap), two bridges to
 nowhere and a high viaduct that ends in mid-air. There is no speed limit. A beach runs along the east side of the map: drive into deep water and the cart sprouts

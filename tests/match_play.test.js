@@ -51,17 +51,17 @@ async function run(browser, profile, mode) {
   ok(`${tag}: the hole column marks the two wins as "You"`, card[1].marks === 'YouYou–', card[1].marks);
   const stakeTxt = await page.evaluate(() => document.querySelector('#cardBody .match').innerHTML);
   if (mode === 'family') ok(`${tag}: Family stake is wholesome (lemonades, no money)`, /lemonade/i.test(stakeTxt) && card[1].tab === 0 && !/tab/i.test(stakeTxt), [stakeTxt, card[1].tab]);
-  else ok(`${tag}: Classic win: Paul buys, nothing added to the tab`, /Paul buys the round/.test(stakeTxt) && card[1].tab === 0, [stakeTxt, card[1].tab]);
+  else ok(`${tag}: Classic win: Paul buys the round, no money anywhere`, /Paul buys the round/.test(stakeTxt) && !/\$/.test(stakeTxt) && card[1].tab === 0, [stakeTxt, card[1].tab]);
 
-  // 3. losing and halving in Classic add the round to the tab (once); Family never does
+  // 3. losing and halving never add money any more (drinks are on the house); the verdict is just bragging rights
   const lose = await page.evaluate(() => { G.vsPaul = true; G.tab = 5; G.stakeDone = false; G.hole = 0; G.scores = []; G.pscores = []; startHole();
     for (let i = 0; i < 3; i++) { G.hole = i; G.strokes = 5; G.pstrokes = 4; G.holed = true; holeDone(); if (G.state === 'card' && document.getElementById('cardBtn').textContent === 'Play again') break; document.getElementById('card').classList.add('hidden'); }
-    return { tab: G.tab, txt: document.querySelector('#cardBody .match').textContent, holeIdx: G.hole }; });
-  ok(`${tag}: losing early ("Paul wins 2 and 1") ${mode === 'family' ? 'costs nothing' : 'adds $12 to the tab once'}`, /Paul wins 2 and 1/.test(lose.txt) && lose.tab === (mode === 'family' ? 5 : 17), lose);
+    return { tab: G.tab, txt: document.querySelector('#cardBody .match').textContent, html: document.querySelector('#cardBody .match').innerHTML, holeIdx: G.hole }; });
+  ok(`${tag}: losing early ("Paul wins 2 and 1") costs nothing`, /Paul wins 2 and 1/.test(lose.txt) && lose.tab === 5 && !/\$/.test(lose.html), lose);
   const half = await page.evaluate(() => { G.tab = 0; G.stakeDone = false; G.hole = 0; G.scores = []; G.pscores = []; startHole(); const you = [3, 5, 4], paul = [4, 4, 4]; let t = '';
     for (let i = 0; i < 3; i++) { G.hole = i; G.strokes = you[i]; G.pstrokes = paul[i]; G.holed = true; holeDone(); t = document.querySelector('#cardBody .match').textContent; document.getElementById('card').classList.add('hidden'); }
     return { tab: G.tab, txt: t, title: '' }; });
-  ok(`${tag}: a halved match is "Match halved"${mode === 'family' ? '' : ' and splits the round ($6)'}`, /Match halved/.test(half.txt) && half.tab === (mode === 'family' ? 0 : 6), half);
+  ok(`${tag}: a halved match is "Match halved" and adds no money`, /Match halved/.test(half.txt) && half.tab === 0 && !/\$/.test(half.txt), half);
 
   // 4. HUD status while playing
   await page.evaluate(() => { G.course = 'parkland'; G.scores = [3]; G.pscores = [4]; G.vsPaul = true; document.getElementById('startBtn').click(); });
