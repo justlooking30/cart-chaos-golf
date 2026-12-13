@@ -60,11 +60,11 @@ function roundLoad() { // a saved round that is still valid, else null
 }
 function syncResume() {
   const b = $('resumeBtn'); if (!b) return; const o = roundLoad(), row = $('resumeRow');
-  b.hidden = !o; if (row) row.hidden = !o; if (o) b.textContent = `Continue hole ${o.hole + 1}`; // (the whole "Continue" row, button and discard link, is #resumeRow in index.html: move that one element to move it)
-  const d = $('resumeDiscard'); if (d) { d.textContent = 'Discard saved round'; d.dataset.armed = ''; }
+  b.hidden = !o; if (row) row.hidden = !o; { const m = document.querySelector('#title .tmain'); if (m) m.classList.toggle('hasResume', !!o); } if (o) b.textContent = `Continue hole ${o.hole + 1}`; // (the whole "Continue" row, button and discard link, is #resumeRow in index.html: move that one element to move it)
+  const d = $('resumeDiscard'); if (d) { d.textContent = 'Discard'; d.dataset.armed = ''; }
 }
 function discardRound() { // two taps: the first asks, the second throws the saved round away
-  const d = $('resumeDiscard'); if (d && d.dataset.armed !== '1') { d.dataset.armed = '1'; d.textContent = 'Tap again to discard'; return; }
+  const d = $('resumeDiscard'); if (d && d.dataset.armed !== '1') { d.dataset.armed = '1'; d.textContent = 'Sure?'; return; }
   roundClear();
 }
 function resumeRound() {

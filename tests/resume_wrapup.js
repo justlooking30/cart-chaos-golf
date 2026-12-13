@@ -26,7 +26,7 @@ const finishRound = (page, scores) => page.evaluate(sc => { // play out a round 
   await page.evaluate(() => { golfQuit && 0; backToTitle(); });
   ok(await page.$eval('#resumeRow', x => !x.hidden), 'back at the title the Continue row is still there');
   await page.click('#resumeDiscard');
-  ok(await page.evaluate(() => !!localStorage.getItem('ccg-round') && document.getElementById('resumeDiscard').textContent.includes('again')), 'first tap on discard only asks');
+  ok(await page.evaluate(() => !!localStorage.getItem('ccg-round') && document.getElementById('resumeDiscard').textContent.includes('Sure')), 'first tap on discard only asks');
   await page.click('#resumeDiscard');
   ok(await page.evaluate(() => !localStorage.getItem('ccg-round')) && await page.$eval('#resumeRow', x => x.hidden), 'second tap discards the saved round');
   // ---- 3. no resume for online / Time Trial ----
