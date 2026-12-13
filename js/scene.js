@@ -87,7 +87,7 @@ const SHADOW_HALF = 52; // half the width of the shadow box in yards (it was 65)
 { const sc = sun.shadow.camera; sc.left = -SHADOW_HALF; sc.right = SHADOW_HALF; sc.top = SHADOW_HALF; sc.bottom = -SHADOW_HALF; sc.near = 1; sc.far = 600; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
-if (LOWEST) { renderer.shadowMap.enabled = false; sun.castShadow = false; sun.shadow.mapSize.set(1, 1); } // Lowest: no shadow map at all
+if (LOWEST) { renderer.shadowMap.enabled = false; sun.castShadow = false; } // Lowest: no shadow map at all
 
 const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
 const shadowy = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
