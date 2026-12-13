@@ -498,6 +498,15 @@ function openSeaView() {
     if (!hit) continue;
     for (const q of cand) { const ox = q.x - c.pos.x, oy = q.y - c.pos.y, oz = q.z - c.pos.z, tc = ox * dx + oy * ddy + oz * dz; if (tc < 1 || tc > hit) continue; if (ox * ox + oy * oy + oz * oz - tc * tc < q.r * q.r) drop.add(q.t); }
   }
+  // the picture must also keep the ball and the flag in sight (the tee camera to each): a tree whose crown is across that line is taken out (a hand-placed or cover one only has its picture cropped)
+  const gone = new Set();
+  for (const to of [ball, new V3(H.pin[0], heightAt(H.pin[0], H.pin[1]) + 3.5, H.pin[1])]) {
+    const ddx = to.x - c.pos.x, ddy = to.y - c.pos.y, ddz = to.z - c.pos.z, L = Math.hypot(ddx, ddy, ddz), ux = ddx / L, uy = ddy / L, uz = ddz / L;
+    for (const t of trees) { if (t.solid || t.invisible) continue; const lean = t.cypress ? -.33 * t.h : 0, rad = (t.cypress ? t.cr * 1.5 : t.cr * 1.15) + 1.2; // (a windswept cypress leans inland: its crown stands well off its trunk; a pine's cone is wide low down)
+      const dx = t.x + lean - c.pos.x, dz = t.z - c.pos.z, u = clamp((dx * ddx + dz * ddz) / (ddx * ddx + ddz * ddz || 1), 0, 1); if (u > .98) continue;
+      const d = Math.hypot(c.pos.x + ddx * u - (t.x + lean), c.pos.z + ddz * u - t.z), y = c.pos.y + ddy * u - t.y; if (d < rad && y > t.h * .2 && y < t.h + 1) { if (t.cover || t.keep) t.vis = .3; else gone.add(t); } }
+  }
+  if (gone.size) trees = trees.filter(t => !gone.has(t)); // (like treeHidesStart, only more exact about a leaning cypress and a wide-based pine: the tree is taken out, not just cropped)
   for (const t of drop) t.vis = .55; // (drawn as low, wind-cropped trees: only the picture changes, so the ball, Paul and the chase hiding places see the same trees as before)
 }
 function loadHole(i, opts = {}) {
