@@ -19,7 +19,7 @@ function holeDone() {
     <div class="cardScroll"><table class="sc${curHoles().length > 4 ? ' dense' : ''}"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
     <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
     ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last, ms)}</p>` : ''}
-    <p class="sub">${tabName()}: <b style="color:var(--gold)">$${G.tab}</b>${G.tab ? ' · Daisy says thanks for the business!' : ''}</p>
+    <p class="sub">${tabName()}: <b style="color:var(--gold)">${tabText()}</b>${G.served ? " · Daisy says thanks, and it's all on the house!" : ''}</p>
     ${last ? `<p>${verdict}</p>` : ''}</div>
     <button class="go" id="cardBtn">${last ? 'Play again' : 'Next hole'}</button>`;
   $('card').classList.remove('hidden');
@@ -31,7 +31,7 @@ const ROUND_KEY = 'ccg-round';
 function roundSave(over) { // course, hole, strokes, scores, level, partner (+ ball, tab, Paul's card); never throws
   try {
     if (G.quick || G.range || G.pturn || G.online || G.state === 'title' || (typeof CLUBI !== 'undefined' && CLUBI.on)) return; // (the clubhouse simulator never touches a saved round)
-    const o = Object.assign({ v: 1, len: G.len, course: G.course, hole: G.hole, strokes: G.strokes, scores: G.scores.slice(), diff: G.diff, vsPaul: !!G.vsPaul, tab: G.tab || 0,
+    const o = Object.assign({ v: 1, len: G.len, course: G.course, hole: G.hole, strokes: G.strokes, scores: G.scores.slice(), diff: G.diff, vsPaul: !!G.vsPaul, tab: G.tab || 0, served: G.served || 0, sv: 2,
       ball: [G.ball.x, G.ball.z], pscores: G.pscores.slice(), pstrokes: G.pstrokes, pball: [G.pball.x, G.pball.z], pdone: !!G.pdone }, over || {});
     localStorage.setItem(ROUND_KEY, JSON.stringify(o));
   } catch (e) {}
@@ -48,6 +48,8 @@ function roundLoad() { // a saved round that is still valid, else null
     const sc = v => v == null || (Number.isInteger(v) && v >= 1 && v <= 40);
     if (o.strokes > 60 || o.scores.length > hs.length || !o.scores.every(sc)) return null;
     if (o.tab != null && !(typeof o.tab === 'number' && isFinite(o.tab) && o.tab >= 0 && o.tab < 1e6)) o.tab = 0;
+    if (o.sv !== 2) { o.tab = 0; o.served = 0; } // a save from before food and drink were on the house: its tab was drink money, which no longer exists
+    if (!(Number.isInteger(o.served) && o.served >= 0 && o.served < 1e4)) o.served = 0;
     const xy = v => Array.isArray(v) && v.length >= 2 && v.slice(0, 2).every(n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 4000);
     if (o.ball != null && !xy(o.ball)) o.ball = null; if (o.pball != null && !xy(o.pball)) o.pball = null;
     if (o.pscores != null && !(Array.isArray(o.pscores) && o.pscores.length <= hs.length && o.pscores.every(sc))) o.pscores = []; if (!(Number.isInteger(o.pstrokes) && o.pstrokes >= 0 && o.pstrokes <= 60)) o.pstrokes = 0;
@@ -63,7 +65,7 @@ function resumeRound() {
   G.quick = false; audioInit(); document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
   G.len = ROUND_LENS[o.len] ? o.len : 'front3'; syncLen(); // (the saved round's own length; the title's remembered choice is left alone)
   G.course = o.course; document.querySelectorAll('.courseBtn').forEach(c => { c.classList.toggle('on', c.dataset.course === o.course); c.setAttribute('aria-checked', c.dataset.course === o.course); });
-  setDiff(o.diff); setPartner(o.vsPaul ? 'paul' : 'solo'); G.tab = Math.max(0, +o.tab || 0);
+  setDiff(o.diff); setPartner(o.vsPaul ? 'paul' : 'solo'); G.tab = Math.max(0, +o.tab || 0); G.served = Math.max(0, o.served | 0);
   G.hole = o.hole; G.scores = o.scores.slice(); startHole();
   if (o.vsPaul) { G.pscores = Array.isArray(o.pscores) ? o.pscores.slice() : []; G.pstrokes = o.pstrokes | 0; G.pdone = !!o.pdone; }
   if (Array.isArray(o.ball) && Number.isFinite(o.ball[0]) && Number.isFinite(o.ball[1]) && (o.strokes > 0 || o.ball[0] || o.ball[1])) {
@@ -325,7 +327,7 @@ function updateHud(dt) {
   if (isTouch) $('tSteal').classList.toggle('ready', !$('stealPrompt').classList.contains('hidden'));
   $('drinkBtn').classList.toggle('moving', isTouch && drinkMoving()); // dimmed while the cart moves: it opens only when stopped
   $('drinkBtn').classList.toggle('hidden', !((G.state === 'aim' && G.meter.phase === 0) || G.state === 'drive') || G.drinksMenu);
-  $('tab').textContent = '$' + G.tab; $('perk').textContent = G.perks.steady ? ' · steady hands (coffee)' : G.perks.sprint ? ' · extra sprint (sports drink)' : '';
+  $('tab').textContent = tabText(); $('perk').textContent = G.perks.steady ? ' · steady hands (coffee)' : G.perks.sprint ? ' · extra sprint (sports drink)' : '';
   { const ff = G.state === 'flight' && G.flightT >= 1 && !G.ff; $('ffHint').classList.toggle('hidden', !ff); if (ff) $('ffHint').textContent = isTouch ? 'Tap to fast-forward' : 'Space or click to fast-forward'; }
   if (!H) return;
   $('holeTitle').textContent = `Hole ${G.hole + 1}${curHoles().length > 3 ? ' of ' + curHoles().length : ''} · ${H.name}`; // (a 9-hole round shows the count)

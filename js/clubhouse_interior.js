@@ -469,7 +469,7 @@ function ciSimFinish() {
   if (S.np === 2) {
     const hi = S.mode === 'range' || S.mode === 'long', a = S.players[0], b = S.players[1], va = S.mode === 'hole' ? a.strokes : a.best, vb = S.mode === 'hole' ? b.strokes : b.best;
     if (va == null && vb == null || va === vb) verdict = fam ? "A tie! Well played, you two." : "A tie! Daisy says that's what handshakes are for.";
-    else { const aWin = va != null && (vb == null || (hi ? va > vb : va < vb)); const w = aWin ? a : b; verdict = fam ? `${w.name} wins. Great game, both of you!` : `${w.name} wins! The loser buys the first round. 🍹`; }
+    else { const aWin = va != null && (vb == null || (hi ? va > vb : va < vb)); const w = aWin ? a : b; verdict = fam ? `${w.name} wins. Great game, both of you!` : `${w.name} wins! The first round is on the house, as ever. 🍹`; }
   } else verdict = fam ? 'Nice work! Have another go any time.' : 'Not bad, hon. Not bad at all.';
   S.rows = rows; S.verdict = verdict; CLUBI.lastGame = { title: S.title, rows, verdict }; PROG.sim.plays++; progSave(); ciDrawBoard();
   ciEl('ciLaunch').hidden = true; ciEl('ciInfo').hidden = true; ciEl('ciZoom').hidden = true; ciGo('bay' + CLUBI.bay, .8); CLUBI.zoomed = false; ciZoomLabel();
@@ -533,7 +533,7 @@ function ciSaunaLine(kind) { // a few light, playful lines: Daisy and Paul pop i
 }
 const CLUB_LINES = {
   classic: {
-    chat: { daisy: ["Don't mind me, hon, just checking the stones. They're hot. So is the gossip.", "I put your drinks on a tab. A very warm tab.", "Robe's on, towel's on. Nobody sees anything, it's all very classy in here."], paul: ["Is it meant to be this warm? ...I'm told that's the point.", "I came in for a quick sit. That was a while ago.", "Daisy brought a towel. Mine is the small one."] },
+    chat: { daisy: ["Don't mind me, hon, just checking the stones. They're hot. So is the gossip.", "Your drinks are on the house, hon. Members' privileges. A very warm one.", "Robe's on, towel's on. Nobody sees anything, it's all very classy in here."], paul: ["Is it meant to be this warm? ...I'm told that's the point.", "I came in for a quick sit. That was a while ago.", "Daisy brought a towel. Mine is the small one."] },
     ladle: { daisy: ["Ooh, a proper burst of steam! Do it again, I dare you.", "More water! Make it sizzle!"], paul: ["That's a lot of steam. Very dramatic.", "I felt that one in my eyebrows."] },
     bonus: { daisy: ["Look at you, all relaxed. I love that for you.", "Now THAT is a chilled-out golfer."], paul: ["You look calmer. It suits you.", "Nicely done. Very serene."] },
     hot: { daisy: ["Too hot for you, hon? Out you go!", "Whoa, you're glowing! Door's that way!"], paul: ["I would leave now. Like, now.", "That's a lobster impression. Good one."] } },
