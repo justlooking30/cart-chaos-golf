@@ -118,7 +118,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
   p = await mk({ width: 1280, height: 720 });
   await p.evaluate(() => { CHS.name = 'Tester'; CHS.tt = {}; chSave(); startDrive({ course: hrCourses()[0].key, hole: 0 }); }); await p.waitForTimeout(1500);
   // the drives step the real physics by hand, so nothing needs to be drawn: the software-GL renderer (big shadow maps) would otherwise take most of the time and starve the steps
-  await p.evaluate(() => { renderer.render = () => {}; });
+  await p.evaluate(() => { renderer.render = () => {}; window.requestAnimationFrame = () => 0; }); // no drawing, and the game's own frame loop stops too: the steps below are the only thing moving the cart, so a drive is the same every run
   let ids = await p.evaluate(() => Object.keys(TRACKS)); if (process.env.HR_QUICK) ids = ids.filter(i => /^park-[03]-[12]$/.test(i)); const fin = [], stuck = []; // HR_QUICK=1: a few races only, for working on the menus
   for (const id of ids) {
     const t0 = Date.now();
@@ -130,7 +130,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
         const g = TT.gates[TT.run.next]; if (g && !TT.run.trans) { const T = hrNavTarget(TT.run, g), rel = wrap(Math.atan2(T.x - cart.pos.x, T.z - cart.pos.z) - cart.h); keys.KeyW = true; keys.KeyD = rel < -.06; keys.KeyA = rel > .06; } else { keys.KeyW = keys.KeyA = keys.KeyD = false; }
         // a tree or a bunker can pin the cart: nudge it on the line (a player would reverse out), and say so
         const mv = last ? Math.hypot(cart.pos.x - last.x, cart.pos.z - last.z) : 9; last = { x: cart.pos.x, z: cart.pos.z }; still = mv < .02 && !TT.run.trans ? still + 1 : 0;
-        if (still > 90 && g) { cart.pos.x += (g.x - cart.pos.x) * .05; cart.pos.z += (g.z - cart.pos.z) * .05; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
+        if (still > 90 && g) { const q = NAV.tgt || g, k = Math.min(.5, .05 * (1 + legs)); cart.pos.x += (q.x - cart.pos.x) * k; cart.pos.z += (q.z - cart.pos.z) * k; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
         updateDrive(dt); chTick(dt); if (TT.run && TT.run.trans) hrTransTick(0); steps++;
         if (steps > 30 * 400) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg }); }
         setTimeout(tick, 0); }; tick(); }), id);
