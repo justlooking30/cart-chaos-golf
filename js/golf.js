@@ -5,7 +5,7 @@
 const G = {
   state: 'title', hole: 0, strokes: 0, scores: [], club: 0, aimYaw: Math.PI,
   ball: new V3(), shotFrom: new V3(), sim: null, meter: { phase: 0, v: 0, dir: 1, power: 0 },
-  len: (() => { try { const v = localStorage.getItem('ccg-len'); return TITLE_LENS[v] ? v : TITLE_LENS[lenFromOld(v, 'parkland')] ? lenFromOld(v, 'parkland') : 'front9'; } catch (e) { return 'front9'; } })(), enc: null, tween: null, msgT: 0, pendingPenalty: 0, tab: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
+  len: (() => { try { const v = localStorage.getItem('ccg-len'); return TITLE_LENS[v] ? v : TITLE_LENS[lenFromOld(v, 'parkland')] ? lenFromOld(v, 'parkland') : 'front9'; } catch (e) { return 'front9'; } })(), enc: null, tween: null, msgT: 0, pendingPenalty: 0, tab: 0, served: 0, perks: { sprint: false, steady: false }, drinksMenu: false,
 };
 let _courseSet = null; // G.course: the hole's style, derived (see audio.js); set by hand only for 'secret', and by the legacy lengths, the clubhouse simulator and the time trials. null gives control back
 Object.defineProperty(G, 'course', { enumerable: true, configurable: true,

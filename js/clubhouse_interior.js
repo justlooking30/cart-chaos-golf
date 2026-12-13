@@ -24,7 +24,7 @@ const ciPhone = () => innerWidth < 700 || innerHeight < 520;
     <div id="ciTitle"><b id="ciTitleMain">Clubhouse</b><small id="ciTitleSub"></small></div>
     <button id="ciZoom" type="button" aria-label="Zoom the screen" hidden><span aria-hidden="true">🔍</span> <span id="ciZoomTxt">Zoom</span></button></div>
   <div id="ciStack"><div id="ciInfo" class="card" hidden></div><div id="ciLaunch" class="card" hidden role="status" aria-live="polite"></div><div id="ciBubble" hidden><span class="who" id="cbWho"></span><span id="cbTxt"></span></div></div></div>
-  <div id="ciNav" role="group" aria-label="Clubhouse"><button type="button" data-go="bay1">Bay 1</button><button type="button" data-go="bay2">Bay 2</button><button type="button" data-go="sauna">Sauna</button><button type="button" data-go="shop">Pro shop</button><button type="button" data-go="scores">Scores</button></div>
+  <div id="ciNav" role="group" aria-label="Clubhouse"><button type="button" data-go="bay1">Bay 1</button><button type="button" data-go="bay2">Bay 2</button><button type="button" data-go="sauna">Sauna</button><button type="button" data-go="shop">Pro shop</button><button type="button" data-go="bar">Bar</button><button type="button" data-go="scores">Scores</button></div>
   <div id="ciPills" aria-hidden="false"></div>
   <div id="ciSauna" class="card" hidden>
     <div class="sHead"><b id="saTemp">60°C</b><span id="saState">Door open</span></div>
@@ -221,7 +221,7 @@ function ciSteam(n) { // a burst of steam from the stones
 }
 
 /* ---------------- Hotspots over the lobby (desktop and tablets; the bar below does the same on phones) ---------------- */
-const CLUB_PILLS = [['bay1', 'Bay 1', B(-3.9, 1.5, 3.1)], ['bay2', 'Bay 2', B(3.9, 1.5, 3.1)], ['sauna', 'Sauna', B(7.9, 0, 2.5)], ['shop', 'Pro shop', B(-7.6, -.2, 2.2)]];
+const CLUB_PILLS = [['bay1', 'Bay 1', B(-3.9, 1.5, 3.1)], ['bay2', 'Bay 2', B(3.9, 1.5, 3.1)], ['sauna', 'Sauna', B(7.9, 0, 2.5)], ['shop', 'Pro shop', B(-7.6, -.2, 2.2)], ['bar', 'Bar', B(5.7, -3.2, 2.7)]];
 (function () { const box = ciEl('ciPills'); CLUB_PILLS.forEach(([go, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.go = go; b.textContent = label; b.tabIndex = -1; box.appendChild(b); }); })();
 const _pv = new V3();
 function ciPillsUpdate() {
@@ -253,10 +253,10 @@ async function ciEnter(from) {
 }
 function ciLobby(first) {
   ciSimStop(); ciSaunaStop(); CLUBI.mode = 'lobby'; CLUBI.view = 'lobby'; G.state = 'club'; $('hud').classList.add('hidden'); document.body.classList.remove('clubbay', 'clubsauna'); touchMode('none');
-  ciShowUI(['ciTop', 'ciNav']); ciTitle('Clubhouse', CLUBI.ready ? 'Pick a bay, the sauna or the pro shop' : 'Pick a bay, the sauna or the pro shop (simple view)'); ciEl('ciBackTxt').textContent = 'Leave'; ciEl('ciBack').setAttribute('aria-label', 'Leave the clubhouse');
+  ciShowUI(['ciTop', 'ciNav']); ciTitle('Clubhouse', CLUBI.ready ? 'Walk around, or pick a bay, the bar, the sauna or the shop' : 'Pick a bay, the bar, the sauna or the pro shop (simple view)'); ciEl('ciBackTxt').textContent = 'Leave'; ciEl('ciBack').setAttribute('aria-label', 'Leave the clubhouse');
   ciEl('ciBubble').hidden = true; ciEl('ciHeat').style.opacity = 0; ciPanelClose(); ciSyncGroups();
   if (CLUBI.ready) { CLUBI.groups.sauna.visible = false; if (!first) ciGo('lobby', 1); else CLUBI.tw = null; }
-  ciDrawBoard(); if (first) ciBubbleSay(famOn() ? 'Welcome! Pick a bay, the sauna, or have a look round the pro shop.' : 'Welcome in, hon! Bays on the left and right, sauna down the side. Behave.', 'Daisy', 5);
+  ciDrawBoard(); if (first) ciBubbleSay(famOn() ? 'Welcome! Walk around: bays on the left and right, the bar in the corner, the sauna down the side.' : 'Welcome in! Bays left and right, the bar is mine, sauna down the side. Everything is on the house.', 'Gus', 5.5);
 }
 function ciLeave() {
   if (!CLUBI.on) return; ciSimStop(); ciSaunaStop(); ciPanelClose();
@@ -275,6 +275,7 @@ function ciGoTo(what) {
   else if (what === 'sauna') ciSaunaEnter();
   else if (what === 'shop') ciShop();
   else if (what === 'scores') ciScores();
+  else if (what === 'bar' && typeof ciBar === 'function') ciBar();
 }
 function ciBack() { // the top-left button
   if (!CLUBI.on) return; if (CLUBI.mode === 'lobby') { ciLeave(); return; }
@@ -286,7 +287,7 @@ function ciBack() { // the top-left button
 function ciPanelOpen(html, label) {
   const p = ciEl('ciPanel'); ciEl('ciPanelBody').innerHTML = html; p.setAttribute('aria-label', label || 'Clubhouse'); p.classList.remove('hidden'); ciEl('ciUI').classList.add('panelOpen'); const b = ciEl('ciPanelBody').querySelector('button'); if (b) b.focus({ preventScroll: true });
 }
-function ciPanelClose() { ciEl('ciPanel').classList.add('hidden'); ciEl('ciUI').classList.remove('panelOpen'); }
+function ciPanelClose() { ciEl('ciPanel').classList.add('hidden'); ciEl('ciPanel').classList.remove('barside'); ciEl('ciUI').classList.remove('panelOpen'); }
 const ciEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function ciBubbleSay(text, who, secs = 4.5) {
   const b = ciEl('ciBubble'); ciEl('cbWho').textContent = who || ''; ciEl('cbTxt').textContent = text; b.hidden = false; b.dataset.mqHold = ''; delete b.dataset.mqHold; CLUBI.lines++;
@@ -469,7 +470,7 @@ function ciSimFinish() {
   if (S.np === 2) {
     const hi = S.mode === 'range' || S.mode === 'long', a = S.players[0], b = S.players[1], va = S.mode === 'hole' ? a.strokes : a.best, vb = S.mode === 'hole' ? b.strokes : b.best;
     if (va == null && vb == null || va === vb) verdict = fam ? "A tie! Well played, you two." : "A tie! Daisy says that's what handshakes are for.";
-    else { const aWin = va != null && (vb == null || (hi ? va > vb : va < vb)); const w = aWin ? a : b; verdict = fam ? `${w.name} wins. Great game, both of you!` : `${w.name} wins! The loser buys the first round. 🍹`; }
+    else { const aWin = va != null && (vb == null || (hi ? va > vb : va < vb)); const w = aWin ? a : b; verdict = fam ? `${w.name} wins. Great game, both of you!` : `${w.name} wins! The first round is on the house, as ever. 🍹`; }
   } else verdict = fam ? 'Nice work! Have another go any time.' : 'Not bad, hon. Not bad at all.';
   S.rows = rows; S.verdict = verdict; CLUBI.lastGame = { title: S.title, rows, verdict }; PROG.sim.plays++; progSave(); ciDrawBoard();
   ciEl('ciLaunch').hidden = true; ciEl('ciInfo').hidden = true; ciEl('ciZoom').hidden = true; ciGo('bay' + CLUBI.bay, .8); CLUBI.zoomed = false; ciZoomLabel();
@@ -533,7 +534,7 @@ function ciSaunaLine(kind) { // a few light, playful lines: Daisy and Paul pop i
 }
 const CLUB_LINES = {
   classic: {
-    chat: { daisy: ["Don't mind me, hon, just checking the stones. They're hot. So is the gossip.", "I put your drinks on a tab. A very warm tab.", "Robe's on, towel's on. Nobody sees anything, it's all very classy in here."], paul: ["Is it meant to be this warm? ...I'm told that's the point.", "I came in for a quick sit. That was a while ago.", "Daisy brought a towel. Mine is the small one."] },
+    chat: { daisy: ["Don't mind me, hon, just checking the stones. They're hot. So is the gossip.", "Your drinks are on the house, hon. Members' privileges. A very warm one.", "Robe's on, towel's on. Nobody sees anything, it's all very classy in here."], paul: ["Is it meant to be this warm? ...I'm told that's the point.", "I came in for a quick sit. That was a while ago.", "Daisy brought a towel. Mine is the small one."] },
     ladle: { daisy: ["Ooh, a proper burst of steam! Do it again, I dare you.", "More water! Make it sizzle!"], paul: ["That's a lot of steam. Very dramatic.", "I felt that one in my eyebrows."] },
     bonus: { daisy: ["Look at you, all relaxed. I love that for you.", "Now THAT is a chilled-out golfer."], paul: ["You look calmer. It suits you.", "Nicely done. Very serene."] },
     hot: { daisy: ["Too hot for you, hon? Out you go!", "Whoa, you're glowing! Door's that way!"], paul: ["I would leave now. Like, now.", "That's a lobster impression. Good one."] } },
@@ -594,7 +595,7 @@ ciEl('saSit').onclick = ciSaunaSit; ciEl('saLadle').onclick = ciSaunaLadle; ciEl
     if (!CLUBI.on) return;
     if (e.code === 'Escape' && !e.repeat) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (!ciEl('ciPanel').classList.contains('hidden') && CLUBI.mode !== 'bay-done' && CLUBI.mode !== 'bay-menu') { ciPanelClose(); if (CLUBI.mode === 'shop' || CLUBI.mode === 'scores') ciLobby(false); return; }
+      if (!ciEl('ciPanel').classList.contains('hidden') && CLUBI.mode !== 'bay-done' && CLUBI.mode !== 'bay-menu') { ciPanelClose(); if (CLUBI.mode === 'shop' || CLUBI.mode === 'scores' || CLUBI.mode === 'bar') ciLobby(false); return; }
       ciBack(); return;
     }
     if (CLUBI.mode === 'lobby' || CLUBI.mode === 'sauna' || CLUBI.mode === 'bay-menu' || CLUBI.mode === 'bay-done' || CLUBI.mode === 'shop' || CLUBI.mode === 'scores') { if (e.code === 'Space' || e.code === 'Enter') { if (e.target && e.target.tagName === 'BUTTON') return; if (CLUBI.mode === 'sauna') { e.preventDefault(); e.stopImmediatePropagation(); } } }

@@ -121,16 +121,16 @@ def mat(name, col, rough=.5, metal=0., alpha=1., emit=None, emit_strength=1., te
             t.links.new(tn.outputs['Color'], nm.inputs['Color']); t.links.new(nm.outputs['Normal'], b.inputs['Normal'])
     return m
 VC = {'leaf': 0x3a7a3a, 'leaf2': 0x5aa04a, 'redf': 0xe0432f, 'yelf': 0xf4c23a, 'pot': 0xb8654a, 'cushion': 0x2a8f8f, 'sign': 0x2a6b55, 'gold': 0xe9d9a4, 'flagblue': 0x1d4f7a,
-      'rubber': 0x161616, 'cartT': 0x2d7f86, 'cartR': 0xd9533c, 'vinyl': 0x2c2f33, 'canvasA': 0x1d4f7a, 'canvasB': 0xf1ead2, 'ridge': 0x6f281e}
+      'rubber': 0x161616, 'cartT': 0x2d7f86, 'cartR': 0xd9533c, 'vinyl': 0x2c2f33, 'canvasA': 0x1d4f7a, 'canvasB': 0xf1ead2, 'ridge': 0x6f281e, 'verd': 0x5fae96, 'pinkf': 0xe889b4, 'whitef': 0xfaf6ec, 'water': 0x8fd3ee, 'drive': 0xd9cfb4, 'lawnc': 0x6fb256}
 M = {
     'wall': mat('wall_clapboard', 0xf2e8d0, .72, tex='clap', tint=0xf2e8d0), 'trim': mat('trim_white', 0xf8f5ec, .42, coat=.25),
-    'roof': mat('roof_shingle', 0x9c3b2c, .82, tex='shingle', tint=0xb04a38), 'ridge': mat('roof_ridge', 0x6f281e, .75),
+    'roof': mat('roof_shingle', 0x9c3b2c, .82, tex='shingle', tint=0x5f6f86), 'ridge': mat('roof_ridge', 0x6f281e, .75),
     'stone': mat('stone_wall', 0xb4aca0, .88, tex='flag', tint=0xd6cfc2), 'pave': mat('patio_flagstone', 0xb8b0a2, .84, tex='flag', tint=0xe4ddd0),
     'wood': mat('deck_boards', 0xc59a63, .7, tex='deck', tint=0xf0cf9f), 'brick': mat('brick', 0x9c4a3c, .85, tex='brick', tint=0xffffff),
     'glass': mat('glass', 0x9cc6e0, .03, alpha=.3), 'door': mat('door_green', 0x2b6a4d, .38, coat=.5), 'iron': mat('iron_black', 0x24272a, .4, metal=.6),
     'brass': mat('brass', 0xcaa24c, .28, metal=1.), 'canvasA': mat('canvas_navy', 0x1d4f7a, .9), 'canvasB': mat('canvas_cream', 0xf1ead2, .9),
     'lamp': mat('lantern_glow', 0xffe2b0, .3, emit=0xffd28a, emit_strength=3.), 'cartw': mat('cart_paint', 0xf2eee2, .3, coat=1.), 'chrome': mat('chrome', 0xf0f0f0, .1, metal=1.),
-    'canvasB': mat('canvas', 0xf1ead2, .9, vc=True),
+    'canvasB': mat('canvas', 0xf1ead2, .9, vc=True), 'lit': mat('lit_window', 0x56677a, .35, emit=0xffa63e, emit_strength=1.5),
 }
 # small things that differ only by colour share one material and carry their colour in the vertices (one draw call instead of a dozen)
 M['vc'] = mat('painted_small', 0xffffff, .78, vc=True)
@@ -162,7 +162,7 @@ def box(group, mk, size, c, bev=.012, rot=(0, 0, 0), tile=1.):
     """size = (sx, sf, sz) full dimensions in the design frame, c = centre (x, f, z), rot = Euler (about design x, y(f), z) in radians"""
     if group is None: return
     bm = bkt(group, mk); n0 = len(bm.faces); sx, sf, sz = size
-    if group == 'far': bev = 0.
+    if group == 'far' or min(sx, sf, sz) < .28: bev = 0.   # (a bevel on a thin piece is invisible and costs 30 triangles)
     Mx = Matrix.Translation(P(*c)) @ Euler(rot, 'XYZ').to_matrix().to_4x4() @ Matrix.Diagonal((sx, sf, sz, 1))
     r = bmesh.ops.create_cube(bm, size=1., matrix=Mx); vs = r['verts']; es = list({e for v in vs for e in v.link_edges})
     finish(bm, n0, tile, bev, es, hi=(group == 'hi'))
@@ -193,147 +193,274 @@ def lettering(group, mk, text, size, c, extrude=.012):
     bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.normal_update(); LETTERS.append((group, bm))
 
 # ---------------------------------------------------------------- dimensions
-W, D, H = 20., 8.2, 3.3          # building width, depth, wall height
-HD = D / 2; RISE = 3.1; AL = math.atan2(RISE, HD); LS = math.hypot(HD, RISE) + .95; RL = W + 1.6
-VD, VW = 3.2, 18.4               # veranda depth and width
-PATIO_D, PATIO_W = 9.5, 21.     # patio depth beyond the veranda, and width
-ZP = .12                         # the patio is just above the lawn
-FR = HD                          # the front wall's plane
-VF0, VF1 = FR, FR + VD           # veranda: from the wall to its front edge
+# A grand two-storey country club (all original): a brick Georgian-style main hall with a white-columned portico, a clock tower on the roof, two lower wings with
+# balconies over a long front veranda, slate hip roofs and dormers, a fountain court and an awning-covered 19th-hole terrace on the sea side.
+W, CW, WWD, D = 21.0, 11.0, 5.0, 8.6   # overall width, main hall width, wing width, depth (the footprint stays close to the old 20 x 8.2 clubhouse)
+HD = D / 2; GZ = .1                    # half depth; the wall base
+HC, HWG = 6.9, 5.8                     # wall heights of the hall and the wings
+FL2 = 3.65                             # the balcony / second-floor level
+VD, VW = 3.2, 21.2                     # veranda depth and width
+PATIO_D, PATIO_W = 9.5, 21.            # patio depth beyond the veranda, and width
+FR = HD                                # the front wall's plane
+VF0, VF1 = FR, FR + VD                 # veranda: from the wall to its front edge
 PF0, PF1 = VF1 + .5, VF1 + .5 + PATIO_D
+FOUNT_F = (PF0 + PF1) / 2 - .05         # the fountain in the middle of the court
+
+def solid(group, mk, verts, faces, tile=1.):
+    """a convex solid from design-frame points; every face is turned to look away from the middle"""
+    if group is None: return
+    bm = bkt(group, mk); n0 = len(bm.faces); vv = [bm.verts.new(P(*v)) for v in verts]; cen = sum((P(*v) for v in verts), Vector()) / len(verts)
+    for f in faces:
+        try: fc = bm.faces.new([vv[i] for i in f])
+        except ValueError: continue
+        fc.normal_update()
+        if fc.normal.dot(fc.calc_center_median() - cen) < 0: fc.normal_flip()
+    finish(bm, n0, tile)
+def hip_roof(group, mk, cx, cf, w, d, z0, rise, ovh, tile=1.6):
+    bw, bd = w / 2 + ovh, d / 2 + ovh; zt = z0 + rise
+    A, Bv, C, Dv = (cx - bw, cf - bd, z0), (cx + bw, cf - bd, z0), (cx + bw, cf + bd, z0), (cx - bw, cf + bd, z0)
+    if abs(bw - bd) < 1e-6: solid(group, mk, [A, Bv, C, Dv, (cx, cf, zt)], [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], tile)
+    elif bw > bd:
+        e = bw - bd; solid(group, mk, [A, Bv, C, Dv, (cx - e, cf, zt), (cx + e, cf, zt)], [(0, 1, 2, 3), (0, 1, 5, 4), (2, 3, 4, 5), (3, 0, 4), (1, 2, 5)], tile)
+    else:
+        e = bd - bw; solid(group, mk, [A, Bv, C, Dv, (cx, cf - e, zt), (cx, cf + e, zt)], [(0, 1, 2, 3), (2, 3, 5), (0, 1, 4), (0, 3, 5, 4), (1, 2, 5, 4)], tile)
+def gable_prism(group, mk, cx, f0, f1, hw, z0, rise, tile=1.6):
+    """a gable running along f (from f0 to f1), half width hw, with its ridge rise above z0"""
+    solid(group, mk, [(cx - hw, f0, z0), (cx + hw, f0, z0), (cx, f0, z0 + rise), (cx - hw, f1, z0), (cx + hw, f1, z0), (cx, f1, z0 + rise)], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (0, 2, 5, 3), (1, 2, 5, 4)], tile)
+def gable_prism_x(group, mk, cz_f, x0, x1, hf, z0, rise, tile=1.6):
+    """a gable running along x (a dormer roof): from x0 to x1, half width hf along f"""
+    solid(group, mk, [(x0, cz_f - hf, z0), (x0, cz_f + hf, z0), (x0, cz_f, z0 + rise), (x1, cz_f - hf, z0), (x1, cz_f + hf, z0), (x1, cz_f, z0 + rise)], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (0, 2, 5, 3), (1, 2, 5, 4)], tile)
 
 def build(group, hi_group, far=False):
     B = lambda mk, size, c, **k: box(group, mk, size, c, **k)
-    # --- foundation and walls
+    H_ = lambda mk, size, c, **k: box(hi_group, mk, size, c, **k)
+    # --- stone foundation and plinth, the brick hall and the two wings
     B('stone', (W + .4, D + .4, 2.8), (0, 0, -1.4 + .1), bev=.03, tile=1.4)
-    B('wall', (W, D, H), (0, 0, H / 2 + .1), bev=.01, tile=1.2)
-    # --- gable ends (clapboard triangles) and the roof: two shingle slabs, fascia, ridge cap, barge boards
+    B('stone', (W + .25, D + .25, .5), (0, 0, GZ + .25), bev=.03, tile=1.4)
+    B('brick', (CW, D, HC), (0, 0, GZ + HC / 2), bev=.01, tile=2.4)
     for sx in (-1, 1):
-        poly(group, 'wall', ([(sx * (W / 2 - .03), -HD, H + .1), (sx * (W / 2 - .03), HD, H + .1), (sx * (W / 2 - .03), 0, H + .1 + RISE), (sx * (W / 2 + .0), -HD, H + .1), (sx * (W / 2 + .0), HD, H + .1), (sx * (W / 2 + .0), 0, H + .1 + RISE)],
-              [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)] if sx > 0 else [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]), tile=1.2)
-    cz = (LS / 2 - .1) * math.cos(AL) + .1 * math.sin(AL); cy_ = H + .1 + RISE - (LS / 2 - .1) * math.sin(AL) + .1 * math.cos(AL)
-    for sg in (1, -1):  # sg=+1 is the front slope (towards the sea / patio)
-        ang = AL if sg > 0 else -AL
-        bm = bkt(group, 'roof'); n0 = len(bm.faces)
-        # box rotated about the design x axis: Blender sees the front as -Y, so rotate by -sg*AL about X after placing
-        Mr = Matrix.Translation(P(0, sg * cz, cy_)) @ Matrix.Rotation(sg * AL, 4, 'X') @ Matrix.Diagonal((RL, LS, .2, 1))
-        r = bmesh.ops.create_cube(bm, size=1., matrix=Mr); es = list({e for v in r['verts'] for e in v.link_edges}); finish(bm, n0, 1.1, 0. if group == 'far' else .015, es)
-        # fascia board along the eave
-        ez = sg * (HD + .95 * math.cos(AL)); ey = H + .1 - .95 * math.sin(AL)
-        B('trim', (RL, .08, .26), (0, ez, ey - .05), bev=.01)
-    B('ridge', (RL + .1, .42, .42), (0, 0, H + .1 + RISE + .12), rot=(PI / 4, 0, 0), bev=.03)
-    for sx in (-1, 1):  # bargeboards on the gables
-        for sg in (1, -1): B('trim', (.12, LS + .1, .22), (sx * (RL / 2 - .02), sg * cz, cy_ + .07), rot=(sg * AL, 0, 0), bev=.01)
-    # --- chimney, dormers
-    B('brick', (1.3, 1.3, 4.6), (6.0, -1.6, H + .1 + 2.0), bev=.02, tile=1.3); B('stone', (1.6, 1.6, .2), (6.0, -1.6, H + .1 + 4.35), bev=.03, tile=1.2)
-    for pz in ((0,) if far else (-5.6, 0, 5.6)):
-        zc = H + .1 + 2.15; fz = 2.9
-        B('wall', (2.2, 2.4, 2.4), (pz, fz - 1.2, zc), bev=.01, tile=1.2)
-        B('trim', (2.5, .12, .26), (pz, fz + .05, zc - 1.1), bev=.01)
-        if not far:
-            B('trim', (1.5, .1, 1.5), (pz, fz + .02, zc + .05), bev=.015); B('glass', (1.2, .05, 1.2), (pz, fz + .06, zc + .05), bev=0)
-            B('trim', (.07, .12, 1.25), (pz, fz + .07, zc + .05), bev=.01); B('trim', (1.25, .12, .07), (pz, fz + .07, zc + .05), bev=.01)
-        gz = zc + 1.2; ww = 1.55
-        poly(group, 'roof', ([(pz - 1.45, fz + .3, gz), (pz + 1.45, fz + .3, gz), (pz, fz + .3, gz + 1.0), (pz - 1.45, fz - 2.7, gz), (pz + 1.45, fz - 2.7, gz), (pz, fz - 2.7, gz + 1.0)],
-              [(0, 1, 2), (3, 5, 4), (0, 2, 5, 3), (2, 1, 4, 5), (0, 3, 4, 1)]), tile=1.0)
-    # --- windows on the front (towards the sea), the ends, and the round attic windows
-    wins = (-6.6, -3.3, 3.3, 6.6) if not far else ()
-    for x in wins:
-        fz = FR + .04; zc = 2.0
-        B('trim', (1.9, .12, 1.7), (x, fz, zc), bev=.015); B('glass', (1.55, .05, 1.35), (x, fz + .05, zc), bev=0)
-        B('trim', (.06, .14, 1.4), (x, fz + .07, zc), bev=.008); B('trim', (1.58, .14, .06), (x, fz + .07, zc), bev=.008)
-        B('trim', (2.1, .22, .1), (x, fz + .1, zc - .9), bev=.015)
-        if not far:
-            for sx in (-1, 1): B('door', (.5, .06, 1.7), (x + sx * 1.2, fz + .04, zc), bev=.012)
+        B('brick', (WWD + .3, D, HWG), (sx * (CW / 2 + WWD / 2 - .15), 0, GZ + HWG / 2), bev=.01, tile=2.4)
+    zhc, zhw = GZ + HC, GZ + HWG                  # the top of the hall's wall, and of the wings'
+    # --- white cornices and string courses
+    B('trim', (CW + .7, D + .7, .42), (0, 0, zhc - .1), bev=.02); B('trim', (CW + .2, D + .2, .16), (0, 0, FL2 + .05), bev=.01)
     for sx in (-1, 1):
-        if not far:
-            for pz in (-2, 2): B('trim', (.12, 1.9, 1.7), (sx * (W / 2 + .04), pz, 2.0), bev=.015); B('glass', (.05, 1.55, 1.35), (sx * (W / 2 + .09), pz, 2.0), bev=0)
-    # --- the front door: a double door with a transom, a lantern at each side
-    if not far:
-        B('trim', (2.9, .14, 3.1), (0, FR + .04, 1.65), bev=.02); B('door', (1.18, .1, 2.55), (-.62, FR + .1, 1.4), bev=.015); B('door', (1.18, .1, 2.55), (.62, FR + .1, 1.4), bev=.015)
+        xc = sx * (CW / 2 + WWD / 2 - .15); B('trim', (WWD + 1.0, D + .7, .38), (xc, 0, zhw - .1), bev=.02)
+        if not far: B('trim', (WWD + .5, D + .2, .14), (xc, 0, FL2 + .05), bev=.01)
+    # --- slate hip roofs: the tall hall in the middle, a lower roof over each wing; ridge caps
+    hip_roof(group, 'roof', 0, 0, CW, D, zhc + .1, 3.3, .75)
+    for sx in (-1, 1): hip_roof(group, 'roof', sx * (CW / 2 + WWD / 2 - .15), 0, WWD, D, zhw + .1, 2.3, .75)
+    B('ridge', (CW - D + 1.2, .34, .34), (0, 0, zhc + .1 + 3.3 + .08), rot=(PI / 4, 0, 0), bev=.03)
+    for sx in (-1, 1): B('ridge', (.34, D - WWD + 1.2, .34), (sx * (CW / 2 + WWD / 2 - .15), 0, zhw + .1 + 2.3 + .08), rot=(0, PI / 4, 0), bev=.03)
+    # --- chimneys with white caps
+    for sx in (-1, 1):
+        B('brick', (1.1, 1.1, 3.4), (sx * 8.6, -1.4, zhw + 1.7), bev=.02, tile=2.2); B('trim', (1.4, 1.4, .22), (sx * 8.6, -1.4, zhw + 3.5), bev=.03)
+    # --- dormers on the hall's front slope (the hall's roof falls from rise 3.3 at f 0 to the eave at f = HD + .75)
+    bdh = HD + .75
+    def roofz(f): return zhc + .1 + 3.3 * (1 - f / bdh)
+    for dx in ((-3.7, 3.7) if not far else ()):
+        fz = 3.6; zb = roofz(fz) - .1
+        B('trim', (2.0, 2.6, 1.6), (dx, fz - 1.3, zb + .8), bev=.02)
+        B('trim', (1.5, .12, 1.3), (dx, fz + .04, zb + .85), bev=.015); B('lit', (1.2, .06, 1.05), (dx, fz + .1, zb + .85), bev=0)
+        B('trim', (.06, .12, 1.05), (dx, fz + .12, zb + .85), bev=0); B('trim', (1.2, .12, .06), (dx, fz + .12, zb + .85), bev=0)
+        gable_prism_x(group, 'roof', fz - 1.3, dx - 1.3, dx + 1.3, 1.6, zb + 1.6, .8)
+    # --- clock tower on the ridge: brick base, white clock stage with four faces, open belfry, a copper spire, a vane
+    tz = zhc + .1 + 3.3 - .8                  # the base is buried in the roof
+    if far:
+        B('brick', (3.0, 3.0, 4.0), (0, 0, tz + 2.0), bev=0); solid(group, 'verd', [(-1.9, -1.9, tz + 4.0), (1.9, -1.9, tz + 4.0), (1.9, 1.9, tz + 4.0), (-1.9, 1.9, tz + 4.0), (0, 0, tz + 7.4)], [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+    else:
+        B('brick', (3.0, 3.0, 2.2), (0, 0, tz + 1.1), bev=.012, tile=2.4); B('trim', (3.3, 3.3, .22), (0, 0, tz + 2.2), bev=.02)
         for sx in (-1, 1):
-            B('trim', (.8, .06, 1.0), (sx * .62, FR + .16, 1.9), bev=.01); B('glass', (.62, .05, .82), (sx * .62, FR + .19, 1.9), bev=0); B('trim', (.8, .06, 1.0), (sx * .62, FR + .16, .75), bev=.01)
-            B('brass', (.07, .08, .5), (sx * .22, FR + .18, 1.35), bev=.01)
-        B('glass', (2.1, .05, .5), (0, FR + .1, 2.95), bev=0)
-    # --- the veranda: deck boards, posts with caps and bases, a shed roof, railings
-    B('stone', (VW + .2, VD + .2, 2.8), (0, VF0 + VD / 2 + .0, -1.4 + .1), bev=.03, tile=1.4)
+            for sf in (-1, 1): B('trim', (.3, .3, 2.2), (sx * 1.5, sf * 1.5, tz + 1.1), bev=.01)
+        for ax, af, rt in ((0, 1.51, 0), (0, -1.51, 0)): B('lit', (.7, .06, 1.1), (ax, af, tz + 1.2), bev=0); B('trim', (.95, .08, 1.35), (ax, af * .995, tz + 1.2), bev=.015)
+        for sf in (-1, 1): B('lit', (.06, .7, 1.1), (sf * 1.51, 0, tz + 1.2), bev=0)
+        sz0 = tz + 2.3
+        B('trim', (2.9, 2.9, 1.8), (0, 0, sz0 + .9), bev=.015)                      # clock stage
+        for sgn in (1, -1):                                                          # clock faces on front and back, and on both sides
+            f_ = sgn * 1.47; cyl(group, 'brass', .82, .82, .08, (0, f_, sz0 + .9), seg=24, rot=(PI / 2, 0, 0)); cyl(group, 'trim', .7, .7, .1, (0, f_ + sgn * .02, sz0 + .9), seg=24, rot=(PI / 2, 0, 0))
+            box(group, 'iron', (.07, .05, .5), (0, f_ + sgn * .09, sz0 + 1.1), bev=0); box(group, 'iron', (.4, .05, .06), (.16, f_ + sgn * .09, sz0 + .9), bev=0)
+            for k in range(4):
+                a = k * PI / 2; box(group, 'iron', (.09, .04, .09), (math.sin(a) * .6, f_ + sgn * .08, sz0 + .9 + math.cos(a) * .6), bev=0)
+            x_ = sgn * 1.47; cyl(group, 'brass', .82, .82, .08, (x_, 0, sz0 + .9), seg=24, rot=(0, PI / 2, 0)); cyl(group, 'trim', .7, .7, .1, (x_ + sgn * .02, 0, sz0 + .9), seg=24, rot=(0, PI / 2, 0))
+            box(group, 'iron', (.05, .07, .5), (x_ + sgn * .09, 0, sz0 + 1.1), bev=0); box(group, 'iron', (.05, .4, .06), (x_ + sgn * .09, .16, sz0 + .9), bev=0)
+        bz = sz0 + 1.85
+        B('trim', (3.2, 3.2, .2), (0, 0, bz), bev=.02)                              # belfry floor
+        for sx in (-1, 1):
+            for sf in (-1, 1): B('trim', (.3, .3, 1.3), (sx * 1.35, sf * 1.35, bz + .75), bev=.015)
+        for sx in (-1, 1): B('trim', (.1, 2.7, .12), (sx * 1.35, 0, bz + .35), bev=0); B('trim', (2.7, .1, .12), (0, sx * 1.35, bz + .35), bev=0)
+        cyl(group, 'brass', .12, .5, .75, (0, 0, bz + .55), seg=10); ball(group, 'brass', .1, (0, 0, bz + .2), 1)
+        B('trim', (3.5, 3.5, .26), (0, 0, bz + 1.52), bev=.02)
+        solid(group, 'verd', [(-1.85, -1.85, bz + 1.65), (1.85, -1.85, bz + 1.65), (1.85, 1.85, bz + 1.65), (-1.85, 1.85, bz + 1.65), (0, 0, bz + 3.9)], [(0, 1, 2, 3), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+        ball(group, 'brass', .24, (0, 0, bz + 4.0), 1); cyl(group, 'brass', .03, .03, 1.2, (0, 0, bz + 4.5), seg=5); B('brass', (.8, .04, .12), (.35, 0, bz + 4.8), bev=0); B('brass', (.04, .04, .6), (0, 0, bz + 4.8), bev=0)
+    # --- windows: tall and shuttered, glowing warm inside
+    def win(x, zc, w, h, f0=FR, shut=True, arch=False):
+        B('trim', (w + .3, .14, h + .3), (x, f0 + .04, zc), bev=.015); B('lit', (w, .05, h), (x, f0 + .1, zc), bev=0)
+        if arch:
+            cyl(group, 'trim', w / 2 + .15, w / 2 + .15, .12, (x, f0 + .05, zc + h / 2), seg=16, rot=(PI / 2, 0, 0)); cyl(group, 'lit', w / 2, w / 2, .06, (x, f0 + .1, zc + h / 2), seg=16, rot=(PI / 2, 0, 0))
+        B('trim', (.07, .1, h), (x, f0 + .13, zc), bev=0)
+        for k in (-1, 0, 1): B('trim', (w, .1, .06), (x, f0 + .13, zc + k * h / 3.4), bev=0)
+        B('trim', (w + .55, .24, .15), (x, f0 + .1, zc + h / 2 + .24 + (w / 2 if arch else 0)), bev=.015); B('trim', (w + .4, .3, .1), (x, f0 + .12, zc - h / 2 - .2), bev=.012)
+        if shut and not far:
+            for sx in (-1, 1): B('door', (.46, .06, h + .1), (x + sx * (w / 2 + .38), f0 + .06, zc), bev=.012)
+    if not far:
+        for x in (-6.9, -9.3, 6.9, 9.3):                                              # wings, ground floor and second floor
+            win(x, 2.0, 1.25, 2.3); win(x, 4.85, 1.25, 1.75)
+        for x in (-4.55, -2.3, 2.3, 4.55): win(x, 2.0, 1.25, 2.3, shut=False)         # hall, ground floor (between the portico columns)
+        for x in (-4.55, -2.3, 2.3, 4.55): win(x, 4.85, 1.25, 1.9)                    # hall, second floor
+        win(0, 4.85, 1.5, 1.7, arch=True, shut=False)                                 # the arched window over the door
+        for sx in (-1, 1):                                                            # the ends
+            for pz in (-1.8, 1.8):
+                for zc, hh in ((2.0, 2.3), (4.85, 1.75)): B('trim', (.12, 1.7, hh + .3), (sx * (W / 2 + .04), pz, zc), bev=.015); B('lit', (.05, 1.4, hh), (sx * (W / 2 + .09), pz, zc), bev=0)
+    # --- the front door under the portico: a double door with a fanlight, pilasters and lanterns
+    if not far:
+        B('trim', (3.2, .14, 3.5), (0, FR + .04, 1.85), bev=.02); B('door', (1.25, .1, 2.65), (-.66, FR + .1, 1.5), bev=.015); B('door', (1.25, .1, 2.65), (.66, FR + .1, 1.5), bev=.015)
+        for sx in (-1, 1):
+            B('trim', (.8, .06, 1.1), (sx * .66, FR + .16, 2.0), bev=.01); B('lit', (.62, .05, .9), (sx * .66, FR + .19, 2.0), bev=0); B('trim', (.8, .06, 1.0), (sx * .66, FR + .16, .75), bev=.01)
+            B('brass', (.07, .08, .5), (sx * .24, FR + .18, 1.4), bev=.01); B('trim', (.3, .2, 3.3), (sx * 1.75, FR + .1, 1.9), bev=.015)
+        cyl(group, 'trim', 1.0, 1.0, .12, (0, FR + .05, 2.95), seg=18, rot=(PI / 2, 0, 0)); cyl(group, 'lit', .8, .8, .08, (0, FR + .12, 2.95), seg=18, rot=(PI / 2, 0, 0))
+    # --- the portico: four tall white columns carry a pediment with a brass medallion
+    pf = VF1 - .35; zcol0 = .34; zcol1 = zhc - .25
+    for x in ((-3.4, -1.15, 1.15, 3.4) if not far else (-3.4, 3.4)):
+        h = zcol1 - zcol0 - .6; cyl(group, 'trim', .3, .34, h, (x, pf, zcol0 + .3 + h / 2), seg=14 if not far else 7)
+        B('trim', (.8, .8, .3), (x, pf, zcol0 + .15), bev=.03); B('trim', (.7, .7, .3), (x, pf, zcol1 - .15 - .1), bev=.03)
+        cyl(group, 'trim', .44, .3, .22, (x, pf, zcol1 - .42), seg=14 if not far else 7)
+    ztc = zcol1 + .22                                                            # the entablature, then the triangular pediment on top
+    B('trim', (9.6, VD + .5, .55), (0, (FR + VF1 + .4) / 2, ztc + .1), bev=.03)
+    gable_prism(group, 'roof', 0, FR - 1.0, VF1 + .45, 4.9, ztc + .38, 1.9)
+    B('trim', (8.6, .2, .1), (0, VF1 + .43, ztc + .46), bev=0)
+    solid(group, 'trim', [(-4.2, VF1 + .45, ztc + .4), (4.2, VF1 + .45, ztc + .4), (0, VF1 + .45, ztc + .4 + 1.7), (-4.2, VF1 + .38, ztc + .4), (4.2, VF1 + .38, ztc + .4), (0, VF1 + .38, ztc + .4 + 1.7)], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (0, 2, 5, 3), (1, 2, 5, 4)])
+    if not far: cyl(group, 'brass', .5, .5, .1, (0, VF1 + .52, ztc + .98), seg=16, rot=(PI / 2, 0, 0)); cyl(group, 'lit', .34, .34, .08, (0, VF1 + .56, ztc + .98), seg=12, rot=(PI / 2, 0, 0))
+    # --- the veranda along the whole front: deck, white posts, balconies with balustrades on top of it beside the portico, steps down to the court
+    B('stone', (VW + .2, VD + .2, 2.8), (0, VF0 + VD / 2, -1.4 + .1), bev=.03, tile=1.4)
     B('wood', (VW, VD, .16), (0, VF0 + VD / 2, .26), bev=.012, tile=1.0)
-    ps = [-8.9, -6.0, -3.0, -1.5, 1.5, 3.0, 6.0, 8.9]; pf = VF1 - .22
-    for x in ps:
-        cyl(group, 'trim', .12, .12, 2.6, (x, pf, .34 + 1.3), seg=10); B('trim', (.3, .3, .22), (x, pf, .45), bev=.02); B('trim', (.3, .3, .12), (x, pf, .34 + 2.55), bev=.015)
-    B('trim', (VW + .3, .18, .3), (0, pf, 3.02), bev=.015)  # the beam
-    for sg in (-1, 1): B('roof', (VW + 1.0, VD + .5, .14), (0, VF0 + VD / 2 + .15, 3.34 - .0), rot=(.13, 0, 0), bev=.012, tile=1.1) if sg > 0 else None
-    for sx in (-1, 1): B('trim', (.12, VD + .5, .24), (sx * (VW / 2 + .5), VF0 + VD / 2 + .15, 3.32), rot=(.13, 0, 0), bev=.01)
-    B('trim', (VW + 1.0, .1, .24), (0, VF1 + .38, 3.07), bev=.01)
-    bays = [(-8.9, -6.0), (-6.0, -3.0), (-3.0, -1.5), (1.5, 3.0), (3.0, 6.0), (6.0, 8.9)]
-    for a, b in bays:
-        m = (a + b) / 2; ln = b - a
-        B('trim', (ln, .1, .12), (m, pf, 1.5), bev=.012); B('trim', (ln, .1, .1), (m, pf, .62), bev=.01)
-        if far: continue
-        k = 1
-        while a + k * .42 < b - .05: box(hi_group, 'trim', (.045, .045, .86), (a + k * .42, pf, 1.05), bev=.008); k += 1
     for sx in (-1, 1):
-        B('trim', (.12, VD - .3, .12), (sx * 8.9, VF0 + VD / 2, 1.5), bev=.012)
+        px = [5.8, 8.1, 10.4]
+        for x in px: B('trim', (.34, .34, FL2 - .34), (sx * x, VF1 - .3, (FL2 + .34) / 2), bev=.02); B('trim', (.48, .48, .22), (sx * x, VF1 - .3, .45), bev=.02); B('trim', (.5, .5, .14), (sx * x, VF1 - .3, FL2 - .05), bev=.02)
+        xm = sx * 7.65; B('trim', (6.9, .3, .3), (xm, VF1 - .3, FL2 - .2), bev=.015)                      # the beam
+        B('wood', (6.9, VD + .5, .18), (xm, VF0 + VD / 2 + .15, FL2 + .0), bev=.012, tile=1.0)             # the balcony floor
+        B('trim', (6.9, .12, .12), (xm, VF1 + .15, FL2 + 1.1), bev=.01); B('trim', (6.9, .1, .1), (xm, VF1 + .15, FL2 + .22), bev=.01)
+        B('trim', (.12, VD + .5, .12), (sx * 11.0, VF0 + VD / 2 + .15, FL2 + 1.1), bev=.01); B('trim', (.12, VD + .5, .12), (sx * 4.3, VF0 + VD / 2 + .15, FL2 + 1.1), bev=.01)
+        if far: continue
+        for k in range(1, 17): H_('trim', (.05, .05, .84), (sx * 4.3 + sx * (6.7 * k / 17), VF1 + .15, FL2 + .66), bev=0)
+        for k in range(1, 5): H_('trim', (.05, .05, .84), (sx * 11.0, VF0 + VD / 2 + .15 - VD / 2 - .25 + k * (VD + .5) / 5, FL2 + .66), bev=0)
+        for x in (4.4, 11.0): B('trim', (.22, .22, 1.3), (sx * x, VF1 + .15, FL2 + .75), bev=.015); ball(hi_group, 'brass', .1, (sx * x, VF1 + .15, FL2 + 1.45), 1)
+        # the veranda's own rail on the ground, between the posts
+        for a, b in ((5.8, 8.1), (8.1, 10.4)):
+            m = sx * (a + b) / 2; ln = b - a - .34; B('trim', (ln, .1, .1), (m, VF1 - .3, 1.12), bev=.01)
+            k = 1
+            while k * .42 < ln: H_('trim', (.045, .045, .72), (m - ln / 2 + k * .42, VF1 - .3, .74), bev=0); k += 1
+    for sx in (-1, 1):                                                                               # a rail on the ends and the fronts of the portico
+        B('trim', (.1, VD - .2, .1), (sx * 10.7, VF0 + VD / 2, 1.12), bev=.01)
         if not far:
             k = 1
-            while k * .42 < VD - .4: box(hi_group, 'trim', (.045, .045, .86), (sx * 8.9, VF0 + .1 + k * .42, 1.05), bev=.008); k += 1
-    # --- steps down from the veranda to the patio (three flagstone treads) with side rails
-    for i in range(3):
-        top = .42 - i * .13; B('stone', (4.2, .52, top + .15), (0, VF1 + .25 + i * .52, (top - .15) / 2), bev=.02, tile=1.2)
+            while k * .42 < VD - .4: H_('trim', (.045, .045, .72), (sx * 10.7, VF0 + .1 + k * .42, .74), bev=0); k += 1
+    for i in range(4):                                                                               # a wide flight of steps from the portico to the court
+        top = .44 - i * .1; B('stone', (7.4 - i * .0, .5, top + .15), (0, VF1 + .25 + i * .5, (top - .15) / 2), bev=.02, tile=1.2)
     for sx in (-1, 1):
-        if not far: B('iron', (.06, 1.6, .06), (sx * 2.15, VF1 + .8, .9), rot=(.25, 0, 0), bev=.008); B('iron', (.06, .06, .8), (sx * 2.15, VF1 + .08, .55), bev=.008); B('iron', (.06, .06, .5), (sx * 2.15, VF1 + 1.5, .3), bev=.008)
-    # --- the patio: flagstone paving with a border, a low coping wall round the seaward sides with piers and lanterns, a gap for the path
+        B('stone', (.5, 2.0, .9), (sx * 3.95, VF1 + 1.0, .1), bev=.03, tile=1.2); ball(hi_group, 'leaf', .55, (sx * 3.95, VF1 + 1.0, 1.0), 1) if not far else None   # urns / topiary at the foot
+    # --- the court on the sea side: flagstones, a low coping wall with piers and lanterns, and a gate on the tee side for the path
     B('pave', (PATIO_W, PATIO_D, .2), (0, (PF0 + PF1) / 2 + .1, -.0 + .02), bev=.015, tile=2.2)
     B('stone', (PATIO_W + .5, PATIO_D + .5, 2.6), (0, (PF0 + PF1) / 2 + .1, -1.3 - .05), bev=.03, tile=1.5)
     wall_f = PF1 + .12
-    segs = [(-PATIO_W / 2, PATIO_W / 2)]
-    for a, b in segs:
-        B('stone', (b - a, .4, .72), ((a + b) / 2, wall_f, .38), bev=.025, tile=1.3); B('stone', (b - a + .1, .52, .1), ((a + b) / 2, wall_f, .78), bev=.03, tile=1.2)
-    for sx in (-1, 1):  # the side walls; the one on the tee side (-x) has a 3 m gate where the path comes in
-        runs = [(PF0, PF1)] if sx > 0 else [(PF0, (PF0 + PF1) / 2 - 1.5), ((PF0 + PF1) / 2 + 1.5, PF1)]
+    B('stone', (PATIO_W, .4, .72), (0, wall_f, .38), bev=.025, tile=1.3); B('stone', (PATIO_W + .1, .52, .1), (0, wall_f, .78), bev=.03, tile=1.2)
+    for sx in (-1, 1):
+        runs = [(PF0, PF1)] if sx > 0 else [(PF0, (PF0 + PF1) / 2 - 1.5 + .2), ((PF0 + PF1) / 2 + 1.5 + .2, PF1)]
         for f0, f1 in runs:
             B('stone', (.4, f1 - f0 + .1, .62), (sx * (PATIO_W / 2 - .2), (f0 + f1) / 2 + .1, .33), bev=.025, tile=1.3); B('stone', (.52, f1 - f0 + .2, .1), (sx * (PATIO_W / 2 - .2), (f0 + f1) / 2 + .1, .72), bev=.03, tile=1.2)
-    for x in (-PATIO_W / 2 + .2, -3.4, 3.4, PATIO_W / 2 - .2):  # piers topped with lanterns
+    for x in (-PATIO_W / 2 + .2, -3.4, 3.4, PATIO_W / 2 - .2):
         B('stone', (.55, .55, 1.25), (x, wall_f, .65), bev=.03, tile=1.2); B('stone', (.7, .7, .12), (x, wall_f, 1.32), bev=.03, tile=1.2)
         if not far:
             box(hi_group, 'iron', (.34, .34, .05), (x, wall_f, 1.4), bev=.01); box(hi_group, 'lamp', (.26, .26, .38), (x, wall_f, 1.62), bev=.01)
             box(hi_group, 'iron', (.38, .38, .05), (x, wall_f, 1.85), bev=.01); cyl(hi_group, 'iron', .0, .22, .22, (x, wall_f, 1.99), seg=4); ball(hi_group, 'brass', .05, (x, wall_f, 2.13), 1)
-            for dx in (-1, 1):
-                for df in (-1, 1): box(hi_group, 'iron', (.03, .03, .4), (x + dx * .15, wall_f + df * .15, 1.62), bev=0)
+    # two flagpoles with pennants on the end piers
+    for sx in (-1, 1):
+        x = sx * (PATIO_W / 2 - .2); cyl(group, 'chrome', .04, .06, 6.2, (x, wall_f, 1.3 + 3.1), seg=6 if not far else 4)
+        if not far: ball(group, 'brass', .1, (x, wall_f, 7.55), 1); B('flagblue', (1.5, .03, .9), (x + sx * .75, wall_f, 6.8), bev=0); B('canvasB', (1.5, .035, .14), (x + sx * .75, wall_f, 6.8), bev=0)
+    # --- the fountain: a ring of stone blocks round a pool, two tiers, spouting water; a clipped hedge ring and a flower ring round it; a lawn disc and a pale drive ring
+    fz0 = .12
+    cyl(group, 'drive', 4.2, 4.2, .06, (0, FOUNT_F, fz0 + .03), seg=32 if not far else 12)
+    cyl(group, 'lawnc', 3.45, 3.45, .08, (0, FOUNT_F, fz0 + .07), seg=32 if not far else 12)
+    cyl(group, 'water', 1.9, 1.9, .06, (0, FOUNT_F, fz0 + .35), seg=24 if not far else 10)
+    nb = 14 if not far else 8
+    for k in range(nb):
+        a = k * 2 * PI / nb; box(hi_group if not far else group, 'stone', (2 * PI * 2.05 / nb + .02, .5, .62), (2.05 * math.cos(a), FOUNT_F + 2.05 * math.sin(a), fz0 + .31), rot=(0, 0, -(a + PI / 2)), bev=.015 if not far else 0, tile=1.2)
+    cyl(group, 'stone', .55, .75, .5, (0, FOUNT_F, fz0 + .5), seg=12 if not far else 6, tile=1.)
+    cyl(group, 'stone', .22, .3, 1.1, (0, FOUNT_F, fz0 + 1.2), seg=10 if not far else 6)
+    cyl(group, 'stone', 1.15, .5, .4, (0, FOUNT_F, fz0 + 1.05), seg=18 if not far else 8)
+    cyl(group, 'water', 1.05, 1.05, .04, (0, FOUNT_F, fz0 + 1.27), seg=18 if not far else 8)
+    cyl(group, 'stone', .7, .25, .3, (0, FOUNT_F, fz0 + 1.9), seg=14 if not far else 6); cyl(group, 'water', .62, .62, .04, (0, FOUNT_F, fz0 + 2.05), seg=14 if not far else 6)
+    if not far:
+        cyl(group, 'water', .03, .14, 1.0, (0, FOUNT_F, fz0 + 2.5), seg=8); ball(group, 'brass', .13, (0, FOUNT_F, fz0 + 3.05), 1)
+        for k in range(8):
+            a = k * PI / 4; ball(hi_group, 'water', .1, (.95 * math.cos(a), FOUNT_F + .95 * math.sin(a), fz0 + 1.45), 1); ball(hi_group, 'water', .09, (1.6 * math.cos(a + .39), FOUNT_F + 1.6 * math.sin(a + .39), fz0 + .55), 1)
+        for k in range(16):                                                                        # a ring of flower beds on the lawn disc and a clipped hedge outside it
+            a = k * 2 * PI / 16; r_ = 2.8; mk = ('redf', 'yelf', 'pinkf', 'whitef')[k % 4]
+            ball(hi_group, 'leaf2', .3, (r_ * math.cos(a), FOUNT_F + r_ * math.sin(a), fz0 + .3), 1, (1, 1, .7)); ball(hi_group, mk, .2, (r_ * math.cos(a), FOUNT_F + r_ * math.sin(a), fz0 + .55), 1)
+        for k in range(12):
+            a = (k + .5) * 2 * PI / 12; r_ = 3.6; box(hi_group, 'leaf', (2 * PI * r_ / 12 - .08, .55, .62), (r_ * math.cos(a), FOUNT_F + r_ * math.sin(a), fz0 + .4), rot=(0, 0, -(a + PI / 2)), bev=.12)
+    # --- the 19th-hole terrace on the east side of the court: a striped awning on four posts over tables, with fringes and hanging lanterns; umbrellas on the other side
+    AX0, AX1, AF0, AF1 = 6.2, 10.2, PF0 + 1.6, PF0 + 6.0
+    for x in (AX0, AX1):
+        for f in (AF0, AF1): cyl(group, 'trim', .08, .08, 3.2, (x, f, .2 + 1.6), seg=8 if not far else 5)
+    if not far:
+        ns = 8; sw = (AX1 - AX0 + .6) / ns; ln = math.hypot(AF1 - AF0 + .6, .7); ang = math.atan2(.7, AF1 - AF0 + .6)
+        for k in range(ns):
+            mk = 'canvasA' if k % 2 == 0 else 'canvasB'; xx = AX0 - .3 + sw * (k + .5)
+            B(mk, (sw, ln, .06), (xx, (AF0 + AF1) / 2 + .0, 3.55), rot=(ang, 0, 0), bev=0)
+            B(mk, (sw, .05, .34), (xx, AF1 + .31, 3.15), bev=0)                                          # the scalloped front valance
+        for sx in (AX0, AX1): B('trim', (.08, AF1 - AF0 + .5, .08), (sx, (AF0 + AF1) / 2, 3.35), bev=0)
+        for x in (AX0 + 1.3, AX1 - 1.3): H_('lamp', (.24, .24, .34), (x, (AF0 + AF1) / 2, 3.0), bev=.01); H_('iron', (.02, .02, .5), (x, (AF0 + AF1) / 2, 3.35), bev=0)
+    else:
+        B('canvasA', (AX1 - AX0 + .6, AF1 - AF0 + .6, .1), (( AX0 + AX1) / 2, (AF0 + AF1) / 2, 3.5), bev=0)
     # --- tables with umbrellas and chairs
     def chair(x, f, ry, col='trim'):
         c, s = math.cos(ry), math.sin(ry)
         def at(dx, df, dz): return (x + dx * c + df * s, f - dx * s + df * c, dz)
         g = hi_group
-        box(g, col, (.55, .5, .06), at(0, 0, .45), bev=.015, rot=(0, 0, -ry)); box(g, col, (.55, .05, .62), at(0, -.26, .78), bev=.015, rot=(-.15, 0, -ry))
-        for sx in (-1, 1): box(g, col, (.05, .5, .06), at(sx * .3, 0, .62), bev=.01, rot=(0, 0, -ry)); box(g, col, (.05, .05, .45), at(sx * .26, .2, .22), bev=.008, rot=(0, 0, -ry)); box(g, col, (.05, .05, .45), at(sx * .26, -.2, .22), bev=.008, rot=(0, 0, -ry))
-        box(g, 'cushion', (.46, .42, .06), at(0, 0, .5), bev=.02, rot=(0, 0, -ry))
+        box(g, col, (.55, .5, .06), at(0, 0, .45), bev=0, rot=(0, 0, -ry)); box(g, col, (.55, .05, .62), at(0, -.26, .78), bev=0, rot=(-.15, 0, -ry))
+        for sx in (-1, 1): box(g, col, (.05, .05, .45), at(sx * .26, .2, .22), bev=0, rot=(0, 0, -ry)); box(g, col, (.05, .05, .45), at(sx * .26, -.2, .22), bev=0, rot=(0, 0, -ry))
+        box(g, 'cushion', (.46, .42, .06), at(0, 0, .5), bev=0, rot=(0, 0, -ry))
     def table(x, f, umb=True):
-        g = hi_group; cyl(g, 'iron', .45, .45, .05, (x, f, .74), seg=18); cyl(g, 'iron', .05, .08, .72, (x, f, .37), seg=8); cyl(g, 'iron', .3, .3, .04, (x, f, .02), seg=12)
+        g = hi_group; cyl(g, 'iron', .45, .45, .05, (x, f, .74), seg=14); cyl(g, 'iron', .05, .08, .72, (x, f, .37), seg=6)
         if umb:
-            cyl(g, 'iron', .03, .03, 2.7, (x, f, 1.35), seg=6)
-            for k in range(8):  # eight gores, alternating navy and cream
+            cyl(g, 'iron', .03, .03, 2.7, (x, f, 1.35), seg=5)
+            for k in range(8):
                 a0, a1 = k * PI / 4, (k + 1) * PI / 4; r0 = 1.55; pts = [(x, f, 2.9), (x + r0 * math.cos(a0), f + r0 * math.sin(a0), 2.32), (x + r0 * math.cos(a1), f + r0 * math.sin(a1), 2.32)]
                 poly(g, 'canvasA' if k % 2 else 'canvasB', (pts, [(0, 1, 2), (0, 2, 1)]), tile=1.)
             ball(g, 'brass', .07, (x, f, 2.95), 1)
-    pf_mid = (PF0 + PF1) / 2 + .2
-    if far: pass
-    else:
-        for tx, tf, ry0 in ((-6.2, pf_mid - .6, 0), (0.0, pf_mid + 1.2, 0), (6.4, pf_mid - .4, 0)):
+    if not far:
+        for tx, tf in ((7.0, AF0 + 1.2), (9.4, AF0 + 1.4), (8.2, AF0 + 3.2)):
+            table(tx, tf, False)
+            for k in range(4): a = k * PI / 2 + .6; chair(tx + .95 * math.cos(a), tf + .95 * math.sin(a), -a + PI / 2 + PI)
+        for tx, tf in ((-6.4, FOUNT_F - 1.8), (-8.4, FOUNT_F + 1.8)):
             table(tx, tf)
             for k in range(4): a = k * PI / 2 + .4; chair(tx + 1.05 * math.cos(a), tf + 1.05 * math.sin(a), -a + PI / 2 + PI)
-        for sx in (-1, 1): chair(sx * 4.6, VF1 - .9, 0); chair(sx * 7.0, VF1 - .9, 0); table(sx * 5.8, VF1 - .6, False)
-    # --- planters and hedges
+    # --- rocking chairs along the veranda, looking out to sea, with little tables between them
+    def rocker(x, f, col='trim'):
+        g = hi_group; z0 = .34
+        for sx in (-1, 1):
+            box(g, col, (.05, .85, .04), (x + sx * .32, f, z0 + .06), bev=0); box(g, col, (.05, .3, .04), (x + sx * .32, f + .5, z0 + .12), bev=0, rot=(-.45, 0, 0)); box(g, col, (.05, .3, .04), (x + sx * .32, f - .5, z0 + .12), bev=0, rot=(.45, 0, 0))
+            box(g, col, (.05, .05, .5), (x + sx * .3, f + .25, z0 + .3), bev=0); box(g, col, (.05, .6, .05), (x + sx * .3, f + .05, z0 + .62), bev=0)
+        box(g, col, (.6, .5, .05), (x, f + .05, z0 + .48), bev=0); box(g, col, (.6, .05, .75), (x, f - .22, z0 + .88), bev=0, rot=(-.18, 0, 0)); box(g, 'cushion', (.5, .42, .05), (x, f + .05, z0 + .53), bev=0)
+    if not far:
+        for sx in (-1, 1):
+            for x in (5.9, 7.0, 9.1, 10.0): rocker(sx * x, VF0 + 1.6)
+            table_x = sx * 8.05; cyl(hi_group, 'iron', .3, .3, .04, (table_x, VF0 + 1.7, .76), seg=10); cyl(hi_group, 'iron', .04, .06, .42, (table_x, VF0 + 1.7, .55), seg=5)
+    # --- planters, clipped hedges and topiary
     def planter(g, x, f, z0=0., big=1.):
         box(g, 'pot', (1.1 * big, .55 * big, .6 * big), (x, f, z0 + .3 * big), bev=.03); box(g, 'trim', (1.18 * big, .62 * big, .06), (x, f, z0 + .62 * big), bev=.015)
         ball(g, 'leaf', .55 * big, (x, f, z0 + .95 * big), 2, (1.2, 1, .8)); ball(g, 'leaf2', .32 * big, (x - .3 * big, f + .1, z0 + 1.1 * big), 1)
         for k, (dx, dz) in enumerate(((-.4, 1.28), (.3, 1.22), (.0, 1.38))): ball(g, 'redf' if k % 2 == 0 else 'yelf', .12 * big, (x + dx * big, f + .15, z0 + dz * big), 1)
-    for x in (-PATIO_W / 2 + 1.4, PATIO_W / 2 - 1.4, -1.5, 1.5): planter(hi_group if not far else group, x, PF0 + .6, .1, 1.)
-    for sx in (-1, 1):
-        planter(hi_group, sx * 2.6, VF0 + .7, .42, .8)
-        ball(hi_group, 'leaf', 1.0, (sx * (W / 2 + 1.0), FR + .9, .9), 2, (1, 1, .9)); ball(hi_group, 'leaf2', .6, (sx * (W / 2 + 1.3), FR + 1.8, .6), 2)
-    for sx in (-1, 1):  # hedges along the path's start, below the patio
-        for k in range(3): ball(hi_group, 'leaf', .7, (sx * 3.2, PF1 + 1.2 + k * 1.3, .7), 2, (1, 1.2, 1)); ball(hi_group, 'leaf2', .5, (sx * 3.2, PF1 + 1.2 + k * 1.3, 1.1), 1)
+    if not far:
+        for sx in (-1, 1):
+            planter(hi_group, sx * 1.9, VF0 + .7, .34, .8); planter(hi_group, sx * (PATIO_W / 2 - 1.4), PF0 + .6, .1, 1.)
+            box(hi_group, 'leaf', (3.4, 1.0, .8), (sx * 7.8, PF0 + 1.0, .5), bev=.14)
+            ball(hi_group, 'leaf', 1.0, (sx * (W / 2 + 1.0), FR + .9, .9), 2, (1, 1, .9)); ball(hi_group, 'leaf2', .6, (sx * (W / 2 + 1.3), FR + 1.8, .6), 2)
+            box(hi_group, 'leaf', (1.0, 1.2, .9), (sx * 3.2, PF1 - .9, .6), bev=.12)
+            for k in range(3): ball(hi_group, 'leaf', .55, (sx * 2.2, PF0 + 1.4 + k * 1.1, .5), 1); box(hi_group, 'pot', (.5, .5, .4), (sx * 2.2, PF0 + 1.4 + k * 1.1, .2), bev=0)   # topiary balls on pots flank the walk
+        for sx in (-1, 1):                                                                         # trimmed hedges beside the walk down to the court
+            box(hi_group, 'leaf', (.9, 6.0, .75), (sx * 3.0, FOUNT_F - 3.4, .4), bev=.14)
+    else:
+        for x in (-PATIO_W / 2 + 1.4, PATIO_W / 2 - 1.4): box(group, 'leaf', (1.0, 1.0, .8), (x, PF0 + .6, .5), bev=0)
 
 def build_extras(group, hi_group, far=False):
     # --- the flagpole, the sign and four parked carts (these sit beside the patio on the lawn)
@@ -390,6 +517,7 @@ bpy.context.view_layer.update()
 tri = {}
 for ob in objs:
     ob.data.calc_loop_triangles(); g = ob.name.split('_')[0]; tri[g] = tri.get(g, 0) + len(ob.data.loop_triangles)
+for ob in objs: print('  ', ob.name, len(ob.data.polygons), sum(len(p.vertices)-2 for p in ob.data.polygons))
 print('CLUBHOUSE triangles by part:', tri, 'objects:', len(objs), 'materials:', len(set(o.data.materials[0].name for o in objs)))
 os.makedirs(os.path.dirname(GLB), exist_ok=True)
 for o in scene.objects: o.select_set(o is root or o in objs or o is door)

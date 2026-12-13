@@ -171,6 +171,10 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
     if (F.grace > 0 || F.air < 1) { F.vy = Math.max(F.vy, 4); /* just after takeoff: slide past the trunk, climbing, no harm done */ }
     else if (mph >= 60 && (typeof ADULT === 'undefined' || ADULT.crashes)) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; } else { /* slower, or Crashes off in Settings: just a bonk */ F.s *= .55; F.vy = Math.max(F.vy, 2); camShake = Math.max(camShake, .6); sfx.bonk(); }
   }
+  { const sh = solidCart({ speed: F.s }); if (sh && sh.into > 1) { // a fixed structure (solid.js): the same as a tree
+    const mph = F.s * 2.045; F.vy = Math.max(F.vy, 2);
+    if (F.grace <= 0 && F.air >= 1 && mph >= 60 && (typeof ADULT === 'undefined' || ADULT.crashes)) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; }
+    F.s *= .55; camShake = Math.max(camShake, .6); if (performance.now() / 1000 - SOLID.hitT > .3) { SOLID.hitT = performance.now() / 1000; sfx.bonk(); } } }
   // touching down
   gY = heightAt(cart.pos.x, cart.pos.z);
   if (cart.pos.y - gY < .8 && (F.grace > 0 || F.air < 1 || F.vy >= 0)) { cart.pos.y = gY + .9; F.vy = Math.max(F.vy, 3); } // takeoff: a bump or rising hillside bounces you up, it never lands or ejects you

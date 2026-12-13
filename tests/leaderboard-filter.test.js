@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128;
   await page.evaluate(() => { __golf.renderer.render = () => {}; }); // skip WebGL draws so the page stays responsive under software GL
 
   // (a) entry: finish dialog rejects a bad name, accepts a good one, dice button offers a clean preset
-  await page.evaluate(() => chFinishOpen('fairway', { t: 50, name: '', date: '2026-01-01', splits: [10, 20] }, 0, true, true, null));
+  await page.evaluate(() => chFinishOpen('park-0-1', { t: 50, name: '', date: '2026-01-01', splits: [10, 20] }, 0, true, true, null));
   await page.fill('#chName', 'sh1t head'); await page.click('#chSaveBtn');
   assert(/Pick another name/.test(await page.textContent('#chNameErr')), 'bad name rejected in finish dialog');
   assert.strictEqual(await page.evaluate(() => CHS.name), '', 'bad name not stored');
@@ -38,9 +38,9 @@ const ROOT = path.resolve(__dirname, '..'), T3 = process.env.THREE128;
   // (b) display: inject a bad name into the shared data; the placeholder shows, the score is kept, nothing leaks
   const rows = await page.evaluate(() => {
     SB.db = {}; SB.status = 'live'; SB.uid = 'me';
-    SB.docs = { u_bad: { name: 'f4gg0t', park: { ms: 40000, at: 1 } }, u_ok: { name: 'Daisy', park: { ms: 45000, at: 2 } }, u_ws: { name: 's h i t', park: { ms: 50000, at: 3 } }, u_num: { name: 12345, park: { ms: 55000, at: 4 } } };
-    const div = document.createElement('div'); div.dataset.lbTrack = 'fairway'; document.body.appendChild(div); chLbRender(div, 'fairway');
-    return { html: div.innerText, again: (chLbRender(div, 'fairway'), div.innerText), ph: NameFilter.fallback('u_bad'), ph2: NameFilter.fallback('u_ws') };
+    SB.docs = { u_bad: { name: 'f4gg0t', 'park-0-1': { ms: 40000, at: 1 } }, u_ok: { name: 'Daisy', 'park-0-1': { ms: 45000, at: 2 } }, u_ws: { name: 's h i t', 'park-0-1': { ms: 50000, at: 3 } }, u_num: { name: 12345, 'park-0-1': { ms: 55000, at: 4 } } };
+    const div = document.createElement('div'); div.dataset.lbTrack = 'park-0-1'; document.body.appendChild(div); chLbRender(div, 'park-0-1');
+    return { html: div.innerText, again: (chLbRender(div, 'park-0-1'), div.innerText), ph: NameFilter.fallback('u_bad'), ph2: NameFilter.fallback('u_ws') };
   });
   assert(!/f4gg0t|s h i t|shit/i.test(rows.html), 'bad names must not render:\n' + rows.html);
   assert(rows.html.includes(rows.ph) && rows.html.includes(rows.ph2) && /Golfer \d{4}/.test(rows.html), 'placeholders render:\n' + rows.html);

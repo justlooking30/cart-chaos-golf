@@ -19,11 +19,12 @@ const RIDE_LINES = {
   wet: ['My shoes are soaked!', 'Not the pond!!'],
   idle: ['The ocean is just past the beach. Drive in, I dare you!', 'Jump the gap on the broken bridge over the pond!', 'That high bridge out west just... ends. Want to try it?', 'Nice day for a ride, huh?', "Drinks are in the back if you want one.", 'Try the big hills out past the rough!', 'Hit the humps on the fairway fast to catch air!', 'Floor it, I dare you.'],
 };
-function startDrive() {
+function startDrive(w) { // w = { course, hole }: the hole to drive on (js/holeraces.js); none = the old open hill country
+  if (!(w && w.course)) w = null;
   audioInit(); G.state = 'drive'; G.enc = null; dmgReset();
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.add('driving');
   $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden');
-  loadHole(2, { drive: true }); G.ballHidden = true;
+  if (w) hrLoadWorld(w.course, w.hole); else loadHole(2, { drive: true }); G.ballHidden = true;
   seatGirl(); cart.girl.position.set(seatX(-1), 0, -.12); // Daisy rides shotgun (or Paul, see paulFrame)
   cart.group.visible = true; cart.active = 'drive'; cart.pos.set(0, 0, 10); cart.h = 0; cart.v = 0; cart.vy = 0; cart.stall = 0;
   cart.pos.y = heightAt(0, 10); flightReset(); Object.assign(DRV, { eject: null, ejectCd: 0, air: 0, jumps: 0, talkT: 8, fast: 0, wet: 0, pitch: 0, roll: 0, dist: 0, boat: false, boatK: 0, catches: 0 }); endFishing();
@@ -31,6 +32,7 @@ function startDrive() {
   try { DRV.best = +localStorage.getItem('ccg-best-air') || 0; } catch (e) {}
   cam.pos.set(0, cart.pos.y + 4, 2); cam.roll = 0;
   scatterGrass(cart.pos); touchMode('drive');
+  if (w) { HR.free = { course: w.course, hole: w.hole }; hrFreeSpawn(); } // on the tee, pointing down the hole, with the light guide
   showMsg('Free Drive', 'W / S drive · A / D steer · Shift boost · C camera · Esc menu', 4);
   setTimeout(() => { if (G.state === 'drive') say(G.pax === 'paul' ? "Room for one more? Let's roll." : "Scoot over, I'll ride shotgun. Let's go!", 2.6); }, 900);
 }
@@ -79,6 +81,7 @@ function updateDrive(dt) {
       if (n === steps - 1) trackTurn(DRV.hPrev ?? cart.h, dt);
       const px = cart.pos.x, pz = cart.pos.z;
       cart.pos.addScaledVector(cartFwd(), cart.v * h); siReef(h); // (island.js: a current turns boats back from the secret island)
+      driveSolidHit(solidCart()); // boulders and sea stacks (solid.js)
       const lvl = waterLevelAt(cart.pos.x, cart.pos.z);
       if (lvl === null || heightAt(cart.pos.x, cart.pos.z) > lvl - .25) { leaveBoat(); continue; } // beached: back to a cart
       const swell = lvl + .3 + Math.sin(nowB * 1.3 + cart.pos.x * .08) * .12 + Math.sin(nowB * 2.1 + cart.pos.z * .11) * .07;
@@ -114,13 +117,14 @@ function updateDrive(dt) {
       cart.pos.y = yNext; DRV.air += h;
       DRV.pitch = lerp(DRV.pitch, clamp(-Math.atan2(cart.vy, Math.max(4, Math.abs(cart.v))) * .7, -.5, .5), Math.min(1, h * 2.5));
     }
+    driveSolidHit(solidCart()); // every fixed structure (solid.js), checked in every sub-step (after the height is settled) so even 120 mph cannot tunnel through a rail
   }
   if (!wasAir && DRV.air > 0) DRV.airStart = cart.pos.y;
   DRV.dist += Math.abs(cart.v) * dt;
   // trees and the course boundary
   for (const t of trees) {
     const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.15;
-    if (d < min && cart.pos.y - t.y < t.h * .5) {
+    if (d < min && !t.boxed && cart.pos.y - t.y < t.h * .5) {
       cart.pos.x = t.x + dx / d * min; cart.pos.z = t.z + dz / d * min;
       driveTreeHit();
     }

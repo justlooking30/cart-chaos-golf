@@ -14,7 +14,7 @@ There is one course of 18 holes (#201): the front nine are the Parkland holes an
 The front nine, Parkland, has tree-lined holes with a pond and a dogleg, and the back nine, Cliffside
 Links, an original clifftop course where the ocean is a hazard. It has a par 3 across a rocky cove from an elevated tee,
 with windswept cypresses, sea stacks and surf. Cliffside is nine holes (par 35): the cliff-edge fairway of Tern Point, the downhill Shell Beach, the blind dune drive of Heron Dunes, the Mussel Cove carry, the headland green of Gannet Head and the par 5 round Cormorant Bay (`js/cliffside.js`; the cliff holes bring a steady sea wind). Press O (or the pink button) to order a drink from Daisy at any time:
-she drives over and hands it to you, and it goes on your bar tab. A sports drink doubles your sprint in the next chase
+she drives over and hands it to you, and it is on the house (members' privileges); only a cigar is still charged. A sports drink doubles your sprint in the next chase
 and cold brew slows the swing meter for your next shot.
 The back of Daisy's cart is now a proper drinks station: an open ice bin full of ice with bottles and cans in it, an ice
 scoop, a stack of clear cups, a garnish tray of lime and lemon, and a cedar cigar box with a lighter. When you order, she
@@ -25,7 +25,7 @@ chase camera swings round when you slow down. The menu adds Daisy's Special, the
 watermelon, cucumber, honey-lime, a splash of gin and soda, with mint), the Transfusion (vodka, grape juice, ginger ale
 and lime) and a Virgin Transfusion. She also sells a cigar and a premium cigar from her cedar box and asks whether you'd
 like it lit (Y or N): if you say yes she lights it with her lighter and hands it over trailing a little smoke. Everything
-goes on your bar tab. Keys 1 to 9 and 0 pick the first ten menu items; ↑ / ↓ and Enter reach the rest.
+is on the house. Keys 1 to 9 and 0 pick the first ten menu items; ↑ / ↓ and Enter reach the rest.
 Free drive (on the title screen) skips the golf: you drive Daisy's cart, with her riding shotgun, over a hilly course
 with jump ramps down the fairway and bridges to launch off: a broken bridge over the pond (jump the gap), two bridges to
 nowhere and a high viaduct that ends in mid-air. There is no speed limit. A beach runs along the east side of the map: drive into deep water and the cart sprouts
@@ -85,6 +85,9 @@ The same credits are in the game: title screen > **About**. Privacy: see [PRIVAC
 | Sun visor / sports visor (`punkduck_sun_visor_sports_visor`) | Daisy's visor | punkduck | CC-BY | http://www.makehumancommunity.org/node/694 |
 | Tennis shoes (`punkduck_tennis_shoes`) | Daisy's and Paul's shoes | punkduck | CC-BY | http://www.makehumancommunity.org/node/748 |
 | Male trouser short 2 (`elvs_male_trouser_short_2`) | Paul's shorts | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1806 |
+| Oxford shoes, male (`mindfront_shoes_oxford_male`) | Gus the bartender's shoes | Mindfront | CC-BY 4.0 | http://www.makehumancommunity.org (shoes pack) |
+
+**Gus Mulligan, the bartender** (`models/bartender.glb`, `tools/build_bartender_glb.py`) is an original fictional cartoon character built the same way as Paul: MakeHuman base mesh, middle-aged skin, eyes, hair and eyebrows (CC0), the casual shirt-and-jeans outfit (`male_casualsuit01`, CC0), the shoes credited in the table above, and an original apron and moustache modelled in the script. He is not based on any real person. Daisy's three sisters sitting in the sauna are Daisy's model, recoloured, with original towels drawn in code.
 
 **Clubhouse interior.** The lobby, the two simulator bays and the sauna (`models/clubhouse_interior.glb`, `tools/build_clubhouse_interior.py`) are original: modelled and textured from scratch in Blender, with no asset pack and no CC-BY material, so there is nothing extra to credit. The sauna sounds are synthesised in code.
 
