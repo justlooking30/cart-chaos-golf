@@ -8,6 +8,7 @@
 // Also: a hole of Free Drive still lets the player's cart drive on a green (the rule is for her self-driving cart only).
 const { launch } = require('./lib');
 let fails = 0, passes = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c || d === undefined ? '' : ' ' + JSON.stringify(d))); c ? passes++ : fails++; };
+const d2p = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const SIM = () => {
   window.__gt = (x, z) => daisyGT(x, z); // (a real green or tee box: a lone map pixel along a fairway edge that blends to the tee colour does not count)
   // put the camera and the ball at p (as the game does when it is your turn) and start Daisy's visit; returns the facts about it
@@ -68,7 +69,8 @@ const SIM = () => {
     const collect = (pred) => Object.values(agg).flat().filter(pred);
     const near = collect(x => x.tag.endsWith('(order)') || x.tag.endsWith('(good)'));
     const total = near.length;
-    const tooFar = near.filter(x => x.r.f.spawnD > 22); ok(total > 60 && !tooFar.length, `${total} order and good-shot visits (both courses, every hole, tee / mid-fairway / near the green / on the green): she spawns at most 22 yd away (max ${Math.max(...near.map(x => x.r.f.spawnD)).toFixed(1)} yd, mean ${(near.reduce((s, x) => s + x.r.f.spawnD, 0) / total).toFixed(1)})`, tooFar.slice(0, 3).map(x => [x.tag, x.r.f]));
+    const stopFar = x => x.r.f.stopD > 12; // (standing deep on a big green, the nearest edge is far: she then starts just beyond her stop instead)
+    const tooFar = near.filter(x => stopFar(x) ? d2p(x.r.f.spawn, x.r.f.stop) > 14 : x.r.f.spawnD > 22); const nFar = near.filter(stopFar).length; ok(total > 60 && !tooFar.length, `${total} order and good-shot visits (both courses, every hole, tee / mid-fairway / near the green / on the green): she spawns at most 22 yd away (or, when you stand deep on a green and her stop is far, within 14 yd of that stop: ${nFar} such calls) (max ${Math.max(...near.map(x => x.r.f.spawnD)).toFixed(1)} yd, mean ${(near.reduce((s, x) => s + x.r.f.spawnD, 0) / total).toFixed(1)})`, tooFar.slice(0, 3).map(x => [x.tag, x.r.f]));
     const spawnGT = collect(x => ['green', 'tee', 'water', 'ob'].includes(x.r.f.spawnSurf)); ok(!spawnGT.length, `all ${Object.values(agg).flat().length} visits (chase too): the spawn is never on a green, a tee box, water or out of bounds`, spawnGT.slice(0, 4).map(x => [x.tag, x.r.f.spawnSurf]));
     const stopGT = collect(x => ['green', 'tee', 'water', 'ob'].includes(x.r.f.stopSurf)); ok(!stopGT.length, 'her stop spot is never on a green, a tee box, water or out of bounds (also when you stand on one)', stopGT.slice(0, 4).map(x => [x.tag, x.r.f.stopSurf]));
     const slow = near.filter(x => !(x.r.a.t != null && x.r.a.t <= 5)); if (slow.length) console.log('SLOW ' + JSON.stringify(slow.slice(0, 8).map(x => [x.tag, x.r.f.spawnD, x.r.a.stuck]))); const times = near.map(x => x.r.a.t).filter(t => t != null); ok(!slow.length, `she is at her stop in 5 s or less every time (arrival ${Math.min(...times).toFixed(1)}-${Math.max(...times).toFixed(1)} s, mean ${(times.reduce((s, t) => s + t, 0) / times.length).toFixed(1)} s)`, slow.slice(0, 4).map(x => [x.tag, x.r.a]));
