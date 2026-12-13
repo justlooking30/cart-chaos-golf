@@ -1,0 +1,8 @@
+1280x720 {"box55":52,"map":3072,"moves":[[47,0],[43,0],[40,0],[35,0],[25,0]],"worstFrame":0,"boxEnd":52} 
+PASS 1280x720: the shadow box never changes size as the cart comes in (52 yd half-width, map 3072): nothing can pop
+PASS 1280x720: the cart coming in from 55 to 25 yd (scenery frozen, cart out of frame) changes at most 0.00% of the frame in any one frame, 0% in total (limit 0.3%)
+390x844 {"box55":52,"map":1536,"moves":[[47,0],[43,0],[40,0],[35,0],[25,0]],"worstFrame":0,"boxEnd":52} 
+PASS 390x844: the shadow box never changes size as the cart comes in (52 yd half-width, map 1536): nothing can pop
+PASS 390x844: the cart coming in from 55 to 25 yd (scenery frozen, cart out of frame) changes at most 0.00% of the frame in any one frame, 0% in total (limit 0.3%)
+all passed
+exit 0
