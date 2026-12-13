@@ -77,7 +77,7 @@ function clubGreenSpot() { // the nearest spot to the green where the whole grou
   const [gx, gz, gr] = H.green, near = [[0, -6], ...H.fairway], ob = H.ob, best = [];
   const ok = (cx, cz, rot) => {
     const c = Math.cos(rot), s = Math.sin(rot), at = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
-    for (let lx = -22; lx <= 22; lx += 5.5) for (let lz = -14; lz <= 27; lz += 5.1) {
+    for (let lx = -30; lx <= 26; lx += 5.6) for (let lz = -14; lz <= 27; lz += 5.1) { // (the building, its court and the putting green beside it, with a little spare room)
       const [x, z] = at(lx, lz);
       if (x < ob.minX + 6 || x > ob.maxX - 6 || z < ob.minZ + 6 || z > ob.maxZ - 6) return false;
       const sf = surfAt(x, z); if (sf === 'water' || sf === 'ob') return false;
