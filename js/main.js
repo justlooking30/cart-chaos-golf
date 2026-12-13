@@ -30,7 +30,7 @@ function frameDue(now) {
 const PHYS_DT = 1 / 60;
 function physSub(dt, fn) { // run fn in equal steps of about 1/60 s (only when the cap is on and a frame is long, so High is unchanged)
   const n = FPSCAP.on ? Math.min(6, Math.max(1, Math.round(dt / PHYS_DT))) : 1;
-  for (let i = 0; i < n; i++) fn(dt / n);
+  const st = G.state, en = G.enc; for (let i = 0; i < n && G.state === st && G.enc === en; i++) fn(dt / n); // (a step that ends the state or the encounter ends the frame's loop)
 }
 function flightTicks(dt) { // the ball's flight in fixed 1/60 s ticks of 4 sub-steps (20 when fast-forwarding), whatever the frame rate
   G.flAcc = Math.min((G.flAcc || 0) + dt, .25); const per = G.ff ? 20 : 4; let n = 0;
