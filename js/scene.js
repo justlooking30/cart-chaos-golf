@@ -78,8 +78,8 @@ scene.fog.color.set(SKY_HORIZON);
 
 const hemi = new THREE.HemisphereLight(0x8fbaf5, 0x4f6a2e, 0.66); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe0ae, 2.8);
-sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 1024 : 2048, LOWQ ? 1024 : 2048);
-const SHADOW_HALF = 65, SHADOW_HALF_CART = 40, SHADOWBOX = { half: SHADOW_HALF, near: false }; // half the width of the shadow box in yards: the wide course box, and the tighter one used while the cart is in view (see frameStep in main.js)
+sun.castShadow = true; sun.shadow.mapSize.set(LOWQ ? 1536 : 3072, LOWQ ? 1536 : 3072);
+const SHADOW_HALF = 52; // half the width of the shadow box in yards (it was 65): fixed, so nothing pops; with a bigger map (below) a shadow texel is about 2x smaller than before, which is what makes the cart's shadow edge clean
 { const sc = sun.shadow.camera; sc.left = -SHADOW_HALF; sc.right = SHADOW_HALF; sc.top = SHADOW_HALF; sc.bottom = -SHADOW_HALF; sc.near = 1; sc.far = 600; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);

@@ -11,17 +11,13 @@ async function popCheck(w, h, phone) {
     window.__cartAt = d => { const f = fwdOf(cam.yaw); cart.group.visible = true; cart.active = false; cart.v = 0; cart.pos.set(cam.pos.x - f.x * d, 0, cam.pos.z - f.z * d); cart.pos.y = heightAt(cart.pos.x, cart.pos.z); cart.group.position.copy(cart.pos); };
     window.__grab = () => { const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4); frameStep(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     window.__diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n / (a.length / 4); }; });
-  const r = await page.evaluate(() => { const out = {}; const settle = (d, n = 150) => { __cartAt(d); for (let i = 0; i < n; i++) frameStep(); };
-    settle(47); const A = __grab(); out.box47 = sun.shadow.camera.right;
-    { const C = (settle(47, 90), __grab()); out.ctrl90 = __diff(A, C); let pv = C, wc = 0; for (let i = 0; i < 120; i++) { const g = __grab(); wc = Math.max(wc, __diff(pv, g)); pv = g; } out.ctrlWorstFrame = wc; } // control: the same time passing with the cart staying put (flags, grass and trees animate: that is main's own change)
-    settle(43, 90); const B = __grab(); out.d47to43 = __diff(A, B); out.box43 = sun.shadow.camera.right;
-    // and the crossing itself: tighten (under 40 yd), sampling every frame for the biggest single-frame change while it eases
-    settle(47); let prev = __grab(), worst = 0, tot = 0; __cartAt(35); for (let i = 0; i < 200; i++) { const g = __grab(); worst = Math.max(worst, __diff(prev, g)); prev = g; } out.tightenWorstFrame = worst; out.tightenTotal = __diff(A, prev); out.box35 = sun.shadow.camera.right;
-    __cartAt(55); for (let i = 0; i < 200; i++) frameStep(); out.widen = sun.shadow.camera.right; return out; });
+  const r = await page.evaluate(() => { const out = {}; const settle = (d, n = 40) => { __cartAt(d); for (let i = 0; i < n; i++) frameStep(); };
+    settle(55); const A = __grab(); out.box55 = sun.shadow.camera.right; out.map = sun.shadow.mapSize.x;
+    out.moves = []; let worst = 0, prev = A; for (const d of [47, 43, 40, 35, 25]) { __cartAt(d); for (let i = 0; i < 20; i++) { const g = __grab(); worst = Math.max(worst, __diff(prev, g)); prev = g; } out.moves.push([d, +(__diff(A, prev) * 100).toFixed(3)]); }
+    out.worstFrame = worst; out.boxEnd = sun.shadow.camera.right; return out; });
   console.log(`${w}x${h}`, JSON.stringify(r), log.errors.length ? log.errors : '');
-  ok(r.d47to43 < r.ctrl90 + .003, `${w}x${h}: the cart moving 47 to 43 yd from the camera changes ${(r.d47to43 * 100).toFixed(2)}% of the frame; the same time passing with no cart move changes ${(r.ctrl90 * 100).toFixed(2)}% (must stay within 0.3% of that)`);
-  ok(r.tightenWorstFrame < r.ctrlWorstFrame + .008, `${w}x${h}: while the box tightens (cart at 35 yd) no single frame changes more than ${(r.tightenWorstFrame * 100).toFixed(2)}% (ordinary frame-to-frame change ${(r.ctrlWorstFrame * 100).toFixed(2)}%; must stay within 0.8% of that: a gradual morph over about 2.5 s, where the old sudden swap changed about 2% in one frame)`);
-  ok(r.box43 === 65 && r.box35 === 40 && r.widen === 65, `${w}x${h}: the box is wide at 43 yd (hysteresis), tight at 35 yd, wide again at 55 yd`);
+  ok(r.boxEnd === r.box55, `${w}x${h}: the shadow box never changes size as the cart comes in (${r.box55} yd half-width, map ${r.map}): nothing can pop`);
+  ok(r.worstFrame < .003 && r.moves.every(m => m[1] < .3), `${w}x${h}: the cart coming in from 55 to 25 yd (scenery frozen, cart out of frame) changes at most ${(r.worstFrame * 100).toFixed(2)}% of the frame in any one frame, ${Math.max(...r.moves.map(m => m[1]))}% in total (limit 0.3%)`);
   await browser.close();
 }
 (async () => {
