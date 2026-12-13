@@ -32,7 +32,7 @@ function holeDone() {
 const ROUND_KEY = 'ccg-round';
 function roundSave(over) { // course, hole, strokes, scores, level, partner (+ ball, tab, Paul's card); never throws
   try {
-    if (G.quick || G.range || G.pturn || G.online || G.state === 'title' || (typeof CLUBI !== 'undefined' && CLUBI.on)) return; // (the clubhouse simulator never touches a saved round)
+    if (G.quick || G.range || G.pturn || G.online || G.state === 'title') return;
     const o = Object.assign({ v: 1, len: G.len, course: G.course, hole: G.hole, strokes: G.strokes, scores: G.scores.slice(), diff: G.diff, vsPaul: !!G.vsPaul, tab: G.tab || 0, served: G.served || 0, sv: 2,
       ball: [G.ball.x, G.ball.z], pscores: G.pscores.slice(), pstrokes: G.pstrokes, pball: [G.pball.x, G.pball.z], pdone: !!G.pdone }, over || {});
     localStorage.setItem(ROUND_KEY, JSON.stringify(o));
@@ -340,7 +340,7 @@ function updateHud(dt) {
     $('meterNeedle').style.left = `calc(${meterX(m.phase ? m.v : 0)}% - 2px)`;
     $('meterPow').style.display = m.phase === 2 ? 'block' : 'none'; $('meterPow').style.left = meterX(m.power) + '%';
     $('meterHelp').innerHTML = m.phase === 0 ? (isTouch ? 'Drag or ◀ ▶ to aim · CLUB · tap SWING' : '<kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> club · <kbd>Space</kbd> to swing')
-      : m.phase === 1 ? (isTouch ? 'Tap SWING again to set POWER' : 'Press again to set POWER') : (isTouch ? 'Tap SWING in the WHITE zone!' : 'Press again in the WHITE zone!');
+      : m.phase === 1 ? (isTouch ? 'Tap SWING again to set POWER' : 'Press again to set POWER') + (oneTapOn() ? ' · accuracy is automatic' : '') : (isTouch ? 'Tap SWING in the WHITE ✓ zone!' : 'Press again in the WHITE ✓ zone!');
   }
   // ball marker
   const mk = $('ballMark');
