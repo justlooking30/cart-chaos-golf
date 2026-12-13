@@ -232,6 +232,12 @@ M['shirtD'] = mat('shirt_yellow', 0xe6c12e, .85)
 M['gold'] = mat('trophy_gold', 0xd9b341, .25, metal=1.)
 M['cardboard'] = mat('ball_box', 0xdcdcdc, .6)
 M['grip'] = mat('club_grip', 0x222222, .7)
+M['mirror'] = mat('bar_mirror', 0xd6e2e6, .04, metal=1.)
+M['bottle_g'] = mat('bottle_green', 0x2f8a46, .1, alpha=.8)
+M['bottle_a'] = mat('bottle_amber', 0xb8691f, .1, alpha=.85)
+M['bottle_c'] = mat('bottle_clear', 0xd9eef4, .06, alpha=.45)
+M['bottle_r'] = mat('bottle_red', 0xa3243a, .1, alpha=.85)
+M['amber'] = mat('beer_amber', 0xe3a52a, .15, alpha=.9)
 M['shaft'] = mat('club_shaft', 0xb8bcc2, .2, metal=1.)
 
 # ---------------------------------------------------------------- geometry helpers (bmesh, so thousands of small parts stay quick)
@@ -355,13 +361,13 @@ for i, (m, y) in enumerate((('photo1', -3.3), ('photo2', -2.1), ('photo3', 3.2))
     box('frame_%d' % i, (-7.93, y, 2.25), (.04, 1.0, .75), 'trim', bevel=.01); box('photo_%d' % i, (-7.9, y, 2.25), (.02, .88, .63), m)
 # the sauna door in the east wall (a real door with a small window and a sign)
 box('sauna_frame_l', (8.0, -.58, 1.2), (.14, .08, 2.45), 'trim'); box('sauna_frame_r', (8.0, .58, 1.2), (.14, .08, 2.45), 'trim'); box('sauna_frame_t', (8.0, 0, 2.45), (.14, 1.24, .1), 'trim')
-box('sauna_door', (7.94, 0, 1.2), (.06, 1.0, 2.3), 'cedar', bevel=.01)
+box('sauna_door', (7.94, 0, 1.2), (.06, 1.0, 2.3), 'cedar', bevel=.01, special=True)
 box('sauna_door_win', (7.9, 0, 1.55), (.03, .4, .55), 'glass'); box('sauna_door_handle', (7.88, .35, 1.05), (.05, .05, .35), 'brass', bevel=.01)
 text('sign_sauna', 'SAUNA', (7.9, 0, 2.75), .3, 'brass', rot=(90, 0, -90), extrude=.02)
+box('towel_rack', (7.9, 1.55, 1.3), (.06, 1.2, .05), 'brass'); box('towel_a', (7.84, 1.2, 1.05), (.04, .35, .55), 'towel_w'); box('towel_b', (7.84, 1.6, 1.05), (.04, .35, .55), 'towel_b'); box('towel_c', (7.84, 1.95, 1.05), (.04, .35, .55), 'towel_p')
+text('sign_towels', 'TOWELS', (7.9, 1.55, 1.8), .14, 'trim', rot=(90, 0, -90), extrude=.01)
 box('sauna_bench', (7.55, 1.6, .24), (.5, 1.4, .08), 'cedar', bevel=.01)
 for y in (1.1, 2.1): box('sauna_bench_leg_%s' % y, (7.55, y, .12), (.4, .06, .24), 'cedar')
-box('towel_rack', (7.9, -1.9, 1.3), (.06, 1.2, .05), 'brass'); box('towel_a', (7.84, -1.55, 1.05), (.04, .35, .55), 'towel_w'); box('towel_b', (7.84, -1.95, 1.05), (.04, .35, .55), 'towel_b'); box('towel_c', (7.84, -2.3, 1.05), (.04, .35, .55), 'towel_p')
-text('sign_towels', 'TOWELS', (7.9, -1.9, 1.8), .14, 'trim', rot=(90, 0, -90), extrude=.01)
 
 # ---------------------------------------------------------------- pro shop (west wall)
 CUR[0] = G_LOBBY
@@ -421,10 +427,10 @@ def plant(name, x, y, s=1.):
     cyl(name + '_pot', (x, y, .3 * s), .22 * s, .6 * s, 'pot', r2=.17 * s)
     for i in range(9):
         a = i / 9 * 6.28; sphere('%s_leaf_%d' % (name, i), (x + math.cos(a) * .16 * s, y + math.sin(a) * .16 * s, (.85 + .1 * (i % 3)) * s), .2 * s, 'leaf', scale=(.3, .12, 1), rot=(0, 18 * (1 if i % 2 else -1), math.degrees(a)), seg=8, rings=6)
-plant('plant_a', -7.3, 4.2, 1.1); plant('plant_b', 7.3, -4.3, 1.2); plant('plant_c', 7.3, -3.0, .8); plant('plant_d', -.0, 4.3, 1.0)
+plant('plant_a', -7.3, 4.2, 1.1); plant('plant_b', 7.35, -1.5, 1.2); plant('plant_c', 7.35, 4.3, .8); plant('plant_d', -.0, 4.3, 1.0)
 # a standing golf bag by the door
-cyl('bag', (6.2, -4.3, .5), .17, 1.0, 'wall_navy', r2=.15); cyl('bag_top', (6.2, -4.3, 1.02), .18, .04, 'darksteel')
-for i, h in enumerate((1.45, 1.38, 1.5, 1.42)): cyl('bag_club_%d' % i, (6.2 + (i - 1.5) * .05, -4.3, h - .1), .01, h - .1 + .8, 'shaft', seg=6)
+cyl('bag', (3.0, -4.4, .5), .17, 1.0, 'wall_navy', r2=.15); cyl('bag_top', (3.0, -4.4, 1.02), .18, .04, 'darksteel')
+for i, h in enumerate((1.45, 1.38, 1.5, 1.42)): cyl('bag_club_%d' % i, (3.0 + (i - 1.5) * .05, -4.4, h - .1), .01, h - .1 + .8, 'shaft', seg=6)
 text('sign_welcome', 'CLUBHOUSE', (0, -4.85, 3.28), .3, 'brass', rot=(90, 0, 180), extrude=.025)
 
 # ---------------------------------------------------------------- the two simulator bays (north wall)
@@ -567,6 +573,49 @@ box('hook_rail', (SX0 + .1, -1.7, 1.7), (.18, .06, .04), 'brass'); box('robe_han
 # steam origin (an empty on top of the stones)
 se = bpy.data.objects.new('steam_origin', None); COL.objects.link(se); se.parent = G_SAUNA; se.location = (SXC, SYC, 1.15); SPECIAL.add(se)
 
+
+# ---------------------------------------------------------------- the 19th Hole bar (south-east corner): counter, stools, back bar, taps, pendant lamps, a menu board (the bartender is a rigged model, see js/clubhouse_people.js)
+CUR[0] = G_LOBBY
+BX0, BX1 = 3.7, 7.7          # the bar spans the south wall between the windows and the east wall; the bartender works the strip y -4.7..-3.8
+box('bar_base', ((BX0 + BX1) / 2, -3.45, .55), (BX1 - BX0, .7, 1.1), 'wall_navy')
+for i in range(8): box('bar_panel_%d' % i, (BX0 + .25 + i * .5, -3.09, .58), (.4, .03, .8), 'cedar')
+box('bar_top', ((BX0 + BX1) / 2, -3.38, 1.12), (BX1 - BX0 + .1, .95, .06), 'cedar', bevel=.0)
+box('bar_top_edge', ((BX0 + BX1) / 2, -2.91, 1.09), (BX1 - BX0 + .1, .05, .1), 'brass', bevel=.0)
+cyl('foot_rail', ((BX0 + BX1) / 2, -2.98, .26), .025, BX1 - BX0 - .1, 'brass', rot=(0, 90, 0), seg=10)
+for x in (BX0 + .15, 5.0, 5.9, 6.8, BX1 - .15): cyl('foot_rail_post_%.1f' % x, (x, -2.98, .13), .014, .26, 'brass', seg=8)
+box('bar_kick', ((BX0 + BX1) / 2, -3.12, .05), (BX1 - BX0, .06, .1), 'black')
+# stools
+for i, x in enumerate((4.25, 5.1, 5.95, 6.8, 7.45)):
+    cyl('stool_seat_%d' % i, (x, -2.5, .74), .21, .09, 'redleather', seg=12); cyl('stool_post_%d' % i, (x, -2.5, .4), .028, .66, 'darksteel', seg=8)
+    cyl('stool_base_%d' % i, (x, -2.5, .03), .19, .04, 'darksteel', seg=12); cyl('stool_ring_%d' % i, (x, -2.5, .26), .15, .02, 'brass', seg=12)
+# taps: a brass tower with four handles, a drip tray, pint glasses and a few more things on the bar
+box('tap_tower', (4.55, -3.58, 1.22), (.46, .1, .16), 'brass'); box('tap_tray', (4.55, -3.42, 1.16), (.46, .2, .02), 'steel')
+for i, (x, m) in enumerate(((4.4, 'shirtA'), (4.5, 'shirtD'), (4.6, 'shirtC'), (4.7, 'shirtB'))):
+    cyl('tap_spout_%d' % i, (x, -3.5, 1.2), .008, .08, 'steel', seg=8); cyl('tap_handle_%d' % i, (x, -3.58, 1.42), .014, .24, m, seg=8, r2=.024)
+for i, x in enumerate((5.4, 6.0, 6.5)):
+    cyl('pint_%d' % i, (x, -3.2, 1.21), .04, .13, 'glass', r2=.032, seg=12); cyl('pint_beer_%d' % i, (x, -3.2, 1.19), .034, .08, 'amber', r2=.028, seg=12)
+cyl('bar_bowl', (7.0, -3.3, 1.18), .12, .05, 'white', r2=.08, seg=14)
+for i in range(7): sphere('bar_nut_%d' % i, (7.0 + random.uniform(-.06, .06), -3.3 + random.uniform(-.06, .06), 1.21 + random.uniform(0, .02)), .018, 'cedar', seg=6, rings=4)
+box('bar_menu_stand', (4.2, -3.5, 1.2), (.22, .04, .24), 'cedar', rot=(-12, 0, 0), bevel=.0)
+# back bar against the south wall: cabinet, counter, a mirror, two shelves of bottles, a sign
+box('backbar_base', (5.7, -4.74, .45), (3.7, .42, .9), 'cedar', bevel=.0); box('backbar_top', (5.7, -4.72, .92), (3.8, .5, .05), 'darksteel', bevel=.0)
+for i in range(6): box('backbar_door_%d' % i, (4.0 + i * .62 + .1, -4.52, .45), (.56, .02, .78), 'wall_navy'); cyl('backbar_knob_%d' % i, (4.0 + i * .62 + .1, -4.5, .45), .015, .02, 'brass', rot=(90, 0, 0), seg=8)
+box('backbar_mirror', (5.7, -4.97, 2.0), (3.6, .03, 1.5), 'mirror'); box('backbar_frame_t', (5.7, -4.95, 2.78), (3.7, .05, .06), 'cedar'); box('backbar_frame_b', (5.7, -4.95, 1.22), (3.7, .05, .06), 'cedar')
+for x in (3.88, 7.52): box('backbar_frame_s_%.1f' % x, (x, -4.95, 2.0), (.06, .05, 1.6), 'cedar')
+bt = random.Random(8)
+for row, z in enumerate((1.5, 2.1)):
+    box('backbar_shelf_%d' % row, (5.7, -4.82, z), (3.4, .24, .03), 'cedar')
+    for k in range(13):
+        x = 4.05 + k * .26 + bt.uniform(-.02, .02); mt = ('bottle_g', 'bottle_a', 'bottle_c', 'bottle_r', 'bottle_a')[bt.randint(0, 4)]; h = bt.uniform(.24, .34)
+        cyl('bottle_%d_%d' % (row, k), (x, -4.82, z + .015 + h / 2), .045 + bt.uniform(0, .015), h, mt, r2=None, seg=8); cyl('bottle_neck_%d_%d' % (row, k), (x, -4.82, z + .015 + h + .06), .017, .13, mt, seg=6)
+for k in range(3): cyl('glass_stack_%d' % k, (7.1 + k * .09, -4.7, 1.0 + .08), .04, .14, 'glass', r2=.032, seg=10)
+text('sign_bar', 'THE 19TH HOLE', (5.7, -4.93, 3.22), .3, 'brass', rot=(90, 0, 180), extrude=.025)
+# pendant lamps over the bar
+for i, x in enumerate((4.6, 5.7, 6.8)):
+    cyl('pend_cord_%d' % i, (x, -3.4, 3.3), .005, .9, 'black', seg=4); cyl('pend_shade_%d' % i, (x, -3.4, 2.78), .06, .2, 'darksteel', r2=.2, seg=12); sphere('pend_bulb_%d' % i, (x, -3.4, 2.7), .06, 'lamp', seg=8, rings=6)
+# chalk menu board on the east wall (today's drinks are drawn onto it by the game) and a framed shot of the first tee
+box('bar_menu_frame', (7.93, -3.75, 2.0), (.06, 1.3, 1.08), 'cedar', bevel=.0); box('bar_menu_board', (7.89, -3.75, 2.0), (.02, 1.2, .98), 'board', unit=True, special=True)
+
 # ---------------------------------------------------------------- cartoon characters in robes and towels (hidden until they pop in)
 def figure(name, x, y, z, yaw, robe, hairm, ponytail, towel_head, body_h=.62):
     root = bpy.data.objects.new(name, None); COL.objects.link(root); root.parent = G_SAUNA; root.location = (x, y, z); root.rotation_euler = (0, 0, D2R(yaw)); SPECIAL.add(root)
@@ -595,8 +644,8 @@ def figure(name, x, y, z, yaw, robe, hairm, ponytail, towel_head, body_h=.62):
         P(sphere(name + '_hair', (-.03, 0, .93), .165, hairm, scale=(1, 1, .92), special=True)); P(box(name + '_fringe', (.1, 0, .98), (.06, .26, .06), hairm, bevel=.02, special=True))
     if ponytail: P(sphere(name + '_tail', (-.22, 0, .8), .07, hairm, scale=(1, .7, 2.2), rot=(0, 24, 0), special=True))
     return root
-figure('daisy', 11.55, 1.38, 1.07, 180, 'robe_p', 'hair_d', True, 'towel_p')
-figure('paul', 12.2, 1.38, 1.07, 180, 'robe_g', 'hair_b', False, None)
+figure('daisy', 12.0, 1.4, 1.07, 180, 'robe_p', 'hair_d', True, 'towel_p')
+figure('paul', 12.45, 1.4, 1.07, 180, 'robe_g', 'hair_b', False, None)
 # the figures face the room (-Y is "in front of" the bench against the north wall): rotate so +X (their front) points to -Y... see JS for per-cameo placement
 for n in ('daisy', 'paul'): bpy.data.objects[n].rotation_euler = (0, 0, D2R(-158))
 
