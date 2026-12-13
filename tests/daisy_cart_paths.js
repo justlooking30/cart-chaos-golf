@@ -23,6 +23,18 @@ const SIM = () => {
     while (t < maxT) { if (e.type === 'bad') { /* the chase code only runs from the main loop's update: drive the same functions */ } updateEncounterFor(dt); t += dt; n++; if (window.__gt(cart.pos.x, cart.pos.z)) bad.push([Math.round(cart.pos.x), Math.round(cart.pos.z), surfAt(cart.pos.x, cart.pos.z)]); if (G.enc.phase !== 'arrive') { hit = t; break; } }
     return { t: hit, bad: bad.slice(0, 3), nbad: bad.length, phase: G.enc.phase, atStop: d2(cart.pos, G.enc.stop), stuck: hit == null || hit > 5 ? { pos: [Math.round(cart.pos.x), Math.round(cart.pos.z)], stop: [Math.round(G.enc.stop.x), Math.round(G.enc.stop.z)], v: +cart.v.toFixed(1), stall: +cart.stall.toFixed(1), surf: surfAt(cart.pos.x, cart.pos.z), enc: e.type } : undefined };
   };
+  // a whole Paul run-over (js/paulrun.js): Paul hits a bad shot, Daisy drives at him, WHAM or he hides, she drives him to his ball. Paul may stand on a tee or a green (his own ball is there); she may not.
+  window.__paulrun = (where, escape, kind) => {
+    G.paused = true; G.vsPaul = true; G.pdone = false; G.pturn = false; cart.active = false; cart.group.visible = false; G.enc = null;
+    const t = { x: H.tee ? H.tee[0] : 0, z: H.tee ? H.tee[1] : 0 }, pin = { x: H.pin[0], z: H.pin[1] }; const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u });
+    const at = { tee: t, mid: mix(t, pin, .5), green: mix(pin, t, .02) }[where];
+    paul.position.set(at.x, heightAt(at.x, at.z), at.z); G.pball.set(pin.x + (t.x - pin.x) * .03, 0, pin.z + (t.z - pin.z) * .03); G.pball.y = heightAt(G.pball.x, G.pball.z);
+    window.__roEscape = escape; const startGT = daisyGT(at.x, at.z);
+    paulRunoverStart(kind); let T = 0, badCart = 0; const dt = 1 / 30;
+    while (RO.e && T < 80) { paulRunoverUpdate(dt); T += dt; if (cart.group.visible && daisyGT(cart.pos.x, cart.pos.z)) badCart++; }
+    const res = { done: !RO.e, T: +T.toFixed(1), badCart, phase: RO.e && RO.e.phase, paulSurf: surfAt(paul.position.x, paul.position.z), startOnGT: startGT };
+    RO.e = null; PAUL.phase = 'after'; delete window.__roEscape; G.pturn = false; cart.active = false; cart.group.visible = false; return res;
+  };
   window.updateEncounterFor = dt => { if (G.enc.type === 'bad') updateChase(dt); else updateGoodEncounter(dt); };
   // she leaves (as main.js does)
   window.__leave = (secs = 6) => { const bad = []; const dt = 1 / 30; const startGT = window.__gt(cart.pos.x, cart.pos.z); let t = 0;
@@ -80,6 +92,13 @@ const SIM = () => {
     const rides = collect(x => x.r.ride && x.r.ride.started === true); const rideBad = rides.filter(x => x.r.ride.bad > 0 || x.r.ride.endGT);
     ok(rides.length > 10 && !rideBad.length, `${rides.length} rides to your ball (rd_ phases, every frame): never on a green or a tee box, and the ride ends off them`, rideBad.slice(0, 4).map(x => [x.tag, x.r.ride]));
     const chase = collect(x => x.tag.endsWith('(bad)')); const farOk = chase.filter(x => x.r.f.spawnD > 30 || x.on); ok(chase.length > 40 && farOk.length >= chase.length * .85, `the bad-shot chase keeps its far spawn (${chase.length} calls, ${farOk.length} at more than 30 yd, mean ${(chase.reduce((s, x) => s + x.r.f.spawnD, 0) / chase.length).toFixed(0)} yd)`, chase.filter(x => x.r.f.spawnD <= 30).slice(0, 3).map(x => [x.tag, x.r.f.spawnD]));
+    // Paul's run-over, whole, with Paul on the tee, mid-fairway and on the green, for WHAM and for escape: it always completes and her cart is never on a green or a tee box
+    { const prs = []; for (const course of ['parkland', 'coast']) { const nH = await page.evaluate(c => { G.quick = false; G.course = c; return Math.min(curHoles().length, 4); }, course);
+        for (let h = 0; h < nH; h++) { await page.evaluate(([c, h]) => { G.quick = false; G.course = c; G.hole = h; G.len = 'full9'; G.paused = true; startHole(); G.paused = true; }, [course, h]);
+          for (const where of ['tee', 'mid', 'green']) for (const esc of [false, true]) { const ballSurf = await page.evaluate(w => { const t = { x: H.tee ? H.tee[0] : 0, z: H.tee ? H.tee[1] : 0 }, pin = { x: H.pin[0], z: H.pin[1] }, a = w === 'tee' ? t : w === 'mid' ? { x: (t.x + pin.x) / 2, z: (t.z + pin.z) / 2 } : { x: pin.x + (t.x - pin.x) * .02, z: pin.z + (t.z - pin.z) * .02 }; return surfAt(a.x, a.z); }, where); if (ballSurf === 'water' || ballSurf === 'ob') continue;
+            const r = await page.evaluate(([w, e]) => __paulrun(w, e, 'sand'), [where, esc]); prs.push({ tag: `${course} hole ${h + 1} Paul on the ${where} ${esc ? '(escapes)' : '(run over)'}`, r }); } } }
+      const notDone = prs.filter(x => !x.r.done); ok(prs.length > 20 && !notDone.length, `${prs.length} whole Paul run-overs (Paul on the tee, mid-fairway or on the green; run over or escaping): each one completes (longest ${Math.max(...prs.map(x => x.r.T))} s)`, notDone.slice(0, 4).map(x => [x.tag, x.r]));
+      const prBad = prs.filter(x => x.r.badCart > 0); ok(!prBad.length, 'during a Paul run-over (every frame) her cart is never on a green or a tee box', prBad.slice(0, 4).map(x => [x.tag, x.r])); }
     // Free Drive: the player's cart is free to drive on a green
     await page.evaluate(() => { G.enc = null; G.paused = false; startDrive(); }); await page.waitForFunction(() => G.state === 'drive', null, { timeout: 60000, polling: 500 });
     const fd = await page.evaluate(() => { G.paused = true; let on = 0; for (let i = 0; i < 200; i++) { const x = (Math.random() - .5) * 200, z = (Math.random() - .5) * 200; if (surfAt(x, z) === 'green' || surfAt(x, z) === 'tee') on++; } return { drive: H.drive, rule: typeof daisyGT, greensSeen: on }; });
