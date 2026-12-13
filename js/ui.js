@@ -9,16 +9,17 @@ function holeDone() {
   const ms = G.vsPaul ? matchState() : null, lastHole = G.hole === curHoles().length - 1, last = lastHole || !!(ms && ms.over); // a match can finish early ("2 and 1")
   if (last) roundClear(); else roundSave({ hole: G.hole + 1, strokes: 0, ball: null }); // between holes: resume at the next tee
   G.state = 'card'; touchMode('none');
-  let rows = '', tp = 0, ts = 0, hp = 0, hs = 0, hn = 0; const n18 = curHoles().length === 18, half = (lab, last) => { rows += `<tr class="half"><td><b>${lab}</b></td><td>${hp}</td><td><b>${hn ? hs : '–'}</b></td>${G.vsPaul ? '<td></td><td></td>' : ''}</tr>`; hp = hs = hn = 0; };
+  let rows = '', tp = 0, ts = 0, hp = 0, hs = 0, hn = 0; const n18 = curHoles().length === 18, halves = []; // Full 18: Out and In sit under the 18 holes with Total, all three pinned at the bottom of the card (css: tr.foot)
+  const half = lab => { halves.push(`<tr class="half foot f${halves.length ? 1 : 2}"><td><b>${lab}</b></td><td>${hp}</td><td><b>${hn ? hs : '–'}</b></td>${G.vsPaul ? '<td></td><td></td>' : ''}</tr>`); hp = hs = hn = 0; };
   curHoles().forEach((h, i) => { const sc = G.scores[i]; tp += h.par; hp += h.par; if (sc != null) { ts += sc; hs += sc; hn++; } const rel = sc != null ? sc - h.par : null;
     rows += `<tr><td>${holeNo(i)}. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td>${G.vsPaul ? paulCardCell(i, h) + `<td class="mres">${matchMark(ms.res[i])}</td>` : ''}</tr>`;
-    if (n18 && i === 8) half('Out'); if (n18 && i === 17) half('In'); });
+    if (n18 && i === 8) half('Out'); if (n18 && i === 17) { half('In'); rows += halves.join(''); } });
   const rel = totalRel();
   let verdict = '';
   if (last) verdict = rel <= -1 ? 'Daisy wants your autograph. 💖' : rel <= 2 ? 'Solid round. Daisy saved you a cold one. 🍹' : rel <= 8 ? 'Daisy has your cart number memorised. 🛺' : 'Daisy has been banned from the course for vehicular golf rage. 😬';
   $('cardBody').innerHTML = `<h2>${last ? (lastHole ? 'Round complete!' : 'Match over!') : `Hole ${holeNo()} done`}</h2>
     <div class="cardScroll"><table class="sc${curHoles().length > 4 ? ' dense' : ''}"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
-    <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
+    <tr${n18 ? ' class="foot"' : ''}><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
     ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last, ms)}</p>` : ''}
     <p class="sub">${tabName()}: <b style="color:var(--gold)">${tabText()}</b>${G.served ? " · Daisy says thanks, and it's all on the house!" : ''}</p>
     ${last ? `<p>${verdict}</p>` : ''}</div>

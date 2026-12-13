@@ -75,7 +75,14 @@ const OLD_ROUND = (len, course, hole, scores) => ({ v: 1, len, course, hole, str
   // 4. the 18-hole scorecard: Out, In, Total; Back 9 is numbered 10 to 18
   const card = await page.evaluate(() => { setLen('full18'); startGame(); const hs = curHoles(); for (let i = 0; i < hs.length; i++) { G.hole = i; G.strokes = hs[i].par + (i % 3 === 0 ? -1 : 0); G.holed = true; holeDone(); } const h = document.getElementById('cardBody').innerHTML; const rows = [...document.querySelectorAll('#cardBody table.sc tr')].map(t => t.textContent.replace(/\s+/g, ' ').trim());
     return { rows, out: /<b>Out<\/b>/.test(h), inn: /<b>In<\/b>/.test(h), total: (h.match(/<b>Total<\/b>/g) || []).length, last: rows[rows.length - 1], r10: rows.find(x => /^10\./.test(x)) }; });
-  ok(card.out && card.inn && card.total === 1 && card.rows.length === 1 + 18 + 3 && /^18\. /.test(card.rows[card.rows.length - 3]) && /^In\d/.test(card.rows[card.rows.length - 2]) && /^Total\d/.test(card.last), 'the Full 18 scorecard lists 18 holes with Out after 9, In after 18 and one Total', card.rows);
+  ok(card.out && card.inn && card.total === 1 && card.rows.length === 1 + 18 + 3 && /^18\. /.test(card.rows[card.rows.length - 4]) && /^Out\d/.test(card.rows[card.rows.length - 3]) && /^In\d/.test(card.rows[card.rows.length - 2]) && /^Total\d/.test(card.last), 'the Full 18 scorecard lists 18 holes then Out, In and one Total', card.rows);
+  // Out, In and Total are all in view without scrolling (pinned under the holes), whatever the screen
+  for (const [w, h] of [[640, 360], [390, 844], [1280, 720]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400);
+    const v = await page.evaluate(() => { const sc = document.querySelector('#card .cardScroll'), box = sc.getBoundingClientRect(), r = [...sc.querySelectorAll('tr.foot')].map(t => t.firstElementChild.getBoundingClientRect()); sc.scrollTop = 0; const r2 = [...sc.querySelectorAll('tr.foot')].map(t => t.firstElementChild.getBoundingClientRect()); return { n: r.length, top: r2.map(x => Math.round(x.top)), bot: r2.map(x => Math.round(x.bottom)), boxB: Math.round(box.bottom), boxT: Math.round(box.top) }; });
+    ok(v.n === 3 && v.top.every((t, i) => t >= v.boxT && v.bot[i] <= v.boxB + 1) && v.top[1] >= v.bot[0] - 1 && v.top[2] >= v.bot[1] - 1, w + 'x' + h + ': Out, In and Total are all in view at the top of the card, stacked without overlap', v);
+  }
+  await page.setViewportSize({ width: 640, height: 360 });
   const par = await page.evaluate(() => curHoles().reduce((a, h) => a + h.par, 0)); ok(new RegExp('^Total' + par).test(card.last), 'the Total row adds all 18 pars (' + par + ')', card.last);
   const back = await page.evaluate(() => { setLen('back9'); startGame(); const hs = curHoles(); const no = [holeNo(0)]; G.hole = 0; G.strokes = 4; G.holed = true; holeDone(); return { first: document.getElementById('cardBody').innerHTML.match(/<td>(\d+)\./)[1], no, t: document.getElementById('cardBody').querySelector('h2').textContent }; });
   ok(back.first === '10' && back.t === 'Hole 10 done', 'a Back 9 card numbers its holes from 10', back);
