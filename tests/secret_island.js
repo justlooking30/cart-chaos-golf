@@ -41,7 +41,7 @@ function inputs(S) {
     async release() { await this.set([0, 0], false); },
   };
 }
-// the real flight: take off at the long clear run south, then steer like a player: toward the smoke, up over the crater, down onto the lagoon
+// the real flight: take off at the long clear run south, then steer like a player: toward the smoke, up over the volcano (beside its opening), down onto the lagoon
 async function flyThere(S, IN, opts = {}) {
   await S.ev(() => { cart.h = Math.PI; }); await IN.set([0, 1], true); const took = await until(S, () => FL.on, 40); if (!took) return { took: false };
   let phase = 'volcano', t0 = await S.ev(() => clock.elapsedTime), log = [];
@@ -49,8 +49,9 @@ async function flyThere(S, IN, opts = {}) {
     const r = await S.ev(() => ({ t: clock.elapsedTime, x: cart.pos.x, z: cart.pos.z, y: cart.pos.y - H.seaY, h: cart.h, on: FL.on, isle: !!H.isle, ph: SIP.phase, ej: !!DRV.eject, boat: DRV.boat }));
     if (r.isle || r.ph === 'fadeout' || r.ph === 'glide') return { took: true, arrived: true, r, log };
     if (r.ej || r.boat || !r.on || r.t - t0 > (opts.maxSecs || 300)) return { took: true, arrived: false, r, log };
-    const tx = phase === 'volcano' ? 700 : 880, tz = 345, dist = Math.hypot(tx - r.x, tz - r.z);
-    if (phase === 'volcano' && dist < 30) { phase = 'lagoon'; log.push(['over the crater', Math.round(r.t - t0), Math.round(r.y)]); }
+    // (the volcano's opening is a way in to the Hilltop Gardens (volcano.js): a cart that dives inside 15 m of its centre is warped away. The pilot goes over the cone's flank 36 m to the side, so it never depends on the phase of its own climb and dive)
+    const tx = phase === 'volcano' ? 700 : 880, tz = phase === 'volcano' ? 381 : 345, dist = Math.hypot(tx - r.x, tz - r.z);
+    if (phase === 'volcano' && dist < 30) { phase = 'lagoon'; log.push(['over the volcano', Math.round(r.t - t0), Math.round(r.y)]); }
     const err = (() => { let e = Math.atan2(tx - r.x, tz - r.z) - r.h; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; return e; })(); // the cart faces (sin h, cos h)
     const want = opts.low ? 22 : phase === 'volcano' ? (dist > 260 ? 70 : 105) : (dist > 130 ? 100 : 8);
     const climb = r.y < want - 5, dive = r.y > want + 8;
