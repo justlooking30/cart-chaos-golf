@@ -161,7 +161,8 @@ function paulRunoverUpdate(dt) {
       e.pos.copy(ball).addScaledVector(r, -2.4); inBounds(e.pos); if (!roOk(e.pos)) e.pos.copy(ball); e.pos.y = roGround(e.pos); e.heading = toPin; PAUL.yaw = toPin; e.pitch = 0;
       if (e.skipped) { e.phase = 'finish'; e.t = 0; $('fade').style.opacity = 0; return; }
       cart.v = 0; cart.stall = 0; seatGirl(); poseGirl(g, 'sit', 0);
-      cart.pos.copy(spot || daisyOff(ball.clone().addScaledVector(r, 3.5), ball)); // (his ball is on a green or a tee: she parks at the nearest edge off it) cart.h = roHeading(cart.pos, e.pos) + Math.PI * .5; cart.group.visible = true; cart.active = true; placeCart();
+      // (his ball may be on a green or a tee: then she parks at the nearest edge off it)
+      cart.pos.copy(spot || daisyOff(ball.clone().addScaledVector(r, 3.5), ball)); cart.h = roHeading(cart.pos, e.pos) + Math.PI * .5; cart.group.visible = true; cart.active = true; placeCart();
       e.focusB = cart.pos; roCam(0, true);
     }
     if (e.moved) { poseGirl(g, 'wave', e.t); girlHeadLookAt(e.pos.clone().setY(1.5)); }

@@ -31,8 +31,11 @@ const SIM = () => {
     paul.position.set(at.x, heightAt(at.x, at.z), at.z); G.pball.set(pin.x + (t.x - pin.x) * .03, 0, pin.z + (t.z - pin.z) * .03); G.pball.y = heightAt(G.pball.x, G.pball.z);
     window.__roEscape = escape; const startGT = daisyGT(at.x, at.z);
     paulRunoverStart(kind); let T = 0, badCart = 0; const dt = 1 / 30;
-    while (RO.e && T < 80) { paulRunoverUpdate(dt); T += dt; if (cart.group.visible && daisyGT(cart.pos.x, cart.pos.z)) badCart++; }
-    const res = { done: !RO.e, T: +T.toFixed(1), badCart, phase: RO.e && RO.e.phase, paulSurf: surfAt(paul.position.x, paul.position.z), startOnGT: startGT };
+    let ep = RO.e.pos.clone();
+    while (RO.e && T < 80) { ep.copy(RO.e.pos); paulRunoverUpdate(dt); T += dt; if (cart.group.visible && daisyGT(cart.pos.x, cart.pos.z)) badCart++; }
+    // at the end she must be there: shown, active (driving off), and for the WHAM ride parked broadside to Paul (the heading to him plus or minus 90 degrees)
+    const rel = Math.abs(wrap(cart.h - Math.atan2(ep.x - cart.pos.x, ep.z - cart.pos.z))), broadside = Math.abs(rel - Math.PI / 2) < .35;
+    const res = { done: !RO.e, T: +T.toFixed(1), badCart, phase: RO.e && RO.e.phase, paulSurf: surfAt(paul.position.x, paul.position.z), startOnGT: startGT, shown: !!cart.group.visible, active: cart.active, broadside, rel: +rel.toFixed(2) };
     RO.e = null; PAUL.phase = 'after'; delete window.__roEscape; G.pturn = false; cart.active = false; cart.group.visible = false; return res;
   };
   window.updateEncounterFor = dt => { if (G.enc.type === 'bad') updateChase(dt); else updateGoodEncounter(dt); };
@@ -98,6 +101,7 @@ const SIM = () => {
           for (const where of ['tee', 'mid', 'green']) for (const esc of [false, true]) { const ballSurf = await page.evaluate(w => { const t = { x: H.tee ? H.tee[0] : 0, z: H.tee ? H.tee[1] : 0 }, pin = { x: H.pin[0], z: H.pin[1] }, a = w === 'tee' ? t : w === 'mid' ? { x: (t.x + pin.x) / 2, z: (t.z + pin.z) / 2 } : { x: pin.x + (t.x - pin.x) * .02, z: pin.z + (t.z - pin.z) * .02 }; return surfAt(a.x, a.z); }, where); if (ballSurf === 'water' || ballSurf === 'ob') continue;
             const r = await page.evaluate(([w, e]) => __paulrun(w, e, 'sand'), [where, esc]); prs.push({ tag: `${course} hole ${h + 1} Paul on the ${where} ${esc ? '(escapes)' : '(run over)'}`, r }); } } }
       const notDone = prs.filter(x => !x.r.done); ok(prs.length > 20 && !notDone.length, `${prs.length} whole Paul run-overs (Paul on the tee, mid-fairway or on the green; run over or escaping): each one completes (longest ${Math.max(...prs.map(x => x.r.T))} s)`, notDone.slice(0, 4).map(x => [x.tag, x.r]));
+      const prEnd = prs.filter(x => !x.r.shown || !x.r.active || (x.tag.includes('run over') && !x.r.broadside)); ok(!prEnd.length, 'after a Paul run-over the cart is shown and active, and after the WHAM ride it is parked broadside to Paul (' + prs.length + ' runs)', prEnd.slice(0, 4).map(x => [x.tag, x.r]));
       const prBad = prs.filter(x => x.r.badCart > 0); ok(!prBad.length, 'during a Paul run-over (every frame) her cart is never on a green or a tee box', prBad.slice(0, 4).map(x => [x.tag, x.r])); }
     // Free Drive: the player's cart is free to drive on a green
     await page.evaluate(() => { G.enc = null; G.paused = false; startDrive(); }); await page.waitForFunction(() => G.state === 'drive', null, { timeout: 60000, polling: 500 });
