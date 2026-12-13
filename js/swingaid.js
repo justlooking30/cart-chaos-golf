@@ -2,7 +2,8 @@
 // Swing feedback line, Easy aids (aim-snap, one-tap swing) and colour-blind-safe cues. Loads after range.js (DIFFS, setDiff) and before paul/caddy/guided/online so their swingPress wrappers sit outside this one.
 const SA = { fb: true, snap: null, one: null, cbp: false, last: null, timer: 0 }; // snap / one: null = the default for this level, true / false = the player's own choice
 try { SA.fb = localStorage.getItem('ccg-fb') !== 'off'; SA.cbp = localStorage.getItem('ccg-cbp') === 'on'; const s = localStorage.getItem('ccg-snap'), o = localStorage.getItem('ccg-onetap'); SA.snap = s === 'on' ? true : s === 'off' ? false : null; SA.one = o === 'on' ? true : o === 'off' ? false : null; } catch (e) {}
-const saAvail = () => G.diff === 'easy' || famOn(); // the aids exist on Easy and in Family mode only: Medium and Pro play is never changed
+const saGuided = () => typeof GU !== 'undefined' && !!GU.on; // the guided first hole teaches the three-press meter and its own aim: the aids wait until it is done
+const saAvail = () => !saGuided() && (G.diff === 'easy' || famOn()); // the aids exist on Easy and in Family mode only: Medium and Pro play is never changed
 const snapOn = () => saAvail() && (SA.snap === null ? true : SA.snap); // default on for Easy and Family
 const oneTapOn = () => saAvail() && (SA.one === null ? famOn() : SA.one); // default on in Family, available but off on Easy
 
