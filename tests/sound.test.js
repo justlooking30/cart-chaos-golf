@@ -90,8 +90,9 @@ const MOCK = () => {
   const dk = await page.evaluate(async () => { clipAudio = { paused: false, ended: false }; audioTick(); const on = SND.duck; clipAudio = null; audioTick(); return { on, off: SND.duck }; });
   check(dk.on < .5 && dk.off === 1, `music ducks while a voice line plays and returns after (${dk.on} / ${dk.off})`);
   await page.waitForTimeout(300);
-  const amb = await page.evaluate(() => { const k = G.course; G.course = 'parkland'; loadHole(0); audioTick(); const o = { parkland: { ...AMB.lv } }; G.course = k; loadHole(G.hole); return o; });
-  check(amb.parkland.birds > .5 && amb.parkland.wind > 0 && amb.parkland.surf === 0, 'Parkland: birdsong and breeze, no surf ' + JSON.stringify(amb.parkland));
+  // #184: Parkland runs along the sea too, so every hole has the surf, the gulls and the breeze (with some birdsong inland of the shore)
+  const amb = await page.evaluate(() => { const k = G.course, kl = G.len, o = { parkland: [] }; G.course = 'parkland'; G.len = 'full9'; for (let h = 0; h < HOLES.length; h++) { loadHole(h); audioTick(); o.parkland.push({ ...AMB.lv }); } G.course = k; G.len = kl; loadHole(G.hole); return o; });
+  check(amb.parkland.length === 9 && amb.parkland.every(l => l.surf > .1 && l.gulls > 0 && l.wind > 0), 'Parkland: surf, gulls and breeze on every hole ' + JSON.stringify(amb.parkland.map(l => +l.surf.toFixed(2))));
   const co = await page.evaluate(() => { const k = { c: G.course }; G.course = 'coast'; loadHole(0); audioTick(); const o = { ...AMB.lv }; G.course = k.c; loadHole(G.hole); return { o }; }).catch(e => ({ err: String(e) }));
   check(co.o && co.o.surf > .1 && co.o.gulls > 0, 'Cliffside: surf and gulls ' + JSON.stringify(co.o || co.err));
   const rum = await page.evaluate(() => { const k = G.secret; G.secret = true; audioTick(); const a = AMB.lv.rumble; G.secret = k; audioTick(); return a; });

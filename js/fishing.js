@@ -22,7 +22,7 @@ const wakes = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(wakeGe
 let wakeI = 0, wakeT = 0;
 function waterLevelAt(x, z) { // the water surface here, or null on dry land
   if (H.isle) return heightAt(x, z) < H.seaY ? H.seaY : null; // the secret island: sea and lagoon are one water level
-  if (H.coastal && coastX(z) - x < 3) return H.seaY;
+  if (H.coastal && seaD(x, z) < 3) return H.seaY;
   for (let p = 0; p < H.water.length; p++) { const [px, pz, pr] = H.water[p]; if (Math.hypot(x - px, z - pz) < pr * 1.35 && surfAt(x, z) === 'water') return H.waterLevels[p]; }
   return null;
 }
@@ -149,7 +149,7 @@ function fishPress() {
     if (Math.abs(cart.v) > 7) { showMsg('Slow down to cast', 'Let off the throttle for a moment', 1.4); return; }
     const side = new V3(Math.cos(cart.h), 0, -Math.sin(cart.h)); // cart's left, the driver's side
     const tgt = cart.pos.clone().addScaledVector(cartFwd(), 7 + Math.random() * 6).addScaledVector(side, 4 + Math.random() * 4);
-    FT.fail = false; Object.assign(F, { phase: 'cast', t: 0, target: tgt, inOcean: H.coastal && coastX(cart.pos.z) - cart.pos.x < 3 }); rod.visible = true; tone(500, .25, 'triangle', .08, 700);
+    FT.fail = false; Object.assign(F, { phase: 'cast', t: 0, target: tgt, inOcean: H.coastal && seaD(cart.pos.x, cart.pos.z) < 3 }); rod.visible = true; tone(500, .25, 'triangle', .08, 700);
   } else if (F.phase === 'wait' || F.phase === 'cast') endFishing('Reeled in.');
   else if (F.phase === 'bite') {
     const first = !FT.seen, pool0 = F.inOcean ? FISH_OCEAN : FISH_POND, pool = first ? pool0.filter(f => f[5] !== 'junk' && f[3] <= .2) : pool0; // a first-timer's fish is small, weak and never junk

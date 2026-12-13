@@ -117,13 +117,14 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   ok(lo.tris < t.near + t.hi - 8000 && lo.drawn < t.drawn, 'LOWQ has clearly fewer triangles and meshes than the full build (' + Math.round(lo.tris) + ' vs ' + Math.round(t.near + t.hi) + ', ' + lo.drawn + ' vs ' + t.drawn + ')');
   ok(!bad(log).length, 'LOWQ: no errors', bad(log)); await s.browser.close();
 
-  // 7. Family mode: the same scenery; and it is only on Cliffside's first tee (not Parkland, the range, hole 2)
+  // 7. Family mode: the same scenery; and it is only at the first tee and last green of each nine (not hole 2, not the range)
   s = await launch({ mode: 'family' }); ({ page, log } = s);
   await page.waitForTimeout(1200); await startGolf(page);
   await LOADED(page); const fm = await page.evaluate(() => ({ on: CLUB.on, tris: CLUB.tris, solids: CLUB.solids.length }));
   ok(fm.on && fm.tris > 15000 && fm.solids > 20, 'Family mode: the clubhouse is on hole 1 too', fm);
-  const where = await page.evaluate(() => { const o = {}; loadHole(1); o.hole2 = CLUB.on; G.course = 'parkland'; loadHole(0); o.parkland = CLUB.on; const t = trees.some(x => x.solid); o.parkTrees = t; G.course = 'coast'; loadHole(0, { range: true }); o.range = CLUB.on; loadHole(0); o.back = CLUB.on; return o; });
-  ok(!where.hole2 && !where.parkland && !where.parkTrees && !where.range && where.back, 'not on Cliffside hole 2, on Parkland, or the range; back on hole 1 afterwards', where);
+  const where = await page.evaluate(() => { const o = {}; G.len = 'full9'; loadHole(1); o.hole2 = CLUB.on; G.course = 'parkland'; loadHole(1); o.parkHole2 = CLUB.on; loadHole(0); o.parkland = CLUB.on; const t = trees.some(x => x.solid); o.parkTrees = t; loadHole(8); o.parkGreen = CLUB.on; G.course = 'coast'; loadHole(8); o.coastGreen = CLUB.on; loadHole(0, { range: true }); o.range = CLUB.on; loadHole(0); o.back = CLUB.on; return o; });
+  // #184: one shared clubhouse: behind the first tee of each nine (Parkland hole 1 = hole 1, Cliffside hole 1 = hole 10) and beside the last green of each nine (Parkland 9, Cliffside 9 = hole 18)
+  ok(!where.hole2 && !where.parkHole2 && where.parkland && where.parkTrees && where.parkGreen && where.coastGreen && !where.range && where.back, 'on the first tee and last green of each nine (Parkland 1 and 9, Cliffside 1 and 9), not on hole 2 or the range; back on hole 1 afterwards', where);
   ok(!bad(log).length, 'Family mode: no errors', bad(log)); await s.browser.close();
 
   console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);
