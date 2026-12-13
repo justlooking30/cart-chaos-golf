@@ -425,15 +425,16 @@ function seatGirl() { if (typeof resetMix === 'function') resetMix(); if (cart.g
    daisyOff(p, from) finds the nearest spot to p that is none of those, searching in rings; with `from` the spots on that side are preferred (the way she is coming). Free Drive (the player drives) is untouched. */
 const daisyGT = (x, z) => { const s = surfAt(x, z); return s === 'green' || s === 'tee'; };
 const daisyBad = (x, z) => { const s = surfAt(x, z); return s === 'green' || s === 'tee' || s === 'water' || s === 'ob'; };
-function daisyOff(p, from) {
-  const q = p.clone().setY(0); if (!daisyBad(q.x, q.z)) return q;
+function daisyOff(p, from, clr = 0) { // clr: also keep that far (yd) clear of every bad surface all round, so the spot is not a pocket between a green and the water that the cart cannot drive into
+  const free = (x, z) => { if (daisyBad(x, z)) return false; if (clr) for (let k = 0; k < 8; k++) if (daisyBad(x + Math.cos(k * Math.PI / 4) * clr, z + Math.sin(k * Math.PI / 4) * clr)) return false; return true; };
+  const q = p.clone().setY(0); if (free(q.x, q.z)) return q;
   const a0 = from ? Math.atan2(from.z - q.z, from.x - q.x) : 0; let best = null, bs = 1e9;
   for (let r = 2; r <= 60 && !best; r += 2) for (let k = 0; k < 24; k++) {
     const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12, c = new V3(q.x + Math.cos(a) * r, 0, q.z + Math.sin(a) * r);
-    if (Math.abs(c.x - inBounds(c.clone()).x) > .01 || Math.abs(c.z - inBounds(c.clone()).z) > .01 || daisyBad(c.x, c.z)) continue;
+    if (Math.abs(c.x - inBounds(c.clone()).x) > .01 || Math.abs(c.z - inBounds(c.clone()).z) > .01 || !free(c.x, c.z)) continue;
     const sc = r + (from ? Math.abs(wrap(a - a0)) * 1.5 : 0); if (sc < bs) { bs = sc; best = c; }
   }
-  return best || q;
+  return best || (clr ? daisyOff(p, from) : q);
 }
 function cartDrive(dt, opts = {}) {
   const h0 = cart.h, avoidGT = !H.drive && cart.active !== 'caddy'; // (her caddy cart on the tee is the player's own helper, parked beside them: it is not part of this rule)

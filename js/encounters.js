@@ -18,7 +18,7 @@ function startEncounter(type, line) {
   if (near) {
     nearStop = inBounds(base.clone().addScaledVector(r, side * 4.5).addScaledVector(f, 3));
     if (surfAt(nearStop.x, nearStop.z) === 'water') nearStop = inBounds(base.clone().addScaledVector(f, -6));
-    if (daisyBad(nearStop.x, nearStop.z)) nearStop = inBounds(daisyOff(nearStop, null)); // standing on the green or the tee: she parks at the nearest edge off it
+    nearStop = inBounds(daisyOff(nearStop, null, 2.5)); // standing on the green or the tee (or by its edge): she parks at the nearest open spot off it
     const a0 = Math.atan2(nearStop.x - base.x, nearStop.z - base.z), clear = (c) => { for (let k = 1; k <= 10; k++) { const x = c.x + (nearStop.x - c.x) * k / 10, z = c.z + (nearStop.z - c.z) * k / 10; if (daisyBad(x, z)) return false; } return true; };
     for (const rot of [0, .35, -.35, .7, -.7, 1.1, -1.1]) { const a = a0 + rot, c = inBounds(new V3(base.x + Math.sin(a) * 16, 0, base.z + Math.cos(a) * 16)); if (ok(c) && clear(c)) { spawn = c; break; } }
   }
