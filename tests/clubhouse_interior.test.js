@@ -52,7 +52,7 @@ async function func(browser) {
   ok(`${T}: entering from the title shows the lobby (model loaded in ${info.ms} ms)`, info.ready && info.st === 'club' && info.titleHidden, info);
   ok(`${T}: the GLB was fetched once, on entry`, requests.filter(u => /clubhouse_interior\.glb\.js$/.test(u)).length === 1, requests.filter(u => /clubhouse/.test(u)));
   await shot(page, 'lobby-desktop'); await page.evaluate(() => __ci.go('shop')); await shot(page, 'proshop-desktop'); await page.evaluate(() => document.getElementById('ciBack').click());
-  ok(`${T}: the lobby has a nav bar with both bays, the sauna and the pro shop`, (await page.evaluate(() => [...document.querySelectorAll('#ciNav button')].map(b => b.textContent))).join() === 'Bay 1,Bay 2,Sauna,Pro shop,Scores');
+  ok(`${T}: the lobby has a nav bar with both bays, the sauna and the pro shop`, (await page.evaluate(() => [...document.querySelectorAll('#ciNav button')].map(b => b.textContent))).join() === 'Bay 1,Bay 2,Sauna,Pro shop,Bar,Scores');
   await page.evaluate(() => __ci.go('shop')); ok(`${T}: the pro shop opens`, await vis(page, '#ciPanel'));
   await page.keyboard.press('Escape'); ok(`${T}: Esc closes the pro shop back to the lobby`, (await state(page)).mode === 'lobby');
   await page.evaluate(() => document.getElementById('ciBack').click());

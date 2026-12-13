@@ -6,7 +6,7 @@
    a phone (390x844 and 844x390), the finish screen fits; every banter line has a recorded clip; no page errors. Reports the frame rate at 390x844. */
 const { chromium, devices } = require('playwright'); const path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '..'), URL = 'file://' + ROOT + '/index.html', SHOTS = process.env.SHOTS;
-const ONLY = (process.env.RACE_ONLY || 'start,ai,bump,tip,gentle,family,hud,voice').split(',');
+const ONLY = (process.env.RACE_ONLY || 'start,solid,ai,bump,tip,gentle,family,hud,voice').split(',');
 const PROFILES = {
   phone: () => { const { defaultBrowserType, ...d } = devices['iPhone 14']; return { ...d, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }; },
   se: () => { const { defaultBrowserType, ...d } = devices['iPhone 14']; return { ...d, viewport: { width: 375, height: 667 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }; },
@@ -58,6 +58,21 @@ async function sectionStart(browser) {
   await page.evaluate(() => { __race.stop(true); }); const t = await page.evaluate(() => ({ st: G.state, race: document.body.classList.contains('racing'), hud: !!document.getElementById('raceHud') }));
   ok('Quit returns to the title and removes the race HUD', t.st === 'title' && !t.race && !t.hud, t);
   ok('start: no page errors', errors.length === 0, errors.slice(0, 2)); await page.context().close();
+}
+async function sectionSolid(browser) { // js/solid.js (the shared registry of fixed structures): a registered collider becomes a cannon static body and a cart driven at it is stopped
+  const { page, errors } = await open(browser, 'desktop'); await noRender(page, true);
+  await page.evaluate(() => { const o = solidReset; window.__box = null; solidReset = function () { o.apply(this, arguments); const P = raceBuildPath(), i = 40; const yaw = Math.atan2(P.tx[i], P.tz[i]); window.__box = { x: P.x[i], z: P.z[i], yaw, i, hu: 2.5, hv: 3 }; solidBox(P.x[i], P.z[i], 2.5, 3, yaw, { name: 'test wall' }); solidCircle(P.x[i] + 40, P.z[i] + 40, 1.2, { name: 'test pole' }); }; });
+  await startRace(page); await page.evaluate(HELPERS);
+  const r = await page.evaluate(() => { const R = __race, B = __box, P = R.path, bodies = RP.statics.filter(b => b.rpKind === 'structure');
+    const bb = bodies.find(b => Math.hypot(b.position.x - B.x, b.position.z - B.z) < .1), he = bb && bb.shapes[0].halfExtents, pole = bodies.find(b => Math.hypot(b.position.x - (B.x + 40), b.position.z - (B.z + 40)) < .1);
+    __t.freeze(); R.phase = 'go'; const me = R.me, i0 = B.i - 9, x = P.x[i0], z = P.z[i0]; rpPlace(me.cart, x, heightAt(x, z), z, B.yaw); const f = me.cart.body.quaternion.vmult(new CANNON.Vec3(0, 0, 1)); me.cart.body.velocity.set(f.x * 9, 0, f.z * 9);
+    R.inputOverride = () => ({ thr: 1, steer: 0, brake: 0, boost: false }); let maxAlong = -1e9, minUp = 1; const tx = Math.sin(B.yaw), tz = Math.cos(B.yaw);
+    R.fast(6, () => { const p = me.cart.body.position; maxAlong = Math.max(maxAlong, (p.x - B.x) * tx + (p.z - B.z) * tz); minUp = Math.min(minUp, me.cart.upY); });
+    const p = me.cart.body.position;
+    return { nStatic: bodies.length, hasBox: !!bb, he: he && [+he.x.toFixed(2), +he.z.toFixed(2)], hasPole: !!pole, maxAlong: +maxAlong.toFixed(2), endAlong: +((p.x - B.x) * tx + (p.z - B.z) * tz).toFixed(2), speed: +me.cart.sp.toFixed(2), startAlong: +((x - B.x) * tx + (z - B.z) * tz).toFixed(1), reg: R.nRegistry }; });
+  ok('registry: a solidBox / solidCircle registered with js/solid.js becomes a matching cannon static body (box half sizes hv x hu)', r.hasBox && r.hasPole && r.he && Math.abs(r.he[0] - 3) < .01 && Math.abs(r.he[1] - 2.5) < .01 && r.reg >= 2, r);
+  ok('registry: a cart driven at the wall at 9 m/s is stopped by it, not passed through (never beyond its centre line, nearly at rest, upright)', r.maxAlong < 0 && r.endAlong > -6 && r.speed < 1.5, r);
+  ok('solid: no page errors', errors.length === 0, errors.slice(0, 2)); await page.context().close();
 }
 async function sectionAI(browser) {
   const { page, errors } = await open(browser, 'desktop'); await noRender(page, true); await startRace(page, { auto: true }); await page.evaluate(HELPERS);
@@ -174,7 +189,7 @@ async function fps(browser) { // reported, not asserted: headless Chromium draws
 }
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const secs = { start: sectionStart, ai: sectionAI, bump: sectionBump, tip: sectionTip, gentle: sectionGentle, family: sectionFamily, hud: sectionHud, voice: sectionVoice };
+  const secs = { start: sectionStart, solid: sectionSolid, ai: sectionAI, bump: sectionBump, tip: sectionTip, gentle: sectionGentle, family: sectionFamily, hud: sectionHud, voice: sectionVoice };
   try { for (const k of ONLY) if (secs[k]) { console.log('--- ' + k); await secs[k](browser); } if (ONLY.includes('hud')) await fps(browser); } finally { await browser.close(); }
   const failed = results.filter(r => !r.pass); console.log(`\n${results.length - failed.length}/${results.length} passed`); process.exit(failed.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

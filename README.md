@@ -92,6 +92,9 @@ The same credits are in the game: title screen > **About**. Privacy: see [PRIVAC
 | Sun visor / sports visor (`punkduck_sun_visor_sports_visor`) | Daisy's visor | punkduck | CC-BY | http://www.makehumancommunity.org/node/694 |
 | Tennis shoes (`punkduck_tennis_shoes`) | Daisy's and Paul's shoes | punkduck | CC-BY | http://www.makehumancommunity.org/node/748 |
 | Male trouser short 2 (`elvs_male_trouser_short_2`) | Paul's shorts | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1806 |
+| Oxford shoes, male (`mindfront_shoes_oxford_male`) | Gus the bartender's shoes | Mindfront | CC-BY 4.0 | http://www.makehumancommunity.org (shoes pack) |
+
+**Gus Mulligan, the bartender** (`models/bartender.glb`, `tools/build_bartender_glb.py`) is an original fictional cartoon character built the same way as Paul: MakeHuman base mesh, middle-aged skin, eyes, hair and eyebrows (CC0), the casual shirt-and-jeans outfit (`male_casualsuit01`, CC0), the shoes credited in the table above, and an original apron and moustache modelled in the script. He is not based on any real person. Daisy's three sisters sitting in the sauna are Daisy's model, recoloured, with original towels drawn in code.
 
 **Clubhouse interior.** The lobby, the two simulator bays and the sauna (`models/clubhouse_interior.glb`, `tools/build_clubhouse_interior.py`) are original: modelled and textured from scratch in Blender, with no asset pack and no CC-BY material, so there is nothing extra to credit. The sauna sounds are synthesised in code.
 
