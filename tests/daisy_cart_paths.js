@@ -15,7 +15,7 @@ const SIM = () => {
     G.paused = true; G.state = 'aim'; G.meter.phase = 0; G.enc = null; cart.active = false; cart.group.visible = false; G.holed = false; G.pickUp = false; G.sim = null;
     G.ball.set(p.x, heightAt(p.x, p.z) + BALL_R, p.z); G.shotFrom = G.ball.clone(); const yaw = yawTo(H.pin[0] - p.x, H.pin[1] - p.z); G.aimYaw = yaw; Object.assign(cam, aimCamFor(G.ball, yaw)); cam.roll = 0;
     const base = cam.pos.clone().setY(0); startEncounter(type, 'hi');
-    return { spawnD: d2(cart.pos, base), spawnSurf: surfAt(cart.pos.x, cart.pos.z), stopSurf: surfAt(G.enc.stop.x, G.enc.stop.z), stopD: d2(G.enc.stop, base), base: { x: base.x, z: base.z }, ballSurf: surfAt(p.x, p.z) };
+    return { spawnD: d2(cart.pos, base), spawnSurf: surfAt(cart.pos.x, cart.pos.z), stopSurf: surfAt(G.enc.stop.x, G.enc.stop.z), stopD: d2(G.enc.stop, base), base: { x: base.x, z: base.z }, ballSurf: surfAt(p.x, p.z), spawn: [Math.round(cart.pos.x * 10) / 10, Math.round(cart.pos.z * 10) / 10], stop: [Math.round(G.enc.stop.x * 10) / 10, Math.round(G.enc.stop.z * 10) / 10], yaw: +cam.yaw.toFixed(2), p: [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10] };
   };
   // run the arrive phase; returns how long and the bad samples
   window.__arrive = (maxT) => { const bad = []; let t = 0, n = 0; const e = G.enc; const dt = 1 / 30; let hit = null;
@@ -67,7 +67,7 @@ const SIM = () => {
     const collect = (pred) => Object.values(agg).flat().filter(pred);
     const near = collect(x => x.tag.endsWith('(order)') || x.tag.endsWith('(good)'));
     const total = near.length;
-    const tooFar = near.filter(x => x.r.f.spawnD > 22); ok(total > 100 && !tooFar.length, `${total} order and good-shot visits (both courses, every hole, tee / mid-fairway / near the green / on the green): she spawns at most 22 yd away (max ${Math.max(...near.map(x => x.r.f.spawnD)).toFixed(1)} yd, mean ${(near.reduce((s, x) => s + x.r.f.spawnD, 0) / total).toFixed(1)})`, tooFar.slice(0, 3).map(x => [x.tag, x.r.f.spawnD]));
+    const tooFar = near.filter(x => x.r.f.spawnD > 22); ok(total > 100 && !tooFar.length, `${total} order and good-shot visits (both courses, every hole, tee / mid-fairway / near the green / on the green): she spawns at most 22 yd away (max ${Math.max(...near.map(x => x.r.f.spawnD)).toFixed(1)} yd, mean ${(near.reduce((s, x) => s + x.r.f.spawnD, 0) / total).toFixed(1)})`, tooFar.slice(0, 3).map(x => [x.tag, x.r.f]));
     const spawnGT = collect(x => ['green', 'tee', 'water', 'ob'].includes(x.r.f.spawnSurf)); ok(!spawnGT.length, `all ${Object.values(agg).flat().length} visits (chase too): the spawn is never on a green, a tee box, water or out of bounds`, spawnGT.slice(0, 4).map(x => [x.tag, x.r.f.spawnSurf]));
     const stopGT = collect(x => ['green', 'tee', 'water', 'ob'].includes(x.r.f.stopSurf)); ok(!stopGT.length, 'her stop spot is never on a green, a tee box, water or out of bounds (also when you stand on one)', stopGT.slice(0, 4).map(x => [x.tag, x.r.f.stopSurf]));
     const slow = near.filter(x => !(x.r.a.t != null && x.r.a.t <= 5)); if (slow.length) console.log('SLOW ' + JSON.stringify(slow.slice(0, 8).map(x => [x.tag, x.r.f.spawnD, x.r.a.stuck]))); const times = near.map(x => x.r.a.t).filter(t => t != null); ok(!slow.length, `she is at her stop in 5 s or less every time (arrival ${Math.min(...times).toFixed(1)}-${Math.max(...times).toFixed(1)} s, mean ${(times.reduce((s, t) => s + t, 0) / times.length).toFixed(1)} s)`, slow.slice(0, 4).map(x => [x.tag, x.r.a]));

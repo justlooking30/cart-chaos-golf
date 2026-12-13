@@ -448,9 +448,9 @@ function cartDrive(dt, opts = {}) {
       const lat = tx * f.z - tz * f.x; if (Math.abs(lat) < t.tr + 1.4 && ahead < dist) desired += (lat > 0 ? -1 : 1) * .9;
     }
     if (avoidGT && !daisyGT(cart.pos.x, cart.pos.z)) { // steer round a green or tee box ahead (the way round the water is the stall below)
-      const L = 4 + Math.abs(cart.v) * .6; let ah = cart.h;
+      const L = Math.min(4 + Math.abs(cart.v) * .6, Math.max(dist, .5)); let ah = cart.h; // (no further than the target: a stop just beside a tee box is not 'ahead onto the tee')
       for (const turn of [0, .5, -.5, 1, -1, 1.6, -1.6]) { const hh = desired + turn; if (!daisyGT(cart.pos.x + Math.sin(hh) * L, cart.pos.z + Math.cos(hh) * L) && !daisyGT(cart.pos.x + Math.sin(hh) * L * .5, cart.pos.z + Math.cos(hh) * L * .5)) { ah = hh; break; } ah = null; }
-      if (ah != null) desired = ah; else desired = cart.h + 1.6; // boxed in by the surface: turn away
+      if (ah != null) desired = ah; // (boxed in on every side: carry on, the surface check below keeps her off)
     }
     const diff = wrap(desired - cart.h);
     cart.h = wrap(cart.h + clamp(diff, -2.1 * dt, 2.1 * dt));
