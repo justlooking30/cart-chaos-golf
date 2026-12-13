@@ -4,7 +4,7 @@ Scripts used to build Cart Chaos Golf's assets. Install the tooling with `setup_
 add-on (MPFB) with free CC0 and CC-BY asset packs, and the Kokoro text-to-speech model. three.js r128 is vendored in `vendor/three`, so the headless tests need nothing
 from `/opt`.
 
-- `build_clubhouse.py`: builds the Kittiwake Links clubhouse (`models/clubhouse.glb`): a made-up seaside club, all original geometry and painted textures (numpy), no downloaded assets and no real club's name or logo.
+- `build_clubhouse.py`: builds the Kittiwake Links clubhouse (`models/clubhouse.glb`): a made-up, grand country club (a brick two-storey hall with a columned portico, clock tower, slate roofs, wings with balconies, a fountain court and an awning terrace), all original geometry and painted textures (numpy), no downloaded assets and no real club's name or logo.
   A one-and-a-half-storey clapboard building with a shingled roof, dormers, chimney and framed windows, a covered veranda (posts, balusters, chairs), steps, a flagstone patio with a low wall,
   lanterns, tables, umbrellas and planters, the sign (modelled lettering), a flagpole and four parked carts. Parts are named `near_<material>`, `hi_<material>` (small detail, hidden in LOWQ),
   `far_<material>` (a 2k-triangle stand-in for distance) and an empty `door`. Metres; the front (veranda and patio) is +Z in the GLB. Run

@@ -68,7 +68,7 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   await noRender(page, true);
   await page.evaluate(() => { const w = clubLocal(0, -12), p = clubLocal(0, 24); cart.pos.set(w.x, heightAt(w.x, w.z), w.z); cart.v = 0; cart.stall = 0; cart.h = Math.PI;
     player.pos.set(p.x, heightAt(p.x, p.z), p.z); G.enc.noSlow = true; window.__ch = { min: 1e9, clr: 1e9, best: 1e9, t: 0 };
-    window.__chi = setInterval(() => { if (!G.enc || G.state !== 'chase') return; const c = __ch; c.t++; c.best = Math.min(c.best, d2(cart.pos, player.pos)); for (const s of CLUB.solids) c.clr = Math.min(c.clr, Math.hypot(cart.pos.x - s.x, cart.pos.z - s.z) - s.tr); }, 50); });
+    window.__chi = setInterval(() => { if (!G.enc || G.state !== 'chase') return; const c = __ch; c.t++; c.best = Math.min(c.best, d2(cart.pos, player.pos)); c.clr = Math.min(c.clr, solidClear(cart.pos.x, cart.pos.z)); }, 50); });
   await page.waitForFunction(() => __ch.best < 6 || G.state !== 'chase' || __ch.t > 900, null, { timeout: 120000, polling: 200 });
   const ch = await page.evaluate(() => ({ best: __ch.best, clr: __ch.clr, ticks: __ch.t, st: G.state }));
   ok(ch.clr > .3, 'Daisy\'s chase cart never drives into the clubhouse (closest to a collider edge: ' + ch.clr.toFixed(2) + ' yd)', ch);
@@ -84,7 +84,7 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   const stats = `(lx, lz, hd) => { const w = clubLocal(lx, lz); cart.pos.set(w.x, heightAt(w.x, w.z), w.z); cart.h = Math.PI + CLUB.rot + hd; cart.v = 0; cart.vy = 0; cart.stall = 0; cart.active = 'drive'; return { clr: 1e9, nan: false, vmax: 0 }; }`;
   const steer = async (lx, lz, hd, keyNames, secs) => page.evaluate(`(() => { const r = (${stats})(${lx}, ${lz}, ${hd}); const w0 = clubLocal(0, 0);
     for (const k of ${JSON.stringify(keyNames)}) keys[k] = true;
-    for (let i = 0; i < ${secs} * 60; i++) { movePlayer(1 / 60, true); if (!isFinite(cart.pos.x + cart.pos.z + cart.v + cart.h)) r.nan = true; r.vmax = Math.max(r.vmax, Math.abs(cart.v)); for (const c of CLUB.solids) r.clr = Math.min(r.clr, Math.hypot(cart.pos.x - c.x, cart.pos.z - c.z) - c.tr); }
+    for (let i = 0; i < ${secs} * 60; i++) { movePlayer(1 / 60, true); if (!isFinite(cart.pos.x + cart.pos.z + cart.v + cart.h)) r.nan = true; r.vmax = Math.max(r.vmax, Math.abs(cart.v)); r.clr = Math.min(r.clr, solidClear(cart.pos.x, cart.pos.z)); }
     for (const k of ${JSON.stringify(keyNames)}) keys[k] = false; r.d = Math.hypot(cart.pos.x - w0.x, cart.pos.z - w0.z); r.x = cart.pos.x; r.z = cart.pos.z; r.v = cart.v; return r; })()`);
   let r = await steer(0, 26, 0, ['KeyW'], 8);
   ok(!r.nan && r.clr > .6, 'a stolen cart driven straight at the clubhouse never enters it (closest to a collider edge ' + r.clr.toFixed(2) + ' yd, top speed ' + r.vmax.toFixed(0) + ')', r);
@@ -97,7 +97,7 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   r = await steer(0, -16, Math.PI, ['KeyW'], 6); ok(!r.nan && r.clr > .6, 'driven at the back of it is stopped too (' + r.clr.toFixed(2) + ' yd)', r);
   // Daisy's own cart, sent through the building to a point behind it: she steers and bounces but never enters, and her state stays finite
   const dz = await page.evaluate(`(() => { const r = (${stats})(0, 26, 0), t = clubLocal(0, -16); cart.target.set(t.x, 0, t.z); cart.vmax = 12; let best = 1e9;
-    for (let i = 0; i < 20 * 60; i++) { cartDrive(1 / 60); if (!isFinite(cart.pos.x + cart.pos.z + cart.v + cart.h)) r.nan = true; best = Math.min(best, Math.hypot(cart.pos.x - t.x, cart.pos.z - t.z)); for (const c of CLUB.solids) r.clr = Math.min(r.clr, Math.hypot(cart.pos.x - c.x, cart.pos.z - c.z) - c.tr); }
+    for (let i = 0; i < 20 * 60; i++) { cartDrive(1 / 60); if (!isFinite(cart.pos.x + cart.pos.z + cart.v + cart.h)) r.nan = true; best = Math.min(best, Math.hypot(cart.pos.x - t.x, cart.pos.z - t.z)); r.clr = Math.min(r.clr, solidClear(cart.pos.x, cart.pos.z)); }
     r.best = best; return r; })()`);
   ok(!dz.nan && dz.clr > .3, 'Daisy\'s cart sent through the clubhouse never enters it (closest ' + dz.clr.toFixed(2) + ' yd; it ended ' + dz.best.toFixed(0) + ' yd from the spot behind it, and the chase\'s unstick covers the rest)', dz);
   await page.waitForTimeout(500);
