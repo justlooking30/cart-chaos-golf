@@ -116,8 +116,11 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
   console.log('scripted drives');
   p = await mk({ width: 1280, height: 720 });
   await p.evaluate(() => { CHS.name = 'Tester'; CHS.tt = {}; chSave(); startDrive({ course: hrCourses()[0].key, hole: 0 }); }); await p.waitForTimeout(1500);
+  // the drives step the real physics by hand, so nothing needs to be drawn: the software-GL renderer (big shadow maps) would otherwise take most of the time and starve the steps
+  await p.evaluate(() => { renderer.render = () => {}; });
   let ids = await p.evaluate(() => Object.keys(TRACKS)); if (process.env.HR_QUICK) ids = ids.filter(i => /^park-[03]-[12]$/.test(i)); const fin = [], stuck = []; // HR_QUICK=1: a few races only, for working on the menus
   for (const id of ids) {
+    const t0 = Date.now();
     const r = await p.evaluate(id => new Promise(res => {
       ttStart(id); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const run = TT.run; let steps = 0, last = null, still = 0, legs = 0, lastLeg = 0, transSteps = 0; const dt = 1 / 30, name = TRACKS[id].name;
       const tick = () => { for (let k = 0; k < 90; k++) {
@@ -130,7 +133,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
         updateDrive(dt); chTick(dt); if (TT.run && TT.run.trans) hrTransTick(0); steps++;
         if (steps > 30 * 400) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg }); }
         setTimeout(tick, 0); }; tick(); }), id);
-    (r.ok ? fin : stuck).push(id + (r.ok ? '' : ' ' + JSON.stringify(r))); if (process.env.HR_VERBOSE) console.log('   ', id, r.ok ? 'done ' + r.t.toFixed(1) + 's' : 'STUCK');
+    (r.ok ? fin : stuck).push(id + (r.ok ? '' : ' ' + JSON.stringify(r))); if (process.env.HR_VERBOSE) console.log('   ', id, r.ok ? 'done ' + r.t.toFixed(1) + 's' : 'STUCK', (Date.now() - t0) + ' ms wall');
   }
   check(stuck.length === 0, `a scripted drive finishes all ${ids.length} races (${fin.length} done)` + (stuck.length ? ': ' + stuck.slice(0, 4).join(' | ') : ''));
   check(await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open')), 'a finished race asks for a name for the board (Time Trial name prompt)');
