@@ -72,3 +72,4 @@ body.touch { --swh: 88px; }
 @media (max-width: 360px) { body.touch { --swh: 80px; } }
 body.touch:not(.ranging):not(.driving):not(.clubbay) #meterWrap { top: auto; left: auto; right: var(--ir); transform: none; bottom: calc(var(--iy) + var(--swh) + 14px); width: min(420px, calc(100vw - var(--il) - var(--ir))); }
 @media (orientation: landscape) and (max-height: 520px) { body.touch:not(.ranging):not(.driving):not(.clubbay) #meterWrap { width: min(330px, calc(100vw - var(--il) - var(--ir))); } } /* narrower, so the first-swing card above the button stays off the ball */
+@media (orientation: landscape) and (max-height: 520px) { body.touch:not(.ranging):not(.driving) #msg { left: 33%; max-width: 420px; } } /* banners sit left of the meter, so the first-swing card above the button is never held back by one */
