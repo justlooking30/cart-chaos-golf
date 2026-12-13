@@ -439,7 +439,7 @@ function daisyOff(p, from, clr = 0) { // clr: also keep that far (yd) clear of e
   return best || (clr ? daisyOff(p, from) : q);
 }
 function cartDrive(dt, opts = {}) {
-  const h0 = cart.h, avoidGT = !H.drive && cart.active !== 'caddy'; // (her caddy cart on the tee is the player's own helper, parked beside them: it is not part of this rule)
+  const h0 = cart.h, avoidGT = !H.drive && cart.active !== 'caddy' && !(G.enc && G.enc.type === 'bad' && G.enc.phase === 'hunt'); // (her caddy cart on the tee is the player's own helper, parked beside them, and while she hunts you in a chase she goes where you are, even onto a tee: neither is part of this rule)
   if (cart.stall > 0) { cart.stall -= dt; cart.v *= Math.pow(.02, dt); }
   else {
     const dx = cart.target.x - cart.pos.x, dz = cart.target.z - cart.pos.z; const dist = Math.hypot(dx, dz);
