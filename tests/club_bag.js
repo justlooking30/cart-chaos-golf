@@ -54,7 +54,7 @@ const inter = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 
         const p = document.getElementById('bagPanel'); return { open: p.style.display === 'block', panel: R('bagPanel'), others: Object.fromEntries(['tl', 'tr', 'meterWrap', 'tAimL', 'tAimR', 'tClub', 'tSwing', 'drinkBtn'].map(id => [id, R(id)])), vw: innerWidth, vh: innerHeight, txt: p.textContent, btns: p.querySelectorAll('.bagList button').length, sh: p.scrollHeight, ch: p.clientHeight }; });
       const hit = Object.entries(L.others).filter(([, r]) => r && L.panel && inter(L.panel, r)).map(([k]) => k);
       ok(L.open && L.panel && L.panel.left >= 0 && L.panel.right <= L.vw + .5 && L.panel.top >= 0 && L.panel.bottom <= L.vh + .5 && !hit.length, `${tag} ${ts}: bag opens inside the screen, no overlap with HUD/meter/buttons ${hit.join(',')} ${L.panel ? [L.panel.left, L.panel.top, L.panel.right, L.panel.bottom].map(Math.round) : ''}`);
-      ok(L.btns === 11 && /Plays like/.test(L.txt) && /Suggested/.test(L.txt) && /Wind/.test(L.txt), `${tag} ${ts}: lists all 11 clubs, plays-like, suggestion and wind${L.sh > L.ch ? ' (scrolls at this size)' : ''}`);
+      ok(L.btns === 11 && /Plays like/.test(L.txt) && !/Suggested/.test(L.txt) && /Wind/.test(L.txt), `${tag} ${ts}: lists all 11 clubs, plays-like and wind (no duplicate suggestion)${L.sh > L.ch ? ' (scrolls at this size)' : ''}`);
       if (ts === 'normal') {
         const before = await page.evaluate(() => G.club); const idx = before === 5 ? 6 : 5;
         if (opt.hasTouch) { const b = await page.locator(`#bagPanel [data-i="${idx}"]`).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); } else await page.locator(`#bagPanel [data-i="${idx}"]`).click();

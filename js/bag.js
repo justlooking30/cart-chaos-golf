@@ -46,8 +46,8 @@ function bagRender(I) {
     h += `<div class="bagBig">${p.text}</div><div class="bagSub">${fmtYd(p.d * BAG_FT)} ft to the cup` + (p.dir !== 'none' ? ` · aim ~${p.aim.toFixed(1)} ft ${p.aimSide} of it` : '') + `</div>`;
   } else {
     h += `<div class="bagBig">Plays like <b>${fmtYd(pl)}</b> yd` + (diff ? ` <span class="bagSub">(pin ${fmtYd(I.d)}${I.drop > 1 ? ', drop −' + fmtYd(I.drop) : ''}${wind.along ? ', wind ' + (wind.along > 0 ? '−' : '+') + Math.abs(Math.round(wind.along)) : ''})</span>` : '') + `</div>`;
-    h += `<div class="bagSub">Suggested: <b>${CLUBS[I.rec].name}</b></div><ul class="bagList">`;
-    for (const c of I.clubs) h += `<li><button type="button" data-i="${c.i}" class="${c.i === I.selected ? 'sel' : ''}${c.i === I.rec ? ' rec' : ''}${c.reaches ? '' : ' short'}" aria-label="${c.name}, carries ${fmtYd(c.carry)} yards${c.i === I.rec ? ', suggested' : ''}${c.reaches ? '' : ', falls short'}"><span>${SHORT[c.i]}</span><b>${fmtYd(c.carry)}</b></button></li>`;
+    h += `<ul class="bagList">`; // (the advice itself is the caddy's line and the chip under the club name: the Bag keeps the carry table)
+    for (const c of I.clubs) h += `<li><button type="button" data-i="${c.i}" class="${c.i === I.selected ? 'sel' : ''}${c.reaches ? '' : ' short'}" aria-label="${c.name}, carries ${fmtYd(c.carry)} yards${c.reaches ? '' : ', falls short'}"><span>${SHORT[c.i]}</span><b>${fmtYd(c.carry)}</b></button></li>`;
     h += `</ul>`;
   }
   h += `<div class="bagSub">${wtxt}${I.lie < 1 ? ` · ${SURF[I.surf].label} lie ×${I.lie}` : ''}</div>`;
