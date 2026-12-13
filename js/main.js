@@ -61,8 +61,10 @@ function frameStep() {
   surfUpdate(t); gullUpdate(t);
   rippleTex.offset.set(t * .012, t * .007); oceanU.uTime.value = t;
   if (H && H.coastal) { if (G.wantSurf && AC) { G.wantSurf = false; setSurf(true); } if (Math.random() < dt / 14) gull(); }
-  { // keep the sun's shadow box centred just ahead of the viewer
-    const f = fwdOf(cam.yaw), cx = Math.round(cam.pos.x + f.x * 35), cz = Math.round(cam.pos.z + f.z * 35);
+  { // the sun's shadow box: a fixed 104 x 104 yd box (a bigger map than before, see scene.js) centred just ahead of the viewer. Its size never changes, so nothing pops when the cart comes into view; the centre snaps to whole shadow texels, so the shadow never crawls or shimmers as the cart or camera moves.
+    const f = fwdOf(cam.yaw); let cx = cam.pos.x + f.x * 35, cz = cam.pos.z + f.z * 35;
+    const ts = 2 * SHADOW_HALF / sun.shadow.mapSize.x, lf = SUN_DIR.clone().negate(), lr = new V3().crossVectors(lf, new V3(0, 1, 0)).normalize(), lu = new V3().crossVectors(lr, lf); // the light's own right and up axes
+    const u = cx * lr.x + cz * lr.z, v = cx * lu.x + cz * lu.z, du = Math.round(u / ts) * ts - u, dv = Math.round(v / ts) * ts - v; cx += lr.x * du + lu.x * dv; cz += lr.z * du + lu.z * dv;
     sun.target.position.set(cx, 0, cz); sun.position.set(cx + SUN_DIR.x * 300, SUN_DIR.y * 300, cz + SUN_DIR.z * 300);
   }
 
