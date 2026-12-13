@@ -222,7 +222,7 @@ function markerBuild(spots) { // a short post with a coloured cap and a yardage 
 /* ---------------- One place for club advice: a small chip under the club name ---------------- */
 const chipEl = document.createElement('div'); chipEl.id = 'clubChip'; chipEl.className = 'sub hidden'; $('tr').appendChild(chipEl);
 function clubChipUpdate() {
-  const on = G.state === 'aim' && !G.range && !G.pturn && !!H && !H.drive && G.meter.phase === 0, rec = on ? autoClub() : -1;
+  const on = !bagOpen && G.state === 'aim' && !G.range && !G.pturn && !!H && !H.drive && G.meter.phase === 0, rec = on ? autoClub() : -1;
   const txt = !on || rec === PUTTER ? '' : `Advice: ${CLUBS[rec].name}${rec === G.club ? ' ✓' : ''}`;
   if (chipEl.textContent !== txt) chipEl.textContent = txt; chipEl.classList.toggle('hidden', !txt);
   chipEl.classList.toggle('diff', !!txt && rec !== G.club);
