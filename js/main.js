@@ -38,7 +38,7 @@ function flightTicks(dt) { // the ball's flight in fixed 1/60 s ticks of 4 sub-s
   return n;
 }
 function frame(now) {
-  if (!frameDue(now === undefined ? performance.now() : now)) { requestAnimationFrame(frame); return; }
+  if (now !== undefined && !frameDue(now)) { // (a real requestAnimationFrame always passes its timestamp; a test pump that calls frame() with none is never skipped) requestAnimationFrame(frame); return; }
   if (GFX.lost || renderer.getContext().isContextLost()) { requestAnimationFrame(frame); return; } // paused while the GPU context is gone (isContextLost() is true a moment before the async 'webglcontextlost' event)
   // one bad frame must never end the loop: an exception here would freeze the game for good, so the next frame is always queued
   try { frameStep(); } catch (e) { if (!frame.err) frame.err = 0; if (frame.err++ < 5) console.error('frame', e); }

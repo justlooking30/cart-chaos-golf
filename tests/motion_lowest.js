@@ -118,5 +118,14 @@ const setMotion = (p, v) => p.evaluate(v => { if (v === 'auto') localStorage.rem
   { const { c, p } = await open(b, { store: { 'ccg-quality': 'low' } }); const r = await p.evaluate(() => FPSCAP.on); check(r, 'Low is capped too'); await c.close(); }
   { const { c, p } = await open(b, { store: { 'ccg-quality': 'high' } }); const r = await p.evaluate(() => ({ cap: FPSCAP.on, due: frameDue(5) && frameDue(6), steps: (() => { let k = 0; physSub(1 / 30, () => k++); return k; })() })); check(!r.cap && r.due && r.steps === 1, 'High: no cap, one physics call per frame as before'); await c.close(); }
 
+  for (const q of ['low', 'lowest']) { // a real shot under the real (capped) frame loop: the ball flies, lands, and the game gets back to aiming or on to the next state
+    const { c, p, errs } = await open(b, { store: { 'ccg-quality': q } });
+    await p.evaluate(() => document.getElementById('startBtn').click()); await p.waitForFunction(() => G.state === 'aim', null, { timeout: 120000 });
+    const before = await p.evaluate(() => ({ strokes: G.strokes, drawn: FPSCAP.drawn }));
+    await p.evaluate(() => __golf.hit(0.5, 0)); await p.waitForFunction(() => G.state !== 'flight', null, { timeout: 120000 });
+    const r = await p.evaluate(() => ({ st: G.state, strokes: G.strokes, finite: Number.isFinite(G.ball.x + G.ball.y + G.ball.z), out: Math.hypot(G.ball.x - H.teeV.x, G.ball.z - H.teeV.z), drawn: FPSCAP.drawn }));
+    check(r.finite && r.out > 20 && r.drawn > before.drawn, `${q}: a real shot flies ${r.out.toFixed(0)} yd under the capped loop and ends in state ${r.st} (${r.drawn - before.drawn} frames drawn)`);
+    check(errs.length === 0, `${q}: no page errors`); await c.close(); }
+
   await b.close(); console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
