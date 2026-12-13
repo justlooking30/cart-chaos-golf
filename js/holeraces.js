@@ -122,7 +122,7 @@ function hrSplitsText(track, splits) { // one split per hole
 function hrNavTarget(t, g) {
   const T = NAV.tgt = NAV.tgt && NAV.tgt.run === t ? NAV.tgt : { run: t, leg: -1, k: 0, at: -1e9, x: g.x, z: g.z };
   if (T.leg !== t.leg) { T.leg = t.leg; T.k = 0; T.at = -1e9; }
-  const now = performance.now(); if (now - T.at < 250) return T; T.at = now;
+  if (Math.abs(t.t - T.at) < .25) return T; T.at = t.t; // (twice a second of RACE time, not wall time: the same drive picks the same targets every run)
   const pts = [...ttLeg(t).gates.slice(0, -1), [g.x, g.z]], c = [cart.pos.x, cart.pos.z];
   // a hidden point is passed when the cart is within 16 yd of it, or has gone beyond the line across the route at it (so circling a point that is hard to hit never holds the arrow there)
   while (T.k < pts.length - 1) { const a = pts[T.k], b = pts[T.k + 1], d = hrDist(c, a); if (d < 16 || (d < 70 && (c[0] - a[0]) * (b[0] - a[0]) + (c[1] - a[1]) * (b[1] - a[1]) > 0)) T.k++; else break; }

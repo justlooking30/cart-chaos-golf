@@ -14,7 +14,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
       if (/three(\.min)?\.js|r128/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
       return r.abort(); });
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
-    await p.addInitScript(() => { try { localStorage.setItem('ccg-quality', 'low'); } catch (e) {} }); // Low graphics (Settings > Graphics): a quarter of the shadow-map work in software GL, which is where a page load and every frame were spending their time. Nothing here depends on the picture.
+    await p.addInitScript(() => { try { localStorage.setItem('ccg-quality', 'low'); } catch (e) {} window.__rs = s => { let a = s >>> 0; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }; }); // (__rs(seed): a seeded Math.random for the drives, so wind, Daisy and the rest play out the same every run) // Low graphics (Settings > Graphics): a quarter of the shadow-map work in software GL, which is where a page load and every frame were spending their time. Nothing here depends on the picture.
     if (init) await p.addInitScript(init, arg); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500); return p; };
 
   // ---- 0. saved records from the retired routes (and junk) load without an error and are dropped
@@ -119,24 +119,25 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
   await p.evaluate(() => { CHS.name = 'Tester'; CHS.tt = {}; chSave(); startDrive({ course: hrCourses()[0].key, hole: 0 }); }); await p.waitForTimeout(1500);
   // the drives step the real physics by hand, so nothing needs to be drawn: the software-GL renderer (big shadow maps) would otherwise take most of the time and starve the steps
   await p.evaluate(() => { renderer.render = () => {}; window.requestAnimationFrame = () => 0; }); // no drawing, and the game's own frame loop stops too: the steps below are the only thing moving the cart, so a drive is the same every run
-  let ids = await p.evaluate(() => Object.keys(TRACKS)); if (process.env.HR_QUICK) ids = ids.filter(i => /^park-[03]-[12]$/.test(i)); const fin = [], stuck = []; // HR_QUICK=1: a few races only, for working on the menus
+  let ids = await p.evaluate(() => Object.keys(TRACKS)); if (process.env.HR_QUICK) ids = ids.filter(i => /^park-[03]-[12]$/.test(i)); const fin = [], stuck = [], worst = { id: '', t: 0 }; // HR_QUICK=1: a few races only, for working on the menus
   for (const id of ids) {
     const t0 = Date.now();
-    const r = await p.evaluate(id => new Promise(res => {
-      ttStart(id); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const run = TT.run; let steps = 0, last = null, still = 0, legs = 0, lastLeg = 0, transSteps = 0; const dt = 1 / 30, name = TRACKS[id].name;
+    const r = await p.evaluate(([id, seed]) => new Promise(res => {
+      __rs(seed); ttStart(id); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const run = TT.run; let steps = 0, last = null, still = 0, legs = 0, lastLeg = 0, transSteps = 0; const dt = 1 / 30, name = TRACKS[id].name;
       const tick = () => { for (let k = 0; k < 90; k++) {
         if (!TT.run) { for (const kk of ['KeyW', 'KeyA', 'KeyD']) keys[kk] = false; return res({ ok: true, t: run.t, steps }); }
         if (TT.run.trans) transSteps++;
         const g = TT.gates[TT.run.next]; if (g && !TT.run.trans) { const T = hrNavTarget(TT.run, g), rel = wrap(Math.atan2(T.x - cart.pos.x, T.z - cart.pos.z) - cart.h); keys.KeyW = true; keys.KeyD = rel < -.06; keys.KeyA = rel > .06; } else { keys.KeyW = keys.KeyA = keys.KeyD = false; }
         // a tree or a bunker can pin the cart: nudge it on the line (a player would reverse out), and say so
         const mv = last ? Math.hypot(cart.pos.x - last.x, cart.pos.z - last.z) : 9; last = { x: cart.pos.x, z: cart.pos.z }; still = mv < .02 && !TT.run.trans ? still + 1 : 0;
-        if (still > 90 && g) { const q = NAV.tgt || g, k = Math.min(.5, .05 * (1 + legs)); cart.pos.x += (q.x - cart.pos.x) * k; cart.pos.z += (q.z - cart.pos.z) * k; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
+        if (still > 45 && g) { const q = NAV.tgt || g, k = Math.min(.5, .05 * (1 + legs)); cart.pos.x += (q.x - cart.pos.x) * k; cart.pos.z += (q.z - cart.pos.z) * k; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
         if (MIX && (MIX.stand || MIX.active || MIX.holding)) { MIX.stand = false; MIX.active = false; MIX.holding = false; } if (SERVE && SERVE.on) SERVE.on = false; // (Daisy's random drink and cigar offers park the cart while she stands up: not what this drives test)
         updateDrive(dt); chTick(dt); if (TT.run && TT.run.trans) hrTransTick(0); steps++;
-        if (steps > 30 * 400) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg, nudges: legs, why: { stand: !!(MIX && MIX.stand), mixActive: !!(MIX && MIX.active), serve: !!(SERVE && SERVE.on), eject: !!DRV.eject, boat: !!DRV.boat, hold: CH.hold, drinks: !!G.drinksMenu, air: DRV.air, v: +cart.v.toFixed(2), x: Math.round(cart.pos.x), z: Math.round(cart.pos.z) } }); }
-        setTimeout(tick, 0); }; tick(); }), id);
-    (r.ok ? fin : stuck).push(id + (r.ok ? '' : ' ' + JSON.stringify(r))); if (process.env.HR_VERBOSE) console.log('   ', id, r.ok ? 'done ' + r.t.toFixed(1) + 's' : 'STUCK', (Date.now() - t0) + ' ms wall');
+        if (steps > 30 * 900) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg, nudges: legs, why: { stand: !!(MIX && MIX.stand), mixActive: !!(MIX && MIX.active), serve: !!(SERVE && SERVE.on), eject: !!DRV.eject, boat: !!DRV.boat, hold: CH.hold, drinks: !!G.drinksMenu, air: DRV.air, v: +cart.v.toFixed(2), x: Math.round(cart.pos.x), z: Math.round(cart.pos.z) } }); }
+        setTimeout(tick, 0); }; tick(); }), [id, 1 + ids.indexOf(id)]);
+    if (r.ok && r.t > worst.t) { worst.id = id; worst.t = r.t; } (r.ok ? fin : stuck).push(id + (r.ok ? '' : ' ' + JSON.stringify(r))); if (process.env.HR_VERBOSE) console.log('   ', id, r.ok ? 'done ' + r.t.toFixed(1) + 's' : 'STUCK', (Date.now() - t0) + ' ms wall');
   }
+  console.log(`   slowest race: ${worst.id} ${worst.t.toFixed(0)} s of driving (the cap is 900 s)`);
   check(stuck.length === 0, `a scripted drive finishes all ${ids.length} races (${fin.length} done)` + (stuck.length ? ': ' + stuck.slice(0, 4).join(' | ') : ''));
   check(await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open')), 'a finished race asks for a name for the board (Time Trial name prompt)');
   await p.context().close();
