@@ -62,32 +62,32 @@ const startState = (page, to = 'aim') => page.waitForFunction(s => __golf.G.stat
   s = await open(browser, [1280, 720, false], seed(base)); page = s.page;
   const holeName = () => page.evaluate(() => H.name);
   await page.click('.courseBtn[data-course=parkland]');
-  ok(await page.evaluate(() => !H.coastal && __golf.G.course === 'parkland'), 'picking Parkland changes the title backdrop to the Parkland hole at once');
+  ok(await page.evaluate(() => !!H.shore && __golf.G.course === 'parkland'), 'picking Parkland changes the title backdrop to the Parkland hole at once');
   const parkName = await holeName(); await page.click('.courseBtn[data-course=coast]');
-  ok(await page.evaluate(() => H.coastal), 'picking Cliffside puts the clifftop hole behind the menu'); await page.click('.courseBtn[data-course=parkland]');
+  ok(await page.evaluate(() => H.coastal && !H.shore), 'picking Cliffside puts the clifftop hole behind the menu'); await page.click('.courseBtn[data-course=parkland]');
   ok((await holeName()) === parkName, 'and back to Parkland again');
   await page.click('.lenBtn[data-len=full9]'); await page.click('#startBtn'); await startState(page);
-  ok(await page.evaluate(() => __golf.G.course === 'parkland' && curHoles().length === 9 && H.name === HOLES[0].name && !H.coastal && __golf.G.len === 'full9'), 'Full 9 on Parkland starts hole 1 of Parkland with nine holes in the round');
+  ok(await page.evaluate(() => __golf.G.course === 'parkland' && curHoles().length === 9 && H.name === HOLES[0].name && !!H.shore && __golf.G.len === 'full9'), 'Full 9 on Parkland starts hole 1 of Parkland with nine holes in the round');
   await page.evaluate(() => backToTitle()); await page.waitForTimeout(300);
   await page.click('.lenBtn[data-len=quick]'); await page.click('#quickBtn'); await startState(page);
-  ok(await page.evaluate(() => __golf.G.quick && __golf.G.course === 'parkland' && !H.coastal && H.name === QUICK_HOLES.parkland.name), 'Quick round on Parkland plays the Parkland quick hole');
+  ok(await page.evaluate(() => __golf.G.quick && __golf.G.course === 'parkland' && !!H.shore && H.name === QUICK_HOLES.parkland.name), 'Quick round on Parkland plays the Parkland quick hole');
   await page.evaluate(() => backToTitle()); await page.waitForTimeout(300);
   await page.click('.lenBtn[data-len=front3]'); await page.click('.courseBtn[data-course=coast]'); await page.click('#startBtn'); await startState(page);
-  ok(await page.evaluate(() => __golf.G.course === 'coast' && curHoles().length === 3 && H.name === COAST_HOLES[0].name && H.coastal), 'Front 3 on Cliffside starts Cliffside hole 1');
+  ok(await page.evaluate(() => __golf.G.course === 'coast' && curHoles().length === 3 && H.name === COAST_HOLES[0].name && H.coastal && !H.shore), 'Front 3 on Cliffside starts Cliffside hole 1');
   await page.evaluate(() => backToTitle()); await page.waitForTimeout(300);
   await page.click('.courseBtn[data-course=parkland]'); await page.click('.lenBtn[data-len=quick]'); await page.click('#quickBtn'); await startState(page);
   await page.evaluate(() => backToTitle()); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => __golf.G.course === 'parkland' && document.querySelector('.courseBtn.on').dataset.course === 'parkland' && !H.coastal), 'after a round and Back to title the picked course (and its backdrop) is still the one on the chips');
+  ok(await page.evaluate(() => __golf.G.course === 'parkland' && document.querySelector('.courseBtn.on').dataset.course === 'parkland' && !!H.shore), 'after a round and Back to title the picked course (and its backdrop) is still the one on the chips');
   // Time Trial / Daily borrow the course: Back to title gives the pick back
   await page.evaluate(() => { G.course = 'coast'; document.querySelectorAll('.courseBtn').forEach(o => o.classList.toggle('on', o.dataset.course === 'coast')); backToTitle(); });
   ok(await page.evaluate(() => __golf.G.course === 'parkland' && document.querySelector('.courseBtn.on').dataset.course === 'parkland'), 'a course borrowed by another mode is restored to the pick on Back to title');
   const saved = await page.evaluate(() => [localStorage.getItem('ccg-course'), localStorage.getItem('ccg-len'), localStorage.getItem('ccg-partner')]);
   ok(saved[0] === 'parkland', 'the picked course is saved (ccg-course)'); await s.ctx.close();
   s = await open(browser, [1280, 720, false], seed({ ...base, 'ccg-course': 'parkland', 'ccg-len': 'full9', 'ccg-partner': 'paul' })); page = s.page;
-  ok(await page.evaluate(() => __golf.G.course === 'parkland' && __golf.G.len === 'full9' && __golf.G.vsPaul === true && !H.coastal), 'a new visit starts on the saved course, length and partner, with that course behind the menu');
+  ok(await page.evaluate(() => __golf.G.course === 'parkland' && __golf.G.len === 'full9' && __golf.G.vsPaul === true && !!H.shore), 'a new visit starts on the saved course, length and partner, with that course behind the menu');
   ok(await txt(page, 'startBtn') === 'Play: Full 9 · Parkland · vs Paul', 'and the big button already reads "Play: Full 9 · Parkland · vs Paul"');
   await page.click('#startBtn'); await startState(page);
-  ok(await page.evaluate(() => __golf.G.vsPaul && curHoles().length === 9 && !H.coastal && H.name === HOLES[0].name), 'one tap starts that round: Parkland, nine holes, Paul as partner');
+  ok(await page.evaluate(() => __golf.G.vsPaul && curHoles().length === 9 && !!H.shore && H.name === HOLES[0].name), 'one tap starts that round: Parkland, nine holes, Paul as partner');
   ok(!s.errs.length, 'no JS errors (course checks)'); await s.ctx.close();
 
   // ---- 3b. the title panel fits short screens at every text size, or scrolls with every control reachable (#177) ----
