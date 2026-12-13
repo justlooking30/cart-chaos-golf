@@ -189,7 +189,8 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
   };
   const worldFlat = flat; // (flat meshes are added with o.w = true)
-  const pathPts = []; { const s0 = clubLocal(-12.6, vz1 + 1.2 + 5.7), s1 = { x: 2.5, z: -6 }, n = lo ? 6 : 10; for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
+  // (a clubhouse by the green: a short path from its gate towards the cup, not back down the hole to the tee box)
+  const pathPts = []; { const s0 = clubLocal(-12.6, vz1 + 1.2 + 5.7), s1 = { x: 8.5, z: -9.5 }, n = lo ? 6 : 10; if (H.club === 'green') { const gx_ = H.green[0] - s0.x, gz_ = H.green[1] - s0.z, gl = Math.hypot(gx_, gz_) || 1; s1.x = s0.x + gx_ / gl * 18; s1.z = s0.z + gz_ / gl * 18; } for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
   CLUB.path = pathPts; // (the cart path from the club's gate to the tee: kept clear of colliders; tests/solid_structures.js drives it)
   worldFlat.add(strip(pathPts, 3.6, 0x8d887a, .05), 0xffffff, { w: true }); worldFlat.add(strip(pathPts, 2.8, 0xbdb9ac, .08), 0xffffff, { w: true });
 
