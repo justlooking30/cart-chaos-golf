@@ -36,7 +36,7 @@ function frameStep() {
   { // the sun's shadow box: centred just ahead of the viewer; with the cart in view it tightens round the cart, so the cart's shadow gets about twice the texels (a soft, clean edge, not stair-steps). The change is eased over about a second (with hysteresis: tight under 40 yd, wide over 50 yd), so scenery shadows never pop. The box centre snaps to whole shadow texels, so the shadow never crawls or shimmers as the cart or camera moves.
     const f = fwdOf(cam.yaw), cd = cart.group.visible ? Math.hypot(cart.pos.x - cam.pos.x, cart.pos.z - cam.pos.z) : 1e9;
     SHADOWBOX.near = cd < 40 ? true : cd > 50 ? false : SHADOWBOX.near;
-    const want = SHADOWBOX.near ? SHADOW_HALF_CART : SHADOW_HALF; SHADOWBOX.half += clamp(want - SHADOWBOX.half, -dt * 45, dt * 45); // (a steady 45 yd/s: about 0.8 s end to end, and every frame changes the box by the same small step)
+    const want = SHADOWBOX.near ? SHADOW_HALF_CART : SHADOW_HALF; SHADOWBOX.half += clamp(want - SHADOWBOX.half, -dt * 14, dt * 14); // (a steady 14 yd/s: about 2.5 s end to end; every frame changes the box by the same tiny step, so the shadows slide into place instead of re-drawing)
     const half = SHADOWBOX.half, k = (SHADOW_HALF - half) / (SHADOW_HALF - SHADOW_HALF_CART); // 0 = the wide course box, 1 = the tight cart box
     let cx = lerp(cam.pos.x + f.x * 35, cart.pos.x + f.x * 6, k), cz = lerp(cam.pos.z + f.z * 35, cart.pos.z + f.z * 6, k);
     if (sun.shadow.camera.right !== half) { const sc = sun.shadow.camera; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
