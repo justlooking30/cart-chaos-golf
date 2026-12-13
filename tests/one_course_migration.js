@@ -67,8 +67,8 @@ const OLD_ROUND = (len, course, hole, scores) => ({ v: 1, len, course, hole, str
     page = await seed(page0, stored ? { 'ccg-len': stored } : {}); const t = await page.evaluate(() => ({ len: G.len, on: [...document.querySelectorAll('.lenBtn.on')].map(b => b.dataset.len) }));
     ok(t.len === want && t.on.join() === want, `a remembered "${stored}" starts the title on ${want}`, t);
   }
-  const ti = await page.evaluate(() => ({ chips: document.querySelectorAll('.courseBtn').length, btns: [...document.querySelectorAll('.lenBtn')].map(b => b.textContent), sum: document.getElementById('optSummary').textContent, start: document.getElementById('startBtn').textContent.trim() }));
-  ok(ti.chips === 0 && ti.btns.join() === 'Quick,Front 9,Back 9,Full 18' && /^Front 9 · /.test(ti.sum) && ti.start === 'Front 9 holes', 'the title has no Course chip; the Round chip offers Front 9, Back 9 and Full 18', ti);
+  const ti = await page.evaluate(() => ({ chips: document.querySelectorAll('.courseBtn').length, btns: [...document.querySelectorAll('.lenBtn')].map(b => b.textContent), sum: document.getElementById('optSummary').textContent, start: document.getElementById('startBtn').firstChild.textContent.trim() }));
+  ok(ti.chips === 0 && ti.btns.join() === 'Quick,Front 9,Back 9,Full 18' && /^Easy/.test(ti.sum) && ti.start === 'Play: Front 9', 'the title has no Course chip; the Round chip offers Front 9, Back 9 and Full 18', ti);
   const lens = await page.evaluate(() => { const o = {}; for (const l of ['front9', 'back9', 'full18']) { setLen(l); const h = curHoles(); o[l] = [h.length, h[0].name, h[h.length - 1].name, G.course, $('startBtn').textContent.trim()]; } return o; });
   ok(lens.front9[0] === 9 && lens.front9[1] === 'The Welcome Mat' && lens.front9[2] === 'Bogey Falls' && lens.back9[0] === 9 && lens.back9[1] === "Gull's Rest" && lens.back9[2] === 'Cormorant Bay' && lens.full18[0] === 18 && lens.full18[1] === 'The Welcome Mat' && lens.full18[2] === 'Cormorant Bay', 'Front 9 is Parkland\'s nine, Back 9 the coastal nine, Full 18 both', lens);
 
