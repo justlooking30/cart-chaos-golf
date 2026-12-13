@@ -56,7 +56,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
     if (r.bad.length) landBad.push(`${ck} hole ${i + 1} ${name}: ${r.bad.join(', ')}`);
   }
   check(landBad.length === 0, `all ${holes.length} holes: checkpoints reachable and on land, finish on the green` + (landBad.length ? ': ' + landBad.slice(0, 5).join(' | ') : ''));
-  await p.close();
+  await p.context().close();
 
   // ---- 2b. the menus, the hole-to-hole fade, Free drive (a hole picker, light guides, untimed), on a phone and a wide screen, at XL text
   for (const [label, vp, text] of [['390x844 portrait, XL text', { width: 390, height: 844 }, 'xl'], ['844x390 landscape, Large text', { width: 844, height: 390 }, 'large'], ['1280x720', { width: 1280, height: 720 }, '']]) {
@@ -100,7 +100,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
     check(await p.evaluate(() => G.state === 'drive' && H.hrKey === 'park:6' && !!HR.guide && Math.hypot(cart.pos.x, cart.pos.z) < 15), 'Change hole while driving moves to the new tee with its guide');
     await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(300);
     check(await p.evaluate(() => HR.guide === null), 'leaving Free drive takes the guide down');
-    await p.close();
+    await p.context().close();
   }
 
   // ---- 2c. an old best with per-gate splits is still a valid total; the new run neither crashes nor compares nonsense
@@ -110,7 +110,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
   const ob = await p.evaluate(() => { ttStart('park-0-1'); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const sp = TT.run.bestSplits, bt = TT.run.best && TT.run.best.t; const g = TT.gates[0]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; ttTick(.02, false); return { sp, bt, done: !TT.run, delta: null }; });
   check(ob.sp === null && ob.bt === 90 && ob.done, 'an old best (per-gate splits) stays a valid total; no split comparison, the run finishes');
   check(await p.evaluate(() => { chFinishClose(); const el = document.getElementById('chFinish'); return true; }) && (await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open') || document.getElementById('chFinish').classList.contains('open'))), 'and its finish screen opens');
-  await p.close();
+  await p.context().close();
 
   // ---- 3. scripted drives: every race finishes (steering with the keys through the real cart physics)
   console.log('scripted drives');
@@ -134,6 +134,6 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
   }
   check(stuck.length === 0, `a scripted drive finishes all ${ids.length} races (${fin.length} done)` + (stuck.length ? ': ' + stuck.slice(0, 4).join(' | ') : ''));
   check(await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open')), 'a finished race asks for a name for the board (Time Trial name prompt)');
-  await p.close();
+  await p.context().close();
   console.log(`\n${passes} PASS, ${fails} FAIL`); if (errors.length) { console.log('page errors:', errors.slice(0, 5)); } await b.close(); process.exit(fails || errors.length ? 1 : 0);
 })();

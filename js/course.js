@@ -478,8 +478,9 @@ function streamGrass(center, budget) { // refresh the next slice of slots around
 }
 function scatterGrass(center) { GL_FAR.cursor = GL_NEAR.cursor = 0; streamGrass(center, CLUMPS); }
 
+/* (a hole's ground mask texture is a shader uniform, not a material map: it is disposed with the old hole below, or each hole load left one on the GPU) */
 function loadHole(i, opts = {}) {
-  if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
+  if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); if (o.material && o.material.userData && o.material.userData.maskTex) o.material.userData.maskTex.dispose(); }); }
   holeGroup = new THREE.Group(); scene.add(holeGroup); solidReset(); clubDispose(); // (the clubhouse, js/clubhouse.js, is rebuilt below when this hole has one)
   H = Object.assign({}, opts.range ? RANGE_HOLE : opts.isle ? ISLE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
   if (H.isle) { H.coast = [[9999, -9999], [9999, 9999]]; H.beach = true; } // secret island (island.js): open sea on every side, so the coast code stays out of the way (the coast is far off)
@@ -512,7 +513,7 @@ function loadHole(i, opts = {}) {
   const texture = new THREE.CanvasTexture(tc); texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); texture.encoding = THREE.sRGBEncoding;
   const groundMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 1 });
   const mc = document.createElement('canvas'); mc.width = Math.ceil(H.b.W); mc.height = Math.ceil(H.b.Hh); paintCourse(mc.getContext('2d'), 1, 'mask');
-  const maskTex = new THREE.CanvasTexture(mc);
+  const maskTex = new THREE.CanvasTexture(mc); groundMat.userData.maskTex = maskTex;
   groundMat.onBeforeCompile = sh => { // grass detail, blotchy colour variation, mowing stripes that brighten or darken with the viewing angle, a shiny green and a little relief up close
     Object.assign(sh.uniforms, { detailMap: { value: grassDetailTex }, macroMap: { value: grassMacroTex }, stripeMask: { value: maskTex }, detailRep: { value: new THREE.Vector2(H.b.W / 1.3, H.b.Hh / 1.3) } });
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
