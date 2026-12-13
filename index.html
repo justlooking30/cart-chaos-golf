@@ -127,6 +127,13 @@
       <small class="setDesc">Needed to switch back to Full chaos or to change the adult toggles while Family is on.</small></div>
     <div class="setRow"><div class="voiceRow"><span>Caddy mode</span> <button type="button" id="caddyBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
       <small class="setDesc">Daisy loads your bag on her cart, hands you each club and wipes it down after every shot. Tap to skip her.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Shot feedback</span> <button type="button" id="fbBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">One short line after each shot: how your timing was, the club, and how far it carried against what you wanted.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Aim-snap</span> <button type="button" id="snapBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">Each new shot starts aimed at the flag. You can still turn to aim. Easy and Family only.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>One-tap swing</span> <button type="button" id="oneTapBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">Tap to start the needle, tap again to set power. Accuracy is automatic. Easy and Family only.</small></div>
+    <small class="setDesc" id="saNote" role="status"></small>
     <div class="courseRow" role="radiogroup" aria-label="Free drive passenger">
       <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
       <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
@@ -143,6 +150,8 @@
     <div class="voiceRow" role="radiogroup" aria-label="Text size"><span>Text size</span>
       <button type="button" class="tsBtn" data-ts="normal" role="radio" aria-checked="true">Normal</button><button type="button" class="tsBtn" data-ts="large" role="radio" aria-checked="false">Large</button><button type="button" class="tsBtn" data-ts="xl" role="radio" aria-checked="false">Extra large</button></div>
       <small class="setDesc">Makes the words in menus, cards and hints bigger. Applies everywhere in the game.</small>
+    <div class="setRow"><div class="voiceRow"><span>Colour-blind palette</span> <button type="button" id="cbpBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">A blue and yellow shot tracer and a yellow ball marker, with different marker shapes for you and Paul.</small></div>
     </section>
     </div>
     <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
@@ -276,6 +285,7 @@
 <script src="js/ui.js"></script>
 <script src="js/damage.js"></script>
 <script src="js/range.js"></script>
+<script src="js/swingaid.js"></script>
 <script src="js/paul.js"></script>
 <script src="js/wind.js"></script>
 <script src="js/shotfeel.js"></script>

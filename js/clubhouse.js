@@ -68,8 +68,33 @@ function clubPrism(L, hb, rise) { // a gable: triangle cross-section (half base 
 }
 
 // is (x, z) inside the clubhouse grounds (building, veranda, lawn, parking, path)? Trees are kept out of this area, with a margin
-function clubPlan() { // where it stands: behind the tee (z about -30), a little way in from the cliff, turned so its veranda and patio face the sea (the ocean lies east, +x, on both courses' hole 1)
+function clubPlan() { // where it stands. Hole option club: 'tee' = behind the tee (z about -30), a little way in from the cliff, turned so its veranda and patio face the sea (the ocean lies east, +x, on a hole 1);
+  // club: 'green' = beside the green (a nine ends at the clubhouse: #184), on open ground with its veranda facing the green.
+  if (H.club === 'green') { const p = clubGreenSpot(); if (p) { CLUB.cx = p.x; CLUB.cz = p.z; CLUB.rot = p.rot; return; } }
   CLUB.cz = -30; CLUB.cx = clamp((H.coast && typeof coastX === 'function' ? coastX(CLUB.cz) : 49) - 35, -6, 16); CLUB.rot = 1.1;
+}
+function clubGreenSpot() { // the nearest spot to the green where the whole grounds (a 44 x 41 yd plot) are dry open ground clear of the green, the bunkers, the water, the fairway and the out-of-bounds line, and the building's own footprint is level enough
+  const [gx, gz, gr] = H.green, near = [[0, -6], ...H.fairway], ob = H.ob, best = [];
+  const ok = (cx, cz, rot) => {
+    const c = Math.cos(rot), s = Math.sin(rot), at = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
+    for (let lx = -30; lx <= 26; lx += 5.6) for (let lz = -14; lz <= 27; lz += 5.1) { // (the building, its court and the putting green beside it, with a little spare room)
+      const [x, z] = at(lx, lz);
+      if (x < ob.minX + 6 || x > ob.maxX - 6 || z < ob.minZ + 6 || z > ob.maxZ - 6) return false;
+      const sf = surfAt(x, z); if (sf === 'water' || sf === 'ob') return false;
+      if (H.coastal && seaD(x, z) < 14) return false;
+      if (Math.hypot(x - gx, z - gz) < gr + 8) return false;
+      if (H.bunkerBlobs.some(([bx, bz, br]) => Math.hypot(x - bx, z - bz) < br + 4)) return false;
+      if (H.waterBlobs.some(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) < wr + 5)) return false;
+      if (distToPolyline(x, z, near) < H.fw + 4) return false;
+    }
+    let hi = -1e9, lo = 1e9; for (let lx = -12; lx <= 12; lx += 3) for (let lz = -5.5; lz <= 20; lz += 3.1) { const [x, z] = at(lx, lz), y = heightAt(x, z); hi = Math.max(hi, y); lo = Math.min(lo, y); }
+    return hi - lo <= 4;
+  };
+  for (const r of [46, 54, 62, 72, 84, 98]) for (let k = 0; k < 24; k++) {
+    const a = k / 24 * 6.2832, cx = gx + Math.cos(a) * r, cz = gz + Math.sin(a) * r, rot = Math.atan2(gx - cx, gz - cz); // (veranda toward the green)
+    if (ok(cx, cz, rot)) return { x: cx, z: cz, rot };
+  }
+  return null;
 }
 function clubClear(x, z, margin = 0) {
   const a = -CLUB.rot, c = Math.cos(a), s = Math.sin(a), dx = x - CLUB.cx, dz = z - CLUB.cz, lx = dx * c + dz * s, lz = -dx * s + dz * c; // world -> local
@@ -164,7 +189,8 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
   };
   const worldFlat = flat; // (flat meshes are added with o.w = true)
-  const pathPts = []; { const s0 = clubLocal(-12.6, vz1 + 1.2 + 5.7), s1 = { x: 2.5, z: -6 }, n = lo ? 6 : 10; for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
+  // (a clubhouse by the green: a short path from its gate towards the cup, not back down the hole to the tee box)
+  const pathPts = []; { const s0 = clubLocal(-12.6, vz1 + 1.2 + 5.7), s1 = { x: 8.5, z: -8.4 }, n = lo ? 6 : 10; if (H.club === 'green') { const gx_ = H.green[0] - s0.x, gz_ = H.green[1] - s0.z, gl = Math.hypot(gx_, gz_) || 1; s1.x = s0.x + gx_ / gl * 18; s1.z = s0.z + gz_ / gl * 18; } for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
   CLUB.path = pathPts; // (the cart path from the club's gate to the tee: kept clear of colliders; tests/solid_structures.js drives it)
   worldFlat.add(strip(pathPts, 3.6, 0x8d887a, .05), 0xffffff, { w: true }); worldFlat.add(strip(pathPts, 2.8, 0xbdb9ac, .08), 0xffffff, { w: true });
 
@@ -254,9 +280,9 @@ function clubUpdate() { // main.js, every frame: near / far versions by distance
   const d = Math.hypot(cam.pos.x - CLUB.cx, cam.pos.z - CLUB.cz), k = d < 230 ? (d < 190 && !LOWQ ? 'full' : 'near') : 'far'; if (k === CLUB.lod) return; CLUB.lod = k;
   g.lod.near.forEach(m => { m.visible = k !== 'far'; }); g.lod.hi.forEach(m => { m.visible = k === 'full'; }); g.lod.far.forEach(m => { m.visible = k === 'far'; });
 }
-function clubWanted(i, opts = {}) { // Cliffside's first tee only (hole 1 and the quick Warm-Up); never Free Drive (it has its own open runway: tests/flight_regression.js drives 120 mph straight back from the start), the range, the island or the secret holes
+function clubWanted(i, opts = {}) { // holes with club: 'tee' or 'green' (data.js: the first tee of each nine and the last green of each nine, and the quick Warm-Ups); never Free Drive (it has its own open runway: tests/flight_regression.js drives 120 mph straight back from the start), the range, the island or the secret holes
   if (opts.range || opts.isle || G.volc || G.secret) return false;
-  if (opts.drive || G.course !== 'coast' || i !== 0) return false;
+  if (opts.drive || !H.club) return false; // (a hole opts in with club: 'tee' | 'green')
   clubPlan(); return true;
 }
 function clubDispose() { // loadHole disposes the geometries it finds in holeGroup; reset the bookkeeping (the model's own geometry is kept for the next hole: it hangs off the scene, not the hole)
