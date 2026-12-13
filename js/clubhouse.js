@@ -165,6 +165,7 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
   };
   const worldFlat = flat; // (flat meshes are added with o.w = true)
   const pathPts = []; { const s0 = clubLocal(-12.6, vz1 + 1.2 + 5.7), s1 = { x: 2.5, z: -6 }, n = lo ? 6 : 10; for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
+  CLUB.path = pathPts; // (the cart path from the club's gate to the tee: kept clear of colliders; tests/solid_structures.js drives it)
   worldFlat.add(strip(pathPts, 3.6, 0x8d887a, .05), 0xffffff, { w: true }); worldFlat.add(strip(pathPts, 2.8, 0xbdb9ac, .08), 0xffffff, { w: true });
 
   // --- a putting green beside the clubhouse (tee side), laid on the ground: fringe, green, cup and flag. In world space so it follows the terrain; it stays when the model replaces the stand-in
@@ -198,12 +199,24 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
   for (let lz = -2.5; lz <= 18.6; lz += 3.9) for (let lx = -10.5; lx <= 10.6; lx += 3.5) { const w = clubLocal(lx, lz); sol(w.x, w.z, 3.0, 8, lz < 8 ? 3.0 : 0); }
   for (const c of cartRow) sol(c.x, c.z, .9, 2.4);
   { const w = clubLocal(fx, fzz); sol(w.x, w.z, .3, 11); const s1 = clubLocal(sgx - 2.6, sgz), s2 = clubLocal(sgx + 2.6, sgz); sol(s1.x, s1.z, .45, 3); sol(s2.x, s2.z, .45, 3); }
-  CLUB.solids = S; for (const t of S) trees.push(t);
+  CLUB.solids = S; for (const t of S) { t.boxed = true; trees.push(t); } // (the ball and the chase still use these circles; the cart is stopped by the exact boxes below)
+  clubSolidBoxes(pad, hb, hd, vz0, vz1, cartRow, [sgx, sgz], [fx, fzz], lo);
   { const d = clubLocal(0, hd + .1), gt = clubLocal(-12.6, vz1 + 1.2 + 5.7); // the front door, for the clubhouse interior (#185): in the game's yaw convention; r is how near counts as "at the door" (the patio is solid, so it is measured from the lawn)
     window.CCG_CLUBHOUSE_DOOR = { x: d.x, z: d.z, yaw: Math.atan2(-Math.sin(CLUB.rot), -Math.cos(CLUB.rot)), r: 24 }; CLUB.gate = gt; }
   clubAttachModel(); // the modelled version replaces the stand-in as soon as it has loaded (it is fetched in the background, after the cart and Daisy)
   if (!CLUB_GLB.scene && !CLUB_GLB.requested) { const go = () => (typeof LOAD !== 'undefined' && !LOAD.ready && performance.now() - LOAD.t0 < 15000) ? setTimeout(go, 600) : clubEnsureModel(); setTimeout(go, 800); }
   return true;
+}
+function clubSolidBoxes(pad, hb, hd, vz0, vz1, cartRow, sgn, fl, lo) { // the cart is stopped by exact oriented boxes (solid.js): the building with its veranda and patio, the sign, the flagpole, the corner bushes, the planters and the parked carts
+  const box = (lx, lz, hx, hz, y0, y1, name) => { const w = clubLocal(lx, lz); solidBox(w.x, w.z, hz, hx, CLUB.rot, { y0: pad + y0, y1: pad + y1, name }); };
+  const circ = (lx, lz, r, y1, name) => { const w = clubLocal(lx, lz); solidCircle(w.x, w.z, r, { y0: pad - 3, y1: pad + y1, name }); };
+  const pz1 = vz1 + .5 + 10.4 + .25, zc = (-hd - .25 + pz1) / 2;
+  box(0, zc, 11.55, (pz1 + hd + .25) / 2, -3, 9, 'clubhouse'); // walls, veranda (its posts and rails) and the patio with its low wall: one solid block, the lawn and the path stay open
+  box(sgn[0], sgn[1], 2.7, .2, -1, 3.4, 'club sign');
+  circ(fl[0], fl[1], .45, 11, 'flagpole');
+  for (const sx of [-1, 1]) for (const z of lo ? [hd + .8] : [hd + .8, -hd - .8]) circ(sx * (hb + .9), z, .95, 2, 'hedge');
+  if (!lo) for (const sx of [-1, 1]) box(sx * 2.9, vz1 + .9, .75, .35, -1, 1.7, 'planter');
+  for (const c of cartRow) solidBox(c.x, c.z, 1.25, .78, CLUB.rot, { y0: pad - .5, y1: pad + 2.2, name: 'parked cart' });
 }
 /* The Blender-built clubhouse (models/clubhouse.glb.js, tools/build_clubhouse.py; metres, so scaled to yards): 'near_*' parts, 'hi_*' small detail (hidden in LOWQ), 'far_*' a very simple version for distance. */
 const CLUB_GLB = { scene: null, requested: false, failed: false };

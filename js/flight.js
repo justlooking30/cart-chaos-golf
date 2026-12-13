@@ -100,7 +100,7 @@ function flightStart() {
   Object.assign(FL, { on: true, hold: 0, s: Math.abs(cart.v), p: .34, r: 0, grace: 2.2, air: 0, sayT: 2.2, edgeT: 0, }); FL.vy = Math.max(14, FL.s * Math.sin(FL.p)); // an immediate climb impulse
   cart.pos.y += 1.6; // and a lift, so the wheels are clear of the ground within a few frames
   endFishing(); DRV.air = 1; cart.vy = 0; camShake = Math.max(camShake, .5);
-  noise(.9, .3, 2600); tone(260, .8, 'sawtooth', .05, 900); tone(520, .5, 'triangle', .06, 700, .1);
+  sfx.takeoff();
   showMsg('WINGS! 🪽', isTouch ? 'Flying! Stick forward to climb, back to dive · BOOST for speed' : 'Flying! W / ↑ climb · S / ↓ dive · A D steer · Shift boost', 3);
   flyHintShow();
   setTimeout(() => { if (FL.on) say(pick(FLY_LINES[G.pax === 'paul' ? 'paul' : 'daisy']), 2.6); }, 700);
@@ -171,6 +171,10 @@ function flightStep(dt, boost, frameDt = dt) { // physics for one substep; frame
     if (F.grace > 0 || F.air < 1) { F.vy = Math.max(F.vy, 4); /* just after takeoff: slide past the trunk, climbing, no harm done */ }
     else if (mph >= 60 && (typeof ADULT === 'undefined' || ADULT.crashes)) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; } else { /* slower, or Crashes off in Settings: just a bonk */ F.s *= .55; F.vy = Math.max(F.vy, 2); camShake = Math.max(camShake, .6); sfx.bonk(); }
   }
+  { const sh = solidCart({ speed: F.s }); if (sh && sh.into > 1) { // a fixed structure (solid.js): the same as a tree
+    const mph = F.s * 2.045; F.vy = Math.max(F.vy, 2);
+    if (F.grace <= 0 && F.air >= 1 && mph >= 60 && (typeof ADULT === 'undefined' || ADULT.crashes)) { flFold('crash'); if (ejectCheck(F.s, 'tree')) return; }
+    F.s *= .55; camShake = Math.max(camShake, .6); if (performance.now() / 1000 - SOLID.hitT > .3) { SOLID.hitT = performance.now() / 1000; sfx.bonk(); } } }
   // touching down
   gY = heightAt(cart.pos.x, cart.pos.z);
   if (cart.pos.y - gY < .8 && (F.grace > 0 || F.air < 1 || F.vy >= 0)) { cart.pos.y = gY + .9; F.vy = Math.max(F.vy, 3); } // takeoff: a bump or rising hillside bounces you up, it never lands or ejects you

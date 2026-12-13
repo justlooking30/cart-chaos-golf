@@ -75,12 +75,35 @@ function resumeRound() {
 $('resumeBtn').onclick = resumeRound; syncResume();
 
 /* ---------------- Round length on the title screen: Quick (the Warm-Up hole), Front 3 or Full 9; remembered (ccg-len) ---------------- */
+/* The big title button follows the player's last choice ("Play: Full 9 · Parkland · vs Paul"); Quick round stays one tap away under it.
+   Until the player has made a choice (no saved round length or course) the big button is still the simple Quick round (#177). */
+const pickedBefore = () => { try { return !!(localStorage.getItem('ccg-len') || localStorage.getItem('ccg-course')); } catch (e) { return false; } };
 function syncLen() {
   document.querySelectorAll('.lenBtn').forEach(b => { const on = b.dataset.len === G.len; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  const n = G.len === 'quick' ? 1 : Math.min(roundCount(), (G.course === 'coast' ? COAST_HOLES : HOLES).length); // a course with fewer holes than the choice plays what it has: the label says so
-  const s = $('startBtn'); if (s) s.firstChild.textContent = G.len === 'quick' ? 'Quick round' : n === 9 ? 'Full 9 holes' : n === 3 && G.len === 'front3' ? 'Front 3 holes' : `${n} holes`;
+  const hs = G.course === 'parkland' ? HOLES : COAST_HOLES, n = G.len === 'quick' ? 1 : Math.min(roundCount(), hs.length); // a course with fewer holes than the choice plays what it has: the label says so
+  const len = G.len === 'quick' ? 'Quick' : n === 9 ? 'Full 9' : n === 3 && G.len === 'front3' ? 'Front 3' : `${n} holes`, lvl = { easy: 'Easy', normal: 'Normal', pro: 'Pro' }[G.diff] || 'Easy'; // (DIFFS is defined later, in range.js)
+  const s = $('startBtn');
+  if (s) {
+    s.firstChild.textContent = `Play: ${len} · ${G.course === 'parkland' ? 'Parkland' : 'Cliffside'}${G.vsPaul ? ' · vs Paul' : ''}`;
+    const sm = s.querySelector('small'); if (sm) sm.textContent = `${n} hole${n === 1 ? '' : 's'} · ${lvl} level`;
+    s.hidden = G.len === 'quick'; // the big Quick round button already is this choice
+  }
+  const m = document.querySelector('#title .tmain'); if (m) m.dataset.primary = G.len !== 'quick' && pickedBefore() ? 'play' : 'quick';
 }
 function setLen(len) { if (!ROUND_LENS[len]) len = 'front3'; G.len = len; try { localStorage.setItem('ccg-len', len); } catch (e) {} syncLen(); }
+/* the picked course is remembered (ccg-course) and the title scene behind the menu follows it; Time Trial and Daily may borrow G.course, and Back to title gives the pick back */
+function pickedCourse() { try { return localStorage.getItem('ccg-course') === 'parkland' ? 'parkland' : 'coast'; } catch (e) { return 'coast'; } }
+function showCourseChips() { document.querySelectorAll('.courseBtn').forEach(o => { const on = o.dataset.course === G.course; o.classList.toggle('on', on); o.setAttribute('aria-checked', on); }); }
+function titleScene() { // the title backdrop: the first hole of the chosen course
+  loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
+  if (typeof entReplace === 'function') entReplace();
+}
+function setCourse(c, save) {
+  if (c !== 'coast' && c !== 'parkland') c = 'coast'; const changed = G.course !== c; G.course = c; showCourseChips();
+  if (save) try { localStorage.setItem('ccg-course', c); } catch (e) {}
+  syncLen(); if (changed && G.state === 'title' && !G.secret && !G.volc) titleScene();
+}
+G.course = pickedCourse(); showCourseChips();
 document.querySelectorAll('.lenBtn').forEach(b => b.onclick = () => setLen(b.dataset.len));
 
 /* ---------------- Quick round: one easy hole, solo, for new players ---------------- */
@@ -106,6 +129,7 @@ function quickBegin() {
 }
 function backToTitle() {
   $('card').classList.add('hidden'); quickRestore();
+  if (G.course !== pickedCourse()) { G.course = pickedCourse(); showCourseChips(); syncLen(); } // Time Trial / Daily / a resumed round may have borrowed it
   G.enc = null; G.sim = null; tracerKill(); chaseGuideHide(); dmgReset();
   G.state = 'title'; cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl(); bubble.until = 0;
   $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); touchMode('none');
@@ -132,7 +156,12 @@ $('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQui
 /* ---------------- Input ---------------- */
 function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
 function toggleMute() { muted = !muted; audioApplyVol(); if (muted) stopClip(); if (muted && window.speechSynthesis) speechSynthesis.cancel(); showMsg(muted ? 'Muted' : 'Sound on', '', 1.2); syncMute(); }
-function openSheet(id) { $(id).classList.remove('hidden'); const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+/* a fade at the foot of a scrolling sheet (Settings, Help, About) while more rows are below, so nothing is clipped under Done without notice (#177) */
+function sheetMore(sheet) { const p = sheet.querySelector('.panel'), b = sheet.querySelector('.sheetBody'); if (p && b) p.classList.toggle('moreBelow', b.scrollHeight - b.scrollTop - b.clientHeight > 4); }
+function sheetMoreAll() { document.querySelectorAll('#title .sheet:not(.hidden)').forEach(sheetMore); }
+document.querySelectorAll('#title .sheet .sheetBody').forEach(b => b.addEventListener('scroll', () => sheetMore(b.closest('.sheet')), { passive: true }));
+addEventListener('resize', sheetMoreAll);
+function openSheet(id) { $(id).classList.remove('hidden'); const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); sheetMore($(id)); }
 function closeSheets() { document.querySelectorAll('#title .sheet').forEach(s => s.classList.add('hidden')); if (typeof parentLock === 'function') parentLock(); }
 const sheetOpen = () => !!document.querySelector('#title .sheet:not(.hidden)');
 const keys = {};
@@ -197,7 +226,7 @@ document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openShee
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('#title .sheet').forEach(s => s.addEventListener('pointerdown', e => { if (e.target === s) closeSheets(); }));
 $('muteBtn').onclick = toggleMute; syncMute();
-document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => { G.course = b.dataset.course; syncLen(); document.querySelectorAll('.courseBtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b); }); });
+document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => setCourse(b.dataset.course, true));
 $('driveBtn').onclick = startDrive; $('rangeBtn').onclick = () => startRange(); // startRange is in range.js, which loads later
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
 $('cigYes').onclick = () => answerCigar(true); $('cigNo').onclick = () => answerCigar(false);

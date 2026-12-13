@@ -444,13 +444,14 @@ function cartDrive(dt, opts = {}) {
   // tree collisions
   for (const t of [...trees, ...H.farTrees]) {
     const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.1;
-    if (d < min) {
+    if (d < min && !t.boxed) {
       cart.pos.x = t.x + dx / d * min; cart.pos.z = t.z + dz / d * min;
       if (Math.abs(cart.v) > 5) dmgCrash(Math.abs(cart.v));
       if (Math.abs(cart.v) > 5 && opts.onBonk) opts.onBonk();
       cart.v *= .3;
     }
   }
+  { const sh = solidCart({ ai: true }); if (sh && sh.into > 5) { dmgCrash(sh.into); if (opts.onBonk) opts.onBonk(); } } // fixed structures (solid.js); the self-driving cart skips soft ones (flagsticks, tee markers)
   placeCart();
   cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
   trackTurn(h0, dt);

@@ -204,6 +204,7 @@ function isleBuildScenery() { // called by loadHole() in place of the generic tr
   }
   isleInstances(grp, palms, 'palm');
   for (const [x, z] of [[-16, 10], [16, 8], [-12, 44], [13, 46], [-27, 122], [27, 116], [-18, 150], [18, 152], [-6, 166], [8, 168]]) if (onLand(x, z, .5)) torches.push([x, z, 1, 0]); // tiki torches at the tee, along the lagoon and round the green
+  for (const [x, z] of torches) solidCircle(x, z, .3, { y0: heightAt(x, z) - 1, y1: heightAt(x, z) + 3, name: 'tiki torch' });
   const tm = isleInstances(grp, torches, 'torch'); SI.torches = torches; SI.flame = tm[2]; SI.flameMat = tm[2] ? tm[2].material : null;
   for (let n = 0, tries = 0; n < (LOWQ ? 40 : 100) && tries < 1800; tries++) { // low hibiscus and fern bushes
     const x = ISLE.cx + (r() * 2 - 1) * (ISLE.ax - 12), z = ISLE.cz + (r() * 2 - 1) * (ISLE.az - 12), e = isleE(x, z);
@@ -218,7 +219,7 @@ function isleBuildScenery() { // called by loadHole() in place of the generic tr
   g.fillStyle = '#ffe9b0'; g.textAlign = 'center'; g.font = '800 30px system-ui, sans-serif'; g.fillText('LAVA LAGOON', 128, 56); g.font = '700 22px system-ui, sans-serif'; g.fillText('Par 3 · ' + H.length + ' yds', 128, 94);
   const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshStandardMaterial({ map: tex, roughness: .9 })); sign.position.set(-6.5, heightAt(-6.5, 3) + 1.5, 3); sign.rotation.y = .35; grp.add(sign);
-  for (const dx of [-1.05, 1.05]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, 1.7, 6), SI.gear.poleMat); p.position.set(-6.5 + dx * Math.cos(.35), heightAt(-6.5, 3) + .85, 3 - dx * Math.sin(.35)); grp.add(p); }
+  for (const dx of [-1.05, 1.05]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, 1.7, 6), SI.gear.poleMat); p.position.set(-6.5 + dx * Math.cos(.35), heightAt(-6.5, 3) + .85, 3 - dx * Math.sin(.35)); grp.add(p); solidCircle(p.position.x, p.position.z, .14, { y0: p.position.y - 2, y1: p.position.y + 1, name: 'sign post' }); }
 }
 
 /* ---------------- Environment: golden tropical light on the island, put back when you leave ---------------- */
@@ -266,9 +267,10 @@ function siFdPlace() { // called after every non-island hole load: scenery appea
     for (let i = 0; i < (LOWQ ? 12 : 22); i++) { const a = i / 22 * 6.283 + (r() - .5) * .9, d = 12 + r() * r() * 28 + r() * 8; palms.push([Math.cos(a) * d, Math.sin(a) * d, .8 + r() * .6, r() * 6.28, d > 32 ? .2 : .9]); }
     for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; torches.push([Math.cos(a) * 41, Math.sin(a) * 41, 1, 0, .4]); }
     isleInstances(g, palms, 'palm'); isleInstances(g, torches, 'torch'); void gear;
-    scene.add(g); SI.fd = g;
+    scene.add(g); SI.fd = g; SI.fdSolids = [...palms.map(([x, z, s]) => [x, z, .4 * s, 9 * s, 'palm trunk']), ...torches.map(([x, z]) => [x, z, .3, 3, 'tiki torch'])];
   }
   SI.fd.position.set(ISLE_FD.lx, H.seaY, ISLE_FD.lz); SI.fd.visible = true;
+  for (const [x, z, r, h, name] of SI.fdSolids || []) solidCircle(ISLE_FD.lx + x, ISLE_FD.lz + z, r, { y0: H.seaY - 2, y1: H.seaY + 1 + h, name }); // the little island's palms and torches are solid too
 }
 function siFdActive() { return !!(H && H.drive && !H.isle && !H.range && G.state === 'drive'); }
 function siReef(h) { // a current turns boats back from the island: Free Drive's and the island scene's own
