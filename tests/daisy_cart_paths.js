@@ -9,7 +9,7 @@
 const { launch } = require('./lib');
 let fails = 0, passes = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c || d === undefined ? '' : ' ' + JSON.stringify(d))); c ? passes++ : fails++; };
 const SIM = () => {
-  window.__gt = (x, z) => { const s = surfAt(x, z); return s === 'green' || s === 'tee'; };
+  window.__gt = (x, z) => daisyGT(x, z); // (a real green or tee box: a lone map pixel along a fairway edge that blends to the tee colour does not count)
   // put the camera and the ball at p (as the game does when it is your turn) and start Daisy's visit; returns the facts about it
   window.__call = (type, p, surfWanted) => {
     G.paused = true; G.state = 'aim'; G.meter.phase = 0; G.enc = null; cart.active = false; cart.group.visible = false; G.holed = false; G.pickUp = false; G.sim = null;

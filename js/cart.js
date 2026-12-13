@@ -423,7 +423,9 @@ function seatGirl() { if (typeof resetMix === 'function') resetMix(); if (cart.g
 
 /* Daisy's self-driving cart never drives onto, or stops on, a green or a tee box (those are for the player's golf). daisyBad(x, z) is true for those surfaces and for water and out of bounds.
    daisyOff(p, from) finds the nearest spot to p that is none of those, searching in rings; with `from` the spots on that side are preferred (the way she is coming). Free Drive (the player drives) is untouched. */
-const daisyGT = (x, z) => { const s = surfAt(x, z); return s === 'green' || s === 'tee'; };
+const gtRaw = (x, z) => { const s = surfAt(x, z); return s === 'green' || s === 'tee'; };
+// (the surface map blends neighbouring colours, so a lone map pixel along a fairway edge can read as a tee: only a spot whose neighbours (1.4 yd round) agree is a real green or tee box)
+const daisyGT = (x, z) => gtRaw(x, z) && (gtRaw(x + 1.4, z) + gtRaw(x - 1.4, z) + gtRaw(x, z + 1.4) + gtRaw(x, z - 1.4)) >= 3;
 const daisyBad = (x, z) => { const s = surfAt(x, z); return s === 'green' || s === 'tee' || s === 'water' || s === 'ob'; };
 function daisyOff(p, from, clr = 0) { // clr: also keep that far (yd) clear of every bad surface all round, so the spot is not a pocket between a green and the water that the cart cannot drive into
   const free = (x, z) => { if (daisyBad(x, z)) return false; if (clr) for (let k = 0; k < 8; k++) if (daisyBad(x + Math.cos(k * Math.PI / 4) * clr, z + Math.sin(k * Math.PI / 4) * clr)) return false; return true; };
