@@ -28,11 +28,6 @@ body.chasing #golfMenuBtn { display: none !important; }
   /* the clubhouse door button (#192) sits above SWING at the right, narrow, so it stays clear of the ball, the drink button and the raised controls */
   body.touch:not(.ranging):not(.driving) #ciDoor { left: auto; right: var(--ir); transform: none; bottom: calc(var(--iy) + var(--mh) + 104px); max-width: 128px; text-align: center; line-height: 1.15; }
   body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"]) #meterHelp { display: none; } /* the first-swing step takes the help line's place */
-  body.touch.gOn #guideTip { left: 8px; transform: none; top: auto !important; bottom: calc(max(8px, var(--sab, 0px)) + 38px); flex-direction: row; align-items: flex-end; width: max-content; max-width: calc(100vw - 16px); }
-  body.touch.gOn #guideTip .gBody { order: 2; flex: 1 1 auto; }
-  body.touch.gOn #guideTip .gSkip { order: 1; flex: none; }
-  body.touch.gOn #meterHelp { display: none; }
-  body.touch.gOn #swingTut { margin-left: 112px; }
 }
 
 /* First-swing tutorial: one line under the meter that shows only the current step, at full strength (was three lines at 60 % over the ball). */
@@ -76,5 +71,4 @@ body.cbp #pMark { color: #56b4e9; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px
 body.touch { --swh: 88px; }
 @media (max-width: 360px) { body.touch { --swh: 80px; } }
 body.touch:not(.ranging):not(.driving):not(.clubbay) #meterWrap { top: auto; left: auto; right: var(--ir); transform: none; bottom: calc(var(--iy) + var(--swh) + 14px); width: min(420px, calc(100vw - var(--il) - var(--ir))); }
-body.touch.gOn:not(.ranging):not(.driving) #guideTip { bottom: calc(var(--iy) + var(--swh) + 96px) !important; top: auto !important; }
 @media (orientation: landscape) and (max-height: 520px) { body.touch:not(.ranging):not(.driving):not(.clubbay) #meterWrap { width: min(330px, calc(100vw - var(--il) - var(--ir))); } } /* narrower, so the first-swing card above the button stays off the ball */
