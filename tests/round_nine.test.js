@@ -22,7 +22,7 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     await page.evaluate(() => { const G = __golf.G; G.scores = [4, 3, 5, 4]; G.hole = 4; startHole(); }); await waitState(page, 'aim');
     const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('ccg-round'))); ok(sv && sv.len === 'full9' && sv.hole === 4, name + ': the save carries the round length', sv);
     const round = await page.evaluate(() => localStorage.getItem('ccg-round')); await page.addInitScript(r => { try { localStorage.setItem('ccg-round', r); localStorage.setItem('ccg-len', 'front3'); } catch (e) {} }, round); await page.reload(); await page.waitForFunction(() => window.__golf);
-    ok(await page.$eval('#resumeBtn', b => !b.hidden && b.textContent === 'Resume round (Hole 5)'), name + ': title offers Resume round (Hole 5)');
+    ok(await page.$eval('#resumeBtn', b => !b.hidden && b.textContent === 'Continue hole 5'), name + ': title offers Continue hole 5');
     await page.click('#resumeBtn'); await waitState(page, 'aim');
     ok(await page.evaluate(() => G.hole === 4 && G.len === 'full9' && curHoles().length === 9 && H.name === 'Timber Run' === false && G.scores.length === 4), name + ': resumes on hole 5 of a nine-hole round even though the title now says Front 3');
     // 3. the nine-hole card with Paul's column
