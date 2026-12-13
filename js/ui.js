@@ -346,7 +346,7 @@ function updateHud(dt) {
     $('meterNeedle').style.left = `calc(${meterX(m.phase ? m.v : 0)}% - 2px)`;
     $('meterPow').style.display = m.phase === 2 ? 'block' : 'none'; $('meterPow').style.left = meterX(m.power) + '%';
     $('meterHelp').innerHTML = m.phase === 0 ? (isTouch ? 'Drag or ◀ ▶ to aim · CLUB · tap SWING' : '<kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> club · <kbd>Space</kbd> to swing')
-      : m.phase === 1 ? (isTouch ? 'Tap SWING again to set POWER' : 'Press again to set POWER') : (isTouch ? 'Tap SWING in the WHITE zone!' : 'Press again in the WHITE zone!');
+      : m.phase === 1 ? (isTouch ? 'Tap SWING again to set POWER' : 'Press again to set POWER') + (oneTapOn() ? ' · accuracy is automatic' : '') : (isTouch ? 'Tap SWING in the WHITE ✓ zone!' : 'Press again in the WHITE ✓ zone!');
   }
   // ball marker
   const mk = $('ballMark');
