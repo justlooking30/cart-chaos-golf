@@ -86,6 +86,9 @@ const plankTex = canvasTex(256, (x, S) => {
 plankTex.encoding = THREE.sRGBEncoding;
 const deckMat = new THREE.MeshStandardMaterial({ map: plankTex, roughness: .85, color: 0xd8c8b0 });
 const beamMat = M(0x5b4632, { roughness: .9 }), stoneMat = M(0x8d8a82, { roughness: .95 });
+function solidSpan(sp, xoff, u, hu, hv, y0, y1, name, deck) { // a box on a bridge: xoff across the deck, u along it (the bridge's own frame, see makeBridges), half sizes hu along and hv across
+  const sa = Math.sin(sp.ang), ca = Math.cos(sp.ang); solidBox(sp.cx + sa * u + ca * xoff, sp.cz + ca * u - sa * xoff, hu, hv, sp.ang, { y0, y1, name, deck });
+}
 function buildBridges() {
   for (const sp of H.bridges || []) {
     const g = new THREE.Group(); g.position.set(sp.cx, 0, sp.cz); g.rotation.y = sp.ang; holeGroup.add(g);
@@ -94,14 +97,17 @@ function buildBridges() {
       const ub = Math.min(sp.u1, u + step), ya = spanY(sp, u), yb = spanY(sp, ub), du = ub - u, dy = yb - ya, L = Math.hypot(du, dy);
       const geo = new THREE.BoxGeometry(sp.w, .3, L + .05); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * L / 1.2);
       const d = new THREE.Mesh(geo, deckMat); d.position.set(0, (ya + yb) / 2 - .15, (u + ub) / 2); d.rotation.x = -Math.atan2(dy, du); g.add(d);
+      solidSpan(sp, 0, (u + ub) / 2, du / 2, sp.w / 2, Math.min(ya, yb) - .3, Math.min(ya, yb) - .1, 'bridge deck', true); // the underside of the deck: a cart cannot drive in under a deck lower than its roof (it is skipped while riding on the deck)
       // rails and posts where the deck is up off the ground
       const ground = heightAt(sp.cx + Math.sin(sp.ang) * u, sp.cz + Math.cos(sp.ang) * u);
       if (ya - ground > 1.2) for (const side of [-1, 1]) {
+        solidSpan(sp, side * (sp.w / 2 - .1), (u + ub) / 2, du / 2 + .05, .1, Math.min(ya, yb) - .1, Math.max(ya, yb) + 1.2, 'bridge rail'); // the rail and its posts are a low wall (solid.js)
         const post = new THREE.Mesh(new THREE.BoxGeometry(.14, 1.1, .14), beamMat); post.position.set(side * (sp.w / 2 - .1), ya + .55, u); g.add(post);
         const rail = new THREE.Mesh(new THREE.BoxGeometry(.1, .12, L + .1), beamMat); rail.position.set(side * (sp.w / 2 - .1), (ya + yb) / 2 + 1.05, (u + ub) / 2); rail.rotation.x = -Math.atan2(dy, du); g.add(rail);
       }
       // stone piers down to the ground (or the pond bed) every few yards
       if (Math.round(u - sp.u0) % 8 === 0 && ya - ground > 1.5) for (const side of [-1, 1]) {
+        solidSpan(sp, side * (sp.w / 2 - .5), u, .3, .3, ground - .8, ya - .3, 'bridge support');
         const hgt = ya - ground + .5; const pier = new THREE.Mesh(new THREE.BoxGeometry(.55, hgt, .55), stoneMat); pier.position.set(side * (sp.w / 2 - .5), ground - .5 + hgt / 2 - .3, u); g.add(pier);
       }
     }
@@ -458,7 +464,7 @@ function scatterGrass(center) { GL_FAR.cursor = GL_NEAR.cursor = 0; streamGrass(
 
 function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
-  holeGroup = new THREE.Group(); scene.add(holeGroup); clubDispose(); // (the clubhouse, js/clubhouse.js, is rebuilt below when this hole has one)
+  holeGroup = new THREE.Group(); scene.add(holeGroup); solidReset(); clubDispose(); // (the clubhouse, js/clubhouse.js, is rebuilt below when this hole has one)
   H = Object.assign({}, opts.range ? RANGE_HOLE : opts.isle ? ISLE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
   if (H.isle) { H.coast = [[9999, -9999], [9999, 9999]]; H.beach = true; } // secret island (island.js): open sea on every side, so the coast code stays out of the way (the coast is far off)
   else if (H.drive) { H.coast = [[188, -260], [192, 140], [204, 360], [222, 760]]; H.beach = true; H.seaY = -1.5; }
@@ -584,7 +590,7 @@ function loadHole(i, opts = {}) {
   // pin, cup, tee markers, OB stakes
   buildPin(holeGroup, i);
   if (H.marker) buildBlindMarker(holeGroup, H.marker); // a tall striped marker for a blind green (hole option marker: [x, z])
-  for (const sx of [-4, 4]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 24, 16), M(0xc81e1e, { roughness: .3 })); m.position.set(sx, heightAt(sx, 1) + .09, 1); m.castShadow = true; holeGroup.add(m); }
+  for (const sx of [-4, 4]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 24, 16), M(0xc81e1e, { roughness: .3 })); m.position.set(sx, heightAt(sx, 1) + .09, 1); m.castShadow = true; holeGroup.add(m); solidCircle(sx, 1, .3, { y0: m.position.y - .5, y1: m.position.y + .9, soft: true, name: 'tee marker' }); } // (a little bumper round the ball: it is soft, so only a cart you steer feels it)
   const stakeGeo = new THREE.CylinderGeometry(.06, .06, 1.1, 5), stakeMat = M(0xffffff);
   const { minX: ox0, maxX: ox1, minZ: oz0, maxZ: oz1 } = H.ob;
   const stake = (x, z) => { const s = new THREE.Mesh(stakeGeo, stakeMat); s.position.set(x, heightAt(x, z) + .55, z); holeGroup.add(s); };
@@ -594,7 +600,7 @@ function loadHole(i, opts = {}) {
 }
 const blindMarkerTex = canvasTex(64, (x, S) => { for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? '#ffffff' : '#e8281e'; x.fillRect(0, k * S / 8, S, S / 8); } });
 function buildBlindMarker(group, [mx, mz]) { // 30 yd red-and-white striped pole with a big orange pennant: clears a crest, readable from the tee
-  const h = 30, g = new THREE.Group(); g.position.set(mx, heightAt(mx, mz), mz); group.add(g);
+  const h = 30, g = new THREE.Group(); g.position.set(mx, heightAt(mx, mz), mz); group.add(g); solidCircle(mx, mz, .55, { y0: g.position.y - 2, y1: g.position.y + h, name: 'marker pole' });
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.4, .55, h, 10), new THREE.MeshStandardMaterial({ map: blindMarkerTex, roughness: .6 })); pole.position.y = h / 2; pole.castShadow = true; g.add(pole);
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.MeshBasicMaterial({ color: 0xff7a00, side: THREE.DoubleSide })); cloth.position.set(4.9, h - 2.8, 0); g.add(cloth);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(.8, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); ball.position.y = h + .6; g.add(ball);
@@ -610,7 +616,7 @@ function buildRocks() { // boulders along the foot of the cliffs and sea stacks 
   for (let i = 0; i < 7; i++) { const z = c0 + 40 + r() * (c1 - c0 - 80), x = coastX(z) + 40 + r() * 120; list.push([x, H.seaY - 2, z, 5 + r() * 6, 1.6 + r()]); }
   for (const [x, z, rad, tall] of H.stacks || []) list.push([x, H.seaY - 2, z, rad, tall]); // sea stacks standing in the inlet
   const geo = new THREE.DodecahedronGeometry(1, 1); const im = new THREE.InstancedMesh(geo, rockMat, list.length); const d = new THREE.Object3D();
-  list.forEach(([x, y, z, sc, tall], i) => { d.position.set(x, y, z); d.rotation.set(r() * 3, r() * 3, r() * 3); d.scale.set(sc, sc * (tall || (.6 + r() * .5)), sc * (.8 + r() * .4)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+  list.forEach(([x, y, z, sc, tall], i) => { solidCircle(x, z, sc * .85, { y0: y - sc, y1: y + sc * (tall || .85), name: 'rock' }); d.position.set(x, y, z); d.rotation.set(r() * 3, r() * 3, r() * 3); d.scale.set(sc, sc * (tall || (.6 + r() * .5)), sc * (.8 + r() * .4)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
   im.castShadow = im.receiveShadow = true; holeGroup.add(im);
   buildSurf();
 }

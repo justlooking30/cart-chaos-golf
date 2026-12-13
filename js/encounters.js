@@ -183,7 +183,8 @@ function movePlayer(dt, driving) {
     cart.h = wrap(cart.h + (-st) * 1.9 * dt * Math.sign(cart.v || 1));
     cart.v += clamp((fw > 0 ? 13 : fw < 0 ? -5 : 0) - cart.v, -12 * dt, 7 * dt);
     cart.pos.addScaledVector(cartFwd(), cart.v * dt); inBounds(cart.pos);
-    for (const t of trees) { const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.1; if (d < min) { cart.pos.x = t.x + dx / d * min; cart.pos.z = t.z + dz / d * min; if (Math.abs(cart.v) > 5) sfx.bonk(); cart.v *= .3; } }
+    for (const t of trees) { const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.1; if (d < min && !t.boxed) { cart.pos.x = t.x + dx / d * min; cart.pos.z = t.z + dz / d * min; if (Math.abs(cart.v) > 5) sfx.bonk(); cart.v *= .3; } }
+    { const sh = solidCart(); if (sh && sh.into > 5) sfx.bonk(); } // fixed structures (solid.js)
     placeCart(); cart.wheels.forEach(w => w.rotation.x += cart.v * dt / .3);
     const seat = cart.pos.clone().add(new V3(.33, 0, -.12).applyAxisAngle(new V3(0, 1, 0), cart.h));
     player.pos.copy(seat);

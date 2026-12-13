@@ -65,7 +65,7 @@ const markerTex = canvasTex(64, (x, S) => { for (let i = 0; i < 8; i++) { x.fill
 markerTex.encoding = THREE.sRGBEncoding;
 function cliffBuild() { // called by loadHole() once the ground exists: striped aim poles with an orange pennant
   for (const [x, z, h] of H.markers || []) {
-    const y = heightAt(x, z), g = new THREE.Group(); g.position.set(x, y, z); holeGroup.add(g);
+    const y = heightAt(x, z), g = new THREE.Group(); g.position.set(x, y, z); holeGroup.add(g); solidCircle(x, z, .12 + h * .015, { y0: y - 2, y1: y + h, name: 'aim pole' });
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06 + h * .01, .1 + h * .015, h, 8), new THREE.MeshStandardMaterial({ map: markerTex, roughness: .6 })); pole.position.y = h / 2; pole.castShadow = true; g.add(pole);
     const pen = new THREE.Mesh(new THREE.PlaneGeometry(h * .2, h * .13), new THREE.MeshStandardMaterial({ color: 0xff7a00, side: THREE.DoubleSide, roughness: .7 })); pen.position.set(h * .1, h - h * .08, 0); g.add(pen);
     const top = new THREE.Mesh(new THREE.SphereGeometry(.12 + h * .012, 10, 8), M(0xfff1a8)); top.position.y = h + .1; g.add(top);
