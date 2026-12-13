@@ -207,7 +207,13 @@ function markerBuild(spots) { // a short post with a coloured cap and a yardage 
   loadHole = function (i, opts = {}) {
     const r = lh.apply(this, arguments);
     try {
-      H.markers = []; if (!opts.range && !opts.isle && !opts.drive && !H.isle && !H.drive && holeGroup) { H.markers = markerSpots(); if (H.markers.length) { const g = markerBuild(H.markers); g.name = 'yardMarkers'; holeGroup.add(g); } }
+      H.markers = []; if (!opts.range && !opts.isle && !opts.drive && !H.isle && !H.drive && holeGroup) {
+        H.markers = markerSpots();
+        if (H.markers.length) { // (three.js draws its object ids from Math.random: keep that off the game's own random stream, so a seeded simulation plays the same shots with or without markers)
+          const mr = Math.random; let q = 12345; Math.random = () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296;
+          try { const g = markerBuild(H.markers); g.name = 'yardMarkers'; holeGroup.add(g); } finally { Math.random = mr; }
+        }
+      }
     } catch (e) { console.error('markers', e); H.markers = []; }
     return r;
   };
