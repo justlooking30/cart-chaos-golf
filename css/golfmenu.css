@@ -55,10 +55,10 @@ body.chasing #golfMenuBtn { display: none !important; }
 #meter::before { content: 'MED'; left: 52%; width: 24%; background: radial-gradient(rgba(0,0,0,.45) 1.1px, transparent 1.6px) 0 0 / 6px 6px; }
 #meter::after { content: 'HARD'; left: 76%; right: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,.4) 0 3px, transparent 3px 7px); }
 #meterHook { background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.22) 0 2px, transparent 2px 5px); }
-#meterHook::after { content: 'LATE'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 800 11px/1 var(--display); letter-spacing: .08em; color: #fff; text-shadow: 0 1px 2px #000; overflow: hidden; }
+#meterHook::after { content: 'LATE'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding-left: 8px; font: 800 10px/1 var(--display); letter-spacing: .02em; color: #fff; text-shadow: 0 1px 2px #000; overflow: hidden; }
 #meterZone { background: repeating-linear-gradient(90deg, rgba(255,255,255,.92) 0 3px, rgba(120,125,150,.9) 3px 4px); z-index: 3; display: flex; align-items: center; justify-content: center; }
 #meterZone::before { content: '✓'; font: 800 13px/1 var(--display); color: #123; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
-#meterNeedle, #meterPow { z-index: 4; }
+#meterNeedle, #meterPow { z-index: 1; } /* under the MED / HARD words, so the needle never cuts a word in half */
 #bubble.angry #bubbleText::before { content: '⚠ '; }
 .under::before { content: '▼ '; } .over::before { content: '▲ '; }
 #onlSheet .onlRdy.on::before { content: '✓ '; }
@@ -78,3 +78,6 @@ body.touch:not(.ranging):not(.driving):not(.clubbay) #meterWrap { top: auto; lef
   body.touch { --mw: 100px; } html[data-text-size="large"] body.touch { --mw: 124px; } html[data-text-size="xl"] body.touch { --mw: 150px; }
   html body.touch:not(.driving):not(.ranging):not(.chasing) #drinkBtn { bottom: calc(var(--iy) + var(--swh) + 22px + var(--mw)); }
 }
+
+/* meter follow-ups: the first-swing card takes the help line's place on every touch layout (landscape XL: the stack no longer reaches the hole card) */
+body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"]) #meterHelp { display: none; }
