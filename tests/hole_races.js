@@ -14,6 +14,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
       if (/three(\.min)?\.js|r128/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
       return r.abort(); });
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+    await p.addInitScript(() => { try { localStorage.setItem('ccg-quality', 'low'); } catch (e) {} }); // Low graphics (Settings > Graphics): a quarter of the shadow-map work in software GL, which is where a page load and every frame were spending their time. Nothing here depends on the picture.
     if (init) await p.addInitScript(init, arg); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500); return p; };
 
   // ---- 0. saved records from the retired routes (and junk) load without an error and are dropped
