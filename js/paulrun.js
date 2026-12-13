@@ -15,7 +15,7 @@ const RO_LINES = {
 const RO = { e: null, stars: null };
 const roHeading = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const roGround = p => heightAt(p.x, p.z);
-const roOk = p => { const s = surfAt(p.x, p.z); return s !== 'water' && s !== 'ob'; };
+const roOk = p => !daisyBad(p.x, p.z); // dry, in bounds and not a green or a tee box (her cart never drives on those)
 
 function roStarSprites() {
   if (RO.stars) return RO.stars;

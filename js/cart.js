@@ -421,8 +421,22 @@ function placeCart() { // sit the cart on the ground, pitched and rolled to the 
 const cartFwd = () => new V3(Math.sin(cart.h), 0, Math.cos(cart.h)); // cart model faces +z
 function seatGirl() { if (typeof resetMix === 'function') resetMix(); if (cart.girl.parent !== cart.group) { scene.remove(cart.girl); cart.group.add(cart.girl); } cart.girl.position.set(seatX(1), 0, -.12); cart.girl.rotation.set(0, 0, 0); poseGirl(cart.girl, 'sit', 0); }
 
+/* Daisy's self-driving cart never drives onto, or stops on, a green or a tee box (those are for the player's golf). daisyBad(x, z) is true for those surfaces and for water and out of bounds.
+   daisyOff(p, from) finds the nearest spot to p that is none of those, searching in rings; with `from` the spots on that side are preferred (the way she is coming). Free Drive (the player drives) is untouched. */
+const daisyGT = (x, z) => { const s = surfAt(x, z); return s === 'green' || s === 'tee'; };
+const daisyBad = (x, z) => { const s = surfAt(x, z); return s === 'green' || s === 'tee' || s === 'water' || s === 'ob'; };
+function daisyOff(p, from) {
+  const q = p.clone().setY(0); if (!daisyBad(q.x, q.z)) return q;
+  const a0 = from ? Math.atan2(from.z - q.z, from.x - q.x) : 0; let best = null, bs = 1e9;
+  for (let r = 2; r <= 60 && !best; r += 2) for (let k = 0; k < 24; k++) {
+    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 12, c = new V3(q.x + Math.cos(a) * r, 0, q.z + Math.sin(a) * r);
+    if (Math.abs(c.x - inBounds(c.clone()).x) > .01 || Math.abs(c.z - inBounds(c.clone()).z) > .01 || daisyBad(c.x, c.z)) continue;
+    const sc = r + (from ? Math.abs(wrap(a - a0)) * 1.5 : 0); if (sc < bs) { bs = sc; best = c; }
+  }
+  return best || q;
+}
 function cartDrive(dt, opts = {}) {
-  const h0 = cart.h;
+  const h0 = cart.h, avoidGT = !H.drive && cart.active !== 'caddy'; // (her caddy cart on the tee is the player's own helper, parked beside them: it is not part of this rule)
   if (cart.stall > 0) { cart.stall -= dt; cart.v *= Math.pow(.02, dt); }
   else {
     const dx = cart.target.x - cart.pos.x, dz = cart.target.z - cart.pos.z; const dist = Math.hypot(dx, dz);
@@ -433,6 +447,11 @@ function cartDrive(dt, opts = {}) {
       const tx = t.x - cart.pos.x, tz = t.z - cart.pos.z; const ahead = tx * f.x + tz * f.z; if (ahead < 0 || ahead > look) continue;
       const lat = tx * f.z - tz * f.x; if (Math.abs(lat) < t.tr + 1.4 && ahead < dist) desired += (lat > 0 ? -1 : 1) * .9;
     }
+    if (avoidGT && !daisyGT(cart.pos.x, cart.pos.z)) { // steer round a green or tee box ahead (the way round the water is the stall below)
+      const L = 4 + Math.abs(cart.v) * .6; let ah = cart.h;
+      for (const turn of [0, .5, -.5, 1, -1, 1.6, -1.6]) { const hh = desired + turn; if (!daisyGT(cart.pos.x + Math.sin(hh) * L, cart.pos.z + Math.cos(hh) * L) && !daisyGT(cart.pos.x + Math.sin(hh) * L * .5, cart.pos.z + Math.cos(hh) * L * .5)) { ah = hh; break; } ah = null; }
+      if (ah != null) desired = ah; else desired = cart.h + 1.6; // boxed in by the surface: turn away
+    }
     const diff = wrap(desired - cart.h);
     cart.h = wrap(cart.h + clamp(diff, -2.1 * dt, 2.1 * dt));
     let tv = cart.vmax * clamp(1 - Math.abs(diff) / 1.6, .2, 1);
@@ -441,6 +460,7 @@ function cartDrive(dt, opts = {}) {
   }
   const f = cartFwd(), prevC = cart.pos.clone(); cart.pos.addScaledVector(f, cart.v * dt);
   if (!H.drive && surfAt(cart.pos.x, cart.pos.z) === 'water') { cart.pos.copy(prevC); cart.v *= .3; if (opts.onBonk && Math.abs(cart.v) > 3) cart.stall = .8; }
+  if (avoidGT && daisyGT(cart.pos.x, cart.pos.z) && !daisyGT(prevC.x, prevC.z)) { cart.pos.copy(prevC); cart.v *= .3; } // never onto a green or a tee box (a cart already standing on one may drive off it)
   // tree collisions
   for (const t of [...trees, ...H.farTrees]) {
     const dx = cart.pos.x - t.x, dz = cart.pos.z - t.z, d = Math.hypot(dx, dz), min = t.tr + 1.1;

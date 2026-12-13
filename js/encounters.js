@@ -9,14 +9,21 @@ function startEncounter(type, line) {
   let base = cam.pos.clone().setY(0);
   // the camera follows the ball in flight, so after a splash it can hang over the water: the player and Daisy start from the dry penalty drop (or the shot's start) instead
   if (type === 'bad' && !dry(base)) base = (dry(G.ball) ? G.ball : G.shotFrom).clone().setY(0);
-  let spawn = inBounds(base.clone().addScaledVector(r, side * 48).addScaledVector(f, 10));
-  for (const k of [-side, side, -side * .6, side * .6, -side * .3, side * .3]) { if (dry(spawn)) break; spawn = inBounds(base.clone().addScaledVector(r, k * 48).addScaledVector(f, 10)); }
-  for (let d = 40; !dry(spawn) && d > 6; d -= 8) spawn = inBounds(base.clone().addScaledVector(f, -d)); // still wet: back along the line of play
+  // Where she starts: the chase comes from far across the fairway (48 yd, as before); a drink order or a visit after a good shot starts only about 16 yd out, just at the edge of the view, so she still
+  // drives up but it takes 2-3 s. Never on a green or tee box (daisyBad), the water or out of bounds.
+  const near = type !== 'bad', side0 = near ? 15 : 48, fwd0 = near ? 6 : 10, ok = p => !daisyBad(p.x, p.z) && dry(p);
+  const at = (k, sc = 1) => inBounds(base.clone().addScaledVector(r, k * side0 * sc).addScaledVector(f, fwd0 * sc));
+  let spawn = at(side);
+  for (const k of [-side, side, -side * .6, side * .6, -side * .3, side * .3]) { if (ok(spawn)) break; spawn = at(k); }
+  for (const sc of [.7, 1.3, .5, 1.6]) { if (ok(spawn)) break; for (const k of [side, -side]) { const c = at(k, sc); if (ok(c)) { spawn = c; break; } } }
+  for (let d = near ? 14 : 40; !ok(spawn) && d > 6; d -= near ? 3 : 8) spawn = inBounds(base.clone().addScaledVector(f, -d)); // still wet or on a green: back along the line of play
+  if (!ok(spawn)) spawn = daisyOff(spawn, base);
   seatGirl(); cart.pos.copy(spawn); cart.h = Math.atan2(base.x - spawn.x, base.z - spawn.z); cart.v = 0; cart.stall = 0;
   cart.group.visible = true; cart.active = true;
   const sideS = Math.sign((spawn.x - base.x) * r.x + (spawn.z - base.z) * r.z) || side;
   let stop = inBounds(base.clone().addScaledVector(r, sideS * (type !== 'bad' ? 4.5 : 22)).addScaledVector(f, type !== 'bad' ? 3 : 8));
   if (surfAt(stop.x, stop.z) === 'water') stop = inBounds(base.clone().addScaledVector(f, type !== 'bad' ? -6 : -20));
+  if (daisyBad(stop.x, stop.z)) stop = inBounds(daisyOff(stop, spawn)); // standing on the green or the tee: she parks at the nearest edge off it
   cart.target.copy(stop); cart.vmax = 10;
   G.enc = { type, phase: 'arrive', t: 0, line, stop, hide: 0, taunt: 4, lastKnown: new V3(), sees: true, searchA: 0 };
   if (type !== 'bad') { G.state = 'cart'; }
@@ -477,7 +484,7 @@ function huRideSpot() { // a clear spot just beside the ball, or null if the rid
   for (const [a, b] of [[-3, 2.8], [-3, -2.8], [-5, 0], [0, 4], [0, -4], [3, 3]]) {
     const p = G.ball.clone().addScaledVector(f, a).addScaledVector(r, b); p.y = 0;
     const q = inBounds(p.clone()), sf = surfAt(p.x, p.z);
-    if (Math.abs(q.x - p.x) > .01 || Math.abs(q.z - p.z) > .01 || sf === 'water' || sf === 'ob') continue;
+    if (Math.abs(q.x - p.x) > .01 || Math.abs(q.z - p.z) > .01 || sf === 'water' || sf === 'ob' || sf === 'green' || sf === 'tee') continue; // (never a green or a tee box for her cart)
     if ([...trees, ...H.farTrees].some(t => Math.hypot(t.x - p.x, t.z - p.z) < t.tr + 1.8)) continue;
     return d2(cart.pos, p) > 150 ? null : p;
   }
