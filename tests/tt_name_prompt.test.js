@@ -28,7 +28,7 @@ async function run(name, opts) {
   const state = () => p.evaluate(() => ({ prompt: document.getElementById('chNamePrompt').classList.contains('open'), card: document.getElementById('chFinish').classList.contains('open'), name: CHS.name, run: !!TT.run }));
   // 1. quit before the start line / mid-run: no prompt
   await trial(0); await p.evaluate(() => ttStop()); await p.waitForTimeout(300); let s = await state(); check(!s.prompt && !s.card, 'quitting a run (ttStop) shows no prompt');
-  await trial(2); await p.evaluate(() => { chLeaveDrive(); }); await p.waitForTimeout(300); s = await state(); check(!s.prompt && !s.card, 'leaving the drive after 2 gates shows no prompt');
+  await trial(0); await p.evaluate(() => { chLeaveDrive(); }); await p.waitForTimeout(300); s = await state(); check(!s.prompt && !s.card, 'leaving the drive mid-race (green gate not reached) shows no prompt');
   await p.evaluate(() => { document.getElementById('driveBtn').click(); }); await p.waitForTimeout(1500);
   if (!(await p.evaluate(() => G.state === 'drive'))) await p.evaluate(() => startDrive());
   await p.waitForTimeout(1500);

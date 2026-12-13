@@ -110,12 +110,23 @@ function hrTransTick(dt) {
   if (T.loaded && !T.faded && T.k >= 1.7) { T.faded = true; f.style.opacity = 0; HR.fading = false; HR.transEl.classList.remove('on'); }
   if (T.k >= 2.2) { t.trans = null; tone(660, .12, 'square', .1); tone(990, .25, 'square', .12, 0, .1); }
 }
-function hrGateLabel(t, g) { // the HUD line: the gate you are going for
+function hrGateLabel(t, g) { // the HUD line: the green you are going for
   const tr = TRACKS[t.track], leg = tr.legs[t.leg], pre = tr.n > 1 ? `Hole ${leg.hole + 1} · ` : '';
-  return pre + (g.finish ? (t.leg === tr.n - 1 ? 'FINISH ' : 'GREEN ') : `GATE ${t.next + 1}/${TT.gates.length - 1} `);
+  return pre + (t.leg === tr.n - 1 ? 'FINISH ' : 'GREEN ');
 }
-function hrSplitsText(track, splits) {
-  const tr = TRACKS[track]; let k = 0; return tr.legs.map(l => { const s = l.gates.map((_, i) => splits[k + i] != null ? `G${i + 1} ${chFmt(splits[k + i])}` : null).filter(Boolean); k += l.gates.length; return (tr.n > 1 ? `<b>Hole ${l.hole + 1}</b> ` : '') + s.join(' · '); }).join('<br>');
+function hrSplitsText(track, splits) { // one split per hole
+  const tr = TRACKS[track]; return tr.legs.map((l, i) => splits[i] != null ? `${tr.n > 1 ? `<b>Hole ${l.hole + 1}</b> ` : ''}${i === tr.n - 1 ? 'FINISH' : 'GREEN'} ${chFmt(splits[i])}` : null).filter(Boolean).join('<br>');
+}
+/* Where the arrow points. The leg's fairway points are hidden route points: never checkpoints, only a silent guide. The arrow aims at the green gate when a straight run to it is dry and clear;
+   otherwise at the farthest hidden point ahead that is, so The Leap's inlet or a pond in the fairway is steered round. */
+function hrNavTarget(t, g) {
+  const T = NAV.tgt = NAV.tgt && NAV.tgt.run === t ? NAV.tgt : { run: t, leg: -1, k: 0, at: -1e9, x: g.x, z: g.z };
+  if (T.leg !== t.leg) { T.leg = t.leg; T.k = 0; T.at = -1e9; }
+  const now = performance.now(); if (now - T.at < 250) return T; T.at = now;
+  const pts = [...ttLeg(t).gates.slice(0, -1), [g.x, g.z]], c = [cart.pos.x, cart.pos.z];
+  while (T.k < pts.length - 1 && hrDist(c, pts[T.k]) < 16) T.k++; // passed that point
+  let pick = null; for (let i = pts.length - 1; i >= T.k && !pick; i--) if (hrDry(c, pts[i])) pick = pts[i];
+  if (!pick) pick = pts[T.k]; T.x = pick[0]; T.z = pick[1]; return T;
 }
 
 /* ---------------- Menus ---------------- */

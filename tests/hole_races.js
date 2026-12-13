@@ -73,7 +73,12 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
     f = await fits('#ttSheet .panel'); check(f.inside && !f.hscroll, 'the 3-hole menu still fits');
     if (!text) {
       await p.evaluate(() => document.getElementById('hrStart').click()); await p.waitForFunction(() => G.state === 'drive' && TT.run, null, { timeout: 30000 });
-      check(await p.evaluate(() => TT.run.track === 'park-2-3' && TRACKS['park-2-3'].legs.length === 3 && H.hrKey === 'park:2' && !!HR.guide), 'Start: a 3-hole race on hole 3 with the light guide');
+      check(await p.evaluate(() => TT.run.track === 'park-2-3' && TRACKS['park-2-3'].legs.length === 3 && H.hrKey === 'park:2'), 'Start: a 3-hole race on hole 3');
+      await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; }); await p.waitForTimeout(700);
+      const gm = await p.evaluate(() => { const leg = hrLeg('park', 2), g = TT.gates[0]; return { n: TT.gates.length, kids: TT.group.children.length, onGreen: Math.hypot(g.x - leg.green[0], g.z - leg.green[1]) < 1, guide: HR.guide, line: NAV.line.count, hidden: leg.gates.length - 1 }; });
+      check(gm.n === 1 && gm.kids === 1 && gm.onGreen, 'a race draws exactly one gate per leg, and it is on the green (' + gm.hidden + ' hidden route points are not gates)');
+      check(gm.guide === null && gm.line === 0, 'no light guide and no ground trail between the tee and the green gate');
+      check(await p.evaluate(() => { const T = hrNavTarget(TT.run, TT.gates[0]); return Number.isFinite(T.x) && Number.isFinite(T.z); }) && await p.evaluate(() => !!NAV.arrow && NAV.arrow.visible), 'the direction arrow stays');
       // finish hole 3: the fade card, the clock waits, then hole 4
       await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; });
       await p.evaluate(() => { while (TT.run && !TT.run.trans) { const g = TT.gates[TT.run.next]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; ttTick(.02, false); } });
@@ -81,8 +86,8 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
       check(tr.clock && tr.card && /Hole 3 done/.test(tr.text) && /Next tee: Hole 4/.test(tr.text) && tr.key === 'park:2', 'hole 3 done: the card names the next tee, the clock waits, the ground is still hole 3 until the screen is dark');
       await p.evaluate(() => { for (let i = 0; i < 60 && TT.run.trans; i++) hrTransTick(.05); });
       const nx = await p.evaluate(() => ({ leg: TT.run.leg, key: H.hrKey, trans: !!TT.run.trans, next: TT.run.next, card: document.getElementById('hrTrans').classList.contains('on'), atTee: Math.hypot(cart.pos.x - TRACKS['park-2-3'].legs[1].tee[0], cart.pos.z - TRACKS['park-2-3'].legs[1].tee[1]) < 15, splits: TT.run.splits.length, gates: TT.gates.length }));
-      check(nx.leg === 1 && nx.key === 'park:3' && !nx.trans && nx.next === 0 && !nx.card && nx.atTee && nx.splits > 0, 'then hole 4: new ground, the cart on hole 4\'s tee, the splits carried on');
-      check(await p.evaluate(() => /Hole 4 · GATE 1\//.test(document.querySelector('#chTT .gt').textContent) || /Hole 4/.test(document.querySelector('#chTT .gt').textContent)), 'the HUD line names the hole');
+      check(nx.leg === 1 && nx.key === 'park:3' && !nx.trans && nx.next === 0 && !nx.card && nx.atTee && nx.splits === 1 && nx.gates === 1, 'then hole 4: new ground, the cart on hole 4\'s tee, one split so far, one gate');
+      check(await p.evaluate(() => /^Hole 4 · GREEN /.test(document.querySelector('#chTT .gt').textContent)), 'the HUD line names the hole and says GREEN');
       await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(500);
     }
     // Free drive: starts at once on a hole with the light guide and no timer; Menu > Change hole picks another
@@ -98,6 +103,15 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
     await p.close();
   }
 
+  // ---- 2c. an old best with per-gate splits is still a valid total; the new run neither crashes nor compares nonsense
+  console.log('old bests');
+  p = await mk({ width: 1280, height: 720 }, () => { try { localStorage.setItem('ccg-chal', JSON.stringify({ tt: { 'park-0-1': [{ t: 90, name: 'Old', date: '2025-01-01', splits: [10, 20, 30, 40, 90] }] } })); } catch (e) {} });
+  await p.evaluate(() => { const c = document.getElementById('pickChaos'); if (c && c.offsetParent) c.click(); startDrive({ course: 'park', hole: 0 }); }); await p.waitForTimeout(1500);
+  const ob = await p.evaluate(() => { ttStart('park-0-1'); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const sp = TT.run.bestSplits, bt = TT.run.best && TT.run.best.t; const g = TT.gates[0]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; ttTick(.02, false); return { sp, bt, done: !TT.run, delta: null }; });
+  check(ob.sp === null && ob.bt === 90 && ob.done, 'an old best (per-gate splits) stays a valid total; no split comparison, the run finishes');
+  check(await p.evaluate(() => { chFinishClose(); const el = document.getElementById('chFinish'); return true; }) && (await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open') || document.getElementById('chFinish').classList.contains('open'))), 'and its finish screen opens');
+  await p.close();
+
   // ---- 3. scripted drives: every race finishes (steering with the keys through the real cart physics)
   console.log('scripted drives');
   p = await mk({ width: 1280, height: 720 });
@@ -109,7 +123,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
       const tick = () => { for (let k = 0; k < 90; k++) {
         if (!TT.run) { for (const kk of ['KeyW', 'KeyA', 'KeyD']) keys[kk] = false; return res({ ok: true, t: run.t, steps }); }
         if (TT.run.trans) transSteps++;
-        const g = TT.gates[TT.run.next]; if (g && !TT.run.trans) { const rel = wrap(Math.atan2(g.x - cart.pos.x, g.z - cart.pos.z) - cart.h); keys.KeyW = true; keys.KeyD = rel < -.06; keys.KeyA = rel > .06; } else { keys.KeyW = keys.KeyA = keys.KeyD = false; }
+        const g = TT.gates[TT.run.next]; if (g && !TT.run.trans) { const T = hrNavTarget(TT.run, g), rel = wrap(Math.atan2(T.x - cart.pos.x, T.z - cart.pos.z) - cart.h); keys.KeyW = true; keys.KeyD = rel < -.06; keys.KeyA = rel > .06; } else { keys.KeyW = keys.KeyA = keys.KeyD = false; }
         // a tree or a bunker can pin the cart: nudge it on the line (a player would reverse out), and say so
         const mv = last ? Math.hypot(cart.pos.x - last.x, cart.pos.z - last.z) : 9; last = { x: cart.pos.x, z: cart.pos.z }; still = mv < .02 && !TT.run.trans ? still + 1 : 0;
         if (still > 90 && g) { cart.pos.x += (g.x - cart.pos.x) * .05; cart.pos.z += (g.z - cart.pos.z) * .05; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
