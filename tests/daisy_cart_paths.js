@@ -59,6 +59,7 @@ const SIM = () => {
             return { f, a, lv, ride }; }, [type, p]);
           const key = type + ':' + where; const tag = `${course} hole ${h + 1} ${where} (${type})`;
           const on = r.f.ballSurf === 'green' || r.f.ballSurf === 'tee';
+          if (r.f.ballSurf === 'water' || r.f.ballSurf === 'ob') continue; // (the middle of a coastal hole can be open sea: nobody's ball is there)
           (agg[key] = agg[key] || []).push({ tag, r, on });
         }
       }
@@ -67,7 +68,7 @@ const SIM = () => {
     const collect = (pred) => Object.values(agg).flat().filter(pred);
     const near = collect(x => x.tag.endsWith('(order)') || x.tag.endsWith('(good)'));
     const total = near.length;
-    const tooFar = near.filter(x => x.r.f.spawnD > 22); ok(total > 100 && !tooFar.length, `${total} order and good-shot visits (both courses, every hole, tee / mid-fairway / near the green / on the green): she spawns at most 22 yd away (max ${Math.max(...near.map(x => x.r.f.spawnD)).toFixed(1)} yd, mean ${(near.reduce((s, x) => s + x.r.f.spawnD, 0) / total).toFixed(1)})`, tooFar.slice(0, 3).map(x => [x.tag, x.r.f]));
+    const tooFar = near.filter(x => x.r.f.spawnD > 22); ok(total > 60 && !tooFar.length, `${total} order and good-shot visits (both courses, every hole, tee / mid-fairway / near the green / on the green): she spawns at most 22 yd away (max ${Math.max(...near.map(x => x.r.f.spawnD)).toFixed(1)} yd, mean ${(near.reduce((s, x) => s + x.r.f.spawnD, 0) / total).toFixed(1)})`, tooFar.slice(0, 3).map(x => [x.tag, x.r.f]));
     const spawnGT = collect(x => ['green', 'tee', 'water', 'ob'].includes(x.r.f.spawnSurf)); ok(!spawnGT.length, `all ${Object.values(agg).flat().length} visits (chase too): the spawn is never on a green, a tee box, water or out of bounds`, spawnGT.slice(0, 4).map(x => [x.tag, x.r.f.spawnSurf]));
     const stopGT = collect(x => ['green', 'tee', 'water', 'ob'].includes(x.r.f.stopSurf)); ok(!stopGT.length, 'her stop spot is never on a green, a tee box, water or out of bounds (also when you stand on one)', stopGT.slice(0, 4).map(x => [x.tag, x.r.f.stopSurf]));
     const slow = near.filter(x => !(x.r.a.t != null && x.r.a.t <= 5)); if (slow.length) console.log('SLOW ' + JSON.stringify(slow.slice(0, 8).map(x => [x.tag, x.r.f.spawnD, x.r.a.stuck]))); const times = near.map(x => x.r.a.t).filter(t => t != null); ok(!slow.length, `she is at her stop in 5 s or less every time (arrival ${Math.min(...times).toFixed(1)}-${Math.max(...times).toFixed(1)} s, mean ${(times.reduce((s, t) => s + t, 0) / times.length).toFixed(1)} s)`, slow.slice(0, 4).map(x => [x.tag, x.r.a]));
