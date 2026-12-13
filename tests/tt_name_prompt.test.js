@@ -17,10 +17,11 @@ async function run(name, opts) {
     return r.abort(); });
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
+  await p.evaluate(() => { const c = document.getElementById('pickChaos'); if (c && c.offsetParent) c.click(); }); // the first-launch content choice would otherwise sit over the title and swallow Enter and Esc
   await p.evaluate(() => { CHS.name = ''; CHS.tt = {}; chSave(); document.getElementById('driveBtn').click(); }); await p.waitForTimeout(2500);
   const open = sel => p.evaluate(s => document.getElementById(s).classList.contains('open'), sel);
   // start a trial and drive through the gates; `gates` = how many to cross (default all). Returns after the frames have run.
-  const trial = async gates => { await p.evaluate(() => { chFinishClose(); if (CH.promptCancel) CH.promptCancel(); ttStart('fairway'); if (CH.hold === 'fly') chFlyEnd(); if (TT.run) TT.run.count = 0; }); // skip the flyover and the 3-2-1: the page renders slowly in software GL
+  const trial = async gates => { await p.evaluate(() => { chFinishClose(); if (CH.promptCancel) CH.promptCancel(); ttStart('park-0-1'); if (CH.hold === 'fly') chFlyEnd(); if (TT.run) TT.run.count = 0; }); // skip the flyover and the 3-2-1: the page renders slowly in software GL
     await p.waitForFunction(() => TT.run && TT.run.count <= 0, null, { timeout: 15000 });
     const n = await p.evaluate(() => TT.gates.length); const want = gates == null ? n : gates;
     for (let i = 0; i < want; i++) { await p.evaluate(i => { const g = TT.gates[i]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; }, i); await p.waitForFunction(i => !TT.run || TT.run.next > i, i, { timeout: 8000 }); } };
@@ -47,12 +48,12 @@ async function run(name, opts) {
   check(after.val === 'wasdm' && after.muted === before.muted, 'typing W A S D M goes into the field and does not drive or mute');
   await p.fill('#chPromptName', 'Cassidy'); await p.click('#chPromptOk'); await p.waitForTimeout(400); s = await state();
   check(!s.prompt && s.card && s.name === 'Cassidy', 'a clean name is saved and the results card opens');
-  check(await p.evaluate(() => chBoard('fairway').some(e => e.name === 'Cassidy')), 'the run is on the local board under that name');
+  check(await p.evaluate(() => chBoard('park-0-1').some(e => e.name === 'Cassidy')), 'the run is on the local board under that name');
   // 3. prefilled saved name: one tap
   await trial(); await p.waitForTimeout(300);
   check(await p.evaluate(() => document.getElementById('chPromptName').value === 'Cassidy'), 'the saved name is prefilled');
   await p.click('#chPromptOk'); await p.waitForTimeout(400); s = await state(); check(!s.prompt && s.card, 'one tap on Submit with the prefilled name');
-  check(await p.evaluate(() => chBoard('fairway').filter(e => e.name === 'Cassidy').length >= 2), 'the second run was added under the saved name');
+  check(await p.evaluate(() => chBoard('park-0-1').filter(e => e.name === 'Cassidy').length >= 2), 'the second run was added under the saved name');
   // 4. Skip: no name change, results card still opens
   await p.evaluate(() => { CHS.name = 'Cassidy'; }); await trial(); await p.waitForTimeout(300);
   await p.fill('#chPromptName', 'Zed Zed'); await p.click('#chPromptSkip'); await p.waitForTimeout(300); s = await state();
@@ -63,7 +64,7 @@ async function run(name, opts) {
   await trial(); await p.waitForTimeout(300); await p.fill('#chPromptName', 'Dana'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); s = await state();
   check(!s.prompt && s.card && s.name === 'Dana', 'Enter submits');
   // 6. no board to reach (offline and outside the local top 10): not asked
-  await p.evaluate(() => { chBoard('fairway').length = 0; for (let i = 0; i < 10; i++) chBoard('fairway').push({ t: 1 + i * .01, name: 'Fast' + i, date: '2020-01-01', splits: [1] }); });
+  await p.evaluate(() => { chBoard('park-0-1').length = 0; for (let i = 0; i < 10; i++) chBoard('park-0-1').push({ t: 1 + i * .01, name: 'Fast' + i, date: '2020-01-01', splits: [1] }); });
   await trial(); await p.waitForTimeout(300); s = await state(); check(!s.prompt && s.card, 'offline and not in the local top 10: no prompt, the results card opens');
   check(!errors.length, 'no JS errors' + (errors.length ? ': ' + errors[0] : ''));
   await b.close();

@@ -25,6 +25,7 @@ scope, so code in one file can use anything declared in another. `index.html` lo
 | `ui.js` | Scorecard, keyboard/mouse/touch input, HUD |
 | `flight.js` | Cart flight: boost past 120 mph in Free Drive and the cart unfolds wings and flies (arcade flight, landing, soft world edge); drive.js calls `flightUpdate()` |
 | `challenges.js` | Free Drive progression: challenges that unlock a radio, horns, nitro, paints, a rod and a crash replay, the gate time trial with ghost and leaderboard (shared via the artifact db, local fallback), and the Goals panel |
+| `holeraces.js` | Hole-to-hole Time Trial races and the cleaner Free drive: every path is built from the hole data (tee, fairway line, green), 1 to 3 consecutive holes per race, the race menu, the Free drive hole picker and the light tee-to-green guides. `hrCourses()` is the only place that knows how the courses are listed |
 | `eject.js` | Free Drive crashes at 60 mph or more: passengers and the camera are thrown out, tumble as a simple ragdoll, get up and rejoin the cart |
 | `damage.js` | Optional damage mode: dents, injuries, yelps, smoke and stars |
 | `range.js` | Difficulty levels (`DIFFS`), the shot tracer and the driving range (`startRange()`) |
