@@ -1,0 +1,10 @@
+1280x720 {"box47":65,"ctrl90":0,"ctrlWorstFrame":0,"d47to43":0,"box43":65,"tightenWorstFrame":0.01810112847222222,"tightenTotal":0.1124685329861111,"box35":30,"widen":65} 
+PASS 1280x720: the cart moving 47 to 43 yd from the camera changes 0.00% of the frame; the same time passing with no cart move changes 0.00% (must stay within 0.3% of that)
+FAIL 1280x720: while the box tightens (cart at 35 yd) no single frame changes more than 1.81% (ordinary frame-to-frame change 0.00%; must stay within 0.8% of that: a gradual morph over about 0.8 s, where the old sudden swap changed about 2% in one frame)
+PASS 1280x720: the box is wide at 43 yd (hysteresis), tight at 35 yd, wide again at 55 yd
+390x844 {"box47":65,"ctrl90":0,"ctrlWorstFrame":0,"d47to43":0,"box43":65,"tightenWorstFrame":0.0030661105962310783,"tightenTotal":0.009341210997837504,"box35":30,"widen":65} 
+PASS 390x844: the cart moving 47 to 43 yd from the camera changes 0.00% of the frame; the same time passing with no cart move changes 0.00% (must stay within 0.3% of that)
+PASS 390x844: while the box tightens (cart at 35 yd) no single frame changes more than 0.31% (ordinary frame-to-frame change 0.00%; must stay within 0.8% of that: a gradual morph over about 0.8 s, where the old sudden swap changed about 2% in one frame)
+PASS 390x844: the box is wide at 43 yd (hysteresis), tight at 35 yd, wide again at 55 yd
+1 FAILED
+exit 1
