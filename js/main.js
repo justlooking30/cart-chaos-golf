@@ -17,11 +17,39 @@ const GFX = { lost: false, lostCount: 0, restoredCount: 0, msg: null };
     GFX.lost = false; GFX.restoredCount++; m.hidden = true; clock.getDelta(); // no time jump after the pause
   }, false);
 }
-function frame() {
+/* Low and Lowest draw at most 30 frames a second (saves battery and heat on phones). frameDue(now) says whether a frame should be drawn at this requestAnimationFrame time;
+   it keeps a steady 30 even when the display runs at 60 or 120 Hz, and skipped frames keep the clock running, so no game time is lost.
+   The physics step is fixed whatever the frame rate: the ball's flight runs in 1/60 s ticks (flightTicks), and the cart and the chase are split into steps of about 1/60 s (physSub). */
+const FPSCAP = { on: !!LOWQ, hz: 30, last: -1e9, drawn: 0 };
+function frameDue(now) {
+  if (!FPSCAP.on) return true;
+  const gap = 1000 / FPSCAP.hz;
+  if (now - FPSCAP.last < gap - 3) return false; // (3 ms of slack, so a 60 Hz display still lands on every second vsync)
+  FPSCAP.last = FPSCAP.last > 0 && now - FPSCAP.last < gap * 2 ? FPSCAP.last + gap : now; FPSCAP.drawn++; return true;
+}
+const PHYS_DT = 1 / 60;
+function physSub(dt, fn) { // run fn in equal steps of about 1/60 s (only when the cap is on and a frame is long, so High is unchanged)
+  const n = FPSCAP.on ? Math.min(6, Math.max(1, Math.round(dt / PHYS_DT))) : 1;
+  for (let i = 0; i < n; i++) fn(dt / n);
+}
+function flightTicks(dt) { // the ball's flight in fixed 1/60 s ticks of 4 sub-steps (20 when fast-forwarding), whatever the frame rate
+  G.flAcc = Math.min((G.flAcc || 0) + dt, .25); const per = G.ff ? 20 : 4; let n = 0;
+  while (G.flAcc >= PHYS_DT - 1e-9 && n++ < 15 && G.state === 'flight') { G.flAcc -= PHYS_DT; for (let i = 0; i < per && G.state === 'flight'; i++) stepBall(PHYS_DT * 1.3 / 4); }
+  return n;
+}
+function frame(now) {
+  if (!frameDue(now === undefined ? performance.now() : now)) { requestAnimationFrame(frame); return; }
   if (GFX.lost || renderer.getContext().isContextLost()) { requestAnimationFrame(frame); return; } // paused while the GPU context is gone (isContextLost() is true a moment before the async 'webglcontextlost' event)
   // one bad frame must never end the loop: an exception here would freeze the game for good, so the next frame is always queued
   try { frameStep(); } catch (e) { if (!frame.err) frame.err = 0; if (frame.err++ < 5) console.error('frame', e); }
   requestAnimationFrame(frame);
+}
+/* The walk from the ball to the next shot (G.tween): an eased glide with a lift in the middle. Reduce motion: no lift. Returns the progress, 0..1. */
+function walkCamStep(dt) {
+  const w = G.tween; w.t += dt; const k = clamp(w.t / w.dur, 0, 1), e = k * k * (3 - 2 * k);
+  cam.pos.lerpVectors(w.from.pos, w.to.pos, e); cam.pos.y += calmLift(Math.sin(e * Math.PI) * 3);
+  cam.yaw = w.from.yaw + wrap(w.to.yaw - w.from.yaw) * e; cam.pitch = lerp(w.from.pitch, w.to.pitch, e); cam.roll = lerp(w.from.roll, 0, e);
+  return k;
 }
 function frameStep() {
   const dt = Math.min(clock.getDelta(), .1);
@@ -45,17 +73,14 @@ function frameStep() {
     const a = aimCamFor(G.ball, G.aimYaw); cam.pos.lerp(a.pos, Math.min(1, dt * 10)); cam.yaw = lerpAngle(cam.yaw, a.yaw, dt * 10); cam.pitch = lerp(cam.pitch, a.pitch, dt * 6); cam.roll = 0;
   } else if (G.state === 'flight') {
     G.flightT = (G.flightT || 0) + dt; // real seconds in the air: a tap or Space fast-forwards after 1 s (same physics, 5x the steps per frame)
-    const steps = G.ff ? 20 : 4; for (let i = 0; i < steps && G.state === 'flight'; i++) stepBall(dt * 1.3 / 4);
+    flightTicks(dt);
     if (G.state === 'flight') flightCam(dt);
   } else if (G.state === 'cart') {
-    updateGoodEncounter(dt);
+    physSub(dt, updateGoodEncounter);
   } else if (G.state === 'chase') {
-    updateChase(dt);
+    physSub(dt, updateChase);
   } else if (G.state === 'walk') {
-    const w = G.tween; w.t += dt; const k = clamp(w.t / w.dur, 0, 1); const e = k * k * (3 - 2 * k);
-    cam.pos.lerpVectors(w.from.pos, w.to.pos, e); cam.pos.y += Math.sin(e * Math.PI) * 3;
-    cam.yaw = w.from.yaw + wrap(w.to.yaw - w.from.yaw) * e; cam.pitch = lerp(w.from.pitch, w.to.pitch, e); cam.roll = lerp(w.from.roll, 0, e);
-    if (k >= 1) enterAim();
+    if (walkCamStep(dt) >= 1) enterAim();
   } else if (G.state === 'wait') {
     G.waitT -= dt; lookAtSmooth(H.pinV.clone().setY(H.pinV.y + 1), dt, 2); if (G.waitT <= 0) { G.state = 'idle'; G.afterWait(); }
   } else if (G.state === 'rwait') {
@@ -63,9 +88,9 @@ function frameStep() {
   } else if (G.state === 'paul') {
     updatePaul(dt);
   } else if (G.state === 'drive') {
-    updateDrive(dt);
+    physSub(dt, updateDrive);
   } else if (G.state === 'title') {
-    const ct = typeof ENT !== 'undefined' && ENT.camT != null ? ENT.camT : t; // Daisy's entrance (js/entrance.js) holds the camera still while she is parked
+    const ct = reduceMotion() ? 0 : typeof ENT !== 'undefined' && ENT.camT != null ? ENT.camT : t; // reduce motion: the title camera does not sweep // Daisy's entrance (js/entrance.js) holds the camera still while she is parked
     if (!clubTitleCam(ct)) { cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12; } // (Cliffside's first hole shows its clubhouse from in front of the tee)
   }
 
@@ -100,8 +125,8 @@ function frameStep() {
   skyU.time.value = t; skyDome.position.copy(cam.pos);
   mixFollow(dt);
   { // a gentle zoom while Daisy mixes a drink for you on the course
-    clubUpdate(); const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' ? 40 : 62);
-    if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 2.5)); camera.updateProjectionMatrix(); }
+    clubUpdate(); const fovT = G.fovOverride || (G.state === 'cart' && G.enc && G.enc.phase === 'mix' && !reduceMotion() ? 40 : 62);
+    if (Math.abs(camera.fov - fovT) > .02) { camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * calmRate(2.5))); camera.updateProjectionMatrix(); }
   }
   chTick(dt);
   siTick(dt); onlTick(dt);
@@ -165,12 +190,12 @@ function stateWatchdog(dt) {
 }
 syncResume(); // ui.js loads before range.js (DIFFS), so the title's Resume button is set here
 /* Auto quality: if the first few seconds on the title screen average under ~20 fps, remember Low for the next start and drop the pixel ratio now. */
-if (QUALITY === 'auto' && !LOWQ) {
+if (QUALITY === 'auto' && !LOWEST) { // (a first slow start drops to Low; a slow start on Low drops to Lowest)
   const qw = { n: 0, sum: 0, last: 0 };
   const watch = now => {
     if (qw.last && G.state === 'title') { qw.sum += now - qw.last; qw.n++; } qw.last = now;
     if (qw.n < 90) { if (now < 15000) requestAnimationFrame(watch); return; }
-    if (qw.sum / qw.n > 50) { try { localStorage.setItem('ccg-autolow', '1'); } catch (e) {} renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); }
+    if (qw.sum / qw.n > 50) { try { localStorage.setItem('ccg-autolow', LOWQ ? '2' : '1'); } catch (e) {} renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight); FPSCAP.on = true; }
   };
   setTimeout(() => requestAnimationFrame(watch), 2000);
 }
@@ -178,4 +203,4 @@ loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
 requestAnimationFrame(frame);
 setTimeout(() => LOAD.start(), 0); // reveal the title now; fetch the cart, Daisy and her voice in the background
 // debug/test hook
-window.__golf = { GFX, G, cart, player, keys, caddy: CADDY, caddySet, hit, swingPress, cam, scene, renderer, W, WLV, worldUpdate, endlessLand };
+window.__golf = { FPSCAP, GFX, G, cart, player, keys, caddy: CADDY, caddySet, hit, swingPress, cam, scene, renderer, W, WLV, worldUpdate, endlessLand };

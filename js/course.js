@@ -323,7 +323,10 @@ function buildTrees() {
   const card = (pos, out, size, shade, kind, tint) => leaves.push({ pos, out, size, shade, kind, tint, spin: r() * 6.28 });
   const stump = (base, t, lean) => trunks.push({ p: base.clone().setY(t.y - .3), q: new THREE.Quaternion().setFromUnitVectors(up, lean), s: [t.tr * 1.55, t.h * .05 + .3, t.tr * 1.55] }); // a flared foot, so the trunk widens into the ground
   const leafLow = o => { dummy.position.copy(o.pos); dummy.scale.setScalar(o.size); dummy.lookAt(tmp.copy(o.pos).add(o.out)); dummy.rotateZ(o.spin); dummy.updateMatrix(); const e = dummy.matrix.elements; return e[13] - .5 * (Math.abs(e[1]) + Math.abs(e[5])); }; // lowest corner of a leaf card, placed the same way as below
+  H.treesDrawn = 0; let skip = 0;
   for (const t of [...trees, ...H.farTrees]) {
+    if (LOWEST && !t.solid && !t.cover && !t.invisible && (skip++ % 3)) continue; // Lowest: draw only a third of the trees; every one stays in `trees`, so its collision is unchanged
+    H.treesDrawn++;
     const far = !!t.far, base = new V3(t.x, t.y, t.z), lean = t.cypress ? new V3(-.45 - r() * .25, 1, (r() - .5) * .3).normalize() : new V3((r() - .5) * .4, 1, (r() - .5) * .4).normalize();
     if (t.pine) {
       const trunkTop = base.clone().addScaledVector(lean, t.h * .95);
@@ -426,7 +429,7 @@ grassMat.onBeforeCompile = sh => { // static blades, lit like leaves: dark at th
     reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.55, .62, .16) * tr * vGh * .55; }`);
   sh.uniforms.gSunDir = grassSunView;
 };
-const GRASS_R = LOWQ ? 24 : 36, GCELL = LOWQ ? .8 : .5, NEAR_R = LOWQ ? 6.5 : 8, NEAR_CELL = LOWQ ? .3 : .2;
+const GRASS_R = LOWEST ? 14 : LOWQ ? 24 : 36, GCELL = LOWEST ? 1.1 : LOWQ ? .8 : .5, NEAR_R = LOWEST ? 4 : LOWQ ? 6.5 : 8, NEAR_CELL = LOWEST ? .5 : LOWQ ? .3 : .2;
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
 function makeGrassLayer(R, cell, salt) {
   const N = Math.ceil(R * 2 / cell), count = N * N, mesh = new THREE.InstancedMesh(bladeGeo, grassMat, count);
@@ -589,7 +592,7 @@ function loadHole(i, opts = {}) {
   }
   for (const t of cliffCover()) trees.push(t); // clumps of windswept cypress to duck behind in a chase (cliffside.js, hole option cover)
   H.farTrees = []; // a forest out to the horizon (scenery only)
-  for (let n = 0; n < (LOWQ ? 160 : 340); n++) {
+  for (let n = 0; n < (LOWEST ? 60 : LOWQ ? 160 : 340); n++) {
     const side = Math.floor(r() * 4), u = r(), depth = 10 + r() * 140; let x, z;
     if (side === 0) { x = minX - depth; z = minZ - 150 + u * (H.b.Hh + 300); } else if (side === 1) { x = maxX + depth; z = minZ - 150 + u * (H.b.Hh + 300); }
     else if (side === 2) { z = maxZ + depth; x = minX + u * H.b.W; } else { z = minZ - depth; x = minX + u * H.b.W; }

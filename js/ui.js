@@ -241,6 +241,11 @@ document.querySelectorAll('.qBtn').forEach(b => {
   const on = b.dataset.q === QUALITY; b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
   b.onclick = () => { if (b.dataset.q === QUALITY) return; try { localStorage.setItem('ccg-quality', b.dataset.q); localStorage.removeItem('ccg-autolow'); } catch (e) {} location.reload(); };
 });
+document.querySelectorAll('.rmBtn').forEach(b => { // Reduce motion: Auto follows the OS, On / Off override it (read live by reduceMotion(), so no reload)
+  const sync = () => { const m = motionPref(); document.querySelectorAll('.rmBtn').forEach(x => { const on = x.dataset.rm === m; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); };
+  b.onclick = () => { try { if (b.dataset.rm === 'auto') localStorage.removeItem('ccg-motion'); else localStorage.setItem('ccg-motion', b.dataset.rm); } catch (e) {} sync(); };
+  sync();
+});
 addEventListener('keydown', e => { if (e.target && e.target.id === 'voiceSel') e.stopPropagation(); }, true);
 
 // touch controls

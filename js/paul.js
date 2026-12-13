@@ -692,12 +692,12 @@ function paulCamFor(ball, yaw) { // three-quarter view from in front of him, so 
 function updatePaul(dt) { // the camera work and phase changes while it is Paul's turn (his animation runs in paulFrame)
   PAUL.t += dt;
   if (PAUL.phase === 'cam') {
-    const k = clamp(PAUL.t / 1.5, 0, 1), e = k * k * (3 - 2 * k), a = PAUL.camFrom, b = PAUL.camTo;
-    cam.pos.lerpVectors(a.pos, b.pos, e); cam.pos.y += Math.sin(e * Math.PI) * 1.5; cam.yaw = a.yaw + wrap(b.yaw - a.yaw) * e; cam.pitch = lerp(a.pitch, b.pitch, e); cam.roll = lerp(a.roll, 0, e);
+    const k = clamp(PAUL.t / (reduceMotion() ? 3 : 1.5), 0, 1), e = k * k * (3 - 2 * k), a = PAUL.camFrom, b = PAUL.camTo;
+    cam.pos.lerpVectors(a.pos, b.pos, e); cam.pos.y += calmLift(Math.sin(e * Math.PI) * 1.5); cam.yaw = a.yaw + wrap(b.yaw - a.yaw) * e; cam.pitch = lerp(a.pitch, b.pitch, e); cam.roll = lerp(a.roll, 0, e);
     PAUL.off = Math.max(PAUL.STANCE, PAUL.off - dt * 1.35);
     if (k >= 1 && PAUL.off <= PAUL.STANCE + .001 && PAUL.t > 1.7) { PAUL.phase = 'swing'; PAUL.swingT = 0; }
   } else if (PAUL.phase === 'swing') {
-    cam.pos.lerp(PAUL.camTo.pos, Math.min(1, dt * 3)); cam.yaw = lerpAngle(cam.yaw, PAUL.camTo.yaw, dt * 3); cam.pitch = lerp(cam.pitch, PAUL.camTo.pitch, dt * 3);
+    { const q = calmRate(3); cam.pos.lerp(PAUL.camTo.pos, Math.min(1, dt * q)); cam.yaw = lerpAngle(cam.yaw, PAUL.camTo.yaw, dt * q); cam.pitch = lerp(cam.pitch, PAUL.camTo.pitch, dt * q); }
   } else if (PAUL.phase === 'ro') {
     paulRunoverUpdate(dt);
   } else if (PAUL.phase === 'after') {
