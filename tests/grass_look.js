@@ -14,10 +14,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         for (let i = 0; i < L.count; i++) { L.mesh.getMatrixAt(i, m); m.decompose(p, q, sc); if (sc.y < 1e-4) continue; tally.all++;
           const s = surfAt(p.x, p.z), tall = sc.y * 1.3 > .05; // 1.3 = the tallest stem in the blade mesh
           if (s === 'green') { tally.green++; if (tall) tally.tallGreen++; } else if (s === 'tee') { tally.tee++; if (sc.y * 1.3 > .1) tally.tallTee++; } else if (s === 'rough') tally.rough++; } }
-      // the green's edge in the colour texture must blend: no two neighbouring texels may differ by more than a limit across the fringe
-      const T = H.texData; const steps = []; for (let a = 0; a < 6.28; a += .1) for (let d = g[2] - 1; d < g[2] + 6; d += .25) { const px = x => Math.floor((x - H.b.minX) * T.s), pz = z => Math.floor((z - H.b.minZ) * T.s);
-        const at = (r) => { const k = (pz(g[1] + Math.sin(a) * r) * T.w + px(g[0] + Math.cos(a) * r)) * 4; return [T.data[k], T.data[k + 1], T.data[k + 2]]; }, A = at(d), B = at(d + .25); if (A[0] + A[1] + A[2] > 380 || B[0] + B[1] + B[2] > 380) continue; /* sand is not turf: bunkers are meant to be crisp */ steps.push(Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) + Math.abs(A[2] - B[2])); }
-      steps.sort((a, b) => a - b); const worst = steps[Math.floor(steps.length * .97)]; // (the 97th percentile: a stray bunker lip or cart-path edge at the green is allowed, a hard ring is not)
+      // the green's surround in the colour texture: a collar 1-2 yd wide must read as its own shade, different from both the green and the fringe
+      const T = H.texData, col = r => { let c = [0, 0, 0], n = 0; for (let a = 0; a < 6.28; a += .1) { const k = (Math.floor((g[1] + Math.sin(a) * r - H.b.minZ) * T.s) * T.w + Math.floor((g[0] + Math.cos(a) * r - H.b.minX) * T.s)) * 4; if (T.data[k] + T.data[k + 1] + T.data[k + 2] > 380) continue; /* (sand) */ c[0] += T.data[k]; c[1] += T.data[k + 1]; c[2] += T.data[k + 2]; n++; } return c.map(v => v / n); };
+      const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]), cg = col(g[2] - 1), cc = col(g[2] + 1), cf = col(g[2] + 2.6);
+      const worst = Math.min(dist(cg, cc), dist(cc, cf));
       return { lowq: LOWQ, tally, worst, far: GL_FAR.count, near: GL_NEAR.count };
     });
     console.log(name, JSON.stringify(r), log.errors.length ? log.errors : '');
@@ -27,7 +27,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(r.far + r.near <= budget, `${name}: ${r.far + r.near} grass slots within the ${budget} budget`);
     ok(r.tally.all <= r.far + r.near, name + ': live blade clumps never exceed the slots');
     ok(r.tally.tallGreen === 0 && r.tally.tallTee === 0, name + ': greens and tees have no tall blades');
-    ok(r.worst < 60, `${name}: the fringe blends softly into the green (97th-percentile texel step ${r.worst})`);
+    ok(r.worst >= 20, `${name}: the collar is its own shade, distinct from the green and the fringe (smallest colour gap ${r.worst.toFixed(0)})`);
     await browser.close();
   }
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
