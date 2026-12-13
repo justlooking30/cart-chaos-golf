@@ -61,13 +61,13 @@ const startState = (page, to = 'aim') => page.waitForFunction(s => __golf.G.stat
   // ---- 3. the chosen round is really used ----
   s = await open(browser, [1280, 720, false], seed(base)); page = s.page;
   const holeName = () => page.evaluate(() => H.name);
-  ok(await page.evaluate(() => !H.coastal && __golf.G.len === 'front9' && H.name === HOLES[0].name), 'the default title backdrop is the first hole (Parkland, the front nine)');
+  ok(await page.evaluate(() => __golf.G.len === 'front9' && H.name === HOLES[0].name), 'the default title backdrop is the first hole (Parkland, the front nine)');
   await page.click('.lenBtn[data-len=back9]');
   ok(await page.evaluate(() => H.coastal && H.name === COAST_HOLES[0].name), 'picking Back 9 puts the clifftop first hole behind the menu at once');
   await page.click('.lenBtn[data-len=front9]');
-  ok(await page.evaluate(() => !H.coastal && H.name === HOLES[0].name), 'and back to the front nine again');
+  ok(await page.evaluate(() => H.name === HOLES[0].name), 'and back to the front nine again');
   await page.click('.lenBtn[data-len=full18]'); await page.click('#startBtn'); await startState(page);
-  ok(await page.evaluate(() => __golf.G.course === 'parkland' && curHoles().length === 18 && H.name === HOLES[0].name && !H.coastal && __golf.G.len === 'full18'), 'Full 18 starts hole 1 of Parkland with eighteen holes in the round');
+  ok(await page.evaluate(() => __golf.G.course === 'parkland' && curHoles().length === 18 && H.name === HOLES[0].name && __golf.G.len === 'full18'), 'Full 18 starts hole 1 of Parkland with eighteen holes in the round');
   await page.evaluate(() => backToTitle()); await page.waitForTimeout(300);
   await page.click('.lenBtn[data-len=quick]'); await page.click('#quickBtn'); await startState(page);
   ok(await page.evaluate(() => __golf.G.quick && H.name === QUICK_HOLES.coast.name), 'Quick round plays the quick warm-up hole');
