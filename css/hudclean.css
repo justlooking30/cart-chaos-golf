@@ -180,3 +180,9 @@ html body.driving #hcTL #driveHud.hcDim { opacity: .75; }
 @media (min-width: 700px) { html body.driving.touch #driveHud .dRow > div:first-child b { font-size: 36px; } html body.driving.touch #driveHud .dRow span { font-size: 15px; } }
 /* #81: while fishing the speed row is hidden, so the fishing panel must still start below the drink / Menu buttons */
 html body.driving.touch.fishing #driveHud #fishHud { margin-top: 52px; }
+
+/* Drinks menu in the compact touch layouts (landscape grid, portrait grid): the free price label is "On the house", much wider than "$7" was, so beside the name it squeezed the name
+   into a sliver that wrapped to four or five lines (rows grew from 44 to 117 px and the panel left a 390 px screen at XL text). Stack it: name on top, the label as a small line below. */
+html body.driving.touch #drinkMenu .drinkList button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
+html body.driving.touch #drinkMenu .drinkList button b { flex: none; max-width: 100%; }
+html body.driving.touch #drinkMenu .drinkList button .price { align-self: flex-start; font-size: calc(11.5px * var(--ts, 1)); line-height: 1.1; opacity: .9; }
