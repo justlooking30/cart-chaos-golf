@@ -1,6 +1,6 @@
 /* Online 1v1 (#167). window.claude does not exist under Playwright, so every page gets a fake runtime room (tests/lib_online_room.js) bridged through a Node-side bus.
    Covers: the entry is hidden without window.claude (and explained without the room), lobby (host, code, join, ready, settings follow the host, a third page is told the match is full),
-   Quick and Front 3 matches played with real shots to the final card on both pages with identical scores, turn order (farther plays, ties to the host), the replay ending at the reported spot,
+   Quick and Front 9 matches played with real shots to the final card on both pages with identical scores, turn order (farther plays, ties to the host), the replay ending at the reported spot,
    a chase seen as a caption on the other side, a dropped connection mid-hole (and an expired one) resyncing, a reload rejoining, hostile or malformed messages, Classic and Family,
    progression counting, and the four viewports (375x667, 390x844, 844x390, 1280x720).
    Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front9 caption drop reload reloadrace reloadrun hostile family rematch redteam layout   (none = all)   Needs Playwright; three.js is vendored. */
@@ -70,6 +70,8 @@ async function driveTo(ps, pre, maxMs = 240000) { // like driveUntil, but the co
   while (Date.now() - t0 < maxMs) { for (const p of ps) { if (await pre()) return true; await E(p, STEP); } await sleep(40); } // (checked before every single move, so no player plays the state away)
   return false;
 }
+// play a Front 9 match to its second hole (index 1), so the drop / reload below happens after hole 1, as a real match would meet it
+const toHole2 = async both => { const ok2 = await driveUntil(both, async () => E(both[0], () => ONL.M.hole >= 1 && ONL.M.phase === 'play'), 900000); if (!ok2) throw new Error('never reached hole 2'); return ok2; };
 const finalOn = p => E(p, () => !!document.getElementById('cardLeave') && !document.getElementById('card').classList.contains('hidden'));
 const bothFinal = async ps => (await Promise.all(ps.map(finalOn))).every(Boolean);
 const snapM = p => E(p, () => JSON.parse(JSON.stringify(ONL.M)));
@@ -228,8 +230,9 @@ async function family() {
 }
 
 async function drop() {
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front9' } }); const { host, guest, both } = m;
   await instrument(both); await E(host, () => { ONL.endMs = 1500; }); await E(guest, () => { ONL.endMs = 1500; });
+  await toHole2(both);
   // 1. the guest's connection drops silently while it shoots: its shot is lost on the way, and resent after the reconnect
   await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g'), 90000);
   bus.setDown(guest.id, true);
@@ -275,7 +278,8 @@ async function reloadrace() { // #196: the host reloads while the guest shoots: 
 }
 
 async function reloadrun() { // #196: the host reloads while the guest gets run over by Daisy (a Classic chase): the lost penalty stroke is sent again as the cue it was, not as the last real shot
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front9' } }); const { host, guest, both } = m;
+  await toHole2(both);
   await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
   await driveTo(both, async () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === onlMe() && ONL.M.phase === 'play' && ONL.M.st.g >= 1 && !!ONL.lastShot), 120000);
   await reloadKeepStorage(host.page); await waitF(host, () => window.__golf); await noRender(host.page, true);
@@ -292,7 +296,8 @@ async function reloadrun() { // #196: the host reloads while the guest gets run 
 }
 
 async function reload() {
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front9' } }); const { host, guest, both } = m;
+  await toHole2(both);
   await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
   await driveUntil(both, async () => E(guest, () => (G.state === 'aim' && G.meter.phase === 0) || G.state === 'onl'), 60000);
   const rejoin = async (p, label) => {
