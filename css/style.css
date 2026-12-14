@@ -457,3 +457,10 @@ table.sc.dense td:first-child { width: 42%; max-width: 0; overflow: hidden; text
   #card .panel:has(#cardLeave) > button:only-of-type { grid-column: 1 / -1; }
   #card .panel:has(#cardLeave) > button { margin-top: 6px; }
 }
+
+/* end-of-round wrap-up (js/wrapup.js): the score, the praise and the fairways / greens / putts row above the scorecard */
+.rwWrap { margin: 2px 0 6px; text-align: center; }
+.rwScore { font: 800 calc(34px * var(--ts, 1)) var(--display); line-height: 1.05; } .rwScore span { font-size: .6em; color: var(--gold); }
+.rwPraise { list-style: none; margin: 4px 0 0; padding: 0; font: 700 calc(15px * var(--ts, 1)) var(--display); color: var(--gold); } .rwPraise li { margin: 1px 0; }
+.rwStats { display: flex; justify-content: center; gap: 18px; margin-top: 6px; } .rwCell { display: flex; flex-direction: column; align-items: center; } .rwCell b { font: 800 calc(20px * var(--ts, 1)) var(--display); } .rwCell span { font-size: calc(12px * var(--ts, 1)); opacity: .8; }
+@media (max-height: 560px) { .rwWrap { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 0 0 3px; } .rwScore { font-size: calc(22px * var(--ts, 1)); } .rwPraise { margin: 0; font-size: calc(13px * var(--ts, 1)); } .rwPraise li:nth-child(n+2) { display: none; } .rwStats { display: none; } }

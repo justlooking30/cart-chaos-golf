@@ -23,7 +23,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
     ok(s2.hole === 1 && s2.scores[0] === 4, name + ': saved hole 2 with scores');
     await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf); // (a plain reload sometimes lost the save: see lib.js)
     const label = await page.$eval('#resumeBtn', b => ({ h: b.hidden, t: b.textContent }));
-    ok(!label.h && label.t === 'Resume round (Hole 2)', name + ': title offers "' + label.t + '"');
+    ok(!label.h && label.t === 'Continue hole 2', name + ': title offers "' + label.t + '"');
     const fit = await page.evaluate(() => { const p = document.querySelector('#title .tmain'), r = p.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight, scroll: p.scrollHeight > p.clientHeight + 1 }; });
     ok(fit.top >= -1 && fit.bottom <= fit.vh + 1 && !fit.scroll, name + ': title fits on one screen ' + JSON.stringify(fit));
     await shot(page, 'resume-title-' + w);

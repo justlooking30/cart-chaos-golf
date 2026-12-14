@@ -226,7 +226,7 @@
     <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">One very opinionated cart girl.</p></div>
     <div id="guidedOffer" hidden><button class="go" id="guidedGo" type="button">Play your first hole<small>One short hole with Daisy · about 2 minutes</small></button><button type="button" id="guidedSkipMenu" class="linkBtn">Skip to menu</button></div>
     <div class="tPrimary">
-      <button class="go" id="resumeBtn" type="button" hidden>Resume round</button>
+      <div id="resumeRow" hidden><button class="go" id="resumeBtn" type="button" hidden>Continue hole</button><button type="button" id="resumeDiscard" class="linkBtn" aria-label="Discard saved round" title="Discard the saved round">Discard</button></div>
       <button class="go" id="startBtn" type="button" title="Start a round with the choices under Round options: how many holes, your partner and the level."><span class="pName">Play</span><small class="pMode">Front 9 · Easy</small></button>
     </div>
     <div class="tTwo" role="group" aria-label="More choices">
@@ -235,7 +235,7 @@
     </div>
     <div class="tOptions" id="tOptions" role="group" aria-label="Round options" hidden>
       <div class="segRow"><span class="segLabel">Round</span><div class="seg" role="radiogroup" aria-label="Round length">
-        <button type="button" class="lenBtn" data-len="quick" role="radio" aria-checked="false" title="One short Warm-Up hole">Quick</button><button type="button" class="lenBtn on" data-len="front9" role="radio" aria-checked="true" title="Holes 1 to 9: the tree-lined Parkland holes">Front 9</button><button type="button" class="lenBtn" data-len="back9" role="radio" aria-checked="false" title="Holes 10 to 18: the clifftop holes over the ocean">Back 9</button><button type="button" class="lenBtn" data-len="full18" role="radio" aria-checked="false" title="All eighteen holes">Full 18</button></div></div>
+        <button type="button" class="lenBtn" data-len="quick" role="radio" aria-checked="false" title="One short Warm-Up hole">Quick<i class="timeHint" data-len="quick" hidden></i></button><button type="button" class="lenBtn on" data-len="front9" role="radio" aria-checked="true" title="Holes 1 to 9: the tree-lined Parkland holes">Front 9<i class="timeHint" data-len="front9" hidden></i></button><button type="button" class="lenBtn" data-len="back9" role="radio" aria-checked="false" title="Holes 10 to 18: the clifftop holes over the ocean">Back 9<i class="timeHint" data-len="back9" hidden></i></button><button type="button" class="lenBtn" data-len="full18" role="radio" aria-checked="false" title="All eighteen holes">Full 18<i class="timeHint" data-len="full18" hidden></i></button></div></div>
       <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
         <button type="button" class="partnerBtn on" data-partner="solo" role="radio" aria-checked="true" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" aria-checked="false" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
       <div class="segRow"><span class="segLabel">Level</span><div class="seg" role="radiogroup" aria-label="Difficulty">
@@ -306,6 +306,7 @@
 <script src="js/gardens.js"></script>
 <script src="js/caddy.js"></script>
 <script src="js/progress.js"></script>
+<script src="js/wrapup.js"></script>
 <script src="js/online.js"></script>
 <script src="js/family.js"></script>
 <script src="js/entrance.js"></script>

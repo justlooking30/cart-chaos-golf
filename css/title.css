@@ -59,3 +59,19 @@ html body #title .tOptions .seg button { min-height: 44px; }
   #title .tIcons { grid-area: icons; align-self: start; justify-content: flex-start; margin-top: 6px; flex-wrap: wrap; } #title .iconBtn { flex: 0 0 auto; min-height: 44px; min-width: 52px; }
   #guidedOffer { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Resume row ("Continue hole N" + discard) and the round buttons' time hints: both are one element each (#resumeRow, .timeHint), so a title redesign can move them as a unit */
+#title #resumeRow { display: flex; flex-direction: row; align-items: stretch; gap: 6px; margin: 0 0 6px; }
+#title #resumeRow #resumeBtn { flex: 1 1 auto; min-width: 0; margin: 0; }
+#title #resumeRow[hidden] { display: none; }
+#title #resumeRow .linkBtn { flex: 0 0 auto; align-self: center; min-height: 40px; padding: 0 10px; margin: 0; font-size: calc(13px * var(--ts, 1)); opacity: .85; white-space: nowrap; }
+#title #resumeBtn { background: var(--gold); color: #2b1300; }
+.seg button[data-hint]::after { content: attr(data-hint); display: block; font: 600 calc(10px * var(--ts, 1)) var(--body, sans-serif); line-height: 1; opacity: .75; margin-top: 1px; }
+.seg button { line-height: 1.1; }
+.seg button.lenBtn { padding-top: 3px; padding-bottom: 3px; }
+@media (orientation: landscape) and (max-height: 520px) { .seg button[data-hint]::after { display: none; } .seg button.lenBtn { padding-top: 0; padding-bottom: 0; } } /* short landscape phones: no room for a second line; the buttons keep the hint in their tooltip */
+/* with a saved round the Continue row takes a line: the tagline and the buttons' small print give that space back, so the title still fits one screen */
+html body #title .tmain.hasResume .tHead .sub { display: none; }
+html body #title .tmain.hasResume .tHead h1 { margin-bottom: 4px; }
+html body #title .tmain.hasResume #resumeRow { margin-bottom: 4px; }
+@media (orientation: landscape) and (max-height: 520px) { html body #title .tmain.hasResume #resumeRow { margin-bottom: 2px; } html body #title .tmain.hasResume #resumeBtn, html body #title .tmain.hasResume #resumeRow .linkBtn { min-height: 32px; padding-top: 0; padding-bottom: 0; } html body #title .tmain.hasResume #startBtn { min-height: 56px; } html body #title .tmain.hasResume .tTwo button.go { min-height: 44px; } html body #title .tmain.hasResume .tIcons .iconBtn { min-height: 32px; } }

@@ -52,7 +52,7 @@ const OLD_ROUND = (len, course, hole, scores) => ({ v: 1, len, course, hole, str
   for (const [len, course, hole, scores, want, name, no] of cases) {
     page = await seed(page0, { 'ccg-round': OLD_ROUND(len, course, hole, scores) });
     const o = await page.evaluate(() => { const b = document.getElementById('resumeBtn'); return { hidden: b.hidden, text: b.textContent }; });
-    ok(!o.hidden && o.text === `Resume round (Hole ${no})`, `an old ${course} ${len} save offers "Resume round (Hole ${no})"`, o);
+    ok(!o.hidden && o.text === `Continue hole ${no}`, `an old ${course} ${len} save offers "Continue hole ${no}"`, o);
     await page.evaluate(() => resumeRound()); await page.waitForFunction(() => G.state === 'aim');
     const g = await page.evaluate(() => ({ len: G.len, hole: G.hole, course: G.course, name: H.name, n: curHoles().length, scores: G.scores.slice(), no: holeNo(), title: document.getElementById('holeTitle').textContent }));
     ok(g.len === want && g.hole === hole && g.scores.join() === scores.join() && g.no === no && (!name || g.name === name) && g.course === (course === 'coast' && want !== 'front9' ? 'coast' : 'parkland'), `...and resumes as ${want}, hole ${no}, scores kept (${g.name})`, g);
