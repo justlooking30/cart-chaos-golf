@@ -97,14 +97,16 @@ const playLine = page => page.evaluate(() => document.querySelector('#startBtn .
   }
 
   // ---- 6. the title fits one screen at four sizes with Extra large text; every target at least 44 px ----
-  for (const [name, w, h, touch] of SIZES) for (const mode of ['chaos', 'family']) {
-    s = await open(browser, [w, h, touch], seed({ ...base, 'ccg-mode': mode, 'ccg-textsize': 'xl', 'ccg-len': 'full18', 'ccg-partner': 'paul', 'ccg-diff': 'normal' })); page = s.page;
+  const SAVE = JSON.stringify({ v: 1, len: 'full18', hole: 3, scores: [4, 5, 3], diff: 'normal', strokes: 0, ball: null, vsPaul: true, tab: 0, sv: 2, served: 0 });
+  for (const [name, w, h, touch] of SIZES) for (const mode of ['chaos', 'family']) for (const withSave of [false, true]) {
+    s = await open(browser, [w, h, touch], seed({ ...base, 'ccg-mode': mode, 'ccg-textsize': 'xl', 'ccg-len': 'full18', 'ccg-partner': 'paul', 'ccg-diff': 'normal', ...(withSave ? { 'ccg-round': SAVE } : {}) })); page = s.page;
     const r = await page.evaluate(() => { const m = document.querySelector('#title .tmain'), b = m.getBoundingClientRect(), bs = [...m.querySelectorAll('button')].filter(e => e.offsetParent !== null);
       const small = bs.filter(e => { const x = e.getBoundingClientRect(); return x.height < 43.5 || x.width < 43.5; }).map(e => (e.id || e.className) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
       const off = bs.filter(e => { const x = e.getBoundingClientRect(); return x.left < -1 || x.right > innerWidth + 1 || x.top < -1 || x.bottom > innerHeight + 1; }).map(e => e.id || e.className);
       let overlap = 0; const rs = bs.map(e => e.getBoundingClientRect()); for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i], c = rs[j]; if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) overlap++; }
       return { ts: getComputedStyle(document.documentElement).getPropertyValue('--ts').trim(), onScreen: b.top >= -1 && b.bottom <= innerHeight + 1 && b.left >= 0 && b.right <= innerWidth, scrolls: m.scrollHeight > m.clientHeight + 1, small, off, overlap, n: bs.length, sw: document.documentElement.scrollWidth <= innerWidth, play: document.getElementById('startBtn').innerText.replace(/\n/g, ' | ') }; });
-    const tag = `${name} ${mode} XL`;
+    const tag = `${name} ${mode} XL${withSave ? ' with a saved round' : ''}`;
+    if (withSave) { const cr = await page.evaluate(() => { const c = document.getElementById('resumeBtn').getBoundingClientRect(), p = document.getElementById('startBtn').getBoundingClientRect(), d = document.getElementById('resumeDiscard').getBoundingClientRect(); return { shown: document.getElementById('resumeBtn').offsetParent !== null && /Continue hole 4/.test(document.getElementById('resumeBtn').textContent), above: c.bottom <= p.top + 1, discard: d.width >= 43.5 && d.height >= 43.5 && d.right <= innerWidth }; }); ok(cr.shown && cr.above && cr.discard, `${tag}: Continue hole 4 sits above Play, with Discard a full-size target`, cr); }
     ok(r.ts === '1.3' && r.onScreen && !r.scrolls && r.sw && !r.off.length, `${tag}: the whole title fits on one screen without scrolling (${r.n} buttons; "${r.play}")`, r);
     ok(!r.small.length, `${tag}: every button is at least 44 x 44 px`, r.small);
     ok(r.overlap === 0, `${tag}: no buttons overlap`, r);
@@ -122,9 +124,10 @@ const playLine = page => page.evaluate(() => document.querySelector('#startBtn .
     const c = await page.evaluate(() => { const sc = document.querySelector('#card .cardScroll'), box = sc.getBoundingClientRect(); sc.scrollTop = 0;
       const foot = [...sc.querySelectorAll('tr.foot td:first-child')].map(t => t.getBoundingClientRect()), pinTop = Math.min(...foot.map(r => r.top)), pinBot = Math.max(...foot.map(r => r.bottom));
       const rows = [...sc.querySelectorAll('tr:not(.foot)')].slice(1).map(r => r.getBoundingClientRect()), shown = rows.filter(r => r.top >= box.top - 1 && r.bottom <= pinTop + 1).length;
-      return { shown, foot: foot.length, pinsInBox: pinTop >= box.top && pinBot <= box.bottom + 1, panelOk: (() => { const p = document.querySelector('#card .panel').getBoundingClientRect(); return p.top >= -1 && p.bottom <= innerHeight + 1; })(), btn: (() => { const b = document.getElementById('cardBtn').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1; })() }; });
+      return { shown, foot: foot.length, pinsInBox: pinTop >= box.top && pinBot <= box.bottom + 1, panelOk: (() => { const p = document.querySelector('#card .panel').getBoundingClientRect(); return p.top >= 0 && p.bottom <= innerHeight; })(), scrollH: Math.round(box.height), btn: (() => { const b = document.getElementById('cardBtn').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1; })() }; });
     ok(c.shown >= 4 && c.foot === 3 && c.pinsInBox, `${name}: ${c.shown} hole rows show above the pinned Out, In and Total (at least 4)`, c);
-    ok(c.panelOk && c.btn, `${name}: the card and its Play again button stay on screen`, c);
+    ok(c.panelOk && c.btn, `${name}: the whole card, border and corners included, and its Play again button stay on screen (no clipping)`, c);
+    if (name === '640x360') ok(c.scrollH >= 250, `${name}: the scorecard area is ${c.scrollH} px tall (it was 148)`, c);
     if (name === '640x360' && SHOTS) await page.screenshot({ path: path.join(SHOTS, 'scorecard-640x360.png') });
     ok(!s.errs.length, `${name}: no JS errors (scorecard)`); await s.ctx.close();
   }
