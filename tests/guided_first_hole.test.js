@@ -59,10 +59,10 @@ async function finishHole(page) { // after the tee shot and the encounter: hole 
 async function scenario(browser, view, scen) {
   const mode = scen.startsWith('family') ? 'family' : 'chaos', tag = `${view}/${scen}`;
   const { page, errs, ctx } = await open(browser, view);
-  ok(await page.evaluate(() => !document.getElementById('modePick').classList.contains('hidden')), `${tag}: first launch asks Family / Classic`);
+  ok(await page.evaluate(() => !document.getElementById('modePick').classList.contains('hidden')), `${tag}: first launch asks Family or Full chaos`);
   await page.click(mode === 'family' ? '#pickFamily' : '#pickChaos');
   ok(await page.evaluate(() => document.body.classList.contains('gOffer') && !document.getElementById('guidedOffer').hidden), `${tag}: the offer replaces the menu`);
-  ok(await page.evaluate(() => ['quickBtn', 'startBtn', 'driveBtn', 'rangeBtn', 'dailyBtn'].every(id => document.getElementById(id).offsetParent === null)), `${tag}: the full menu is hidden`);
+  ok(await page.evaluate(() => ['startBtn', 'moreBtn', 'optBtn', 'driveBtn', 'rangeBtn', 'dailyBtn'].every(id => document.getElementById(id).offsetParent === null)), `${tag}: the full menu is hidden`);
   const fit = await page.evaluate(() => { const b = document.getElementById('guidedGo').getBoundingClientRect(), s = document.getElementById('guidedSkipMenu').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && s.bottom <= innerHeight && s.left >= 0 && s.right <= innerWidth && b.height >= 44 && s.height >= 40; });
   ok(fit, `${tag}: Play button and Skip link fit and are tappable`);
   await shot(page, view, mode, '01-offer'); await fast(page, true);
@@ -160,7 +160,7 @@ async function scenario(browser, view, scen) {
   await shot(page, view, mode, '12-ready');
   ok(await page.evaluate(() => localStorage.getItem('ccg-guided') === 'done'), `${tag}: flag stored`);
   await page.click('#cardBtn'); await page.waitForFunction(() => __golf.G.state === 'title');
-  ok(await page.evaluate(() => !document.body.classList.contains('gOffer') && document.getElementById('quickBtn').offsetParent !== null), `${tag}: back on the normal title screen`);
+  ok(await page.evaluate(() => !document.body.classList.contains('gOffer') && document.getElementById('startBtn').offsetParent !== null), `${tag}: back on the normal title screen`);
   await shot(page, view, mode, '13-title');
   await page.reload(); await page.waitForFunction(() => window.__golf && __golf.G.state === 'title' && LOAD.finished, null, { timeout: 240000 });
   ok(await page.evaluate(() => !document.body.classList.contains('gOffer') && document.getElementById('modePick').classList.contains('hidden')), `${tag}: after a reload there is no offer`);
@@ -175,11 +175,11 @@ async function skipScenario(browser, view) {
   const tag = `${view}/skip`;
   let { page, errs, ctx } = await open(browser, view);
   await page.click('#pickChaos'); await page.click('#guidedSkipMenu');
-  ok(await page.evaluate(() => !document.body.classList.contains('gOffer') && document.getElementById('quickBtn').offsetParent !== null && localStorage.getItem('ccg-guided') === 'done'), `${tag}: "Skip to menu" shows the normal title and remembers it`);
+  ok(await page.evaluate(() => !document.body.classList.contains('gOffer') && document.getElementById('startBtn').offsetParent !== null && localStorage.getItem('ccg-guided') === 'done'), `${tag}: "Skip to menu" shows the normal title and remembers it`);
   await ctx.close();
   ({ page, errs, ctx } = await open(browser, view, () => { try { localStorage.setItem('ccg-quick-done', '1'); } catch (e) {} })); // a returning player
   await page.click('#pickFamily');
-  ok(await page.evaluate(() => !document.body.classList.contains('gOffer') && document.getElementById('quickBtn').offsetParent !== null), `${tag}: a returning player never sees the offer`);
+  ok(await page.evaluate(() => !document.body.classList.contains('gOffer') && document.getElementById('startBtn').offsetParent !== null), `${tag}: a returning player never sees the offer`);
   await ctx.close();
   ({ page, errs, ctx } = await open(browser, view)); await page.click('#pickChaos'); await page.click('#guidedGo'); await page.waitForFunction(() => __golf.G.state === 'aim'); await fast(page, true);
   await page.click('#guideTip .gSkip');

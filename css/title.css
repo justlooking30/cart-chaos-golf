@@ -1,89 +1,61 @@
 /* =====================================================================================================================
-   Tidier title screen (#84): Quick round is the one big primary button, the other modes sit below as quiet secondary buttons, the
-   round options fold into one line, and Scores / Help / Settings / About are small icon buttons. Works at 320-430 px, landscape,
-   desktop, and with the Text size setting. Uses html body #title ... so it wins over the older .goRow / .tLinks rules in style.css.
+   Title screen redesign: one big Play button that shows what it will start ("Front 9 · Easy"), two quiet buttons under it
+   (More ways to play, Round options) and five small icons (Scores, Stats, Help, Settings, About). Every target is at least 44 px.
+   Fits 375x667, 390x844, 844x390 and 1280x720, also with Extra large text. Uses html body #title ... so it wins over style.css.
    ===================================================================================================================== */
-html body #title .tmain { max-width: 500px; padding: 18px 20px 10px; text-align: center; }
+html body #title .tmain { max-width: 460px; padding: 16px 18px 8px; text-align: center; box-sizing: border-box; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 html body #title .tHead h1 { margin: 0 0 2px; } html body #title .tHead .sub { margin: 0 0 12px; }
 
-/* primary: Resume (only when a round is saved) above Quick round */
+/* primary: Continue / Resume (only when a round is saved) above Play */
 #title .tPrimary { display: grid; gap: 10px; }
 #title .tPrimary button.go { position: relative; overflow: visible; margin: 0; width: 100%; padding: 8px 12px; min-height: 52px; font-size: calc(20px * var(--ts, 1)); line-height: 1.1; }
-#title .tPrimary #resumeBtn { background: var(--pink, #ff6fa8); box-shadow: 0 4px 0 #a33c68; } #title .tPrimary #resumeBtn[hidden] { display: none; }
-#title .tPrimary #quickBtn { background: var(--gold); color: #2b1300; min-height: 76px; font-size: calc(28px * var(--ts, 1)); box-shadow: 0 5px 0 #b8860b; }
-#title .tPrimary #quickBtn small { display: block; margin-top: 4px; font: 700 calc(13px * var(--ts, 1)) var(--display); opacity: .8; }
-#title .tPrimary #quickBadge { top: -10px; right: 6px; }
-/* the big button follows the last choice: "Play: Full 9 · Parkland · vs Paul" is gold and big, Quick round drops to one quiet full-width button under it */
-#title .tPrimary #startBtn[hidden] { display: none; }
-#title .tPrimary #startBtn small { display: block; margin-top: 4px; font: 700 calc(13px * var(--ts, 1)) var(--display); opacity: .8; }
-#title .tmain[data-primary="quick"] #startBtn { order: 2; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; min-height: 48px; font-size: calc(16px * var(--ts, 1)); }
-#title .tmain[data-primary="quick"] #startBtn small { display: none; }
-#title .tmain[data-primary="play"] #startBtn { order: 1; background: var(--gold); color: #2b1300; min-height: 64px; font-size: calc(21px * var(--ts, 1)); box-shadow: 0 5px 0 #b8860b; }
-#title .tmain[data-primary="play"] #quickBtn { order: 2; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; min-height: 48px; font-size: calc(16px * var(--ts, 1)); }
-#title .tmain[data-primary="play"] #quickBtn small { display: inline; margin: 0 0 0 6px; font-size: calc(12px * var(--ts, 1)); }
-#title .tmain[data-primary="play"] #quickBadge { display: none; }
-#title .tPrimary #resumeBtn { order: 0; }
+#title .tPrimary #resumeBtn { background: var(--pink, #ff6fa8); box-shadow: 0 4px 0 #a33c68; order: 0; } #title .tPrimary #resumeBtn[hidden] { display: none; }
+#title .tPrimary #startBtn { order: 1; background: var(--gold); color: #2b1300; min-height: 80px; box-shadow: 0 5px 0 #b8860b; }
+#title .tPrimary #startBtn .pName { display: block; font-size: calc(30px * var(--ts, 1)); line-height: 1.05; }
+#title .tPrimary #startBtn .pMode { display: block; margin-top: 4px; font: 700 calc(15px * var(--ts, 1)) var(--display); opacity: .85; }
 
-/* secondary: the other ways to play, quieter than Quick round */
-#title .tSecondary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-#title .tSecondary button.go { position: relative; margin: 0; padding: 6px 8px; min-height: 48px; font-size: calc(16px * var(--ts, 1)); white-space: normal; line-height: 1.1; overflow-wrap: break-word; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
-#title .tSecondary button.go:hover, #title .tSecondary button.go:focus-visible { background: rgba(255,255,255,.2); }
-#title .tSecondary .newBadge { top: -9px; right: -2px; }
+/* under Play: More ways to play, Round options */
+#title .tTwo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+#title .tTwo button.go { position: relative; margin: 0; padding: 6px 8px; min-height: 48px; font-size: calc(16px * var(--ts, 1)); white-space: normal; line-height: 1.1; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+#title .tTwo button.go:hover, #title .tTwo button.go:focus-visible { background: rgba(255,255,255,.2); }
+#title .tTwo #optBtn[aria-expanded="true"] { background: rgba(255,210,74,.2); border-color: #ffd24a; }
+#title .tTwo #optBtn i { font-style: normal; opacity: .75; margin-left: 4px; }
 
-/* round choices (#177): length, course and partner are always-visible chips; the level folds into one labelled row */
-#title .tChips { margin-top: 10px; text-align: left; }
-#title .tChips .segRow { margin: 4px 0; }
-html body #title .tChips .seg button { min-height: 40px; }
-#title .tOptions { margin-top: 4px; text-align: left; }
-#title .tOptions > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.06); font: 700 calc(12px * var(--ts, 1)) var(--display); letter-spacing: .6px; text-transform: uppercase; color: var(--dim); cursor: pointer; list-style: none; }
-#title .tOptions > summary::-webkit-details-marker { display: none; }
-#title .tOptions > summary::after { content: '▾'; margin-left: auto; opacity: .7; }
-#title .tOptions[open] > summary::after { content: '▴'; }
-#title .tOptions #optSummary { font: 700 calc(15px * var(--ts, 1)) var(--display); letter-spacing: 0; text-transform: none; color: var(--ink); }
-#title .tOptions .tOpts { margin-top: 4px; }
+/* Round options: Round, Partner and Level, opened by the button above */
+#title .tOptions { margin-top: 8px; text-align: left; } #title .tOptions[hidden] { display: none; }
+#title .tOptions .segRow { margin: 4px 0; }
+html body #title .tOptions .seg button { min-height: 44px; }
+#title .tOptions .progBests { margin: 4px 0 0; font-size: calc(13px * var(--ts, 1)); color: var(--dim); }
+
+/* More ways to play: a sheet; Free drive first, then the rest, everything open from the start */
+.moreList { display: grid; gap: 8px; }
+.moreList button.go { position: relative; margin: 0; width: 100%; min-height: 56px; padding: 8px 16px; text-align: left; border-radius: 18px; font-size: calc(18px * var(--ts, 1)); line-height: 1.15; }
+.moreList button.go[hidden] { display: none; }
+.moreList button.go small { display: block; margin-top: 2px; font: 600 calc(13px * var(--ts, 1)) var(--display); opacity: .85; min-height: 1em; }
+.moreList .newBadge { top: 6px; right: 12px; }
+.moreList button.go:disabled { opacity: .6; cursor: default; }
 
 /* small icon buttons */
-#title .tIcons { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
-#title .iconBtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 64px; min-height: 48px; padding: 2px 6px; background: none; border: 0; border-radius: 12px; color: var(--ink); cursor: pointer; }
+#title .tIcons { display: flex; justify-content: center; gap: 2px; margin-top: 8px; }
+#title .iconBtn { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 44px; max-width: 84px; min-height: 48px; padding: 2px 4px; background: none; border: 0; border-radius: 12px; color: var(--ink); cursor: pointer; }
 #title .iconBtn b { font-size: calc(20px * var(--ts, 1)); line-height: 1.1; font-weight: 400; } #title .iconBtn span { font: 700 calc(11px * var(--ts, 1)) var(--display); color: var(--dim); }
 #title .iconBtn:hover, #title .iconBtn:focus-visible { background: rgba(255,255,255,.12); }
 
-/* phone landscape: heading, Quick round and icons on the left; the other modes and options on the right */
-@media (orientation: landscape) and (max-height: 520px) {
-  html body #title .tmain { max-width: 720px; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "head sec" "pri sec" "icons chips" "icons opt"; column-gap: 18px; row-gap: 0; align-content: center; padding: 10px 16px; text-align: left; }
-  html body #title .tHead { grid-area: head; } html body #title .tHead .sub { margin-bottom: 6px; } html body #title .tHead h1 { font-size: calc(28px * var(--ts, 1)); }
-  #title .tPrimary { grid-area: pri; align-content: start; } #title .tPrimary #quickBtn { min-height: 64px; font-size: calc(24px * var(--ts, 1)); }
-  #title .tSecondary { grid-area: sec; margin-top: 0; align-content: start; } #title .tSecondary button.go { min-height: 44px; }
-  #title .tChips { grid-area: chips; margin-top: 6px; } html body #title .tSecondary #dailyBtn { grid-column: auto; } #title .tmain[data-primary="play"] #startBtn { min-height: 50px; font-size: calc(20px * var(--ts, 1)); } #title .tmain[data-primary="play"] #quickBtn { min-height: 40px; } #title .tChips .segRow { margin: 3px 0; } html body #title .tChips .seg button { min-height: 34px; } html body #title .tmain { padding-top: 6px; padding-bottom: 6px; } #title .tChips .segRow { margin: 2px 0; } #title .tOptions > summary { min-height: 34px; } #title .tOptions { grid-area: opt; margin-top: 2px; } #title .tIcons { grid-area: icons; justify-content: flex-start; margin-top: 4px; }
-  #title .tOptions .segRow { margin: 4px 0; }
-}
-@media (max-width: 360px) { html body #title .tmain { padding: 14px 12px 8px; } #title .iconBtn { min-width: 52px; padding: 2px 3px; } #title .tPrimary #quickBtn { font-size: calc(24px * var(--ts, 1)); } }
-
-/* Daily challenge: a full-width secondary button with today's track under the label */
-#title .tSecondary:has(#onlineBtn[hidden]) #dailyBtn { grid-column: auto; } /* without Online match, Range and Daily share a row */
-#title .tSecondary #dailyBtn { grid-column: 1 / -1; }
-#title .tSecondary #dailyBtn small { display: block; font-size: calc(12px * var(--ts, 1)); font-weight: 600; opacity: .8; margin-top: 2px; min-height: 1em; }
-
-/* #177: the title panel never leaves a short screen: it scrolls inside itself as a safety net (every control stays reachable), and on short screens the spacing tightens so it normally fits */
-html body #title .tmain { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
 @media (max-height: 700px) {
   html body #title .tHead h1 { font-size: calc(26px * var(--ts, 1)); } html body #title .tHead .sub { margin: 0 0 6px; }
-  #title .tHead .progLine { min-height: 32px; }
-  #title .tmain[data-primary="play"] #startBtn small { display: none; } #title .tmain[data-primary="play"] #startBtn { min-height: 48px; }
-  #title .tmain[data-primary="quick"] #quickBtn { min-height: 60px; }
-  #title .tmain[data-primary="quick"] #quickBtn small { margin-top: 2px; }
-  #title .tmain[data-primary="play"] #quickBtn { min-height: 40px; }
-  #title .tSecondary { gap: 6px; margin-top: 8px; } #title .tSecondary button.go { min-height: 40px; }
-  #title .tPrimary { gap: 6px; }
-  #title .tChips { margin-top: 6px; } #title .tChips .segRow { margin: 2px 0; } html body #title .tChips .seg button { min-height: 34px; }
-  #title .tOptions { margin-top: 2px; } #title .tOptions > summary { min-height: 34px; }
-  #title .tIcons { margin-top: 2px; } #title .iconBtn { min-height: 42px; }
+  #title .tPrimary #startBtn { min-height: 68px; } #title .tPrimary #startBtn .pName { font-size: calc(26px * var(--ts, 1)); }
+  #title .tPrimary { gap: 6px; } #title .tTwo { margin-top: 8px; gap: 6px; } #title .tTwo button.go { min-height: 46px; }
+  #title .tIcons { margin-top: 4px; }
 }
+@media (max-width: 360px) { html body #title .tmain { padding: 12px 10px 6px; } }
+
+/* phone landscape: the heading and icons on the left, Play and the two buttons on the right */
 @media (orientation: landscape) and (max-height: 520px) {
-  html body #title .tHead .sub { display: none; } html body #title .tHead h1 { margin-bottom: 4px; }
-  #title .tHead .progLine { min-height: 30px; margin-top: 2px; padding: 3px 12px; }
-  html body #title .tmain { padding-top: 4px; padding-bottom: 4px; }
-  #title .tSecondary button.go { min-height: 38px; } #title .tIcons { margin-top: 0; } #title .iconBtn { min-height: 38px; }
+  html body #title .tmain { max-width: 760px; display: grid; grid-template-columns: 1fr 1.1fr; grid-template-areas: "head pri" "icons two" "icons opt"; column-gap: 20px; row-gap: 0; align-content: center; padding: 8px 16px; text-align: left; }
+  html body #title .tHead { grid-area: head; align-self: end; } html body #title .tHead .sub { margin-bottom: 4px; } html body #title .tHead h1 { font-size: calc(28px * var(--ts, 1)); }
+  #title .tPrimary { grid-area: pri; align-content: start; } #title .tPrimary #startBtn { min-height: 64px; } #title .tPrimary #startBtn .pName { font-size: calc(24px * var(--ts, 1)); }
+  #title .tTwo { grid-area: two; margin-top: 6px; } #title .tTwo button.go { min-height: 44px; }
+  #title .tOptions { grid-area: opt; margin-top: 4px; } #title .tOptions .segRow { margin: 2px 0; }
+  #title .tIcons { grid-area: icons; align-self: start; justify-content: flex-start; margin-top: 6px; flex-wrap: wrap; } #title .iconBtn { flex: 0 0 auto; min-height: 44px; min-width: 52px; }
+  #guidedOffer { grid-column: 1 / -1; grid-row: 2; }
 }
-@media (orientation: landscape) and (max-height: 520px) { #title .tmain[data-primary="play"] #startBtn { min-height: 44px; } #title .tmain[data-primary="play"] #quickBtn { min-height: 36px; } html body #title .tChips .seg button { min-height: 32px; } #title .tPrimary { gap: 4px; } }
-@media (orientation: landscape) and (max-height: 520px) { #title .tOptions > summary { min-height: 30px; } #title .iconBtn { min-height: 34px; } #title .tChips .segRow { margin: 1px 0; } #title .tChips { margin-top: 3px; } }

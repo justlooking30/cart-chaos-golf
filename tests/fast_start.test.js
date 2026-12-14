@@ -27,7 +27,7 @@ async function fresh(opt = {}) {
   }
 
   // 2. a tap while the models are still downloading (done in-page the moment the title is up, so software-GL lag cannot hide the window)
-  for (const act of ['quickBtn', 'driveBtn', 'Space']) {
+  for (const act of ['startBtn', 'driveBtn', 'Space']) {
     const s = await fresh({ delay: 4000 }), { page } = s;
     await page.addInitScript(a => { const iv = setInterval(() => { if (typeof LOAD === 'undefined' || !LOAD.finished) return; clearInterval(iv); window.__held = null; if (LOAD.ready) return; window.__held = { }; 
       if (a === 'Space') window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })); else document.getElementById(a).click();

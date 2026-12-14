@@ -10,7 +10,7 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     const { browser, page, log } = await launch({ mode });
     await page.evaluate(() => { localStorage.setItem('ccg-guided', 'done'); localStorage.setItem('ccg-quick-done', '1'); });
     await page.reload(); await page.waitForFunction(() => window.__golf);
-    await page.evaluate(() => { document.getElementById('quickBtn').click(); });
+    await page.evaluate(() => { (setLen('quick'), document.getElementById('startBtn').click()); });
     await page.waitForFunction(() => __golf.G.state === 'aim', null, { timeout: 240000 }).catch(() => {});
     // 1. the HUD label and a clean start
     const h0 = await page.evaluate(() => { updateHud(.016); return { lbl: $('tabLbl').textContent, tab: $('tab').textContent, money: /\$/.test($('tabLbl').parentElement.textContent) }; });

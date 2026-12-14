@@ -49,7 +49,7 @@ const SIM = () => {
   try {
     await page.evaluate(() => { localStorage.setItem('ccg-guided', 'done'); localStorage.setItem('ccg-quick-done', '1'); }); await page.reload(); await page.waitForFunction(() => window.__golf, null, { polling: 500 });
     await page.evaluate(() => { __golf.renderer.render = () => {}; });
-    await page.evaluate(() => document.getElementById('quickBtn').click()); await page.waitForTimeout(1500);
+    await page.evaluate(() => (setLen('quick'), document.getElementById('startBtn').click())); await page.waitForTimeout(1500);
     await page.evaluate(() => { const p = document.getElementById('premise'); if (p && !p.classList.contains('hidden')) document.getElementById('premiseGo').click(); });
     await page.waitForFunction(() => G.state === 'aim', null, { timeout: 120000, polling: 500 });
     await page.evaluate(SIM);

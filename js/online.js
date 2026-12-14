@@ -377,7 +377,7 @@ function onlRenderLobby(panel, status) {
   if (!host && !hp) { const sp = onlEl('div', 'onlWait'); const ring = onlEl('i', 'onlSpin'); ring.id = 'onlSpin'; ring.setAttribute('aria-hidden', 'true'); sp.append(ring, status); main.append(sp); return; } // (looking for the match: a spinner, and the button below says Cancel)
   if (host) { const cp = onlEl('button', 'go alt', 'Copy invite'); cp.type = 'button'; cp.id = 'onlCopy'; cp.onclick = () => onlCopy(cp); foot.append(cp); }
   const list = onlEl('div', 'onlPlayers'); list.id = 'onlPlayers';
-  const row = (p, label, fallback) => { const r = onlEl('div', 'onlPlayer' + (p ? '' : ' empty')); r.append(onlEl('span', 'onlWho', p ? p.name : fallback), onlEl('small', 'onlTag', p ? `${label} · ${p.fam ? 'Family' : 'Classic'}` : ''), onlEl('b', 'onlRdy' + (p && p.ready ? ' on' : ''), p ? (p.ready ? 'Ready ✓' : 'Not ready') : '')); return r; };
+  const row = (p, label, fallback) => { const r = onlEl('div', 'onlPlayer' + (p ? '' : ' empty')); r.append(onlEl('span', 'onlWho', p ? p.name : fallback), onlEl('small', 'onlTag', p ? `${label} · ${p.fam ? 'Family' : 'Full chaos'}` : ''), onlEl('b', 'onlRdy' + (p && p.ready ? ' on' : ''), p ? (p.ready ? 'Ready ✓' : 'Not ready') : '')); return r; };
   const me = onlPres().find(p => p.me); const mine = me || { name: ONL.name, ready: ONL.ready, fam: famOn() };
   list.append(row(host ? mine : hp, 'Host', 'Waiting for the host…'), row(host ? gp : mine, 'Guest', 'Waiting for a friend…')); main.append(list);
   const setRow = (label, key, opts) => { const r = onlEl('div', 'segRow'); r.append(onlEl('span', 'segLabel', label)); const seg = onlEl('div', 'seg'); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', label);

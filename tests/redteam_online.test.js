@@ -1,3 +1,4 @@
+const { clickMore } = require('./lib');
 /* Red team: Online 1v1 (#167), attacked as a hostile opponent or a third page. Local only: the room is the fake from tests/lib_online_room.js bridged in Node.
    Every check states the SAFE behaviour; a FAIL is a finding (see docs/security/REDTEAM.md, section "Online 1v1").
    Run: node tests/redteam_online.test.js [A|B]   (A: names, forged host, impersonated guest, flood, forged result; B: a Family player vs a Classic one) */
@@ -17,7 +18,7 @@ async function player(bus, tag, o = {}) {
   return { page, ctx, id, errors };
 }
 const E = (p, fn, arg) => p.page.evaluate(fn, arg), waitF = (p, fn, arg, t = 60000) => p.page.waitForFunction(fn, arg, { timeout: t });
-async function openLobby(p, name) { await waitF(p, () => ONL.avail === 'ok'); await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlSheet:not(.hidden)'); await p.page.fill('#onlName', name); }
+async function openLobby(p, name) { await waitF(p, () => ONL.avail === 'ok'); await clickMore(p.page, '#onlineBtn'); await p.page.waitForSelector('#onlSheet:not(.hidden)'); await p.page.fill('#onlName', name); }
 async function startMatch(bus, hostName, guestName, o = {}) {
   const host = await player(bus, 'H', o.host || {}), guest = await player(bus, 'G', o.guest || {});
   await openLobby(host, hostName); await E(host, () => { ONL.hostWait = 150; }); await host.page.click('#onlHost'); await host.page.waitForSelector('#onlCodeShown');
@@ -294,7 +295,7 @@ const lookTo = async (ps, cond, ms = 150000) => { const t0 = Date.now(); while (
 const finalCard = p => E(p, () => !!document.getElementById('cardLeave') && !document.getElementById('card').classList.contains('hidden'));
 const bothFinalCard = async ps => (await Promise.all(ps.map(finalCard))).every(Boolean);
 async function rejoin(p) { await p.page.evaluate(() => { const r = __golf.renderer; r.__orig = r.__orig || r.render.bind(r); r.render = () => {}; }); await waitF(p, () => window.__golf && ONL.avail === 'ok');
-  if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlRejoin', { timeout: 20000 }); await p.page.click('#onlRejoin'); }
+  if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(p.page, '#onlineBtn'); await p.page.waitForSelector('#onlRejoin', { timeout: 20000 }); await p.page.click('#onlRejoin'); }
 async function reloadAndRejoin(p) { await reloadKeepStorage(p.page); await rejoin(p); }
 const recordsMatch = async ps => { const [a, b] = await Promise.all(ps.map(snap)); return a.phase === 'over' && JSON.stringify(a.sc) === JSON.stringify(b.sc) && JSON.stringify(a.st) === JSON.stringify(b.st); };
 const finishAndCheck = async (L, ps) => { const done = await lookTo(ps, () => bothFinalCard(ps), 300000); ok(`${L}: the match still reaches the final card on both pages`, done); if (done) ok(`${L}: and the two records are identical`, await recordsMatch(ps), await Promise.all(ps.map(snap))); ok(`${L}: no JS errors`, ps.every(p => !p.errors.length), ps.map(p => p.errors)); };

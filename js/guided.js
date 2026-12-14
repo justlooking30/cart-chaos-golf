@@ -21,7 +21,7 @@ const gOfferShown = () => document.body.classList.contains('gOffer');
 function guidedOfferShow() { document.body.classList.add('gOffer'); $('guidedOffer').hidden = false; try { $('guidedGo').focus({ preventScroll: true }); } catch (e) {} }
 function guidedOfferHide() { document.body.classList.remove('gOffer'); $('guidedOffer').hidden = true; }
 $('guidedGo').onclick = () => guidedStart();
-$('guidedSkipMenu').onclick = () => { gSet('done'); guidedOfferHide(); try { $('quickBtn').focus({ preventScroll: true }); } catch (e) {} };
+$('guidedSkipMenu').onclick = () => { gSet('done'); guidedOfferHide(); try { $('startBtn').focus({ preventScroll: true }); } catch (e) {} };
 ['pickChaos', 'pickFamily'].forEach(id => $(id).addEventListener('click', () => { if (!G_RETURNING && gGet() !== 'done') { gSet('pending'); guidedOfferShow(); } }));
 if (FAMILY.chosen && gGet() === 'pending') guidedOfferShow();
 addEventListener('keydown', e => { // Space / Enter on the offer starts the guided hole (the title's own handler would start a full round)
@@ -46,14 +46,14 @@ function guidedSkip() { // the hole carries on as an ordinary quick round
   if (!GU.on) return; GU.on = false; GU.skipped = true; gSet('done'); guidedHide();
 }
 function guidedFinish() {
-  GU.on = false; gSet('done'); try { localStorage.setItem(QUICK_KEY, '1'); } catch (e) {} syncQuickBadge(); guidedHide();
+  GU.on = false; gSet('done'); try { localStorage.setItem(QUICK_KEY, '1'); } catch (e) {} guidedHide();
   G.state = 'card'; touchMode('none');
   $('cardBody').innerHTML = `<h2>You're ready! ⛳</h2><p class="sub">Here is what is on the menu:</p>
     <ul class="gMenu"><li><b>Play a round</b><span>Three holes, your pick of course.</span></li>
     <li><b>Daily Challenge</b><span>One new cart race a day, same for everyone.</span></li>
     <li><b>Free Drive</b><span>Cruise Daisy's cart. No golf.</span></li>
     <li><b>Driving Range</b><span>Unlimited balls, any club.</span></li></ul>
-    <p class="sub">Text size is in Settings and difficulty is the Level on the title. You can replay this tutorial in Settings.</p>
+    <p class="sub">Text size is in Settings and difficulty is the Level under Round options on the title. You can replay this tutorial in Settings.</p>
     <button class="go" id="cardBtn">Go to the menu</button>`;
   $('card').classList.remove('hidden');
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); backToTitle(); };

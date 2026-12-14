@@ -1,3 +1,4 @@
+const { clickMore } = require('./lib');
 /* Online lobby and final card layout (#176): nothing overlaps, clips or leaves the screen in portrait or landscape, at Normal / Large / XL text.
    Lobby: host and guest views (waiting, joined, ready). Final card: win, lose, halved and "left the match", host and guest (forced states, layout only).
    Run: node tests/online_landscape.test.js   env: SHOTS=dir (write screenshots, name prefix PFX), ONLY=view:ts */
@@ -53,10 +54,10 @@ const shot = async (p, name) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive: tr
 async function lobbyCase(vw, ts) {
   const bus = new Bus(), host = await mk(bus, 'H', vw, ts), guest = await mk(bus, 'G', vw, ts, { mode: 'family' });
   const label = `lobby ${vw} ${ts}`;
-  await waitF(host, () => ONL.avail === 'ok'); await host.page.click('#onlineBtn'); await E(host, () => { ONL.hostWait = 150; }); await host.page.click('#onlHost');
+  await waitF(host, () => ONL.avail === 'ok'); await clickMore(host.page, '#onlineBtn'); await E(host, () => { ONL.hostWait = 150; }); await host.page.click('#onlHost');
   await waitF(host, () => document.getElementById('onlCodeShown')); const code = await E(host, () => ONL.code);
   let bad = await chk(host, '#onlSheet .panel'); ok(`${label}: host alone has no overlap or clipping`, !bad.length, bad); await shot(host, `lobby-host-alone-${vw}-${ts}`);
-  await waitF(guest, () => ONL.avail === 'ok'); await guest.page.click('#onlineBtn'); await guest.page.click('#onlJoinGo'); await guest.page.fill('#onlCode', code); await guest.page.click('#onlJoin');
+  await waitF(guest, () => ONL.avail === 'ok'); await clickMore(guest.page, '#onlineBtn'); await guest.page.click('#onlJoinGo'); await guest.page.fill('#onlCode', code); await guest.page.click('#onlJoin');
   await waitF(host, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2); await waitF(guest, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2);
   for (const [who, p] of [['host', host], ['guest', guest]]) {
     bad = await chk(p, '#onlSheet .panel'); ok(`${label}: ${who} with both players (not ready) has no overlap or clipping`, !bad.length, bad);

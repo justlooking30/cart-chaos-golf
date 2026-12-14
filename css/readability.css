@@ -41,7 +41,7 @@ body.touch #meterHelp, #ballMark { font-size: calc(var(--hud-min) * var(--ts, 1)
 .tbtn { --ts: min(var(--ts-hud), 1.15); }
 
 /* Settings / Help / About: the list scrolls, the Done button is a fixed footer that is always on screen */
-#settingsSheet .panel, #helpSheet .panel, #aboutSheet .panel { display: flex; flex-direction: column; overflow: hidden; }
+#settingsSheet .panel, #helpSheet .panel, #aboutSheet .panel, #moreSheet .panel { display: flex; flex-direction: column; overflow: hidden; }
 .sheet .sheetBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-right: 4px; }
 .sheet .panel > .sheetClose { flex: none; margin-top: 10px; min-height: 44px; }
 
@@ -63,7 +63,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [role=button]:focu
 }
 /* the 13px corner text makes the top cards a little taller at Large / Extra large: keep the hole banner clear of the chips under them */
 @media (orientation: portrait) { html[data-text-size="large"] #msg, html[data-text-size="xl"] #msg { top: max(22%, 186px); } }
-#settingsSheet .panel, #helpSheet .panel, #aboutSheet .panel { box-sizing: border-box; } /* desktop: max-height includes the padding, so the panel never leaves the screen */
+#settingsSheet .panel, #helpSheet .panel, #aboutSheet .panel, #moreSheet .panel { box-sizing: border-box; } /* desktop: max-height includes the padding, so the panel never leaves the screen */
 #tl .sub, #tl .kv, #tr .sub, #tr .kv { font-size: calc(var(--hud-min) * var(--ts, 1)); }
 #bagBtn { font-size: calc(var(--hud-min) * var(--ts, 1)); }
 #tl kbd, #tr kbd, #drinkBtn kbd { font-size: calc(var(--hud-min) * var(--ts, 1)); }

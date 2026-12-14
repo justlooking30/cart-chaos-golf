@@ -92,8 +92,8 @@
 <div id="title" class="overlay">
   <div id="modePick" class="overlay" role="dialog" aria-modal="true" aria-label="Choose how to play"><div class="panel">
     <h2>How would you like to play?</h2><p class="sub">You can change this any time in Settings.</p>
-    <div class="modeCards"><button type="button" class="modeCard" id="pickChaos"><b>Full chaos</b><span>The wild one: Daisy chases bad shots, crashes, drinks and cigars.</span></button>
-    <button type="button" class="modeCard" id="pickFamily"><b>Family / Classic golf</b><span>Calm, friendly golf. Daisy cheers you on, no chasing, no alcohol.</span></button></div>
+    <div class="modeCards"><button type="button" class="modeCard" id="pickFamily"><b>Family</b><span>Calm, friendly golf. Daisy cheers you on, no chasing, no alcohol.</span></button>
+    <button type="button" class="modeCard" id="pickChaos"><b>Full chaos</b><span>The wild one: Daisy chases bad shots, crashes, drinks and cigars.</span></button></div>
   </div></div>
   <div id="settingsSheet" class="overlay sheet hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="panel">
     <h2 id="settingsTitle">Settings</h2><div class="sheetBody" id="settingsBody">
@@ -105,10 +105,9 @@
     <div class="voiceRow" role="radiogroup" aria-label="Effects volume"><span>Effects</span>
       <button type="button" class="volBtn" data-vol="fx" data-lvl="0" role="radio">Off</button><button type="button" class="volBtn" data-vol="fx" data-lvl="1" role="radio">Low</button><button type="button" class="volBtn" data-vol="fx" data-lvl="2" role="radio">High</button></div>
     <div class="voiceRow" role="radiogroup" aria-label="Daisy's voice"><span>Daisy's voice</span>
-      <button type="button" class="vbtn" data-v="heart" role="radio">Heart</button><button type="button" class="vbtn" data-v="nicole" role="radio">Nicole</button><button type="button" class="vbtn" data-v="browser" role="radio">Browser</button>
+      <button type="button" class="vbtn" data-v="heart" role="radio">Heart</button><button type="button" class="vbtn" data-v="nicole" role="radio">Nicole</button>
       <button id="voiceTest" type="button">Test</button></div>
-    <div class="voiceRow" id="browserVoiceRow" hidden><label for="voiceSel">Browser voice</label> <select id="voiceSel"></select></div>
-    <p class="sub" style="margin:2px 0 0">Heart and Nicole are natural AI voices (Kokoro). Browser uses your device's own voices.</p>
+    <p class="sub" style="margin:2px 0 0">Heart and Nicole are natural AI voices (Kokoro). If they cannot load, your device's own voice steps in.</p>
     </section>
     <section class="setSec" id="setLook" aria-labelledby="setLookH"><h3 id="setLookH">Look</h3>
     <div class="voiceRow" role="radiogroup" aria-label="Graphics quality"><span>Graphics</span>
@@ -119,7 +118,7 @@
         </section>
     <section class="setSec" id="setGame" aria-labelledby="setGameH"><h3 id="setGameH">Game</h3>
     <div class="setRow"><div class="voiceRow" role="radiogroup" aria-label="Game mode"><span>Game mode</span>
-      <button type="button" class="modeBtn tog" data-mode="chaos" role="radio">Full chaos</button><button type="button" class="modeBtn tog" data-mode="family" role="radio">Family / Classic</button></div>
+      <button type="button" class="modeBtn tog" data-mode="family" role="radio">Family</button><button type="button" class="modeBtn tog" data-mode="chaos" role="radio">Full chaos</button></div>
       <small class="setDesc">Family is calm golf: Daisy is friendly, with no chasing, no crashes and no alcohol.</small></div>
     <div id="parentGate" hidden><button type="button" id="parentHold" class="gateBtn">Grown-up check: hold for 3 seconds</button>
       <small class="setDesc" id="gateHint" role="status"></small>
@@ -142,7 +141,7 @@
         <small class="setDesc">Beer, seltzer and cocktails on Daisy's menu, and her cigar offers.</small></div>
       <div class="setRow"><div class="voiceRow"><span>Crashes</span> <button type="button" id="crashBtn" class="tog on" role="switch" aria-checked="true">On</button></div>
         <small class="setDesc">Crash gags: being thrown from the cart at high speed, plus damage and injuries.</small></div>
-      <p class="sub" style="margin:2px 0 0">Or pick Family / Classic above for a family-friendly game.</p></div>
+      <p class="sub" style="margin:2px 0 0">Or pick Family above for a family-friendly game.</p></div>
     <div class="setRow"><button type="button" id="replayGuided" class="go alt">Replay tutorial</button><small class="setDesc">Play the guided first hole again.</small></div>
     </section>
     <section class="setSec" id="setAccess" aria-labelledby="setAccessH"><h3 id="setAccessH">Accessibility</h3>
@@ -202,43 +201,47 @@
     <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. What is saved: your voice, passenger, difficulty, graphics quality, text size, sound and music volume, caddy mode and adult-content choices, your swing-help choices (shot feedback line, aim-snap, one-tap swing and the colour-blind palette, each just on or off), your best times and scores, your golf stats, goals and chosen ball, tracer and flag, your leaderboard name, your challenge progress, whether a round is in progress and which tips you have already seen.</p>
     <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-cbp, ccg-chal, ccg-course, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fb, ccg-fd-hole, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-online, ccg-onetap, ccg-partner, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-snap, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-vol-fx, ccg-vol-music, ccg-volcano-best.</p><p class="priv">Online match, in detail: The room's name starts with ccg-match-, followed by the match code (that is a room name in the claude.ai service, not a key saved on this device). To let a reload rejoin, this device saves the match code, your role, a random id, your nickname and the current match record under ccg-online; it is used for up to 4 hours and is cleared when you leave the match.</p></details>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
-    <p class="priv">The optional online match ("Online match" on the title screen) also exists only in the version that runs on claude.ai, and only works for people claude.ai admits to the game page. While you are in a match it shares, with the one friend you are playing, your nickname (filtered), whether you are ready, whether you play Family or Classic, and each shot's club, aim, power, accuracy, ball positions and result, through the claude.ai room for your match code. Nothing is stored there. This device remembers the last match's code and your nickname for up to 4 hours so a reload can rejoin it, and forgets them when you leave the match.</p>
+    <p class="priv">The optional online match ("Online match" under "More ways to play") also exists only in the version that runs on claude.ai, and only works for people claude.ai admits to the game page. While you are in a match it shares, with the one friend you are playing, your nickname (filtered), whether you are ready, whether you play Family or Full chaos, and each shot's club, aim, power, accuracy, ball positions and result, through the claude.ai room for your match code. Nothing is stored there. This device remembers the last match's code and your nickname for up to 4 hours so a reload can rejoin it, and forgets them when you leave the match.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
     <p class="priv">To erase your data, clear this site's data in your browser or delete the app.</p>
     <p class="sub" style="margin:4px 0 0">The same text is in PRIVACY.md.</p>
     </div>
     <button class="go alt sheetClose" type="button" data-close="aboutSheet">Done</button>
   </div></div>
+  <div id="moreSheet" class="overlay sheet hidden" role="dialog" aria-modal="true" aria-labelledby="moreTitle"><div class="panel">
+    <h2 id="moreTitle">More ways to play</h2>
+    <div class="sheetBody"><div class="moreList" id="moreList">
+      <button class="go alt" id="driveBtn" type="button" title="Take Daisy's cart over the hills and catch some air. No golf."><span>🛺 Free drive</span><small>Daisy's cart, the hills and some air. No golf.</small></button>
+      <button class="go alt" id="ttBtn" type="button" title="Race through glowing gates against the clock. Beat your best time!"><span>⏱ Time Trial</span><small>Race through glowing gates against the clock.</small><i class="newBadge" id="ttNew">NEW</i></button>
+      <button class="go alt" id="rangeBtn" type="button" title="Unlimited balls, any club, yardage targets and a readout for every shot."><span>🎯 Driving range</span><small>Unlimited balls, any club, a readout for every shot.</small></button>
+      <button class="go alt" id="dailyBtn" type="button" title="One seeded Time Trial a day, the same for everyone. Post your time to today's board."><span>📅 Daily challenge</span><small></small></button>
+      <button class="go alt" id="onlineBtn" type="button" hidden><span>🌐 Online match</span><small>Play a friend · 1 v 1</small></button>
+    </div></div>
+    <button class="go alt sheetClose" type="button" data-close="moreSheet">Done</button>
+  </div></div>
   <div class="panel tmain">
-    <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">One very opinionated cart girl.</p><button type="button" class="progLine" id="progLine" aria-label="Stats and goals" title="Your handicap, goals and career stats">⛳ Stats &amp; goals ▸</button></div>
+    <div class="tHead"><h1>Cart Chaos Golf ⛳</h1><p class="sub">One very opinionated cart girl.</p></div>
     <div id="guidedOffer" hidden><button class="go" id="guidedGo" type="button">Play your first hole<small>One short hole with Daisy · about 2 minutes</small></button><button type="button" id="guidedSkipMenu" class="linkBtn">Skip to menu</button></div>
     <div class="tPrimary">
       <button class="go" id="resumeBtn" type="button" hidden>Resume round</button>
-      <button class="go" id="quickBtn" title="One short hole with Daisy, about two minutes. A good first game.">Quick round <small>One short hole · about 2 minutes</small><i class="newBadge" id="quickBadge" hidden>New? Start here</i></button>
-      <button class="go" id="startBtn" type="button" title="Start a round with the choices below: length, course and partner.">Play: Front 3 · Cliffside<small></small></button>
+      <button class="go" id="startBtn" type="button" title="Start a round with the choices under Round options: how many holes, your partner and the level."><span class="pName">Play</span><small class="pMode">Front 9 · Easy</small></button>
     </div>
-    <div class="tSecondary" role="group" aria-label="More ways to play">
-      <button class="go alt" id="driveBtn" title="Take Daisy's cart over the hills and catch some air. No golf.">Free drive</button>
-      <button class="go alt" id="ttBtn" title="Race through glowing gates against the clock. Beat your best time!">⏱ Time Trial<i class="newBadge" id="ttNew">NEW</i></button>
-      <button class="go alt" id="rangeBtn" title="Unlimited balls, any club, yardage targets and a readout for every shot.">Driving range</button>
-      <button class="go alt" id="onlineBtn" type="button" hidden>🌐 Online match<small>Play a friend · 1 v 1</small></button>
-      <button class="go alt" id="dailyBtn" type="button" title="One seeded Time Trial a day, the same for everyone. Post your time to today's board.">📅 Daily challenge<small></small></button>
+    <div class="tTwo" role="group" aria-label="More choices">
+      <button type="button" class="go alt" id="moreBtn" data-open="moreSheet" aria-haspopup="dialog">More ways to play</button>
+      <button type="button" class="go alt" id="optBtn" aria-expanded="false" aria-controls="tOptions">Round options <i aria-hidden="true">▾</i></button>
     </div>
-    <div class="tChips" id="tChips" role="group" aria-label="Your round">
+    <div class="tOptions" id="tOptions" role="group" aria-label="Round options" hidden>
       <div class="segRow"><span class="segLabel">Round</span><div class="seg" role="radiogroup" aria-label="Round length">
         <button type="button" class="lenBtn" data-len="quick" role="radio" aria-checked="false" title="One short Warm-Up hole">Quick</button><button type="button" class="lenBtn on" data-len="front9" role="radio" aria-checked="true" title="Holes 1 to 9: the tree-lined Parkland holes">Front 9</button><button type="button" class="lenBtn" data-len="back9" role="radio" aria-checked="false" title="Holes 10 to 18: the clifftop holes over the ocean">Back 9</button><button type="button" class="lenBtn" data-len="full18" role="radio" aria-checked="false" title="All eighteen holes">Full 18</button></div></div>
       <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
         <button type="button" class="partnerBtn on" data-partner="solo" role="radio" aria-checked="true" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" aria-checked="false" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
-    </div>
-    <details class="tOptions" id="tOptions"><summary>Level <span id="optSummary"></span></summary>
-    <div class="tOpts">
-      <p class="progBests" id="progBests" aria-live="polite"></p>
       <div class="segRow"><span class="segLabel">Level</span><div class="seg" role="radiogroup" aria-label="Difficulty">
         <button type="button" class="diffBtn on" data-diff="easy" role="radio" title="Slow meter, big white zone, gentle curves">Easy</button><button type="button" class="diffBtn" data-diff="normal" role="radio" title="The classic meter">Normal</button><button type="button" class="diffBtn" data-diff="pro" role="radio" title="Fast meter, tiny zone, big hooks and slices">Pro</button></div></div>
+      <p class="progBests" id="progBests" aria-live="polite"></p>
     </div>
-    </details>
     <div class="tIcons" role="group" aria-label="More">
       <button type="button" class="iconBtn" id="lbBtn" aria-label="Leaderboard" title="Leaderboard"><b>🏆</b><span>Scores</span></button>
+      <button type="button" class="iconBtn" id="progLine" aria-label="Stats and goals" title="Your stats, goals and handicap"><b>⛳</b><span>Stats</span></button>
       <button type="button" class="iconBtn" data-open="helpSheet" aria-label="How to play" title="How to play"><b>❓</b><span>Help</span></button>
       <button type="button" class="iconBtn" data-open="settingsSheet" aria-label="Settings" title="Settings"><b>⚙</b><span>Settings</span></button>
       <button type="button" class="iconBtn" data-open="aboutSheet" aria-label="About" title="About"><b>ⓘ</b><span>About</span></button>

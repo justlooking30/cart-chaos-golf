@@ -1,5 +1,5 @@
 // Cart shadow (#?): close-up stills of the cart's shadow and a frame-time measure. node tests/cart_shadow.js <label>   (writes docs/shots/cart-shadow/<label>-<w>x<h>.png and prints ms per frame)
-const { launch } = require('./lib'); const fs = require('fs'), path = require('path');
+const { launch } = require('./lib'); const { clickMore } = require('./lib'); const fs = require('fs'), path = require('path');
 const LABEL = process.argv[2] || 'after', OUT = path.resolve(__dirname, '..', 'docs', 'shots', 'cart-shadow');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 // The shadow box must not pop when the cart comes into view: scenery shadows (the long tree shadow by the tee) are compared before and after the cart moves, with the cart itself behind the camera (not in the frame).
@@ -26,7 +26,7 @@ async function popCheck(w, h, phone) {
   for (const [w, h, phone] of [[390, 844, true], [1280, 720, false]]) {
     process.env.VW = w; process.env.VH = h;
     const { browser, page, log } = await launch(phone ? { device: 'iphone' } : {});
-    await page.locator('#driveBtn').click(); await page.waitForFunction(() => G.state === 'drive');
+    await clickMore(page, '#driveBtn'); await page.waitForFunction(() => G.state === 'drive');
     await page.evaluate(() => { clock.getDelta = function () { this.elapsedTime += 1 / 60; return 1 / 60; }; window.requestAnimationFrame = () => 0; // the test steps frames itself
       cart.v = 0; for (let i = 0; i < 60; i++) frameStep(); });
     const info = await page.evaluate(() => ({ lowq: LOWQ, type: renderer.shadowMap.type, map: sun.shadow.mapSize.x, half: sun.shadow.camera.right, pos: [cart.pos.x, cart.pos.z], dpr: renderer.getPixelRatio() }));

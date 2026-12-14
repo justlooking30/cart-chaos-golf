@@ -43,3 +43,8 @@ exports.reloadKeepStorage = async (page, opt = { waitUntil: 'load' }) => {
   await page.addInitScript(s => { try { for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); } catch (e) {} }, snap);
   await page.reload(opt);
 };
+
+// The title's second row: More ways to play (a sheet with Free drive, Time Trial, Range, Daily challenge, Online match) and Round options (Round, Partner, Level).
+exports.openMore = async page => { if (await page.evaluate(() => document.getElementById('moreSheet').classList.contains('hidden'))) await page.click('#moreBtn'); };
+exports.clickMore = async (page, sel) => { await exports.openMore(page); await page.click(sel); };
+exports.openOptions = async page => { if (await page.evaluate(() => document.getElementById('tOptions').hidden)) await page.click('#optBtn'); };

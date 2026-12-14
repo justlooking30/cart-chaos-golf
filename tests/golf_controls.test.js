@@ -57,7 +57,7 @@ async function layout(browser, vp, mode) {
 async function menuTests(browser, vp, mode, kind) { // kind: full | quick | paul
   const { ctx, page, errors, touch } = await open(browser, vp, mode); const tag = `menu ${kind}/${mode}/${vp}`;
   await page.evaluate(() => { const r = __golf.renderer; r.__o = r.render.bind(r); r.render = () => {}; }); // logic only
-  if (kind === 'quick') { await page.evaluate(() => { localStorage.setItem('ccg-quick-done', '1'); document.getElementById('quickBtn').click(); }); await wait(page, () => G.state === 'aim'); }
+  if (kind === 'quick') { await page.evaluate(() => { localStorage.setItem('ccg-quick-done', '1'); (setLen('quick'), document.getElementById('startBtn').click()); }); await wait(page, () => G.state === 'aim'); }
   else { if (kind === 'paul') await page.evaluate(() => document.querySelector('.partnerBtn[data-partner=paul]').click()); await startFull(page); }
   await page.waitForTimeout(500);
   const open_ = async () => { if (touch) await tap(page, 'golfMenuBtn'); else await page.click('#golfMenuBtn'); await wait(page, () => G.paused, null, 20000); };
