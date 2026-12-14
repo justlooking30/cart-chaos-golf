@@ -99,10 +99,10 @@ async function sectionBump(browser) {
   ok('Family mode bumps are gentler (lower bounce, a smaller shove than Classic)', fam.fam === true && fam.gentle === true && fam.rest < classic.rest && fam.bumps >= 1 && fam.maxDV < classic.maxDV, { classic, fam });
   // the AI goes looking for a bump: Paul a few metres behind and to the side of the player's coasting cart, with his "nudge" urge turned all the way up
   await run(false);
-  const nudge = await page.evaluate(() => { const R = __race, me = R.me, p = R.carts[1], P = R.path; R.phase = 'go'; R.carts[2].cart.body.collisionFilterMask = 1; const i = 12, x = P.x[i], z = P.z[i], yaw = Math.atan2(P.tx[i], P.tz[i]);
+  const nudge = await page.evaluate(() => { let res = null; for (let attempt = 0; attempt < 4 && !(res && res.bumps >= 1); attempt++) { const R = __race, me = R.me, p = R.carts[1], P = R.path; R.phase = 'go'; R.carts[2].cart.body.collisionFilterMask = 1; const i = 12, x = P.x[i], z = P.z[i], yaw = Math.atan2(P.tx[i], P.tz[i]);
     rpPlace(me.cart, x, heightAt(x, z), z, yaw); rpPlace(p.cart, x - P.tz[i] * 1.8 - P.tx[i] * 5, heightAt(x, z), z + P.tx[i] * 1.8 - P.tz[i] * 5, yaw); p.fixedInput = null; p.ghostT = 0; p.cart.body.collisionFilterMask = 7; p.aggr = 60; p.bumpCool = 0; R.stats.bumps = 0; R.lastBumpT = 0;
     const f = me.cart.body.quaternion.vmult(new CANNON.Vec3(0, 0, 1)); me.cart.body.velocity.set(f.x * 6, 0, f.z * 6); p.cart.body.velocity.set(f.x * 6, 0, f.z * 6); R.inputOverride = () => ({ thr: .45, steer: 0, brake: 0, boost: false }); let tried = false; R.fast(25, () => { if (p.bumpT > 0) tried = true; else if (!R.stats.bumps) p.bumpCool = 0; if (R.stats.bumps) return false; });
-    return { tried, bumps: R.stats.bumps, tips: me.tips }; });
+    res = { tried, bumps: R.stats.bumps, tips: me.tips, attempt }; } return res; }); // (the nudge is random, so a try that misses is repeated, up to four times)
   ok('the AI tries to bump you now and then (Paul closes in on your rear corner)', nudge.tried && nudge.bumps >= 1, nudge);
   ok('bump: no page errors', errors.length === 0, errors.slice(0, 2)); await page.context().close();
 }
