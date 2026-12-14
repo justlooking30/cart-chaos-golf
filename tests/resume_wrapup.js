@@ -56,7 +56,7 @@ const finishRound = (page, scores) => page.evaluate(sc => { // play out a round 
   // ---- 5. wrap-up, Classic then Family ----
   for (const mode of ['chaos', 'family']) {
     ({ browser, page } = await launch({ mode }));
-    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ccg-len', 'front3'); }); await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf);
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ccg-len', 'front9'); }); await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf);
     await page.evaluate(() => { startGame(true); }); await waitState(page, 'aim');
     // round 1: two over, with a first birdie on hole 1, some putts counted, a fairway and a green
     await page.evaluate(() => { RW.putts = 5; RW.fwN = 2; RW.fw = 1; RW.girN = 3; RW.gir = 2; });
@@ -81,7 +81,7 @@ const finishRound = (page, scores) => page.evaluate(sc => { // play out a round 
     ok(w.length && (mode === 'chaos' || w.some(p => /tricky|better/.test(p))), mode + ': a worse round gets a line too ' + JSON.stringify(w));
     // time hints
     const hints = await page.evaluate(() => [...document.querySelectorAll('.timeHint')].map(e => e.dataset.len + ':' + e.textContent));
-    ok(hints.join() === 'quick:about 2 min,front3:about 10 min,full9:about 25 min', 'time hints on the round buttons ' + hints.join());
+    ok(hints.join() === 'quick:about 2 min,front9:about 25 min,back9:about 25 min,full18:about 50 min', 'time hints on the round buttons ' + hints.join());
     await browser.close();
   }
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

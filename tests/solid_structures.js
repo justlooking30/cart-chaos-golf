@@ -152,7 +152,7 @@ const INSTALL = () => {
     await snapCart(page, 'solid_clubhouse_wall', 1, 8);
     // the lawn and the path to the tee stay open: from the club's gate down the west side to the tee, no bump
     // the drawn path from the club's gate to the tee, then on to the tee box (from just past the gate: the first dot of the path touches the patio wall)
-    const lawn = await page.evaluate(() => { const g = CLUB.gate, wp = CLUB.path.slice(1).concat([{ x: 0, z: 2 }]); window.__hits.length = 0; G.paused = true; G.state = 'drive'; DRV.eject = null; DRV.boat = false;
+    const lawn = await page.evaluate(() => { const g = CLUB.gate, wp = CLUB.path.slice(1).concat(H.club === 'green' ? [] : [{ x: 2.5, z: -6 }, { x: 0, z: 2 }]); window.__hits.length = 0; G.paused = true; G.state = 'drive'; DRV.eject = null; DRV.boat = false;
       cart.pos.set(wp[0].x, heightAt(wp[0].x, wp[0].z), wp[0].z); cart.v = 6; cart.vy = 0; cart.h = Math.atan2(wp[1].x - wp[0].x, wp[1].z - wp[0].z); keys.KeyW = true; keys.ShiftLeft = false; let k = 1, f = 0;
       for (; f < 2400 && k < wp.length; f++) { const t = wp[k], dx = t.x - cart.pos.x, dz = t.z - cart.pos.z; cart.h = Math.atan2(dx, dz); cart.v = Math.min(cart.v, 9); updateDrive(1 / 60); if (Math.hypot(dx, dz) < 2) k++; } keys.KeyW = false;
       return { reached: k >= wp.length, hits: window.__hits.length, names: [...new Set(window.__hits.map(h => h.n))], at: wp[Math.min(k, wp.length - 1)] }; });

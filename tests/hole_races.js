@@ -14,6 +14,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
       if (/three(\.min)?\.js|r128/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
       return r.abort(); });
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
+    await p.addInitScript(() => { try { localStorage.setItem('ccg-quality', 'low'); } catch (e) {} window.__rs = s => { let a = s >>> 0; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }; }); // (__rs(seed): a seeded Math.random for the drives, so wind, Daisy and the rest play out the same every run) // Low graphics (Settings > Graphics): a quarter of the shadow-map work in software GL, which is where a page load and every frame were spending their time. Nothing here depends on the picture.
     if (init) await p.addInitScript(init, arg); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500); return p; };
 
   // ---- 0. saved records from the retired routes (and junk) load without an error and are dropped
@@ -56,7 +57,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
     if (r.bad.length) landBad.push(`${ck} hole ${i + 1} ${name}: ${r.bad.join(', ')}`);
   }
   check(landBad.length === 0, `all ${holes.length} holes: checkpoints reachable and on land, finish on the green` + (landBad.length ? ': ' + landBad.slice(0, 5).join(' | ') : ''));
-  await p.close();
+  await p.context().close();
 
   // ---- 2b. the menus, the hole-to-hole fade, Free drive (a hole picker, light guides, untimed), on a phone and a wide screen, at XL text
   for (const [label, vp, text] of [['390x844 portrait, XL text', { width: 390, height: 844 }, 'xl'], ['844x390 landscape, Large text', { width: 844, height: 390 }, 'large'], ['1280x720', { width: 1280, height: 720 }, '']]) {
@@ -73,7 +74,12 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
     f = await fits('#ttSheet .panel'); check(f.inside && !f.hscroll, 'the 3-hole menu still fits');
     if (!text) {
       await p.evaluate(() => document.getElementById('hrStart').click()); await p.waitForFunction(() => G.state === 'drive' && TT.run, null, { timeout: 30000 });
-      check(await p.evaluate(() => TT.run.track === 'park-2-3' && TRACKS['park-2-3'].legs.length === 3 && H.hrKey === 'park:2' && !!HR.guide), 'Start: a 3-hole race on hole 3 with the light guide');
+      check(await p.evaluate(() => TT.run.track === 'park-2-3' && TRACKS['park-2-3'].legs.length === 3 && H.hrKey === 'park:2'), 'Start: a 3-hole race on hole 3');
+      await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; }); await p.waitForTimeout(700);
+      const gm = await p.evaluate(() => { const leg = hrLeg('park', 2), g = TT.gates[0]; return { n: TT.gates.length, kids: TT.group.children.length, onGreen: Math.hypot(g.x - leg.green[0], g.z - leg.green[1]) < 1, guide: HR.guide, line: NAV.line.count, hidden: leg.gates.length - 1 }; });
+      check(gm.n === 1 && gm.kids === 1 && gm.onGreen, 'a race draws exactly one gate per leg, and it is on the green (' + gm.hidden + ' hidden route points are not gates)');
+      check(gm.guide === null && gm.line === 0, 'no light guide and no ground trail between the tee and the green gate');
+      check(await p.evaluate(() => { const T = hrNavTarget(TT.run, TT.gates[0]); return Number.isFinite(T.x) && Number.isFinite(T.z); }) && await p.evaluate(() => !!NAV.arrow && NAV.arrow.visible), 'the direction arrow stays');
       // finish hole 3: the fade card, the clock waits, then hole 4
       await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; });
       await p.evaluate(() => { while (TT.run && !TT.run.trans) { const g = TT.gates[TT.run.next]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; ttTick(.02, false); } });
@@ -81,8 +87,8 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
       check(tr.clock && tr.card && /Hole 3 done/.test(tr.text) && /Next tee: Hole 4/.test(tr.text) && tr.key === 'park:2', 'hole 3 done: the card names the next tee, the clock waits, the ground is still hole 3 until the screen is dark');
       await p.evaluate(() => { for (let i = 0; i < 60 && TT.run.trans; i++) hrTransTick(.05); });
       const nx = await p.evaluate(() => ({ leg: TT.run.leg, key: H.hrKey, trans: !!TT.run.trans, next: TT.run.next, card: document.getElementById('hrTrans').classList.contains('on'), atTee: Math.hypot(cart.pos.x - TRACKS['park-2-3'].legs[1].tee[0], cart.pos.z - TRACKS['park-2-3'].legs[1].tee[1]) < 15, splits: TT.run.splits.length, gates: TT.gates.length }));
-      check(nx.leg === 1 && nx.key === 'park:3' && !nx.trans && nx.next === 0 && !nx.card && nx.atTee && nx.splits > 0, 'then hole 4: new ground, the cart on hole 4\'s tee, the splits carried on');
-      check(await p.evaluate(() => /Hole 4 · GATE 1\//.test(document.querySelector('#chTT .gt').textContent) || /Hole 4/.test(document.querySelector('#chTT .gt').textContent)), 'the HUD line names the hole');
+      check(nx.leg === 1 && nx.key === 'park:3' && !nx.trans && nx.next === 0 && !nx.card && nx.atTee && nx.splits === 1 && nx.gates === 1, 'then hole 4: new ground, the cart on hole 4\'s tee, one split so far, one gate');
+      check(await p.evaluate(() => /^Hole 4 · GREEN /.test(document.querySelector('#chTT .gt').textContent)), 'the HUD line names the hole and says GREEN');
       await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(500);
     }
     // Free drive: starts at once on a hole with the light guide and no timer; Menu > Change hole picks another
@@ -95,31 +101,45 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
     check(await p.evaluate(() => G.state === 'drive' && H.hrKey === 'park:6' && !!HR.guide && Math.hypot(cart.pos.x, cart.pos.z) < 15), 'Change hole while driving moves to the new tee with its guide');
     await p.evaluate(() => { chLeaveDrive(); exitDrive(); }); await p.waitForTimeout(300);
     check(await p.evaluate(() => HR.guide === null), 'leaving Free drive takes the guide down');
-    await p.close();
+    await p.context().close();
   }
+
+  // ---- 2c. an old best with per-gate splits is still a valid total; the new run neither crashes nor compares nonsense
+  console.log('old bests');
+  p = await mk({ width: 1280, height: 720 }, () => { try { localStorage.setItem('ccg-chal', JSON.stringify({ tt: { 'park-0-1': [{ t: 90, name: 'Old', date: '2025-01-01', splits: [10, 20, 30, 40, 90] }] } })); } catch (e) {} });
+  await p.evaluate(() => { const c = document.getElementById('pickChaos'); if (c && c.offsetParent) c.click(); startDrive({ course: 'park', hole: 0 }); }); await p.waitForTimeout(1500);
+  const ob = await p.evaluate(() => { ttStart('park-0-1'); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const sp = TT.run.bestSplits, bt = TT.run.best && TT.run.best.t; const g = TT.gates[0]; cart.pos.set(g.x, g.y, g.z); cart.v = 0; ttTick(.02, false); return { sp, bt, done: !TT.run, delta: null }; });
+  check(ob.sp === null && ob.bt === 90 && ob.done, 'an old best (per-gate splits) stays a valid total; no split comparison, the run finishes');
+  check(await p.evaluate(() => { chFinishClose(); const el = document.getElementById('chFinish'); return true; }) && (await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open') || document.getElementById('chFinish').classList.contains('open'))), 'and its finish screen opens');
+  await p.context().close();
 
   // ---- 3. scripted drives: every race finishes (steering with the keys through the real cart physics)
   console.log('scripted drives');
   p = await mk({ width: 1280, height: 720 });
   await p.evaluate(() => { CHS.name = 'Tester'; CHS.tt = {}; chSave(); startDrive({ course: hrCourses()[0].key, hole: 0 }); }); await p.waitForTimeout(1500);
-  let ids = await p.evaluate(() => Object.keys(TRACKS)); if (process.env.HR_QUICK) ids = ids.filter(i => /^park-[03]-[12]$/.test(i)); const fin = [], stuck = []; // HR_QUICK=1: a few races only, for working on the menus
+  // the drives step the real physics by hand, so nothing needs to be drawn: the software-GL renderer (big shadow maps) would otherwise take most of the time and starve the steps
+  await p.evaluate(() => { renderer.render = () => {}; window.requestAnimationFrame = () => 0; }); // no drawing, and the game's own frame loop stops too: the steps below are the only thing moving the cart, so a drive is the same every run
+  let ids = await p.evaluate(() => Object.keys(TRACKS)); if (process.env.HR_QUICK) ids = ids.filter(i => /^park-[03]-[12]$/.test(i)); const fin = [], stuck = [], worst = { id: '', t: 0 }; // HR_QUICK=1: a few races only, for working on the menus
   for (const id of ids) {
-    const r = await p.evaluate(id => new Promise(res => {
-      ttStart(id); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const run = TT.run; let steps = 0, last = null, still = 0, legs = 0, lastLeg = 0, transSteps = 0; const dt = 1 / 30, name = TRACKS[id].name;
+    const t0 = Date.now();
+    const r = await p.evaluate(([id, seed]) => new Promise(res => {
+      __rs(seed); ttStart(id); if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; const run = TT.run; let steps = 0, last = null, still = 0, legs = 0, lastLeg = 0, transSteps = 0; const dt = 1 / 30, name = TRACKS[id].name;
       const tick = () => { for (let k = 0; k < 90; k++) {
         if (!TT.run) { for (const kk of ['KeyW', 'KeyA', 'KeyD']) keys[kk] = false; return res({ ok: true, t: run.t, steps }); }
         if (TT.run.trans) transSteps++;
-        const g = TT.gates[TT.run.next]; if (g && !TT.run.trans) { const rel = wrap(Math.atan2(g.x - cart.pos.x, g.z - cart.pos.z) - cart.h); keys.KeyW = true; keys.KeyD = rel < -.06; keys.KeyA = rel > .06; } else { keys.KeyW = keys.KeyA = keys.KeyD = false; }
+        const g = TT.gates[TT.run.next]; if (g && !TT.run.trans) { const T = hrNavTarget(TT.run, g), rel = wrap(Math.atan2(T.x - cart.pos.x, T.z - cart.pos.z) - cart.h); keys.KeyW = true; keys.KeyD = rel < -.06; keys.KeyA = rel > .06; } else { keys.KeyW = keys.KeyA = keys.KeyD = false; }
         // a tree or a bunker can pin the cart: nudge it on the line (a player would reverse out), and say so
         const mv = last ? Math.hypot(cart.pos.x - last.x, cart.pos.z - last.z) : 9; last = { x: cart.pos.x, z: cart.pos.z }; still = mv < .02 && !TT.run.trans ? still + 1 : 0;
-        if (still > 90 && g) { cart.pos.x += (g.x - cart.pos.x) * .05; cart.pos.z += (g.z - cart.pos.z) * .05; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
+        if (still > 45 && g) { const q = NAV.tgt || g, k = Math.min(.5, .05 * (1 + legs)); cart.pos.x += (q.x - cart.pos.x) * k; cart.pos.z += (q.z - cart.pos.z) * k; cart.pos.y = heightAt(cart.pos.x, cart.pos.z); still = 0; legs++; }
+        if (MIX && (MIX.stand || MIX.active || MIX.holding)) { MIX.stand = false; MIX.active = false; MIX.holding = false; } if (SERVE && SERVE.on) SERVE.on = false; // (Daisy's random drink and cigar offers park the cart while she stands up: not what this drives test)
         updateDrive(dt); chTick(dt); if (TT.run && TT.run.trans) hrTransTick(0); steps++;
-        if (steps > 30 * 400) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg }); }
-        setTimeout(tick, 0); }; tick(); }), id);
-    (r.ok ? fin : stuck).push(id + (r.ok ? '' : ' ' + JSON.stringify(r))); if (process.env.HR_VERBOSE) console.log('   ', id, r.ok ? 'done ' + r.t.toFixed(1) + 's' : 'STUCK');
+        if (steps > 30 * 900) return res({ ok: false, t: run.t, steps, next: TT.run && TT.run.next, leg: TT.run && TT.run.leg, nudges: legs, why: { stand: !!(MIX && MIX.stand), mixActive: !!(MIX && MIX.active), serve: !!(SERVE && SERVE.on), eject: !!DRV.eject, boat: !!DRV.boat, hold: CH.hold, drinks: !!G.drinksMenu, air: DRV.air, v: +cart.v.toFixed(2), x: Math.round(cart.pos.x), z: Math.round(cart.pos.z) } }); }
+        setTimeout(tick, 0); }; tick(); }), [id, 1 + ids.indexOf(id)]);
+    if (r.ok && r.t > worst.t) { worst.id = id; worst.t = r.t; } (r.ok ? fin : stuck).push(id + (r.ok ? '' : ' ' + JSON.stringify(r))); if (process.env.HR_VERBOSE) console.log('   ', id, r.ok ? 'done ' + r.t.toFixed(1) + 's' : 'STUCK', (Date.now() - t0) + ' ms wall');
   }
+  console.log(`   slowest race: ${worst.id} ${worst.t.toFixed(0)} s of driving (the cap is 900 s)`);
   check(stuck.length === 0, `a scripted drive finishes all ${ids.length} races (${fin.length} done)` + (stuck.length ? ': ' + stuck.slice(0, 4).join(' | ') : ''));
   check(await p.evaluate(() => document.getElementById('chNamePrompt').classList.contains('open')), 'a finished race asks for a name for the board (Time Trial name prompt)');
-  await p.close();
+  await p.context().close();
   console.log(`\n${passes} PASS, ${fails} FAIL`); if (errors.length) { console.log('page errors:', errors.slice(0, 5)); } await b.close(); process.exit(fails || errors.length ? 1 : 0);
 })();

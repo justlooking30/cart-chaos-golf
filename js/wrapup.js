@@ -87,7 +87,7 @@ function rwBuild(info) {
         else if (rel <= -2) { if (snap.eag === 0) RW.firsts.push('First eagle ever!'); }
       }
       const n = curHoles().length; for (let i = PROG.recent.length - 1; i >= 0; i--) if (PROG.recent[i].n === n) { prevRel = PROG.recent[i].r; break; }
-      key = typeof progBestKey === 'function' ? progBestKey(progCourseKey(), G.len === 'full9' ? 'full9' : 'front3', G.diff) : null;
+      key = typeof progBestKey === 'function' && typeof progLenKey === 'function' ? progBestKey(progLenKey(), G.diff) : null;
       snap.prevBest = key && PROG.bests[key] ? PROG.bests[key].s : null; snap.last = last;
     } catch (e) { snap = null; }
     const r = hd.apply(this, arguments);
