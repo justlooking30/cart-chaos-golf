@@ -45,6 +45,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(!C.fam.head.includes('Putts') && C.fam.row.length === 3, 'Family card has no putts column');
   ok(/Putts per hole2\.00/.test(C.stats) && /Gimmes3/.test(C.stats) && /One-putts4 of 10/.test(C.stats), 'Stats show putts per hole, one-putts and gimmes');
 
+  // --- putts subtotals: Out holes 1-9, In holes 10-18, Total all; Front 9 / Back 9 one total ---
+  const T = await page.evaluate(() => {
+    window.startEncounter = () => {}; window.afterShot = () => {}; const out = {};
+    const card = () => { const o = {}; for (const tr of document.querySelectorAll('#cardBody table.sc tr')) { const c = [...tr.cells].map(x => x.textContent.trim()); if (['Out', 'In', 'Total'].includes(c[0])) o[c[0]] = c[3]; } return o; };
+    const finish = (len, from, to, per) => { G.len = len; G.vsPaul = false; FAMILY.on = false; ADULT.on = true; setDiff('normal'); G.scores = []; G.holePutts = []; G.holeGimme = []; G.hole = from; startHole(); G.scores = []; for (let i = 0; i < to; i++) { G.scores[i] = 4; G.holePutts[i] = per(i); } G.hole = to; G.putts = per(to); G.gimmeNow = false; G.strokes = 4; G.holed = true; G.pickUp = false; holeDone(); return card(); };
+    out.after9 = finish('full18', 0, 8, () => 2);  // 9 holes of 2 putts
+    out.full = finish('full18', 0, 17, i => i < 9 ? 2 : 3); // 18 holes: 18 + 27
+    out.front = finish('front9', 0, 8, () => 2); out.back = finish('back9', 0, 8, () => 3);
+    return out;
+  });
+  ok(T.after9.Out === '18' && T.after9.In === '–' && T.after9.Total === '18', `Full 18 after nine holes: Out 18, In –, Total 18 (${JSON.stringify(T.after9)})`);
+  ok(T.full.Out === '18' && T.full.In === '27' && T.full.Total === '45', `Full 18: Out 18, In 27, Total 45 (${JSON.stringify(T.full)})`);
+  ok(T.front.Total === '18' && !('Out' in T.front), `Front 9: one total, 18 (${JSON.stringify(T.front)})`);
+  ok(T.back.Total === '27' && !('In' in T.back), `Back 9: one total, 27 (${JSON.stringify(T.back)})`);
+
   // --- water relief ---
   const W = await page.evaluate(() => {
     const out = [], noop = () => {}; window.startEncounter = noop; window.afterShot = noop;

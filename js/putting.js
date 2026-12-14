@@ -59,14 +59,15 @@ function gimmeMode() { return famOn() ? 'family' : G.diff === 'easy' ? 'auto' : 
 function puttCard() { // the Putts column (not in Family) and a legend for the gimme mark
   if (famOn() || G.vsPaul) return; // (a match card already has Paul and Won columns)
   const body = $('cardBody'), tbl = body && body.querySelector('table.sc'); if (!tbl) return;
-  const rows = [...tbl.querySelectorAll('tr')], holes = curHoles(); let tot = 0, any = false, gm = false;
+  const rows = [...tbl.querySelectorAll('tr')], holes = curHoles(); let gm = false;
+  const sum = (a, b) => { let t = 0, n = 0; for (let i = a; i < Math.min(b, holes.length); i++) if (G.holePutts[i] != null && G.scores[i] != null) { t += G.holePutts[i]; n++; } return n ? t : '–'; }; // Out = holes 1-9, In = 10-18, Total = all (a half with no hole played shows a dash)
   if (G.quick) { const p = document.createElement('p'); p.className = 'sub'; p.textContent = `Putts: ${G.putts}${G.gimmeNow ? ' (one was a gimme)' : ''}`; const b = $('cardBtn'); if (b) b.parentNode.insertBefore(p, b); return; }
   rows.forEach((tr, k) => {
     const cells = tr.children; if (cells.length < 3) return;
     const c = document.createElement(k === 0 ? 'th' : 'td');
     if (k === 0) { c.textContent = 'Putts'; c.className = 'pt'; }
-    else if (k <= holes.length) { const p = G.holePutts[k - 1]; c.className = 'pt'; if (p == null || G.scores[k - 1] == null) c.textContent = '–'; else { tot += p; any = true; c.textContent = p; if (G.holeGimme[k - 1]) { gm = true; const s = document.createElement('sup'); s.className = 'gm'; s.title = 'Gimme'; s.textContent = 'g'; c.append(s); } } }
-    else { c.className = 'pt'; c.append(Object.assign(document.createElement('b'), { textContent: any ? tot : '–' })); }
+    else if (k <= holes.length) { const p = G.holePutts[k - 1]; c.className = 'pt'; if (p == null || G.scores[k - 1] == null) c.textContent = '–'; else { c.textContent = p; if (G.holeGimme[k - 1]) { gm = true; const s = document.createElement('sup'); s.className = 'gm'; s.title = 'Gimme'; s.textContent = 'g'; c.append(s); } } }
+    else { const lab = (cells[0].textContent || '').trim(); c.className = 'pt'; c.append(Object.assign(document.createElement('b'), { textContent: lab === 'Out' ? sum(0, 9) : lab === 'In' ? sum(9, 18) : sum(0, holes.length) })); }
     cells[2].after(c);
   });
   if (gm) { const p = document.createElement('p'); p.className = 'sub puttLegend'; p.textContent = 'g = gimme: a putt inside about 2 ft, counted as one stroke'; tbl.parentNode.insertBefore(p, tbl.nextSibling); }
