@@ -57,7 +57,7 @@ function gimmeMode() { return famOn() ? 'family' : G.diff === 'easy' ? 'auto' : 
   };
 }
 function puttCard() { // the Putts column (not in Family) and a legend for the gimme mark
-  if (famOn()) return;
+  if (famOn() || G.vsPaul) return; // (a match card already has Paul and Won columns)
   const body = $('cardBody'), tbl = body && body.querySelector('table.sc'); if (!tbl) return;
   const rows = [...tbl.querySelectorAll('tr')], holes = curHoles(); let tot = 0, any = false, gm = false;
   if (G.quick) { const p = document.createElement('p'); p.className = 'sub'; p.textContent = `Putts: ${G.putts}${G.gimmeNow ? ' (one was a gimme)' : ''}`; const b = $('cardBtn'); if (b) b.parentNode.insertBefore(p, b); return; }
