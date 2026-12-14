@@ -103,7 +103,7 @@ async function lobby() {
   await waitF(host, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2); await waitF(guest, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2);
   const names = async p => E(p, () => [...document.querySelectorAll('#onlPlayers .onlWho')].map(e => e.textContent));
   ok('lobby: both see both nicknames (host first)', JSON.stringify(await names(host)) === '["Sam","Kim"]' && JSON.stringify(await names(guest)) === '["Sam","Kim"]', [await names(host), await names(guest)]);
-  ok('lobby: Classic / Family shows per player', (await E(host, () => document.querySelector('#onlPlayers').textContent)).includes('Classic'), 0);
+  ok('lobby: Full chaos / Family shows per player', (await E(host, () => document.querySelector('#onlPlayers').textContent)).includes('Full chaos'), 0);
   // settings follow the host
   await host.page.click('#onlSheet .seg button[data-k="back9"]'); await host.page.click('#onlSheet .seg button[data-k="pro"]');
   await waitF(guest, () => [...document.querySelectorAll('#onlSheet .seg button.on')].map(b => b.dataset.k).join() === 'back9,pro');
