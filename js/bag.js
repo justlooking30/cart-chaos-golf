@@ -65,7 +65,9 @@ function bagPlace() { // sit under the HUD cards (portrait / desktop) or under t
   const m = R('meterWrap'), tr = $('tr').getBoundingClientRect(), tl = $('tl').getBoundingClientRect(), drinkTop = bagDrinkTop(), topMeter = m && m.top < innerHeight / 2;
   const dmg = $('dmgHud'), dm = dmg && dmg.parentNode === $('hud') && getComputedStyle(dmg).display !== 'none' ? dmg.getBoundingClientRect() : null; // the damage strip (#114) lives top-left
   const pad = 8; let top, left, width, maxH;
-  if (topMeter) { top = m.bottom + 6; left = m.left; width = m.width; maxH = innerHeight - top - pad; }
+  const landPhone = !m && document.body.classList.contains('touch') && innerHeight <= 520 && innerWidth > innerHeight; // landscape phone: the meter steps aside while the bag is open (css/golfmenu.css), so the bag takes the middle column between the two button clusters, top to bottom
+  if (landPhone) { left = Math.ceil(tl.right) + pad; const rightEdge = tr.left - pad; width = Math.max(200, Math.min(300 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1), rightEdge - left)); top = pad; maxH = innerHeight - 2 * pad; }
+  else if (topMeter) { top = m.bottom + 6; left = m.left; width = m.width; maxH = innerHeight - top - pad; }
   else {
     width = Math.min(innerWidth - 2 * pad, 300 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1)); left = innerWidth - pad - width;
     top = Math.max(tr.bottom, tl.bottom, drinkTop ? drinkTop.bottom : 0) + 6; if (dm && dm.right > left - 4) top = Math.max(top, dm.bottom + 6); maxH = Math.min(m ? m.top : innerHeight, ...['tSwing', 'tClub', 'tAimR'].map(id => { const e = $(id), q = e && e.offsetParent !== null ? e.getBoundingClientRect() : null; return q && q.right > left ? q.top : innerHeight; })) - top - 8;
