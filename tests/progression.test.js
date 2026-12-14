@@ -22,14 +22,14 @@ async function run(mode, vp) {
   check(fam ? !ids.includes('steal') && !ids.includes('escape3') && !ids.includes('nowham') : ids.includes('steal') && ids.includes('escape3') && ids.includes('nowham'), 'chase goals are Classic only');
   // course picker shows bests (none yet), then a full round sets the first record
   const nHoles = await page.evaluate(() => curHoles().length);
-  check(/No rounds on/.test(await page.evaluate(() => document.getElementById('progBests').textContent)), 'course picker says no rounds yet');
+  check(/No rounds yet/.test(await page.evaluate(() => document.getElementById('progBests').textContent)), 'the round picker says no rounds yet');
   await page.evaluate(() => { localStorage.setItem('ccg-diff', 'easy'); });
   let html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par : 0).map((p, i) => i === 0 ? p - 1 : p))');
   check(/New best!/.test(html) && /progCard/.test(html), 'first full round: scorecard shows New best!');
   check(/Hole best|Handicap/.test(html) && /Handicap/.test(html), 'scorecard shows the handicap');
   check(/Goal:/.test(html) && /First birdie/.test(html), 'scorecard lists the goal reached (first birdie)');
   let P = await page.evaluate(() => JSON.parse(localStorage.getItem('ccg-progress')));
-  const bkey = Object.keys(P.bests)[0]; check(P.v === 1 && Object.keys(P.bests).length === 1 && /^(coast|parkland)\|(front3|full9)\|easy$/.test(bkey), `best keyed by course, holes and difficulty (${bkey})`);
+  const bkey = Object.keys(P.bests)[0]; check(P.v === 1 && Object.keys(P.bests).length === 1 && /^(front3|coast3|front9|back9|full18)\|easy$/.test(bkey), `best keyed by round and difficulty (${bkey})`);
   check(P.bests[bkey].r === -1 && P.stats.birdies === 1 && P.stats.finished === 1 && P.stats.started === 1 && P.goals.birdie, 'stats: round finished, birdie counted, goal saved');
   check(Object.keys(P.holes).length === nHoles, 'a best score per hole');
   // a worse round: no New best, best kept; a better one: New best with the old score
@@ -42,18 +42,18 @@ async function run(mode, vp) {
   await page.evaluate(() => { G.diff = 'pro'; }); await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))');
   check(await page.evaluate(() => Object.keys(PROG.bests).some(k => /\|pro$/.test(k)) && Object.keys(PROG.bests).some(k => /\|easy$/.test(k))), 'bests are kept per difficulty');
   await page.evaluate(() => { G.diff = 'easy'; G.state = 'title'; });
-  // Parkland: Front 3 and Full 9 are separate records, keyed by the round-length setting (G.len); a match that ends early is not a shorter round
-  await page.evaluate(() => { document.querySelector('.courseBtn[data-course=parkland]').click(); G.diff = 'easy'; });
-  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Front 3/.test(html), 'Parkland Front 3: New best!');
-  await page.evaluate(() => setLen('full9')); check(await page.evaluate(() => curHoles().length) === 9, 'Full 9 has nine holes');
-  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Full 9/.test(html), 'Parkland Full 9: New best! (its own record)');
-  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 2 : 0))'); check(!/New best!/.test(html) && /Your best here/.test(html), 'a worse Full 9 keeps the best');
-  const keys = await page.evaluate(() => Object.keys(PROG.bests).filter(k => /^parkland/.test(k)).sort().join()); check(keys === 'parkland|front3|easy,parkland|full9|easy', `separate records per round length (${keys})`);
+  // Front 3 (the old 3-hole round), Front 9 and Full 18 are separate records, keyed by the round setting (G.len); a match that ends early is not a shorter round
+  await page.evaluate(() => { G.len = 'front3'; G.course = null; G.diff = 'easy'; });
+  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Front 3/.test(html), 'Front 3: New best!');
+  await page.evaluate(() => setLen('full18')); check(await page.evaluate(() => curHoles().length) === 18, 'Full 18 has eighteen holes');
+  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Full 18/.test(html), 'Full 18: New best! (its own record)');
+  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 2 : 0))'); check(!/New best!/.test(html) && /Your best here/.test(html), 'a worse Full 18 keeps the best');
+  const keys = await page.evaluate(() => Object.keys(PROG.bests).filter(k => /\|easy$/.test(k)).sort().join()); check(keys === 'front3|easy,front9|easy,full18|easy', `separate records per round (${keys})`);
   const early = await page.evaluate(() => { const before = JSON.stringify(PROG.bests), f = PROG.stats.finished; startGame(); G.vsPaul = true; G.pscores = []; const hs = curHoles(); let n = 0;
     for (let i = 0; i < hs.length; i++) { G.hole = i; G.strokes = hs[i].par - 1; G.pstrokes = hs[i].par + 6; G.holed = true; n++; holeDone(); if (PR.last) break; } G.vsPaul = false;
     return { n, same: JSON.stringify(PROG.bests) === before, fin: PROG.stats.finished - f, win: PROG.stats.mWin }; });
-  check(early.n < 9 && early.same && early.fin === 0 && early.win >= 1, `a Full 9 match that ends early (${early.n} holes) counts as a match, not a round or a best`);
-  await page.evaluate(() => { document.querySelector('.courseBtn[data-course=coast]').click(); setLen('front3'); G.scores = []; G.pscores = []; });
+  check(early.n < 18 && early.same && early.fin === 0 && early.win >= 1, `a Full 18 match that ends early (${early.n} holes) counts as a match, not a round or a best`);
+  await page.evaluate(() => { G.len = 'coast3'; G.course = null; G.scores = []; G.pscores = []; });
   await page.evaluate(() => { G.diff = 'easy'; G.state = 'title'; });
   // shots: water, longest drive, long putt holed, hole-out from off the green
   const sh = await page.evaluate(() => { startGame(); const before = PROG.stats.water;
@@ -90,7 +90,7 @@ async function run(mode, vp) {
   await page.click('#progSheet .sheetClose'); check(await page.evaluate(() => document.getElementById('progSheet').classList.contains('hidden')), 'Done closes the sheet');
   // bests under the course picker
   await page.evaluate(() => { document.getElementById('tOptions').open = true; progTitleRefresh(); }); await page.waitForTimeout(100);
-  const pb = await page.evaluate(() => [document.getElementById('progBests').textContent, G.diff, G.course, document.querySelector('.courseBtn.on').dataset.course, Object.keys(PROG.bests).join()]); check(/Your best/.test(pb[0]), 'course picker shows your best' + (/Your best/.test(pb[0]) ? '' : ' ' + JSON.stringify(pb) + ' before reload: ' + pre + ' after: ' + JSON.stringify(post))); await page.screenshot({ path: path.join(SHOTS, `prog-${mode}-${vp.width}x${vp.height}-title.png`) });
+  const pb = await page.evaluate(() => [document.getElementById('progBests').textContent, G.diff, G.course, Object.keys(PROG.bests).join()]); check(/Your best/.test(pb[0]), 'the round picker shows your best' + (/Your best/.test(pb[0]) ? '' : ' ' + JSON.stringify(pb) + ' before reload: ' + pre + ' after: ' + JSON.stringify(post))); await page.screenshot({ path: path.join(SHOTS, `prog-${mode}-${vp.width}x${vp.height}-title.png`) });
   const bad = clean(log); check(!bad.length, 'no errors' + (bad.length ? ': ' + bad[0].slice(0, 200) : '')); await browser.close();
 }
 const vpw = () => 99999; // (the viewport check above only needs the panel inside the left edge; the width is checked by the overflow test)
@@ -135,7 +135,7 @@ async function corrupt() {
     const r = await page.evaluate(() => { progReload(); progRender(); return { stats: PROG.stats, bests: PROG.bests, goals: PROG.goals, recent: PROG.recent, days: PROG.days, sel: PROG.sel, line: document.getElementById('progLine').textContent }; });
     let ok = Object.values(r.stats).every(v => typeof v === 'number' && isFinite(v)) && r.sel.ball === 'white' && r.sel.tracer === 'fire' && r.line.length > 3;
     if (name === 'bad sections') ok = ok && r.stats.birdies === 0 && r.stats.water === 0 && r.stats.longDrive === 0 && !r.goals.birdie !== false && r.goals.under === 1.7e12 && r.recent.length === 1 && r.days.length === 1 && Object.keys(r.bests).length === 0;
-    if (name === 'one bad section') ok = ok && r.stats.birdies === 0 && (r.bests['coast|front3|easy'] || {}).s === 11 && r.goals.birdie === 1.7e12;
+    if (name === 'one bad section') ok = ok && r.stats.birdies === 0 && (r.bests['coast3|easy'] || {}).s === 11 && r.goals.birdie === 1.7e12;
     if (!ok) console.log(JSON.stringify(r));
     if (!ok) console.log(JSON.stringify(r));
     check(ok, `${name}: loads, bad record reset${name === 'one bad section' ? ', the others kept' : ''}`);

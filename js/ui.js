@@ -9,15 +9,17 @@ function holeDone() {
   const ms = G.vsPaul ? matchState() : null, lastHole = G.hole === curHoles().length - 1, last = lastHole || !!(ms && ms.over); // a match can finish early ("2 and 1")
   if (last) roundClear(); else roundSave({ hole: G.hole + 1, strokes: 0, ball: null }); // between holes: resume at the next tee
   G.state = 'card'; touchMode('none');
-  let rows = '', tp = 0, ts = 0;
-  curHoles().forEach((h, i) => { const sc = G.scores[i]; tp += h.par; if (sc != null) ts += sc; const rel = sc != null ? sc - h.par : null;
-    rows += `<tr><td>${i + 1}. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td>${G.vsPaul ? paulCardCell(i, h) + `<td class="mres">${matchMark(ms.res[i])}</td>` : ''}</tr>`; });
+  let rows = '', tp = 0, ts = 0, hp = 0, hs = 0, hn = 0; const n18 = curHoles().length === 18, halves = []; // Full 18: Out and In sit under the 18 holes with Total, all three pinned at the bottom of the card (css: tr.foot)
+  const half = lab => { halves.push(`<tr class="half foot f${halves.length ? 1 : 2}"><td><b>${lab}</b></td><td>${hp}</td><td><b>${hn ? hs : '–'}</b></td>${G.vsPaul ? '<td></td><td></td>' : ''}</tr>`); hp = hs = hn = 0; };
+  curHoles().forEach((h, i) => { const sc = G.scores[i]; tp += h.par; hp += h.par; if (sc != null) { ts += sc; hs += sc; hn++; } const rel = sc != null ? sc - h.par : null;
+    rows += `<tr><td>${holeNo(i)}. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc ?? '–'}</td>${G.vsPaul ? paulCardCell(i, h) + `<td class="mres">${matchMark(ms.res[i])}</td>` : ''}</tr>`;
+    if (n18 && i === 8) half('Out'); if (n18 && i === 17) { half('In'); rows += halves.join(''); } });
   const rel = totalRel();
   let verdict = '';
   if (last) verdict = rel <= -1 ? 'Daisy wants your autograph. 💖' : rel <= 2 ? 'Solid round. Daisy saved you a cold one. 🍹' : rel <= 8 ? 'Daisy has your cart number memorised. 🛺' : 'Daisy has been banned from the course for vehicular golf rage. 😬';
-  $('cardBody').innerHTML = `<h2>${last ? (lastHole ? 'Round complete!' : 'Match over!') : `Hole ${G.hole + 1} done`}</h2>
+  $('cardBody').innerHTML = `<h2>${last ? (lastHole ? 'Round complete!' : 'Match over!') : `Hole ${holeNo()} done`}</h2>
     <div class="cardScroll"><table class="sc${curHoles().length > 4 ? ' dense' : ''}"><tr><th>Hole</th><th>Par</th><th>${G.vsPaul ? 'You' : 'Score'}</th>${G.vsPaul ? '<th>Paul</th><th>Won</th>' : ''}</tr>${rows}
-    <tr><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
+    <tr${n18 ? ' class="foot"' : ''}><td><b>Total</b></td><td>${tp}</td><td><b>${ts}</b> (${relName(rel)})</td>${G.vsPaul ? paulCardTotal() + `<td>${ms.label}</td>` : ''}</tr></table>
     ${G.vsPaul ? `<p class="match" style="font:700 18px var(--display);margin:4px 0">${paulMatchLine(last, ms)}</p>` : ''}
     <p class="sub">${tabName()}: <b style="color:var(--gold)">${tabText()}</b>${G.served ? " · Daisy says thanks, and it's all on the house!" : ''}</p>
     ${last ? `<p>${verdict}</p>` : ''}</div>
@@ -41,8 +43,9 @@ function roundClear() { try { localStorage.removeItem(ROUND_KEY); } catch (e) {}
 function roundLoad() { // a saved round that is still valid, else null
   try {
     const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
-    const hs = o.course === 'coast' ? COAST_HOLES : o.course === 'parkland' ? HOLES : null;
-    if (!hs || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= Math.min(hs.length, roundCount(o.len)) || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
+    if (!ROUND_LENS[o.len] || o.len === 'quick' || (o.course != null && o.course !== 'coast' && o.course !== 'parkland')) return null; // (an old save has a course and a length: it becomes a round of the one course, see lenFromOld)
+    o.len = lenFromOld(o.len, o.course); const hs = allHoles().slice(roundOff(o.len), roundOff(o.len) + roundCount(o.len));
+    if (!hs.length || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= Math.min(hs.length, roundCount(o.len)) || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
     // red team: a hand-edited save must not carry more scores than holes (the scorecard indexes the hole list), absurd strokes or tab, or a ball far outside the world
     const sc = v => v == null || (Number.isInteger(v) && v >= 1 && v <= 40);
@@ -58,13 +61,12 @@ function roundLoad() { // a saved round that is still valid, else null
 }
 function syncResume() {
   const b = $('resumeBtn'); if (!b) return; const o = roundLoad();
-  b.hidden = !o; if (o) b.textContent = `Resume round (Hole ${o.hole + 1})`;
+  b.hidden = !o; if (o) b.textContent = `Resume round (Hole ${roundOff(o.len) + o.hole + 1})`;
 }
 function resumeRound() {
   const o = roundLoad(); if (!o) { syncResume(); return; }
   G.quick = false; audioInit(); document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
-  G.len = ROUND_LENS[o.len] ? o.len : 'front3'; syncLen(); // (the saved round's own length; the title's remembered choice is left alone)
-  G.course = o.course; document.querySelectorAll('.courseBtn').forEach(c => { c.classList.toggle('on', c.dataset.course === o.course); c.setAttribute('aria-checked', c.dataset.course === o.course); });
+  G.len = o.len; G.course = null; syncLen(); // (the saved round's own length, already moved to the one course by roundLoad; the title's remembered choice is left alone)
   setDiff(o.diff); setPartner(o.vsPaul ? 'paul' : 'solo'); G.tab = Math.max(0, +o.tab || 0); G.served = Math.max(0, o.served | 0);
   G.hole = o.hole; G.scores = o.scores.slice(); startHole();
   if (o.vsPaul) { G.pscores = Array.isArray(o.pscores) ? o.pscores.slice() : []; G.pstrokes = o.pstrokes | 0; G.pdone = !!o.pdone; }
@@ -76,36 +78,29 @@ function resumeRound() {
 }
 $('resumeBtn').onclick = resumeRound; syncResume();
 
-/* ---------------- Round length on the title screen: Quick (the Warm-Up hole), Front 3 or Full 9; remembered (ccg-len) ---------------- */
-/* The big title button follows the player's last choice ("Play: Full 9 · Parkland · vs Paul"); Quick round stays one tap away under it.
-   Until the player has made a choice (no saved round length or course) the big button is still the simple Quick round (#177). */
-const pickedBefore = () => { try { return !!(localStorage.getItem('ccg-len') || localStorage.getItem('ccg-course')); } catch (e) { return false; } };
+/* ---------------- Round on the title screen: Quick (the Warm-Up hole), Front 9, Back 9 or Full 18 of the one course; remembered (ccg-len) ---------------- */
+/* The big title button follows the player's last choice ("Play: Full 18 · vs Paul"); Quick round stays one tap away under it.
+   Until the player has made a choice (no saved round) the big button is still the simple Quick round (#177). */
+const pickedBefore = () => { try { return !!localStorage.getItem('ccg-len'); } catch (e) { return false; } };
 function syncLen() {
   document.querySelectorAll('.lenBtn').forEach(b => { const on = b.dataset.len === G.len; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  const hs = G.course === 'parkland' ? HOLES : COAST_HOLES, n = G.len === 'quick' ? 1 : Math.min(roundCount(), hs.length); // a course with fewer holes than the choice plays what it has: the label says so
-  const len = G.len === 'quick' ? 'Quick' : n === 9 ? 'Full 9' : n === 3 && G.len === 'front3' ? 'Front 3' : `${n} holes`, lvl = { easy: 'Easy', normal: 'Normal', pro: 'Pro' }[G.diff] || 'Easy'; // (DIFFS is defined later, in range.js)
+  const n = G.len === 'quick' ? 1 : roundCount(), len = ROUND_NAMES[G.len] || 'Front 9', lvl = { easy: 'Easy', normal: 'Normal', pro: 'Pro' }[G.diff] || 'Easy'; // (DIFFS is defined later, in range.js)
   const s = $('startBtn');
   if (s) {
-    s.firstChild.textContent = `Play: ${len} · ${G.course === 'parkland' ? 'Parkland' : 'Cliffside'}${G.vsPaul ? ' · vs Paul' : ''}`;
+    s.firstChild.textContent = `Play: ${len}${G.vsPaul ? ' · vs Paul' : ''}`;
     const sm = s.querySelector('small'); if (sm) sm.textContent = `${n} hole${n === 1 ? '' : 's'} · ${lvl} level`;
     s.hidden = G.len === 'quick'; // the big Quick round button already is this choice
   }
   const m = document.querySelector('#title .tmain'); if (m) m.dataset.primary = G.len !== 'quick' && pickedBefore() ? 'play' : 'quick';
 }
-function setLen(len) { if (!ROUND_LENS[len]) len = 'front3'; G.len = len; try { localStorage.setItem('ccg-len', len); } catch (e) {} syncLen(); }
-/* the picked course is remembered (ccg-course) and the title scene behind the menu follows it; Time Trial and Daily may borrow G.course, and Back to title gives the pick back */
-function pickedCourse() { try { return localStorage.getItem('ccg-course') === 'parkland' ? 'parkland' : 'coast'; } catch (e) { return 'coast'; } }
-function showCourseChips() { document.querySelectorAll('.courseBtn').forEach(o => { const on = o.dataset.course === G.course; o.classList.toggle('on', on); o.setAttribute('aria-checked', on); }); }
-function titleScene() { // the title backdrop: the first hole of the chosen course
+function titleScene() { // the title backdrop: the first hole of the chosen round (Parkland's first for Front 9 and Full 18, Cliffside's first for Back 9)
   loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
   if (typeof entReplace === 'function') entReplace();
 }
-function setCourse(c, save) {
-  if (c !== 'coast' && c !== 'parkland') c = 'coast'; const changed = G.course !== c; G.course = c; showCourseChips();
-  if (save) try { localStorage.setItem('ccg-course', c); } catch (e) {}
-  syncLen(); if (changed && G.state === 'title' && !G.secret && !G.volc) titleScene();
+function setLen(len) {
+  if (!TITLE_LENS[len]) len = 'front9'; const was = curHoles()[0]; G.len = len; G.course = null; try { localStorage.setItem('ccg-len', len); } catch (e) {} syncLen();
+  if (G.state === 'title' && !G.secret && !G.volc && curHoles()[0] !== was) titleScene();
 }
-G.course = pickedCourse(); showCourseChips();
 document.querySelectorAll('.lenBtn').forEach(b => b.onclick = () => setLen(b.dataset.len));
 
 /* ---------------- Quick round: one easy hole, solo, for new players ---------------- */
@@ -131,11 +126,11 @@ function quickBegin() {
 }
 function backToTitle() {
   $('card').classList.add('hidden'); quickRestore();
-  if (G.course !== pickedCourse()) { G.course = pickedCourse(); showCourseChips(); syncLen(); } // Time Trial / Daily / a resumed round may have borrowed it
+  G.course = null; syncLen(); // (Time Trial, Daily or a resumed round may have set it by hand)
   G.enc = null; G.sim = null; tracerKill(); chaseGuideHide(); dmgReset();
   G.state = 'title'; cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl(); bubble.until = 0;
   $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); touchMode('none');
-  loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
+  G.course = null; loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
   syncQuickBadge(); syncResume();
 }
 function quickDone() {
@@ -147,7 +142,7 @@ function quickDone() {
     <tr><td>1. ${h.name}</td><td>${h.par}</td><td class="${rel < 0 ? 'under' : rel > 0 ? 'over' : ''}">${sc}</td></tr>
     <tr><td><b>Total</b></td><td>${h.par}</td><td><b>${sc}</b> (${relName(rel)})</td></tr></table>
     <p>${verdict}</p>
-    <p class="sub">Ready for more? A full round is three holes, on the level you choose.</p>
+    <p class="sub">Ready for more? Play your round (Front 9, Back 9 or Full 18), on the level you choose.</p>
     <button class="go" id="cardBtn">Play full round</button><button class="go alt" id="cardTitle">Back to title</button>`;
   $('card').classList.remove('hidden');
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); quickRestore(); startGame(true); };
@@ -228,7 +223,6 @@ document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openShee
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('#title .sheet').forEach(s => s.addEventListener('pointerdown', e => { if (e.target === s) closeSheets(); }));
 $('muteBtn').onclick = toggleMute; syncMute();
-document.querySelectorAll('.courseBtn').forEach(b => b.onclick = () => setCourse(b.dataset.course, true));
 $('driveBtn').onclick = startDrive; $('rangeBtn').onclick = () => startRange(); // startRange is in range.js, which loads later
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
 $('cigYes').onclick = () => answerCigar(true); $('cigNo').onclick = () => answerCigar(false);
@@ -330,7 +324,7 @@ function updateHud(dt) {
   $('tab').textContent = tabText(); $('perk').textContent = G.perks.steady ? ' · steady hands (coffee)' : G.perks.sprint ? ' · extra sprint (sports drink)' : '';
   { const ff = G.state === 'flight' && G.flightT >= 1 && !G.ff; $('ffHint').classList.toggle('hidden', !ff); if (ff) $('ffHint').textContent = isTouch ? 'Tap to fast-forward' : 'Space or click to fast-forward'; }
   if (!H) return;
-  $('holeTitle').textContent = `Hole ${G.hole + 1}${curHoles().length > 3 ? ' of ' + curHoles().length : ''} · ${H.name}`; // (a 9-hole round shows the count)
+  $('holeTitle').textContent = `Hole ${holeNo()}${curHoles().length > 3 ? ' of ' + (G.len === 'full18' || G.len === 'back9' ? 18 : curHoles().length) : ''} · ${H.name}`; // (a 9-hole round shows the count)
   $('holeSub').textContent = `Par ${H.par} · ${H.length} yds`;
   $('strokes').textContent = Math.min(G.strokes, H.par + 6); $('total').textContent = relName(totalRel()); // the scorecard counts at most par + 6 a hole: show the same number
   $('clubName').textContent = CLUBS[G.club].name + (G.club === PUTTER ? '' : ` · ${Math.round(clubCarry(G.club))}y`);

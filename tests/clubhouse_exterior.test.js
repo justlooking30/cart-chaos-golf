@@ -17,13 +17,13 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   let s = await launch({ mode: 'chaos' }); let { page, log } = s;
   await page.waitForTimeout(1500);
   let t = await page.evaluate(() => ({ course: G.course, hole: H.name, solids: CLUB.solids.length, standIn: CLUB.on && !CLUB.glb, tris0: CLUB.tris, lowq: LOWQ }));
-  ok(t.course === 'coast' && t.hole === "Gull's Rest", 'the default course is Cliffside and the title shows its hole 1', t);
+  ok(t.course === 'parkland' && t.hole === 'The Welcome Mat', 'the default title shows hole 1 of the one course (Front 9), where the clubhouse stands', t);
   ok(t.solids > 20, 'the clubhouse is built on the title (Cliffside hole 1) with solid colliders; a procedural stand-in shows until the model loads', t);
   await LOADED(page);
   t = await page.evaluate(() => { const r = CLUB.glb.root, m = []; r.traverse(o => { if (o.isMesh) m.push(o); }); const vis = m.filter(o => o.visible), mats = new Set(vis.map(o => o.material.uuid)); const names = n => m.filter(o => o.name.startsWith(n));
     const tri = a => a.reduce((n, o) => n + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, 0);
     return { on: CLUB.on, tris: CLUB.tris, near: tri(names('near_')), hi: tri(names('hi_')), far: tri(names('far_')), drawn: vis.length, mats: mats.size, cast: m.filter(o => o.castShadow).map(o => o.name), scale: r.scale.x, standInHidden: CLUB.group.children.filter((c, i) => i !== 3).every(c => !c.visible),
-      door: window.CCG_CLUBHOUSE_DOOR, rot: CLUB.rot, cx: CLUB.cx, cz: CLUB.cz, coast: coastX(CLUB.cz), lowq: LOWQ, lod: CLUB.lod }; });
+      door: window.CCG_CLUBHOUSE_DOOR, rot: CLUB.rot, cx: CLUB.cx, cz: CLUB.cz, coast: H.coast ? coastX(CLUB.cz) : null, coastal: !!H.coast, lowq: LOWQ, lod: CLUB.lod }; });
   const size = fs.statSync(path.join(__dirname, '..', 'models', 'clubhouse.glb')).size, jsSize = fs.statSync(path.join(__dirname, '..', 'models', 'clubhouse.glb.js')).size;
   ok(t.on && t.near > 12000 && t.near < 40000, 'the Blender model is rendered at full detail: ' + Math.round(t.near) + ' triangles near (+' + Math.round(t.hi) + ' small detail), ' + Math.round(t.far) + ' far', t);
   ok(size > 1.0e6 && size < 2.6e6, 'models/clubhouse.glb is in the cart\'s size range (' + (size / 1e6).toFixed(2) + ' MB, ' + (jsSize / 1e6).toFixed(2) + ' MB as .glb.js)', { size, jsSize });
@@ -31,7 +31,7 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   ok(t.far < 4000 && t.far < t.near / 4, 'a far version is very simple (' + Math.round(t.far) + ' triangles)', t);
   ok(t.cast.length >= 3 && t.cast.every(n => /^near_(wall|roof|stone|wood)$/.test(n)), 'only the main mass casts a shadow (' + t.cast.join(', ') + ')', t);
   ok(t.standInHidden, 'the stand-in is hidden once the model is in (only its path stays)', t);
-  ok(Math.abs(Math.sin(t.rot)) > .8 && t.coast - t.cx > 25 && t.coast - t.cx < 45, 'its front (veranda and patio) faces the sea: front vector x ' + Math.sin(t.rot).toFixed(2) + ', cliff edge ' + (t.coast - t.cx).toFixed(0) + ' yd beyond its middle', t);
+  ok(Math.abs(Math.sin(t.rot)) > .8 && (!t.coastal || (t.coast - t.cx > 25 && t.coast - t.cx < 45)), 'its front (veranda and patio) faces the sea (east): front vector x ' + Math.sin(t.rot).toFixed(2) + (t.coastal ? ', cliff edge ' + (t.coast - t.cx).toFixed(0) + ' yd beyond its middle' : ''), t);
   ok(t.door && Math.abs(t.door.yaw - Math.atan2(-Math.sin(t.rot), -Math.cos(t.rot))) < 1e-6 && t.door.r >= 10 && Math.hypot(t.door.x - t.cx, t.door.z - t.cz) < 8, 'the front door hook window.CCG_CLUBHOUSE_DOOR is set to the door (' + (t.door ? [t.door.x, t.door.z, t.door.yaw].map(v => v.toFixed(1)).join(', ') : 'missing') + ')', t.door);
   const frame = await page.evaluate(() => { // the title camera shows it: its middle projects onto the screen, in front of the lens
     camera.updateMatrixWorld(true); const v = new V3(CLUB.cx, CLUB.pad + 4, CLUB.cz).project(camera), f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); let any = false; CLUB.glb.root.traverse(o => { if (o.isMesh && o.visible && f.intersectsSphere(new THREE.Sphere().copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld))) any = true; });
@@ -110,7 +110,7 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
 
   // 6. LOWQ (phones): cheaper build, no shadows at all
   s = await launch({ mode: 'chaos' }); ({ page, log } = s);
-  await page.evaluate(() => localStorage.setItem('ccg-quality', 'low')); await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
+  await page.evaluate(() => { localStorage.setItem('ccg-quality', 'low'); }); await reloadKeepStorage(page); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
   await LOADED(page); await page.waitForTimeout(500);
   const lo = await page.evaluate(() => { const m = []; CLUB.glb.root.traverse(o => { if (o.isMesh) m.push(o); }); const hiVis = m.filter(o => o.name.startsWith('hi_') && o.visible).length; return { lowq: LOWQ, on: CLUB.on, tris: CLUB.tris, drawn: m.filter(o => o.visible).length, hiVis, cast: m.some(o => o.castShadow || o.receiveShadow), solids: CLUB.solids.length }; });
   ok(lo.lowq && lo.on && lo.tris > 15000 && !lo.cast && lo.hiVis === 0, 'LOWQ: the small detail (chairs, balusters, lanterns, hedges) is left out and nothing casts or receives shadows (' + Math.round(lo.tris) + ' triangles, ' + lo.drawn + ' meshes)', lo);
@@ -122,9 +122,10 @@ const LOADED = page => page.waitForFunction(() => CLUB.on && CLUB.glb, null, { t
   await page.waitForTimeout(1200); await startGolf(page);
   await LOADED(page); const fm = await page.evaluate(() => ({ on: CLUB.on, tris: CLUB.tris, solids: CLUB.solids.length }));
   ok(fm.on && fm.tris > 15000 && fm.solids > 20, 'Family mode: the clubhouse is on hole 1 too', fm);
-  const where = await page.evaluate(() => { const o = {}; G.len = 'full9'; loadHole(1); o.hole2 = CLUB.on; G.course = 'parkland'; loadHole(1); o.parkHole2 = CLUB.on; loadHole(0); o.parkland = CLUB.on; const t = trees.some(x => x.solid); o.parkTrees = t; loadHole(8); o.parkGreen = CLUB.on; G.course = 'coast'; loadHole(8); o.coastGreen = CLUB.on; loadHole(0, { range: true }); o.range = CLUB.on; loadHole(0); o.back = CLUB.on; return o; });
-  // #184: one shared clubhouse: behind the first tee of each nine (Parkland hole 1 = hole 1, Cliffside hole 1 = hole 10) and beside the last green of each nine (Parkland 9, Cliffside 9 = hole 18)
-  ok(!where.hole2 && !where.parkHole2 && where.parkland && where.parkTrees && where.parkGreen && where.coastGreen && !where.range && where.back, 'on the first tee and last green of each nine (Parkland 1 and 9, Cliffside 1 and 9), not on hole 2 or the range; back on hole 1 afterwards', where);
+  // #184 (shared clubhouse) on the one 18-hole course: it stands exactly on the holes that opt in with club: 'tee' | 'green' (Front 9 hole 1 and 9, Back 9 hole 1 and 9 = hole 10 and 18), and nowhere else
+  const where = await page.evaluate(() => { const o = { rows: [] }; setLen('full18'); for (let i = 0; i < 18; i++) { G.hole = i; loadHole(i); o.rows.push([i + 1, !!H.club, !!CLUB.on, !!trees.some(x => x.solid)]); } loadHole(0, { range: true }); o.range = CLUB.on; setLen('front9'); G.hole = 0; loadHole(0); o.front1 = CLUB.on; return o; });
+  const expect = [1, 9, 10, 18];
+  ok(where.rows.every(r => r[1] === r[2] && r[1] === r[3]) && where.rows.filter(r => r[1]).map(r => r[0]).join() === expect.join() && !where.range && where.front1, 'on the first tee and last green of each nine (holes 1, 9, 10, 18 of Full 18) with solid colliders, not on the others or the range; and on Front 9 hole 1', where);
   ok(!bad(log).length, 'Family mode: no errors', bad(log)); await s.browser.close();
 
   console.log(fails ? `\n${fails} FAILED` : '\nall passed'); process.exit(fails ? 1 : 0);
