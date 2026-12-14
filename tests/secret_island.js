@@ -204,7 +204,8 @@ async function visit(S, label) {
     // 3. Exit to title never traps you: from the welcome scene, from Free Drive on the island, and from the golf
     for (const where of ['scene', 'drive', 'golf']) {
       const S = await session(browser, port, { phone: where === 'drive', dt: 1 / 20 });
-      await S.ev(() => { startDrive(); }); await S.frames(.5);
+      await S.ev(() => { exitDrive(); document.querySelector('.lenBtn[data-len="back9"]').click(); }); const t0 = await S.ev(() => ({ len: G.len, course: G.course })), len0 = t0.len; // the title as the player left it: a round picked (Back 9)
+      await S.ev(() => { startDrive(hrFreeDefault()); }); await S.frames(.5); // (Free Drive the way its button starts it: on a hole's ground, which sets the course for the drive)
       await S.ev(() => { cart.pos.set(820, H.seaY + 40, 345); cart.h = Math.PI / 2; FL.on = true; FL.k = 1; FL.e = 1; Object.assign(FL, { s: 40, p: -.1, vy: -3, grace: 5, air: 5 }); cart.v = 40; });
       await until(S, () => SI.on && SIP.phase === 'greet', 30); await S.frames(.5);
       if (where === 'scene') { await S.page.keyboard.press('Escape'); await S.frames(.3); check(await S.ev(() => $('isleMenuPop').classList.contains('on')), 'scene: Esc opens the island menu during the welcome scene'); await S.page.locator('#isleExit').click(); }
@@ -214,8 +215,8 @@ async function visit(S, label) {
         else { await S.page.locator('#isleTee').click(); await S.frames(.5); await S.page.keyboard.press('Escape'); await S.frames(.3); check(await S.ev(() => $('isleMenuPop').classList.contains('on')), 'golf: Esc opens the island menu'); await S.page.locator('#isleExit').click(); }
       }
       await S.frames(1);
-      const st = await S.ev(() => ({ st: G.state, title: !$('title').classList.contains('hidden'), isle: !!H.isle, on: SI.on, sec: G.secret, course: G.course, fade: $('fade').style.opacity, env: sun.intensity, ph: SIP.phase, bar: $('isleBar').classList.contains('on'), oc: oceanU.uMid.value.getHexString() }));
-      check(st.st === 'title' && st.title && !st.isle && !st.on && !st.sec && st.course === 'coast' && st.ph === '' && !st.bar && +st.fade === 0, `Exit to title from the ${where}: back on the title screen, nothing left over (${JSON.stringify(st)})`);
+      const st = await S.ev(() => ({ st: G.state, title: !$('title').classList.contains('hidden'), isle: !!H.isle, on: SI.on, sec: G.secret, course: G.course, fade: $('fade').style.opacity, env: sun.intensity, ph: SIP.phase, bar: $('isleBar').classList.contains('on'), oc: oceanU.uMid.value.getHexString(), len: G.len, lenOn: (document.querySelector('.lenBtn.on') || {}).dataset && document.querySelector('.lenBtn.on').dataset.len }));
+      check(st.st === 'title' && st.title && !st.isle && !st.on && !st.sec && st.course === t0.course && st.len === len0 && st.lenOn === len0 && len0 === 'back9' && st.ph === '' && !st.bar && +st.fade === 0, `Exit to title from the ${where}: back on the title screen, nothing left over (${JSON.stringify(st)})`);
       await S.ev(() => document.getElementById('driveBtn').click()); await S.frames(1.5);
       check(await S.ev(() => G.state === 'drive' && H.drive && !H.isle), `after exiting from the ${where}, Free Drive starts normally again`);
       await S.ev(() => { exitDrive(); startGame(); }); await S.frames(1);
