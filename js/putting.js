@@ -31,6 +31,7 @@ function gimmeMode() { return famOn() ? 'family' : G.diff === 'easy' ? 'auto' : 
   ballStop = function (res) {
     if (res === 'rest' && G.sim && !G.pickUp && gimmeActive() && surfAt(G.ball.x, G.ball.z) === 'green' && d2(G.ball, H.pinV) <= GIMME_YD) {
       G.strokes++; G.putts++; G.gimmeNow = true; // the conceded putt: one stroke
+      try { if (typeof RW !== 'undefined') RW.putts++; } catch (e) {} // (the end-of-round wrap-up, js/wrapup.js, counts putts too: it sees the gimme as one)
       G.shotFrom.copy(G.ball); G.shotStartDist = d2(G.ball, H.pinV); G.sim.putt = true; // (the stats read this shot as a tap-in, not as the putt before it)
       const r = bs.call(this, 'holed');
       showMsg(holeScoreName(G.strokes - H.par, G.strokes), 'Gimme! Inside 2 ft · counts as 1 stroke', 3);

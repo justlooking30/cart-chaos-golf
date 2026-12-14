@@ -41,7 +41,7 @@ function inputs(S) {
     async release() { await this.set([0, 0], false); },
   };
 }
-// the real flight: take off at the long clear run south, then steer like a player: toward the smoke, up over the crater, down onto the lagoon
+// the real flight: take off at the long clear run south, then steer like a player: toward the smoke, up over the volcano (beside its opening), down onto the lagoon
 async function flyThere(S, IN, opts = {}) {
   await S.ev(() => { cart.h = Math.PI; }); await IN.set([0, 1], true); const took = await until(S, () => FL.on, 40); if (!took) return { took: false };
   let phase = 'volcano', t0 = await S.ev(() => clock.elapsedTime), log = [];
@@ -49,8 +49,9 @@ async function flyThere(S, IN, opts = {}) {
     const r = await S.ev(() => ({ t: clock.elapsedTime, x: cart.pos.x, z: cart.pos.z, y: cart.pos.y - H.seaY, h: cart.h, on: FL.on, isle: !!H.isle, ph: SIP.phase, ej: !!DRV.eject, boat: DRV.boat }));
     if (r.isle || r.ph === 'fadeout' || r.ph === 'glide') return { took: true, arrived: true, r, log };
     if (r.ej || r.boat || !r.on || r.t - t0 > (opts.maxSecs || 300)) return { took: true, arrived: false, r, log };
-    const tx = phase === 'volcano' ? 700 : 880, tz = 345, dist = Math.hypot(tx - r.x, tz - r.z);
-    if (phase === 'volcano' && dist < 30) { phase = 'lagoon'; log.push(['over the crater', Math.round(r.t - t0), Math.round(r.y)]); }
+    // (the volcano's opening is a way in to the Hilltop Gardens (volcano.js): a cart that dives inside 15 m of its centre is warped away. The pilot goes over the cone's flank 36 m to the side, so it never depends on the phase of its own climb and dive)
+    const tx = phase === 'volcano' ? 700 : 880, tz = phase === 'volcano' ? 381 : 345, dist = Math.hypot(tx - r.x, tz - r.z);
+    if (phase === 'volcano' && dist < 30) { phase = 'lagoon'; log.push(['over the volcano', Math.round(r.t - t0), Math.round(r.y)]); }
     const err = (() => { let e = Math.atan2(tx - r.x, tz - r.z) - r.h; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI; return e; })(); // the cart faces (sin h, cos h)
     const want = opts.low ? 22 : phase === 'volcano' ? (dist > 260 ? 70 : 105) : (dist > 130 ? 100 : 8);
     const climb = r.y < want - 5, dive = r.y > want + 8;
@@ -203,7 +204,8 @@ async function visit(S, label) {
     // 3. Exit to title never traps you: from the welcome scene, from Free Drive on the island, and from the golf
     for (const where of ['scene', 'drive', 'golf']) {
       const S = await session(browser, port, { phone: where === 'drive', dt: 1 / 20 });
-      await S.ev(() => { startDrive(); }); await S.frames(.5);
+      await S.ev(() => { exitDrive(); document.querySelector('.lenBtn[data-len="back9"]').click(); }); const t0 = await S.ev(() => ({ len: G.len, course: G.course })), len0 = t0.len; // the title as the player left it: a round picked (Back 9)
+      await S.ev(() => { startDrive(hrFreeDefault()); }); await S.frames(.5); // (Free Drive the way its button starts it: on a hole's ground, which sets the course for the drive)
       await S.ev(() => { cart.pos.set(820, H.seaY + 40, 345); cart.h = Math.PI / 2; FL.on = true; FL.k = 1; FL.e = 1; Object.assign(FL, { s: 40, p: -.1, vy: -3, grace: 5, air: 5 }); cart.v = 40; });
       await until(S, () => SI.on && SIP.phase === 'greet', 30); await S.frames(.5);
       if (where === 'scene') { await S.page.keyboard.press('Escape'); await S.frames(.3); check(await S.ev(() => $('isleMenuPop').classList.contains('on')), 'scene: Esc opens the island menu during the welcome scene'); await S.page.locator('#isleExit').click(); }
@@ -213,8 +215,8 @@ async function visit(S, label) {
         else { await S.page.locator('#isleTee').click(); await S.frames(.5); await S.page.keyboard.press('Escape'); await S.frames(.3); check(await S.ev(() => $('isleMenuPop').classList.contains('on')), 'golf: Esc opens the island menu'); await S.page.locator('#isleExit').click(); }
       }
       await S.frames(1);
-      const st = await S.ev(() => ({ st: G.state, title: !$('title').classList.contains('hidden'), isle: !!H.isle, on: SI.on, sec: G.secret, course: G.course, fade: $('fade').style.opacity, env: sun.intensity, ph: SIP.phase, bar: $('isleBar').classList.contains('on'), oc: oceanU.uMid.value.getHexString() }));
-      check(st.st === 'title' && st.title && !st.isle && !st.on && !st.sec && st.course === 'coast' && st.ph === '' && !st.bar && +st.fade === 0, `Exit to title from the ${where}: back on the title screen, nothing left over (${JSON.stringify(st)})`);
+      const st = await S.ev(() => ({ st: G.state, title: !$('title').classList.contains('hidden'), isle: !!H.isle, on: SI.on, sec: G.secret, course: G.course, fade: $('fade').style.opacity, env: sun.intensity, ph: SIP.phase, bar: $('isleBar').classList.contains('on'), oc: oceanU.uMid.value.getHexString(), len: G.len, lenOn: (document.querySelector('.lenBtn.on') || {}).dataset && document.querySelector('.lenBtn.on').dataset.len }));
+      check(st.st === 'title' && st.title && !st.isle && !st.on && !st.sec && st.course === t0.course && st.len === len0 && st.lenOn === len0 && len0 === 'back9' && st.ph === '' && !st.bar && +st.fade === 0, `Exit to title from the ${where}: back on the title screen, nothing left over (${JSON.stringify(st)})`);
       await S.ev(() => document.getElementById('driveBtn').click()); await S.frames(1.5);
       check(await S.ev(() => G.state === 'drive' && H.drive && !H.isle), `after exiting from the ${where}, Free Drive starts normally again`);
       await S.ev(() => { exitDrive(); startGame(); }); await S.frames(1);

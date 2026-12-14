@@ -357,15 +357,16 @@ function ttPlaceAtLeg(leg) { // the cart on the tee, pointing down the hole
   const st = leg.start, a = leg.gates[0]; cart.pos.set(st[0], heightAt(st[0], st[1]), st[1]); cart.h = Math.atan2(a[0] - st[0], a[1] - st[1]); cart.v = 0; cart.vy = 0; DRV.air = 0; DRV.pitch = DRV.roll = 0;
   cart.group.position.copy(cart.pos); cam.pos.copy(cart.pos).addScaledVector(new V3(-Math.sin(cart.h), 0, -Math.cos(cart.h)), 7.5); cam.pos.y += 3.2; cam.yaw = cart.h + Math.PI; cam.pitch = -.15; cam.roll = 0; scatterGrass(cart.pos);
 }
-function ttStart(track) {
+function ttStart(track, opt) { // opt.retry: the same race again at once (no flyover, a short 3-2-1), against the best run's ghost
   if (G.state !== 'drive') { showMsg('Start Free Drive first', 'Choose Free Drive on the title screen', 2); return; }
   chPanelClose(); chFinishClose(); if (DRV.eject) return;
   const tr = TRACKS[track]; if (!tr) return; endFishing(); DRV.boat = false;
   hrEnsureWorld(tr.course, tr.legs[0].hole); ttBuild(track, 0); ttPlaceAtLeg(tr.legs[0]);
   const best = chBoard(track)[0];
-  TT.run = { track, leg: 0, gi: 0, next: 0, t: 0, count: 3.2, splits: [], last: null, trace: [], tAcc: 0, best, bestSplits: best && Array.isArray(best.splits) && best.splits.length === tr.n ? best.splits : null, delta: null, deltaT: 0, trans: null };
+  const retry = !!(opt && opt.retry);
+  TT.run = { track, retry, leg: 0, gi: 0, next: 0, t: 0, count: retry ? 1.6 : 3.2, splits: [], last: null, trace: [], tAcc: 0, best, bestSplits: best && Array.isArray(best.splits) && best.splits.length === tr.n ? best.splits : null, delta: null, deltaT: 0, trans: null };
   TT.ghostTrace = CHS.ghost[track] || null; if (TT.ghostTrace) { ttGhostMake(); }
-  chEl('chTT').classList.add('on'); showMsg(tr.name, 'Follow the green arrow to the green', 2.6); chFlyStart();
+  chEl('chTT').classList.add('on'); if (retry) showMsg(tr.name, 'Go again: racing your best', 1.4); else { showMsg(tr.name, 'Follow the green arrow to the green', 2.6); chFlyStart(); }
 }
 function ttStop() { if (CH.hold === 'fly') { CH.hold = null; CH.fly = null; } TT.run = null; ttClear(); hrTransHide(); if (G.state === 'drive' && H && H.hrKey) { const k = H.hrKey.split(':'); hrGuideBuild(hrLeg(k[0], +k[1])); } /* Keep driving: the light guide stays */ chEl('chTT').classList.remove('on'); chEl('chCount').style.display = 'none'; }
 function ttGate(i) { const t = TT.run, g = TT.gates[i]; if (g) { g.g.visible = false; } t.last = { x: g ? g.x : 0, z: g ? g.z : 0, h: cart.h }; }
@@ -539,7 +540,7 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace, named) {
   ${qualifies ? `<div class="chBtns" style="justify-content:center;margin-top:10px"><label for="chName">Your name</label><input id="chName" type="text" maxlength="12" minlength="3" autocomplete="off" placeholder="3-12 letters"><button type="button" id="chRandBtn" title="Random name" aria-label="Random name">🎲</button><button class="pri" id="chSaveBtn" type="button">Save time</button></div><div id="chNameErr" style="text-align:center;color:#ff9a9a;font-size:13px;min-height:18px"></div>` : ''}
   <div data-shnote="1" style="text-align:center;font-size:12.5px;opacity:.85;min-height:16px"></div>
   <h3>Splits</h3><div style="font-size:13px;opacity:.85">${hrSplitsText(track, entry.splits)}</div>
-  <h3>Top 10</h3><div id="chLb"></div><div class="chBtns" style="justify-content:center;margin-top:12px"><button id="chRetry" type="button">Retry</button><button id="chOther" type="button">🎲 Random race</button><button id="chMenu" type="button">Main menu</button><button class="pri" id="chDone" type="button">Keep driving</button></div></div>`;
+  <h3>Top 10</h3><div id="chLb"></div><div class="chBtns" style="justify-content:center;margin-top:12px"><button id="chRetry" type="button" title="Race it again now (R)">Retry <kbd>R</kbd></button><button id="chOther" type="button">🎲 Random race</button><button id="chMenu" type="button">Main menu</button><button class="pri" id="chDone" type="button">Keep driving</button></div></div>`;
   el.classList.add('open'); if (qualifies) chEl('chName').value = CHS.name || ''; chLbRender(chEl('chLb'), track, qualifies && rank < 10 ? entry : null);
   const finish = () => { chFinishClose(); }, save = () => {
     if (qualifies) { const nm = chEl('chName').value.trim().replace(/[<>&"]/g, ''), ck = NameFilter.check(nm); if (!ck.ok) { chEl('chNameErr').textContent = ck.reason === 'length' ? 'Please use 3 to 12 characters' : 'Pick another name (try the dice button)'; return false; } entry.name = nm; CHS.name = entry.name; if (rank < 10) { board.push(entry); board.sort((a, b) => a.t - b.t); board.length = Math.min(board.length, 10); } }
@@ -549,12 +550,18 @@ function chFinishOpen(track, entry, rank, qualifies, newBest, trace, named) {
   };
   chShNote(''); let saved = !qualifies; if (!qualifies) save();
   chEl('chDone').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); };
-  chEl('chRetry').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); ttStart(track); };
+  chEl('chRetry').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); ttStart(track, { retry: true }); };
   chEl('chOther').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); ttStart(hrRandomRace(track)); };
   chEl('chMenu').onclick = () => { if (!saved) { if (!save()) return; saved = true; } finish(); exitDrive(); };
   if (named && qualifies) { chEl('chName').value = named; if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } } // the name was just given in the prompt: save it straight away
-  if (qualifies) { chEl('chRandBtn').onclick = () => { const i = chEl('chName'); i.value = NameFilter.random(i.value); chEl('chNameErr').textContent = ''; }; chEl('chSaveBtn').onclick = () => { if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } }; setTimeout(() => { try { chEl('chName').focus(); chEl('chName').select(); } catch (e) {} }, 50); }
+  if (qualifies) { chEl('chRandBtn').onclick = () => { const i = chEl('chName'); i.value = NameFilter.random(i.value); chEl('chNameErr').textContent = ''; }; chEl('chSaveBtn').onclick = () => { if (save()) { saved = true; chLbRender(chEl('chLb'), track, null, entry); chEl('chNameErr').textContent = 'Saved!'; } }; if (!named) setTimeout(() => { try { chEl('chName').focus(); chEl('chName').select(); } catch (e) {} }, 50); } // (a name just given in the prompt is already saved: the field stays unfocused, so R can retry at once)
 }
+// R on the finish card: the same race again at once (desktop). Not while typing a name, and never with a modifier held.
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyR' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !chEl('chFinish').classList.contains('open')) return;
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const b = chEl('chRetry'); if (b) { e.preventDefault(); e.stopPropagation(); b.click(); }
+}, true);
 function chFinishClose() { chEl('chFinish').classList.remove('open'); if (CH.hold === 'ui') CH.hold = null; }
 function chLbRender(el, track, pending, mark) {
   el.dataset.lbTrack = track; el.textContent = '';
