@@ -43,7 +43,7 @@ function roundClear() { try { localStorage.removeItem(ROUND_KEY); } catch (e) {}
 function roundLoad() { // a saved round that is still valid, else null
   try {
     const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
-    if (!ROUND_LENS[o.len] || o.len === 'quick' || (o.course != null && o.course !== 'coast' && o.course !== 'parkland')) return null; // (an old save has a course and a length: it becomes a round of the one course, see lenFromOld)
+    if (!(ROUND_LENS[o.len] || o.len === 'front3') || o.len === 'quick' || (o.course != null && o.course !== 'coast' && o.course !== 'parkland')) return null; // (an old save has a course and a length: it becomes a round of the one course, see lenFromOld)
     o.len = lenFromOld(o.len, o.course); const hs = allHoles().slice(roundOff(o.len), roundOff(o.len) + roundCount(o.len));
     if (!hs.length || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= Math.min(hs.length, roundCount(o.len)) || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;

@@ -51,7 +51,7 @@ let fails = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m
       ok(await page.evaluate(() => !ADULT.alcohol), 'Family: no alcohol, so no cigar offer');
     }
     // 4. the hole card and a Paul match card carry no $ for food and drink
-    await page.evaluate(() => backToTitle()); await page.waitForTimeout(300);
+    await page.evaluate(() => { backToTitle(); setLen('front9'); }); await page.waitForTimeout(300);
     const cards = await page.evaluate(() => {
       const out = [];
       for (const vs of [false, true]) { setPartner(vs ? 'paul' : 'solo'); startGame(true); G.hole = vs ? 0 : 2; G.scores = vs ? [] : [4, 4]; G.strokes = 4; G.tab = 0; G.served = 3; holeDone(); out.push($('cardBody').textContent); $('card').classList.add('hidden'); backToTitle(); }
