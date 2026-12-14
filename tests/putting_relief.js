@@ -7,7 +7,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // --- putts counted per hole; gimme per level ---
   const P = await page.evaluate(() => {
     const out = {}; const real = { se: startEncounter, as: afterShot }; window.startEncounter = () => {}; window.afterShot = () => {}; // no Daisy hand-offs in these checks
-    const reset = (diff, fam) => { setDiff(diff); ADULT.on = !fam; FAMILY.on = !!fam; G.course = 'coast'; G.scores = []; G.vsPaul = false; G.online = false; G.range = false; G.pturn = false; G.hole = 0; startHole(); };
+    const reset = (diff, fam) => { setDiff(diff); ADULT.on = !fam; FAMILY.on = !!fam; G.len = 'full18'; G.scores = []; G.vsPaul = false; G.online = false; G.range = false; G.pturn = false; G.hole = 0; startHole(); };
     const putt = d => { // a rested ball d yards from the pin on the green, putted through the real ballStop
       const a = H.pin[0] - 0, x = H.pin[0] + d, z = H.pin[1]; G.ball.set(x, heightAt(x, z) + BALL_R, z); G.state = 'aim'; G.meter.phase = 0; G.club = PUTTER; G.holed = false;
       G.sim = { putt: true, result: '', vel: new V3(), spin: 0 }; G.shotFrom.copy(G.ball); const s0 = G.strokes; ballStop('rest'); return { strokes: G.strokes - s0, holed: G.holed, putts: G.putts, gimme: G.gimmeNow };
@@ -34,7 +34,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const C = await page.evaluate(() => {
     const out = {}; window.startEncounter = () => {}; window.afterShot = () => {};
     for (const fam of [false, true]) {
-      setDiff('easy'); FAMILY.on = fam; ADULT.on = !fam; G.course = 'coast'; G.scores = []; G.vsPaul = false; G.hole = 0; G.quick = false; startHole();
+      setDiff('easy'); FAMILY.on = fam; ADULT.on = !fam; G.len = 'full18'; G.scores = []; G.vsPaul = false; G.hole = 0; G.quick = false; startHole();
       G.putts = 2; G.gimmeNow = true; G.strokes = 4; G.holed = true; G.pickUp = false; holeDone();
       const t = document.querySelector('#cardBody table.sc'); out[fam ? 'fam' : 'cls'] = { head: [...t.rows[0].cells].map(c => c.textContent), row: [...t.rows[1].cells].map(c => c.textContent), legend: !!document.querySelector('#cardBody .puttLegend') };
     }
@@ -48,8 +48,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // --- water relief ---
   const W = await page.evaluate(() => {
     const out = [], noop = () => {}; window.startEncounter = noop; window.afterShot = noop;
-    for (const course of ['coast', 'parkland']) for (let h = 0; h < 3; h++) {
-      G.course = course; setDiff('normal'); FAMILY.on = false; ADULT.on = true; G.vsPaul = false; G.online = false; G.hole = h; G.scores = []; startHole();
+    for (let h = 0; h < 18; h++) {
+      G.len = 'full18'; const course = 'h'; setDiff('normal'); FAMILY.on = false; ADULT.on = true; G.vsPaul = false; G.online = false; G.hole = h; G.scores = []; startHole();
       for (const w of H.water) {
         const [wx, wz, wr] = w; for (const a of [0, 1.6, 3.2, 4.8]) {
           const ex = wx + Math.cos(a) * wr * .5, ez = wz + Math.sin(a) * wr * .5; if (surfAt(ex, ez) !== 'water') continue;
@@ -69,7 +69,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(W.every(w => w.splashD < 40), `splash drops are near the splash (worst ${Math.max(...W.map(w => w.splashD)).toFixed(1)} yd)`);
   // choices via the panel
   const R = await page.evaluate(() => {
-    const out = {}; setDiff('normal'); FAMILY.on = false; ADULT.on = true; G.scores = []; G.vsPaul = false; outer: for (const c of ['parkland', 'coast']) for (const h of [0, 1, 2]) { G.course = c; G.hole = h; startHole(); if (H.water.length) break outer; } window.startEncounter = () => {}; window.afterShot = () => {};
+    const out = {}; setDiff('normal'); FAMILY.on = false; ADULT.on = true; G.scores = []; G.vsPaul = false; G.len = 'full18'; outer: for (let h = 0; h < 18; h++) { G.hole = h; startHole(); if (H.water.length) break outer; } window.startEncounter = () => {}; window.afterShot = () => {};
     const w = H.water[0]; const ex = w[0], ez = w[1], fx = ex, fz = ez - 80; G.shotFrom.set(fx, heightAt(fx, fz), fz); G.ball.set(ex, heightAt(ex, ez) + BALL_R, ez); G.strokes = 1; G.state = 'flight'; G.sim = { putt: false, tree: false };
     ballStop('water'); G.sim = null; enterAim(); reliefRender(); const bar = document.getElementById('reliefBar');
     out.shown = !bar.classList.contains('hidden'); out.main = bar.querySelector('.rMain') && bar.querySelector('.rMain').textContent; out.hasOther = !!bar.querySelector('.rOther'); out.opts = !!(RELIEF.opts.line || RELIEF.opts.replay);
@@ -90,21 +90,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // --- yardage markers ---
   const K = await page.evaluate(() => {
     const out = [];
-    for (const course of ['coast', 'parkland']) for (let h = 0; h < 3; h++) {
-      G.course = course; G.hole = h; G.scores = []; startHole();
+    for (let h = 0; h < 18; h++) {
+      G.len = 'full18'; const course = 'h'; G.hole = h; G.scores = []; startHole();
       const grp = holeGroup.children.find(c => c.name === 'yardMarkers');
       out.push({ hole: course + h, len: H.length, markers: (H.markers || []).map(m => ({ yd: m.yd, s: surfAt(m.x, m.z), d: Math.hypot(m.x - H.green[0], m.z - H.green[1]), clear: solidClear(m.x, m.z, true), tree: trees.some(t => Math.hypot(m.x - t.x, m.z - t.z) < t.tr + 1) })), built: grp ? grp.children.length : 0 });
     }
     return out;
   });
   const allM = K.flatMap(k => k.markers);
-  ok(allM.length >= 3, `${allM.length} markers across ${K.length} holes`);
+  ok(allM.length >= 18 && K.length === 18, `${allM.length} markers across ${K.length} holes`);
   ok(allM.every(m => m.s === 'fairway' && m.clear > 0 && !m.tree), 'every marker is on the fairway, clear of trees and structures');
   ok(allM.every(m => Math.abs(m.d - m.yd) <= 1.3), `markers are within 1.3 yd of their number (worst ${Math.max(...allM.map(m => Math.abs(m.d - m.yd))).toFixed(2)})`);
   ok(K.every(k => k.built === k.markers.length) && K.some(k => k.markers.some(m => m.yd === 100)) && K.some(k => k.markers.some(m => m.yd === 150)) && K.some(k => k.markers.some(m => m.yd === 200)), 'meshes built for each marker; 100, 150 and 200 all appear somewhere');
 
   // --- one club advice ---
-  const A = await page.evaluate(() => { G.course = 'coast'; G.hole = 1; G.scores = []; startHole(); G.state = 'aim'; G.meter.phase = 0; updateHud(0); const chip = document.getElementById('clubChip'); bagToggle(true); bagUpdate(); return { chip: chip.textContent, hidden: chip.classList.contains('hidden'), bag: document.getElementById('bagPanel').textContent, rec: CLUBS[autoClub()].name }; });
+  const A = await page.evaluate(() => { G.len = 'full18'; G.hole = 1; G.scores = []; startHole(); G.state = 'aim'; G.meter.phase = 0; updateHud(0); const chip = document.getElementById('clubChip'); bagToggle(true); bagUpdate(); return { chip: chip.textContent, hidden: chip.classList.contains('hidden'), bag: document.getElementById('bagPanel').textContent, rec: CLUBS[autoClub()].name }; });
   ok(/Advice:/.test(A.chip) && A.chip.includes(A.rec), `club chip shows the advice (${A.chip})`);
   ok(!/Suggested/.test(A.bag) && /Plays like/.test(A.bag), 'the Bag has no second suggestion and keeps its carry table');
 
