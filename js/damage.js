@@ -311,13 +311,14 @@ function dmgFrame(dt) { // once per frame, after the camera is set: visuals, HUD
   }
   const dz = W.player.stars > 0 && inGame && firstPerson; U.dz.classList.toggle('hidden', !dz);
   if (dz) Array.from(U.dz.children).forEach((s, i) => { const a = now * 3.4 + i * 1.256; s.style.left = (50 + Math.cos(a) * 24) + 'vw'; s.style.top = (8 + Math.sin(a) * 4) + 'vh'; s.style.opacity = clamp(W.player.stars, 0, 1); });
-  DMG.flash = Math.max(0, DMG.flash - dt * 1.8); U.tint.style.opacity = Math.max(DMG.flash * .8, clamp((W.player.lvl - 40) / 120, 0, .35) * (.7 + .3 * Math.sin(now * 3)));
+  DMG.flash = Math.max(0, DMG.flash - dt * 1.8); U.tint.style.opacity = Math.max(DMG.flash * .8 * flashK(), clamp((W.player.lvl - 40) / 120, 0, .35) * (.7 + .3 * Math.sin(now * 3)));
   // the injured player's view: a limping bob and a woozy tilt (applied to the camera object only, so nothing accumulates)
   const pl = W.player.lvl;
   if (pl >= 10 && (firstPerson || G.state === 'drive')) {
     const sev = clamp(pl / 100, 0, 1), moving = G.state === 'chase' ? ((keys.KeyW || keys.ArrowUp || keys.KeyS || keys.KeyA || keys.KeyD) ? 1 : 0) : clamp(Math.abs(cart.v) / 10, 0, 1), fp = firstPerson ? 1 : .35;
-    camera.rotation.z += (Math.sin(now * 5.2) * .035 * sev * moving + (W.player.stars > 0 ? Math.sin(now * 1.7) * .07 : 0)) * fp;
-    camera.position.y += Math.sin(now * 10.4) * .06 * sev * moving * fp;
-    if (W.player.stars > 0) camera.rotation.x += Math.sin(now * 1.3) * .03 * fp;
+    const rm = shakeK(); // reduce motion: a quarter of the limp, tilt and sway
+    camera.rotation.z += (Math.sin(now * 5.2) * .035 * sev * moving + (W.player.stars > 0 ? Math.sin(now * 1.7) * .07 : 0)) * fp * rm;
+    camera.position.y += Math.sin(now * 10.4) * .06 * sev * moving * fp * rm;
+    if (W.player.stars > 0) camera.rotation.x += Math.sin(now * 1.3) * .03 * fp * rm;
   }
 }
