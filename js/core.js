@@ -13,9 +13,15 @@ const fwdOf = yaw => new V3(-Math.sin(yaw), 0, -Math.cos(yaw));
 const rightOf = yaw => new V3(Math.cos(yaw), 0, -Math.sin(yaw));
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-// prefers-reduced-motion: no white flash, and the camera shake is a quarter as strong (read live, so changing the setting applies at once)
-const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+// Reduce motion: Settings > Reduce motion (Auto / On / Off, saved as ccg-motion). Auto follows the OS (prefers-reduced-motion); On or Off overrides it. Read live, so changing it applies at once.
+// With it on: no white flash, a quarter of the camera shake, and the helpers below calm the camera (sweeps, the chase swing, Paul's cuts, the ball-follow bob) and the screen flashes. Daisy's chase and run-overs are unchanged.
+const motionPref = () => { try { const v = localStorage.getItem('ccg-motion'); return v === 'on' || v === 'off' ? v : 'auto'; } catch (e) { return 'auto'; } };
+const reduceMotion = () => { const m = motionPref(); if (m !== 'auto') return m === 'on'; try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const shakeK = () => reduceMotion() ? .25 : 1;
+const calmLift = v => reduceMotion() ? 0 : v;       // a camera arc / bob height: none when reduced
+const calmRate = r => reduceMotion() ? r * .4 : r;  // a camera easing rate: slower when reduced
+const flashK = () => reduceMotion() ? .25 : 1;      // how strong a full-screen flash may be
+
 
 
 /* Fast start: the title needs only three.js and the scripts, so #loading hides at the first frame (LOAD.start). The cart and Daisy models (and then her voice pack) load in the

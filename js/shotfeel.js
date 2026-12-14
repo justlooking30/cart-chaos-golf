@@ -39,14 +39,15 @@ function shotFeelUpdate() { // HUD side: marker + readout, every frame
 
 /* ---------------- Follow camera: trails the ball and looks between it and where it will land ---------------- */
 function flightCam(dt) {
-  const s = G.sim, b = G.ball; if (!s) return lookAtSmooth(b, dt, 4);
+  const s = G.sim; let b = G.ball; if (!s) return lookAtSmooth(b, dt, 4);
+  if (reduceMotion()) { b = b.clone(); if (G.shotFrom) b.y = G.shotFrom.y + (b.y - G.shotFrom.y) * .3; } // reduce motion: the camera follows only 30% of the ball's height (less bob up and down with the arc) and eases slowly
   if (s.pred === undefined || (s.tree && !s.predTree)) { s.predTree = s.tree; s.pred = predictLanding(s, G.shotFrom); }
   const L = s.pred && !s.landed ? s.pred : b, ahead = L.clone().sub(G.shotFrom).setY(0), len = ahead.length();
   if (s.putt || len < 6) return lookAtSmooth(b, dt, 4);
   ahead.divideScalar(len); const out = d2(b, G.shotFrom);
   if (out < 18) return lookAtSmooth(b.clone().addScaledVector(ahead, 10), dt, 4); // the first moments: stay on the tee, looking down the shot
   const trail = b.clone().addScaledVector(ahead, -15); trail.y = Math.max(heightAt(trail.x, trail.z) + 2.4, b.y + 3.2);
-  cam.pos.lerp(trail, Math.min(1, dt * 2.2));
+  cam.pos.lerp(trail, Math.min(1, dt * calmRate(2.2)));
   const k = s.landed ? 0 : clamp(d2(b, L) / (len + 1), 0, 1) * .6, look = b.clone().lerp(L, k);
   lookAtSmooth(look, dt, 5);
 }

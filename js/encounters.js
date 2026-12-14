@@ -292,7 +292,7 @@ function updateChase(dt) {
     updateSplat(dt); return;
   }
   // first-person camera on foot or in the cart
-  const bob = driving ? 0 : Math.sin((player.bob || 0) * 1.6) * .05;
+  const bob = driving ? 0 : calmLift(Math.sin((player.bob || 0) * 1.6) * .05);
   cam.pos.set(player.pos.x, heightAt(player.pos.x, player.pos.z) + (driving ? 1.6 : 1.75) + bob, player.pos.z);
   if (driving) { player.yaw = lerpAngle(player.yaw, cart.h + Math.PI, dt * 5); }
   cam.yaw = player.yaw; cam.roll = 0;
@@ -329,7 +329,7 @@ function huntUnstick(e, dt) {
 }
 /* ---------------- Chase guidance: turn toward Daisy, an edge arrow while she is off-screen, a glowing hiding tree on Easy ---------------- */
 function chaseTurnToDaisy(dt) {
-  const e = G.enc;
+  const e = G.enc; dt = calmRate(dt); // reduce motion: the swing round to show her is slower
   if (Math.abs(wrap(player.yaw - e.autoYaw)) > .004 || keys.ArrowLeft || keys.ArrowRight) e.noTurn = .8; // you are steering yourself: don't fight it
   e.noTurn = Math.max(0, e.noTurn - dt);
   if (e.noTurn <= 0 && e.t > .25) {
@@ -624,5 +624,6 @@ function rideGlance(e, dt) { // while she talks in the driver's seat, glance tow
 function lookAtSmooth(target, dt, rate) {
   const dx = target.x - cam.pos.x, dy = target.y - cam.pos.y, dz = target.z - cam.pos.z;
   const yaw = yawTo(dx, dz), pitch = Math.atan2(dy, Math.hypot(dx, dz));
+  rate = calmRate(rate); // reduce motion: every look-at sweep eases more slowly
   cam.yaw = lerpAngle(cam.yaw, yaw, dt * rate); cam.pitch = lerp(cam.pitch, clamp(pitch, -1, 1), dt * rate);
 }
