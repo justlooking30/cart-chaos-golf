@@ -106,7 +106,6 @@ function gSet_(html) { if (html === gHtml) return; gHtml = html; gBody.innerHTML
 const K = s => `<kbd>${s}</kbd>`;
 function gPhone() { return isTouch && innerWidth <= 520 && innerHeight > innerWidth; }
 function gPlace() { // under the HUD cards (or at the left in short landscape) so it never covers the ball, the meter or the controls
-  if (gPhone() && G.state === 'aim') { gTip.style.top = ''; $('msg').style.top = ''; gTip.classList.remove('land'); return; } // portrait phone: the step sits just above the meter at the bottom (css/golfmenu.css), nothing at the top
   const land = innerHeight <= 520 && innerWidth > innerHeight; let top = 8; const desk = !isTouch && !land; // desktop: the prompt sits at the left under the hole card, off the flag in the middle
   gTip.style.left = desk ? '10px' : ''; gTip.style.transform = desk ? 'none' : '';
   for (const id of land || desk ? ['tl', 'golfMenuBtn'] : ['tl', 'tr', 'chaseHud', 'bagBtn', 'drinkBtn', 'golfMenuBtn', 'meterWrap']) {

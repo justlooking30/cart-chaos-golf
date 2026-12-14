@@ -18,7 +18,6 @@
 <link rel="stylesheet" href="css/guided.css">
 <link rel="stylesheet" href="css/golfmenu.css">
 <link rel="stylesheet" href="css/online.css">
-<link rel="stylesheet" href="css/clubhouse_interior.css">
 </head>
 <body>
 <div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
@@ -130,6 +129,13 @@
       <small class="setDesc">Needed to switch back to Full chaos or to change the adult toggles while Family is on.</small></div>
     <div class="setRow"><div class="voiceRow"><span>Caddy mode</span> <button type="button" id="caddyBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
       <small class="setDesc">Daisy loads your bag on her cart, hands you each club and wipes it down after every shot. Tap to skip her.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Shot feedback</span> <button type="button" id="fbBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">One short line after each shot: how your timing was, the club, and how far it carried against what you wanted.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>Aim-snap</span> <button type="button" id="snapBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">Each new shot starts aimed at the flag. You can still turn to aim. Easy and Family only.</small></div>
+    <div class="setRow"><div class="voiceRow"><span>One-tap swing</span> <button type="button" id="oneTapBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">Tap to start the needle, tap again to set power. Accuracy is automatic. Easy and Family only.</small></div>
+    <small class="setDesc" id="saNote" role="status"></small>
     <div class="courseRow" role="radiogroup" aria-label="Free drive passenger">
       <button type="button" class="paxBtn on" data-pax="daisy" role="radio" title="Rides shotgun, loves airtime">Passenger: Daisy</button>
       <button type="button" class="paxBtn" data-pax="paul" role="radio" title="Calm, dry, still holding on">Passenger: Paul</button>
@@ -146,6 +152,8 @@
     <div class="voiceRow" role="radiogroup" aria-label="Text size"><span>Text size</span>
       <button type="button" class="tsBtn" data-ts="normal" role="radio" aria-checked="true">Normal</button><button type="button" class="tsBtn" data-ts="large" role="radio" aria-checked="false">Large</button><button type="button" class="tsBtn" data-ts="xl" role="radio" aria-checked="false">Extra large</button></div>
       <small class="setDesc">Makes the words in menus, cards and hints bigger. Applies everywhere in the game.</small>
+    <div class="setRow"><div class="voiceRow"><span>Colour-blind palette</span> <button type="button" id="cbpBtn" class="tog" role="switch" aria-checked="false">Off</button></div>
+      <small class="setDesc">A blue and yellow shot tracer and a yellow ball marker, with different marker shapes for you and Paul.</small></div>
     </section>
     </div>
     <button class="go alt sheetClose" type="button" data-close="settingsSheet">Done</button>
@@ -162,7 +170,6 @@
       <li><kbd>O</kbd> order a drink from Daisy (while aiming or driving)</li>
       <li><b>Free drive:</b> <kbd>W</kbd><kbd>S</kbd> gas / brake, <kbd>A</kbd><kbd>D</kbd> steer, <kbd>Shift</kbd> boost, <kbd>C</kbd> camera, <kbd>F</kbd> fish (in a boat), <kbd>Esc</kbd> menu. No golf, no getting run over.</li>
       <li><b>Driving range:</b> unlimited balls, <kbd>↑</kbd> <kbd>↓</kbd> picks a club, <kbd>Esc</kbd> for the menu</li>
-      <li><b>Clubhouse:</b> two golf simulators, a pro shop and a sauna. Tap <b>Clubhouse</b> on the title, or press <kbd>E</kbd> at the door on the first Cliffside tee.</li>
       <li><kbd>V</kbd> Daisy's voice on/off · <kbd>M</kbd> mute</li>
     </ul>
     <ul class="touchHelp">
@@ -170,7 +177,6 @@
       <li><b>Swing:</b> tap <b>SWING</b> once to start, again to set power, and a third time in the white zone for accuracy. Early hooks, late slices.</li>
       <li><b>Running and driving:</b> use the <b>joystick</b> bottom left (up = forward or gas, down = back or brake, left / right = steer or turn). Drag the screen to look around. <b>SPRINT</b> / <b>BOOST</b> and <b>STEAL</b> are on the right.</li>
       <li><b>Drinks:</b> tap the <b>🍹</b> button (Order a drink) while aiming or driving. <b>Free drive:</b> stick to drive, <b>BOOST</b> for speed, <b>FISH</b> appears in a boat, <b>Menu</b> (top panel) to leave. <b>Driving range:</b> unlimited balls, <b>CLUB</b> picks a club, <b>Menu</b> to leave.</li>
-      <li><b>Clubhouse:</b> tap <b>Clubhouse</b> on the title, or tap <b>Enter the clubhouse</b> on the first Cliffside tee.</li>
       <li>Rotate your phone to landscape if the controls feel cramped.</li>
     </ul>
     </div>
@@ -192,13 +198,12 @@
       <li><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> r128 and GLTFLoader · MIT</li>
       <li>Fredoka and Nunito fonts · SIL Open Font License 1.1 (OFL)</li>
       <li>Leaderboard name filter: a trimmed subset of the <a href="https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words" target="_blank" rel="noopener">LDNOOBW word list</a> · CC-BY-4.0</li>
-      <li>The clubhouse (lobby, golf simulators and sauna) is original: modelled and textured from scratch in Blender, with no outside assets, and its sounds are generated in code.</li>
       <li>Licence texts are in vendor/LICENSES.md. The cart, the music, the ambience and the sound effects are original: they are generated in code (no recordings, nothing downloaded).</li>
     </ul>
     <h3>Privacy</h3>
     <p class="priv">Cart Chaos Golf has no accounts, no tracking, no ads and no analytics. It does not collect any data about you.</p>
-    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. What is saved: your voice, passenger, difficulty, graphics quality, text size, sound and music volume, caddy mode and adult-content choices, your best times and scores, your golf stats, goals and chosen ball, tracer and flag, your leaderboard name, your challenge progress, whether a round is in progress and which tips you have already seen.</p>
-    <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-chal, ccg-course, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fd-hole, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-motion, ccg-online, ccg-partner, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-vol-fx, ccg-vol-music, ccg-volcano-best.</p><p class="priv">Online match, in detail: The room's name starts with ccg-match-, followed by the match code (that is a room name in the claude.ai service, not a key saved on this device). To let a reload rejoin, this device saves the match code, your role, a random id, your nickname and the current match record under ccg-online; it is used for up to 4 hours and is cleared when you leave the match.</p></details>
+    <p class="priv">Your settings and scores are stored only on your device, in the browser's localStorage, and they never leave it. What is saved: your voice, passenger, difficulty, graphics quality, text size, sound and music volume, caddy mode and adult-content choices, your swing-help choices (shot feedback line, aim-snap, one-tap swing and the colour-blind palette, each just on or off), your best times and scores, your golf stats, goals and chosen ball, tracer and flag, your leaderboard name, your challenge progress, whether a round is in progress and which tips you have already seen.</p>
+    <details class="privTech"><summary>Technical details: what is stored on this device</summary><p class="priv">The localStorage keys are: ccg-adult-alc, ccg-adult-crash, ccg-autolow, ccg-best-air, ccg-best-fish, ccg-caddy, ccg-cbp, ccg-chal, ccg-course, ccg-daily, ccg-daisy-voice, ccg-damage, ccg-diff, ccg-fam-alc, ccg-fam-crash, ccg-fb, ccg-fd-hole, ccg-fish-tut, ccg-fly-hints, ccg-guided, ccg-hc-hint1, ccg-hc-keys1, ccg-hc-seen, ccg-isle-done, ccg-isle-seen, ccg-len, ccg-mode, ccg-motion, ccg-online, ccg-onetap, ccg-partner, ccg-pax, ccg-progress, ccg-quality, ccg-quick-done, ccg-quiet, ccg-round, ccg-snap, ccg-swing-tut, ccg-textsize, ccg-tracer, ccg-tt-seen, ccg-voice, ccg-vol-fx, ccg-vol-music, ccg-volcano-best.</p><p class="priv">Online match, in detail: The room's name starts with ccg-match-, followed by the match code (that is a room name in the claude.ai service, not a key saved on this device). To let a reload rejoin, this device saves the match code, your role, a random id, your nickname and the current match record under ccg-online; it is used for up to 4 hours and is cleared when you leave the match.</p></details>
     <p class="priv">The shared leaderboard is optional and only exists in the version that runs on claude.ai. It sends only your display name and your lap times, including your time in the Daily Challenge (plus the anonymous user id that claude.ai provides, which is the key of your record). Names are filtered before they are sent. A saved copy of the game and the iOS build are local-only and contact no server.</p>
     <p class="priv">The optional online match ("Online match" on the title screen) also exists only in the version that runs on claude.ai, and only works for people claude.ai admits to the game page. While you are in a match it shares, with the one friend you are playing, your nickname (filtered), whether you are ready, whether you play Family or Classic, and each shot's club, aim, power, accuracy, ball positions and result, through the claude.ai room for your match code. Nothing is stored there. This device remembers the last match's code and your nickname for up to 4 hours so a reload can rejoin it, and forgets them when you leave the match.</p>
     <p class="priv">The game makes no other network requests: everything it needs (code, models, fonts and voices) ships with it, and nothing is shared with third parties.</p>
@@ -224,9 +229,7 @@
     </div>
     <div class="tChips" id="tChips" role="group" aria-label="Your round">
       <div class="segRow"><span class="segLabel">Round</span><div class="seg" role="radiogroup" aria-label="Round length">
-        <button type="button" class="lenBtn" data-len="quick" role="radio" aria-checked="false" title="One short Warm-Up hole">Quick</button><button type="button" class="lenBtn on" data-len="front3" role="radio" aria-checked="true" title="The first three holes">Front 3</button><button type="button" class="lenBtn" data-len="full9" role="radio" aria-checked="false" title="All nine holes">Full 9</button></div></div>
-      <div class="segRow"><span class="segLabel">Course</span><div class="seg" role="radiogroup" aria-label="Course">
-        <button type="button" class="courseBtn" data-course="parkland" role="radio" aria-checked="false" title="Tree-lined holes, a pond and a dogleg">Parkland</button><button type="button" class="courseBtn on" data-course="coast" role="radio" aria-checked="true" title="Clifftop holes over the ocean, cypress and surf">Cliffside</button></div></div>
+        <button type="button" class="lenBtn" data-len="quick" role="radio" aria-checked="false" title="One short Warm-Up hole">Quick</button><button type="button" class="lenBtn on" data-len="front9" role="radio" aria-checked="true" title="Holes 1 to 9: the tree-lined Parkland holes">Front 9</button><button type="button" class="lenBtn" data-len="back9" role="radio" aria-checked="false" title="Holes 10 to 18: the clifftop holes over the ocean">Back 9</button><button type="button" class="lenBtn" data-len="full18" role="radio" aria-checked="false" title="All eighteen holes">Full 18</button></div></div>
       <div class="segRow"><span class="segLabel">Partner</span><div class="seg" role="radiogroup" aria-label="Golf partner">
         <button type="button" class="partnerBtn on" data-partner="solo" role="radio" aria-checked="true" title="Just you, the course and Daisy">Solo</button><button type="button" class="partnerBtn" data-partner="paul" role="radio" aria-checked="false" title="Match play: you and Paul alternate shots">Vs Paul</button></div></div>
     </div>
@@ -238,7 +241,6 @@
     </div>
     </details>
     <div class="tIcons" role="group" aria-label="More">
-      <button type="button" class="iconBtn" id="ciBtn" aria-label="Clubhouse: golf simulators and sauna" title="Clubhouse: two golf simulators, a pro shop and a sauna"><b>🏌️</b><span>Clubhouse</span></button>
       <button type="button" class="iconBtn" id="lbBtn" aria-label="Leaderboard" title="Leaderboard"><b>🏆</b><span>Scores</span></button>
       <button type="button" class="iconBtn" data-open="helpSheet" aria-label="How to play" title="How to play"><b>❓</b><span>Help</span></button>
       <button type="button" class="iconBtn" data-open="settingsSheet" aria-label="Settings" title="Settings"><b>⚙</b><span>Settings</span></button>
@@ -279,6 +281,7 @@
 <script src="js/ui.js"></script>
 <script src="js/damage.js"></script>
 <script src="js/range.js"></script>
+<script src="js/swingaid.js"></script>
 <script src="js/paul.js"></script>
 <script src="js/wind.js"></script>
 <script src="js/shotfeel.js"></script>
@@ -307,7 +310,6 @@
 <script src="js/titleui.js"></script>
 <script src="js/a11y.js"></script>
 <script src="js/golfmenu.js"></script>
-<script src="js/clubhouse_interior.js"></script>
 <script src="js/main.js"></script>
 <script src="js/guided.js"></script>
 <script src="js/msgq.js"></script>

@@ -15,7 +15,8 @@ const RO_LINES = {
 const RO = { e: null, stars: null };
 const roHeading = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const roGround = p => heightAt(p.x, p.z);
-const roOk = p => { const s = surfAt(p.x, p.z); return s !== 'water' && s !== 'ob'; };
+const roOk = p => { const s = surfAt(p.x, p.z); return s !== 'water' && s !== 'ob'; }; // where PAUL can stand and run (he may cross a green or a tee box)
+const roCartOk = p => !daisyBad(p.x, p.z); // where her CART may start or park: dry, in bounds and not a green or a tee box
 
 function roStarSprites() {
   if (RO.stars) return RO.stars;
@@ -32,7 +33,7 @@ function paulRunoverStart(kind) {
   PAUL.phase = 'ro'; PAUL.swingT = -1; PAUL.cheer = 0; G.state = 'paul'; touchMode('none');
   // where Daisy comes from: about 24 m away, on dry in-bounds ground
   let spawn = null; const base = Math.random() * Math.PI * 2;
-  for (let i = 0; i < 12 && !spawn; i++) { const a = base + i * Math.PI / 6, p = inBounds(P.clone().add(new V3(Math.sin(a) * 24, 0, Math.cos(a) * 24))); if (roOk(p) && d2(p, P) > 16) spawn = p; }
+  for (let i = 0; i < 12 && !spawn; i++) { const a = base + i * Math.PI / 6, p = inBounds(P.clone().add(new V3(Math.sin(a) * 24, 0, Math.cos(a) * 24))); if (roCartOk(p) && d2(p, P) > 16) spawn = p; }
   spawn = spawn || inBounds(P.clone().add(new V3(28, 0, 0)));
   seatGirl(); cart.pos.copy(spawn); cart.h = roHeading(spawn, P); cart.v = 0; cart.stall = 0; cart.target.copy(P); cart.vmax = 9; cart.group.visible = true; cart.active = true; cart.girl.visible = true; placeCart();
   e.heading = roHeading(P, spawn); // he turns to face her
@@ -119,7 +120,7 @@ function paulRunoverUpdate(dt) {
     cartDrive(dt, { onBonk: () => { cart.stall = 1.2; sfx.bonk(); } }); girlHeadLookAt(head); poseGirl(g, 'sit', e.t);
     const dist = d2(cart.pos, e.pos);
     if (e.escape) { if (d2(e.pos, e.goal) < e.tree.tr + .9) { e.phase = 'hide'; e.t = 0; e.pose = 'crouch'; e.speed = 0; e.lastKnown = e.pos.clone(); const away = e.pos.clone().sub(cart.pos).setY(0).normalize(); e.pos.set(e.tree.x, 0, e.tree.z).addScaledVector(away, e.tree.tr + .55); e.pos.y = roGround(e.pos); } }
-    else if ((dist < 1.7 && Math.abs(cart.v) > 3) || e.t > 4.6) { if (dist > 2.5) { cart.pos.copy(e.pos).addScaledVector(new V3(Math.sin(e.heading), 0, Math.cos(e.heading)), -2); cart.h = e.heading; cart.v = 11; placeCart(); } roWham(); }
+    else if ((dist < 1.7 && Math.abs(cart.v) > 3) || e.t > 4.6) { if (dist > 2.5) { cart.pos.copy(daisyOff(e.pos.clone().addScaledVector(new V3(Math.sin(e.heading), 0, Math.cos(e.heading)), -2), cart.pos)); cart.h = e.heading; cart.v = 11; placeCart(); } roWham(); }
   } else if (e.phase === 'hide') { // behind the trunk: she loses him
     cart.vmax = 6; cart.target.copy(e.lastKnown); cartDrive(dt, { onBonk: () => { cart.stall = 1; sfx.bonk(); } }); girlHeadLookAt(e.pos.clone().setY(1.4)); poseGirl(g, 'sit', e.t); e.focusB = cart.pos;
     if (!e.said1 && e.t > .6) { e.said1 = true; say(pick(LINES.lost), 2, true); }
@@ -156,11 +157,12 @@ function paulRunoverUpdate(dt) {
     if (e.t > .42 && !e.moved) {
       e.moved = true; e.pose = 'idle'; e.pitch = 0; e.fx = 0; RO.stars && (RO.stars.visible = false);
       const ball = G.pball.clone(), toPin = yawTo(H.pin[0] - ball.x, H.pin[1] - ball.z), f = fwdOf(toPin), r = rightOf(toPin);
-      let spot = null; for (const [a, b] of [[-2.5, 3.2], [-2.5, -3.2], [-4, 0], [0, 4.5], [0, -4.5]]) { const p = ball.clone().addScaledVector(f, a).addScaledVector(r, b); p.y = 0; if (roOk(p) && d2(inBounds(p.clone()), p) < .01 && ![...trees, ...H.farTrees].some(t => Math.hypot(t.x - p.x, t.z - p.z) < t.tr + 1.8)) { spot = p; break; } }
+      let spot = null; for (const [a, b] of [[-2.5, 3.2], [-2.5, -3.2], [-4, 0], [0, 4.5], [0, -4.5]]) { const p = ball.clone().addScaledVector(f, a).addScaledVector(r, b); p.y = 0; if (roCartOk(p) && d2(inBounds(p.clone()), p) < .01 && ![...trees, ...H.farTrees].some(t => Math.hypot(t.x - p.x, t.z - p.z) < t.tr + 1.8)) { spot = p; break; } }
       e.pos.copy(ball).addScaledVector(r, -2.4); inBounds(e.pos); if (!roOk(e.pos)) e.pos.copy(ball); e.pos.y = roGround(e.pos); e.heading = toPin; PAUL.yaw = toPin; e.pitch = 0;
       if (e.skipped) { e.phase = 'finish'; e.t = 0; $('fade').style.opacity = 0; return; }
       cart.v = 0; cart.stall = 0; seatGirl(); poseGirl(g, 'sit', 0);
-      cart.pos.copy(spot || ball.clone().addScaledVector(r, 3.5)); cart.h = roHeading(cart.pos, e.pos) + Math.PI * .5; cart.group.visible = true; cart.active = true; placeCart();
+      // (his ball may be on a green or a tee: then she parks at the nearest edge off it)
+      cart.pos.copy(spot || daisyOff(ball.clone().addScaledVector(r, 3.5), ball)); cart.h = roHeading(cart.pos, e.pos) + Math.PI * .5; cart.group.visible = true; cart.active = true; placeCart();
       e.focusB = cart.pos; roCam(0, true);
     }
     if (e.moved) { poseGirl(g, 'wave', e.t); girlHeadLookAt(e.pos.clone().setY(1.5)); }

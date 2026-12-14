@@ -104,10 +104,10 @@ async function lobby() {
   ok('lobby: both see both nicknames (host first)', JSON.stringify(await names(host)) === '["Sam","Kim"]' && JSON.stringify(await names(guest)) === '["Sam","Kim"]', [await names(host), await names(guest)]);
   ok('lobby: Classic / Family shows per player', (await E(host, () => document.querySelector('#onlPlayers').textContent)).includes('Classic'), 0);
   // settings follow the host
-  await host.page.click('#onlSheet .seg button[data-k="parkland"]'); await host.page.click('#onlSheet .seg button[data-k="full9"]'); await host.page.click('#onlSheet .seg button[data-k="pro"]');
-  await waitF(guest, () => [...document.querySelectorAll('#onlSheet .seg button.on')].map(b => b.dataset.k).join() === 'parkland,full9,pro');
+  await host.page.click('#onlSheet .seg button[data-k="back9"]'); await host.page.click('#onlSheet .seg button[data-k="pro"]');
+  await waitF(guest, () => [...document.querySelectorAll('#onlSheet .seg button.on')].map(b => b.dataset.k).join() === 'back9,pro');
   const gset = await E(guest, () => ({ on: [...document.querySelectorAll('#onlSheet .seg button.on')].map(b => b.dataset.k), dis: [...document.querySelectorAll('#onlSheet .seg button')].every(b => b.disabled) }));
-  ok('lobby: the host\'s course / round / level show on the guest, who cannot change them', gset.on.join() === 'parkland,full9,pro' && gset.dis, gset);
+  ok('lobby: the host\'s round / level show on the guest, who cannot change them (there is no course row: one course)', gset.on.join() === 'back9,pro' && gset.dis, gset);
   await guest.page.screenshot({ path: path.join(SHOTS, 'lobby-guest-small.png') });
   const startDis = () => E(host, () => document.getElementById('onlStart').disabled);
   ok('lobby: Start is off until both are ready', await startDis(), 0);
@@ -123,8 +123,8 @@ async function lobby() {
   await host.page.click('#onlStart');
   await waitF(host, () => G.online && G.state !== 'title'); await waitF(guest, () => G.online && G.state !== 'title');
   const st = await Promise.all([host, guest].map(p => E(p, () => ({ course: G.course, len: G.len, diff: G.diff, n: curHoles().length, role: ONL.role }))));
-  ok('lobby: the guest\'s game follows the host\'s settings (Parkland, Full 9, Pro)', st.every(s => s.course === 'parkland' && s.len === 'full9' && s.diff === 'pro' && s.n === 9), st);
-  ok('lobby: the guest\'s own saved settings are untouched', await E(guest, () => localStorage.getItem('ccg-diff') !== 'pro' && localStorage.getItem('ccg-len') !== 'full9'), await E(guest, () => [localStorage.getItem('ccg-diff'), localStorage.getItem('ccg-len')]));
+  ok('lobby: the guest\'s game follows the host\'s settings (Back 9, Pro)', st.every(s => s.course === 'coast' && s.len === 'back9' && s.diff === 'pro' && s.n === 9), st);
+  ok('lobby: the guest\'s own saved settings are untouched', await E(guest, () => localStorage.getItem('ccg-diff') !== 'pro' && localStorage.getItem('ccg-len') !== 'back9'), await E(guest, () => [localStorage.getItem('ccg-diff'), localStorage.getItem('ccg-len')]));
   // leaving restores them
   await E(guest, () => { onlLeave(); }); await waitF(guest, () => G.state === 'title');
   ok('lobby: leaving gives the guest\'s own settings back', await E(guest, () => G.diff !== 'pro' || localStorage.getItem('ccg-diff') === 'pro'), 0);
@@ -393,9 +393,9 @@ async function layout() {
 
 
 async function rematch() { // Rematch (same settings, scores reset) and Leave, from the final card; Leave through the pause menu
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { course: 'parkland', len: 'quick', diff: 'normal' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick', diff: 'normal' } }); const { host, guest, both } = m;
   const set0 = await E(host, () => JSON.stringify(ONL.M.set));
-  ok('rematch: the host\'s settings (Parkland, Quick, Normal) are in the match', JSON.parse(set0).course === 'parkland' && JSON.parse(set0).diff === 'normal', set0);
+  ok('rematch: the host\'s settings (Quick, Normal) are in the match', JSON.parse(set0).len === 'quick' && JSON.parse(set0).diff === 'normal', set0);
   // the pause menu mid-match: Restart is gone and Quit becomes Leave match
   await driveTo(both, () => E(host, () => G.state === 'aim' && G.meter.phase === 0), 60000);
   await E(host, () => GOLFMENU.open()); const gm = await E(host, () => ({ quit: document.getElementById('gmQuit').textContent, restart: document.getElementById('gmRestart').hidden, sub: document.getElementById('gmSub').textContent }));
@@ -541,7 +541,7 @@ async function reach() { // the shot limit must never reject a real shot: every 
             for (let club = 0; club < CLUBS.length; club++) for (const pw of [.2, .35, .5, .6, .7, .8, .9, 1]) for (const acc of [0, .1, -.1]) {
               G.ball.set(x, heightAt(x, z) + BALL_R, z); G.club = club; G.strokes = 0; G.aimYaw = yawTo(H.pin[0] - x, H.pin[1] - z); cap = null; G.perks.steady = false; hit(pw, acc);
               for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
-              const M = { set: { course, len: 'full9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
+              const M = { set: { len: course === 'coast' ? 'back9' : 'front9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
               const to = [r2(G.ball.x), r2(G.ball.z)], pen = cap === 'water' || cap === 'ob' ? 1 : 0, end = pen ? to : to;
               const s = { hole: hi, n: 0, st: 1 + pen, from: [r2(x), r2(z)], to, end, club, pw, yaw: G.aimYaw, res: cap };
               n++; if (cap === 'holed') holed++; if (!onlShotOk(M, 'h', s)) bad.push({ c: course[0], d: diff[0], h: hi, club, pw, acc, res: cap, dist: Math.round(Math.hypot(to[0] - x, to[1] - z)) });
@@ -551,12 +551,12 @@ async function reach() { // the shot limit must never reject a real shot: every 
       for (const rad of [2, 6, 12, 20, 30, 40]) for (let a = 0; a < 8; a++) { const x = H.pin[0] + Math.cos(a * Math.PI / 4) * rad, z = H.pin[1] + Math.sin(a * Math.PI / 4) * rad, sf = surfAt(x, z); if (sf !== 'green' && sf !== 'fringe') continue;
         for (const pw of [.1, .2, .35, .5, .7, .85, 1]) { G.ball.set(x, heightAt(x, z) + BALL_R, z); G.club = PUTTER; G.strokes = 0; G.aimYaw = yawTo(H.pin[0] - x, H.pin[1] - z); cap = null; hit(pw, 0);
           for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
-          const M = { set: { course, len: 'full9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } }, to = [r2(G.ball.x), r2(G.ball.z)];
+          const M = { set: { len: course === 'coast' ? 'back9' : 'front9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } }, to = [r2(G.ball.x), r2(G.ball.z)];
           n++; if (cap === 'holed') holed++; if (!onlShotOk(M, 'h', { hole: hi, n: 0, st: cap === 'water' || cap === 'ob' ? 2 : 1, from: [r2(x), r2(z)], to, end: to, club: PUTTER, pw, yaw: G.aimYaw, res: cap })) bad.push({ putt: 1, c: course[0], d: diff[0], h: hi, pw, res: cap, rad, dist: Math.round(Math.hypot(to[0] - x, to[1] - z) * 10) / 10 }); } } } } }
     // the red team's forged aces must still be refused: a 5% driver swing and a full driver from the tee of every hole holing out
     for (const course of ['coast', 'parkland']) { G.course = course; G.len = 'full9'; for (let hi = 0; hi < 9; hi++) { G.hole = hi; loadHole(hi); const pin = H.pin;
       if (Math.hypot(pin[0], pin[1]) < 200) continue; // (a short hole's ace from the tee is within a driver's reach)
-      for (const pw of [.05, 1]) { if (pw === 1 && Math.hypot(pin[0], pin[1]) < 360) continue; /* (a full driver can honestly cover 340 yd downhill) */ const M = { set: { course, len: 'full9', diff: 'normal' }, hole: hi, ball: { h: [0, 0], g: [0, 0] }, st: { h: 0, g: 0 } }; forged.n++; if (onlShotOk(M, 'h', { hole: hi, n: 0, st: 1, from: [0, 0], to: pin, end: pin, club: 0, pw, yaw: yawTo(pin[0], pin[1]), res: 'holed' })) forged.accepted++; } } }
+      for (const pw of [.05, 1]) { if (pw === 1 && Math.hypot(pin[0], pin[1]) < 360) continue; /* (a full driver can honestly cover 340 yd downhill) */ const M = { set: { len: course === 'coast' ? 'back9' : 'front9', diff: 'normal' }, hole: hi, ball: { h: [0, 0], g: [0, 0] }, st: { h: 0, g: 0 } }; forged.n++; if (onlShotOk(M, 'h', { hole: hi, n: 0, st: 1, from: [0, 0], to: pin, end: pin, club: 0, pw, yaw: yawTo(pin[0], pin[1]), res: 'holed' })) forged.accepted++; } } }
     ballStop = savedStop; return { n, holed, bad: bad.slice(0, 8), nbad: bad.length, forged };
   });
   ok(`reach: ${r.n} real shots (every club, power, level, and tee / fairway point on all 18 holes) all pass the shot check`, r.nbad === 0 && r.n > 20000, { n: r.n, nbad: r.nbad, first: r.bad });
@@ -578,7 +578,7 @@ async function spinreach() { // backspin (#179): a big seeded sweep of honest sh
       const club = Math.floor(rnd() * PUTTER), pw = rnd() < .3 ? 1 : .05 + rnd() * .95, acc = rnd() < .4 ? 0 : (rnd() * 2 - 1) * (rnd() < .5 ? .3 : 1);
       G.ball.set(x, heightAt(x, z) + BALL_R, z); G.club = club; G.strokes = 0; G.aimYaw = yawTo(H.pin[0] - x, H.pin[1] - z) + (rnd() - .5) * .8; cap = null; G.perks.steady = false; hit(pw, acc);
       const sp0 = G.sim.spin; for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
-      const sim = G.sim, M = { set: { course, len: 'full9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
+      const sim = G.sim, M = { set: { len: course === 'coast' ? 'back9' : 'front9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
       const to = [r2(G.ball.x), r2(G.ball.z)], pen = cap === 'water' || cap === 'ob' ? 1 : 0;
       hist.n++; if (sp0 > .3) hist.spun++; if (sim.back > .3) hist.backs++; hist.maxBack = Math.max(hist.maxBack, sim.back || 0);
       if (!onlShotOk(M, 'h', { hole: hi, n: 0, st: 1 + pen, from: [r2(x), r2(z)], to, end: to, club, pw, yaw: G.aimYaw, res: cap })) bad.push({ c: course[0], d: diff[0], h: hi, club, pw: r2(pw), acc: r2(acc), res: cap, surf: sf, dist: Math.round(Math.hypot(to[0] - x, to[1] - z)) });
