@@ -80,7 +80,7 @@ const finishRound = (page, scores) => page.evaluate(sc => { // play out a round 
     w = await page.evaluate(() => [...document.querySelectorAll('#cardBody .rwPraise li')].map(x => x.textContent));
     ok(w.length && (mode === 'chaos' || w.some(p => /tricky|better/.test(p))), mode + ': a worse round gets a line too ' + JSON.stringify(w));
     // time hints
-    const hints = await page.evaluate(() => [...document.querySelectorAll('.timeHint')].map(e => e.dataset.len + ':' + e.textContent));
+    const hints = await page.evaluate(() => [...document.querySelectorAll('.lenBtn')].map(e => e.dataset.len + ':' + e.dataset.hint));
     ok(hints.join() === 'quick:about 2 min,front9:about 25 min,back9:about 25 min,full18:about 50 min', 'time hints on the round buttons ' + hints.join());
     await browser.close();
   }

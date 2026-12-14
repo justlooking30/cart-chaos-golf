@@ -67,7 +67,7 @@ function rwBuild(info) {
   head.innerHTML = `<div class="rwScore"><b>${info.strokes}</b> <span>${relName(info.rel)}</span></div>` +
     (praise.length ? `<ul class="rwPraise">${praise.map(p => `<li>${p}</li>`).join('')}</ul>` : '') +
     (cells.length ? `<div class="rwStats">${cells.join('')}</div>` : '');
-  const h2 = body.querySelector('h2'); if (h2) { h2.textContent = fam ? 'Great round!' : h2.textContent; h2.after(head); } else body.prepend(head);
+  const h2 = body.querySelector('h2'); if (h2 && fam) h2.textContent = 'Great round!'; const sc = body.querySelector('.cardScroll'); if (sc) sc.prepend(head); else if (h2) h2.after(head); else body.prepend(head); // (inside the scrolling part: the card's own pinned rows keep the room they had)
   // Family mode: the verdict line is always kind (the Classic ones tease about Daisy's cart)
   if (fam) { const v = [...body.querySelectorAll('.cardScroll > p')].find(p => !p.classList.contains('sub') && !p.classList.contains('match')); const t = info.rel < 0 ? 'Wow, under par! Daisy is so proud of you. 🌟' : info.rel <= 3 ? 'What a lovely round. Daisy saved you a snack. 🍎' : 'You finished the whole round and that is what counts. Daisy is proud of you. 💛'; if (v) v.textContent = t; else { const p = document.createElement('p'); p.textContent = t; (body.querySelector('.cardScroll') || body).appendChild(p); } }
   btn.textContent = 'Play again'; const go = btn.onclick; btn.onclick = function () { RW = rwNew(); return go && go.apply(this, arguments); }; // (a new round starts its counters from nothing)

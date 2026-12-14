@@ -94,8 +94,8 @@ const pickedBefore = () => { try { return !!localStorage.getItem('ccg-len'); } c
 /* time hints ("about 10 min") for the round buttons, from the number of holes: about 2 min for the one short hole, about 2.8 min a hole after that, in steps of 5.
    Every element with class timeHint and a data-len gets its text here, wherever the title layout puts it. */
 function timeHint(holes) { const m = holes <= 1 ? 2 : Math.max(5, Math.round(holes * 2.8 / 5) * 5); return `about ${m} min`; }
-function syncTimeHints() {
-  document.querySelectorAll('.timeHint[data-len]').forEach(e => { const n = e.dataset.len === 'quick' ? 1 : roundCount(e.dataset.len), p = e.parentNode; e.textContent = timeHint(n); if (p && p.dataset) p.title = (p.dataset.base || (p.dataset.base = p.title)) + ', ' + timeHint(n); });
+function syncTimeHints() { // the hint is the button's data-hint (drawn by CSS, so the button's own text stays its name); the tooltip says it too
+  document.querySelectorAll('.timeHint[data-len]').forEach(e => { const p = e.parentNode, h = timeHint(e.dataset.len === 'quick' ? 1 : roundCount(e.dataset.len)); if (p && p.dataset) { p.dataset.hint = h; p.title = (p.dataset.base || (p.dataset.base = p.title)) + ', ' + h; } });
 }
 function syncLen() {
   syncTimeHints();

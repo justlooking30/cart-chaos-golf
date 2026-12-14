@@ -94,10 +94,10 @@ html body #title .tmain { max-height: calc(100vh - 32px); max-height: calc(100dv
 #title #resumeRow[hidden] { display: none; }
 #title #resumeRow .linkBtn { flex: 0 0 auto; align-self: center; min-height: 40px; padding: 0 10px; margin: 0; font-size: calc(13px * var(--ts, 1)); opacity: .85; white-space: nowrap; }
 #title #resumeBtn { background: var(--gold); color: #2b1300; }
-.seg button .timeHint { display: block; font: 600 calc(10px * var(--ts, 1)) var(--body, sans-serif); line-height: 1; opacity: .75; margin-top: 1px; }
+.seg button[data-hint]::after { content: attr(data-hint); display: block; font: 600 calc(10px * var(--ts, 1)) var(--body, sans-serif); line-height: 1; opacity: .75; margin-top: 1px; }
 .seg button { line-height: 1.1; }
 .seg button.lenBtn { padding-top: 3px; padding-bottom: 3px; }
-@media (orientation: landscape) and (max-height: 520px) { .seg button .timeHint { display: none; } .seg button.lenBtn { padding-top: 0; padding-bottom: 0; } } /* short landscape phones: no room for a second line; the buttons keep the hint in their tooltip */
+@media (orientation: landscape) and (max-height: 520px) { .seg button[data-hint]::after { display: none; } .seg button.lenBtn { padding-top: 0; padding-bottom: 0; } } /* short landscape phones: no room for a second line; the buttons keep the hint in their tooltip */
 /* with a saved round the Continue row takes a line: the tagline and the buttons' small print give that space back, so the title still fits one screen */
 html body #title .tmain.hasResume .tHead .sub { display: none; }
 html body #title .tmain.hasResume .tPrimary .go small { display: none; }
