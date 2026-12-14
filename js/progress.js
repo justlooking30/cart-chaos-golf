@@ -6,7 +6,7 @@
 
 const PROG_KEY = 'ccg-progress', PROG_VERSION = 1;
 const PROG_STATS0 = { started: 0, finished: 0, relSum: 0, relRounds: 0, holes: 0, birdies: 0, eagles: 0, aces: 0, longDrive: 0, longPutt: 0, fwAtt: 0, fwHit: 0, girAtt: 0, girHit: 0,
-  water: 0, chased: 0, escaped: 0, runover: 0, stolen: 0, drinks: 0, mWin: 0, mLose: 0, mTie: 0, oWin: 0, oLose: 0, oTie: 0, daily: 0, bestStreak: 0, holeouts: 0 };
+  water: 0, chased: 0, escaped: 0, runover: 0, stolen: 0, drinks: 0, mWin: 0, mLose: 0, mTie: 0, oWin: 0, oLose: 0, oTie: 0, daily: 0, bestStreak: 0, holeouts: 0, putts: 0, puttHoles: 0, onePutts: 0, gimmes: 0 };
 const PROG_MAXKEYS = 300;
 
 /* ---------------- Cosmetic catalogue (cosmetics only: nothing changes how the game plays) ---------------- */
