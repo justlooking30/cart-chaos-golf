@@ -28,7 +28,7 @@ const SHORT = ['Dr', '3W', 'Hy', '5i', '6i', '7i', '8i', '9i', 'PW', 'GW', 'SW']
 let bagOpen = false, bagKey = '';
 const bagEl = document.createElement('div'); bagEl.id = 'bagPanel'; bagEl.setAttribute('role', 'dialog'); bagEl.setAttribute('aria-label', 'Club bag'); bagEl.style.display = 'none'; $('hud').appendChild(bagEl);
 const bagBtn = document.createElement('button'); bagBtn.id = 'bagBtn'; bagBtn.type = 'button'; bagBtn.setAttribute('aria-expanded', 'false'); bagBtn.innerHTML = 'Bag <kbd>B</kbd>'; $('tr').appendChild(bagBtn);
-function bagToggle(on) { bagOpen = on === undefined ? !bagOpen : on; bagKey = ''; bagBtn.setAttribute('aria-expanded', bagOpen); bagBtn.classList.toggle('on', bagOpen); if (!bagOpen) bagEl.style.display = 'none'; }
+function bagToggle(on) { bagOpen = on === undefined ? !bagOpen : on; bagKey = ''; document.body.classList.toggle('bagOn', bagOpen); bagBtn.setAttribute('aria-expanded', bagOpen); bagBtn.classList.toggle('on', bagOpen); if (!bagOpen) bagEl.style.display = 'none'; }
 bagBtn.addEventListener('click', e => { e.stopPropagation(); if (G.state === 'aim' && G.meter.phase === 0) bagToggle(); });
 bagEl.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { G.club = +b.dataset.i; bagKey = ''; } else if (e.target.closest('.bagClose')) bagToggle(false); });
 addEventListener('keydown', e => {
