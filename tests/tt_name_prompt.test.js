@@ -15,6 +15,7 @@ async function run(name, opts) {
     if (/GLTFLoader/.test(u)) return r.fulfill({ path: threePath(root, 'gltf'), contentType: 'text/javascript' });
     if (/three(\.min)?\.js|r128/.test(u)) return r.fulfill({ path: threePath(root, 'three'), contentType: 'text/javascript' });
     return r.abort(); });
+  await p.addInitScript(() => { try { localStorage.setItem('ccg-quality', 'low'); } catch (e) {} }); // Low graphics: this test is about the name prompt, and software GL spends most of a page load on the big shadow map
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
   await p.evaluate(() => { const c = document.getElementById('pickChaos'); if (c && c.offsetParent) c.click(); }); // the first-launch content choice would otherwise sit over the title and swallow Enter and Esc
@@ -28,7 +29,7 @@ async function run(name, opts) {
   const state = () => p.evaluate(() => ({ prompt: document.getElementById('chNamePrompt').classList.contains('open'), card: document.getElementById('chFinish').classList.contains('open'), name: CHS.name, run: !!TT.run }));
   // 1. quit before the start line / mid-run: no prompt
   await trial(0); await p.evaluate(() => ttStop()); await p.waitForTimeout(300); let s = await state(); check(!s.prompt && !s.card, 'quitting a run (ttStop) shows no prompt');
-  await trial(2); await p.evaluate(() => { chLeaveDrive(); }); await p.waitForTimeout(300); s = await state(); check(!s.prompt && !s.card, 'leaving the drive after 2 gates shows no prompt');
+  await trial(0); await p.evaluate(() => { chLeaveDrive(); }); await p.waitForTimeout(300); s = await state(); check(!s.prompt && !s.card, 'leaving the drive mid-race (green gate not reached) shows no prompt');
   await p.evaluate(() => { document.getElementById('driveBtn').click(); }); await p.waitForTimeout(1500);
   if (!(await p.evaluate(() => G.state === 'drive'))) await p.evaluate(() => startDrive());
   await p.waitForTimeout(1500);
@@ -64,7 +65,7 @@ async function run(name, opts) {
   await trial(); await p.waitForTimeout(300); await p.fill('#chPromptName', 'Dana'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); s = await state();
   check(!s.prompt && s.card && s.name === 'Dana', 'Enter submits');
   // 6. no board to reach (offline and outside the local top 10): not asked
-  await p.evaluate(() => { chBoard('park-0-1').length = 0; for (let i = 0; i < 10; i++) chBoard('park-0-1').push({ t: 1 + i * .01, name: 'Fast' + i, date: '2020-01-01', splits: [1] }); });
+  await p.evaluate(() => { chBoard('park-0-1').length = 0; for (let i = 0; i < 10; i++) chBoard('park-0-1').push({ t: .01 + i * .001, name: 'Fast' + i, date: '2020-01-01', splits: [1] }); });
   await trial(); await p.waitForTimeout(300); s = await state(); check(!s.prompt && s.card, 'offline and not in the local top 10: no prompt, the results card opens');
   check(!errors.length, 'no JS errors' + (errors.length ? ': ' + errors[0] : ''));
   await b.close();

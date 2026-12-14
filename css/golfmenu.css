@@ -18,9 +18,6 @@ body.chasing #golfMenuBtn { display: none !important; }
    hole and club cards and the scene. The buttons (and the drink button) move up by --mh to make room; the help line (or the guided step) sits just above the bar. */
 @media (orientation: portrait) and (max-width: 520px) {
   body.touch:not(.ranging):not(.driving) { --mh: 92px; }
-  body.touch:not(.ranging):not(.driving) #meterWrap { top: auto; bottom: max(8px, var(--sab, 0px)); }
-  body.touch:not(.ranging):not(.driving) #tAimL, body.touch:not(.ranging):not(.driving) #tAimR, body.touch:not(.ranging):not(.driving) #tSwing { bottom: calc(var(--iy) + var(--mh)); }
-  body.touch:not(.ranging):not(.driving) #tClub { bottom: calc(var(--iy) + var(--mh) + 14px); }
   html[data-text-size="large"] body.touch:not(.ranging):not(.driving) { --mh: 106px; }
   html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) { --mh: 124px; }
   body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 160px); }
@@ -28,14 +25,7 @@ body.chasing #golfMenuBtn { display: none !important; }
   html[data-text-size="large"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 172px); }
   html[data-text-size="xl"] body.touch:not(.ranging):not(.driving) #msg { top: max(18%, 186px); }
   body.touch:not(.ranging):not(.driving) #swingTut { margin-top: 4px; }
-  /* the clubhouse door button (#192) sits above SWING at the right, narrow, so it stays clear of the ball, the drink button and the raised controls */
-  body.touch:not(.ranging):not(.driving) #ciDoor { left: auto; right: var(--ir); transform: none; bottom: calc(var(--iy) + var(--mh) + 104px); max-width: 128px; text-align: center; line-height: 1.15; }
   body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"]) #meterHelp { display: none; } /* the first-swing step takes the help line's place */
-  body.touch.gOn #guideTip { left: 8px; transform: none; top: auto !important; bottom: calc(max(8px, var(--sab, 0px)) + 38px); flex-direction: row; align-items: flex-end; width: max-content; max-width: calc(100vw - 16px); }
-  body.touch.gOn #guideTip .gBody { order: 2; flex: 1 1 auto; }
-  body.touch.gOn #guideTip .gSkip { order: 1; flex: none; }
-  body.touch.gOn #meterHelp { display: none; }
-  body.touch.gOn #swingTut { margin-left: 112px; }
 }
 
 /* First-swing tutorial: one line under the meter that shows only the current step, at full strength (was three lines at 60 % over the ball). */
@@ -54,6 +44,38 @@ body.chasing #golfMenuBtn { display: none !important; }
 #flyHint { position: absolute; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%); max-width: min(92vw, 520px); box-sizing: border-box; padding: 7px 14px; border-radius: 12px; background: rgba(18,44,30,.82); text-align: center; font: 700 calc(14px * var(--ts, 1))/1.35 var(--body); text-shadow: 0 1px 3px #000; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 3; }
 #flyHint.on { opacity: 1; } #flyHint b { color: var(--gold, #ffd54a); }
 
+
+/* Swing feedback line, colour-blind-safe cues (js/swingaid.js) */
+#msg small.shotFb { font-size: calc(clamp(13px, 2.2vw, 17px) * var(--ts, 1)); margin-top: 4px; font-weight: 700; }
+/* the meter's zones carry a pattern and a word as well as a colour: soft = plain, medium = dots, hard = diagonal stripes; the white accuracy zone is ruled with lines and ticked */
+#meter { isolation: isolate; }
+#meter::before, #meter::after { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; z-index: 2; pointer-events: none; font: 800 11px/1 var(--display); letter-spacing: .08em; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+#meter::before { content: 'MED'; left: 52%; width: 24%; background: radial-gradient(rgba(0,0,0,.45) 1.1px, transparent 1.6px) 0 0 / 6px 6px; }
+#meter::after { content: 'HARD'; left: 76%; right: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,.4) 0 3px, transparent 3px 7px); }
+#meterHook { background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.22) 0 2px, transparent 2px 5px); }
+#meterHook::after { content: 'LATE'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding-left: 8px; font: 800 10px/1 var(--display); letter-spacing: .02em; color: #fff; text-shadow: 0 1px 2px #000; overflow: hidden; }
+#meterZone { background: repeating-linear-gradient(90deg, rgba(255,255,255,.92) 0 3px, rgba(120,125,150,.9) 3px 4px); z-index: 3; display: flex; align-items: center; justify-content: center; }
+#meterZone::before { content: '✓'; font: 800 13px/1 var(--display); color: #123; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+#meterNeedle, #meterPow { z-index: 1; } /* under the MED / HARD words, so the needle never cuts a word in half */
+#bubble.angry #bubbleText::before { content: '⚠ '; }
+.under::before { content: '▼ '; } .over::before { content: '▲ '; }
+#onlSheet .onlRdy.on::before { content: '✓ '; }
+/* Colour-blind palette: a yellow ball marker with a dark outline (the tracer turns blue to yellow in js/range.js) */
+body.cbp #ballMark { color: #f0e442; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 3px #000; font-weight: 800; }
+body.cbp #pMark { color: #56b4e9; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 3px #000; font-weight: 800; }
+
+/* The swing meter sits directly above the SWING button on every touch layout (phone portrait and landscape, tablet), right-aligned over it, never behind the button, the thumb or the other
+   controls, with the safe-area insets (--iy / --ir) respected. The help line / first-swing step run under the bar, still above the button. (This replaces the #180 placement under the buttons.) */
+body.touch { --swh: 88px; }
+@media (max-width: 360px) { body.touch { --swh: 80px; } }
+body.touch:not(.ranging):not(.driving):not(.clubbay) #meterWrap { top: auto; left: auto; right: var(--ir); transform: none; bottom: calc(var(--iy) + var(--swh) + 14px); width: min(420px, calc(100vw - var(--il) - var(--ir))); }
+@media (orientation: landscape) and (max-height: 520px) { body.touch:not(.ranging):not(.driving):not(.clubbay) #meterWrap { width: min(330px, calc(100vw - var(--il) - var(--ir))); } } /* narrower, so the first-swing card above the button stays off the ball */
+@media (orientation: landscape) and (max-height: 520px) { body.touch:not(.ranging):not(.driving) #msg { left: 33%; max-width: 420px; } } /* banners sit left of the meter, so the first-swing card above the button is never held back by one */
+/* portrait phones: the drink button rides above the meter (and its first-swing card), which now sits over the SWING button; --mw is the meter block's height at each text size */
 @media (orientation: portrait) and (max-width: 520px) {
-  html body.touch:not(.driving):not(.ranging):not(.chasing) #drinkBtn { bottom: calc(var(--iy) + var(--mh) + 74px); }
+  body.touch { --mw: 100px; } html[data-text-size="large"] body.touch { --mw: 124px; } html[data-text-size="xl"] body.touch { --mw: 150px; }
+  html body.touch:not(.driving):not(.ranging):not(.chasing) #drinkBtn { bottom: calc(var(--iy) + var(--swh) + 22px + var(--mw)); }
 }
+
+/* meter follow-ups: the first-swing card takes the help line's place on every touch layout (landscape XL: the stack no longer reaches the hole card) */
+body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"]) #meterHelp { display: none; }
