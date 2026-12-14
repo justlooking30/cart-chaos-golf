@@ -37,7 +37,7 @@ async function layout(browser, vp, mode) {
   const ball = await page.evaluate(() => { camera.updateMatrixWorld(true); const v = G.ball.clone().project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; });
   const hit = (r, m = 16) => r && ball.x > r.l - m && ball.x < r.r + m && ball.y > r.t - m && ball.y < r.b + m;
   const covers = ['meter', 'meterHelp', 'swingTut', 'tl', 'tr', 'golfMenuBtn', 'drinkBtn', 'tAimL', 'tAimR', 'tClub', 'tSwing'].filter(k => hit(R[k]));
-  ok(`${tag}: the ball is clear of the meter, caption, tutorial and HUD`, covers.length === 0 && R.swingTut, { ball, covers });
+  ok(`${tag}: the ball is clear of the meter, caption, tutorial and HUD`, covers.length === 0 && R.swingTut, { ball, covers, tut: R.swingTut, wrap: R.meterWrap });
   // the tutorial: one step at a time, at full strength
   const steps = [];
   for (const ph of [0, 1, 2]) { await page.evaluate(p => { G.meter.phase = p; G.meter.v = 0; G.meter.power = .5; }, ph); await page.waitForTimeout(250);

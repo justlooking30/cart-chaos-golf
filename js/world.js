@@ -15,7 +15,7 @@ function endlessLand(x, z) { // height of the country outside the course; 0 on i
   const ramp = sstep(0, 90, q); if (ramp <= 0) return 0;
   const mw = worldMinWave;
   let v = H.coastal ? Math.max(0, H.seaY + 3.2) : 0; // inland never dips under the sea
-  if (mw <= 700) { let hl = Math.pow(Math.max(0, vnoise(x / 640 + 13.7, z / 640 - 5.2) + .12), 1.4) * 70 * sstep(150, 800, q); if (H.coastal) hl *= sstep(30, 220, coastX(z) - x); v += hl; }
+  if (mw <= 700) { let hl = Math.pow(Math.max(0, vnoise(x / 640 + 13.7, z / 640 - 5.2) + .12), 1.4) * 70 * sstep(150, 800, q); if (H.coastal) hl *= sstep(30, 220, seaD(x, z)); v += hl; }
   if (mw <= 190) v += (vnoise(x / 190 + 2.1, z / 190 + 7.7) * .5 + .5) * 7;
   if (mw <= 70) v += (vnoise(x / 70 - 4.6, z / 70 + 1.9) * .5 + .5) * 1.6;
   if (mw <= 26) v += (vnoise(x / 26 + 9.2, z / 26 - 3.3) * .5 + .5) * .5;
@@ -35,7 +35,7 @@ function worldColor(x, z, h, slope, fine, out) {
   wmix(WC.rough, out, sstep(0, 180, q), out);
   if (slope > .12) wmix(out, WC.rock, sstep(.12, .45, slope) * .7, out);
   if (H.coastal) {
-    const d0 = coastX(z) - x, d = d0 + (H.beach ? (vnoise(x / 11 + 3.3, z / 11) * 5 + vnoise(x / 3.7, z / 3.7 + 8) * 1.6) * sstep(2, 14, d0) : 0); // a ragged sand-to-grass edge wmix(out, WC.burnt, (1 - sstep(10, 45, d)) * .55, out);
+    const d0 = seaD(x, z), d = d0 + (H.beach ? (vnoise(x / 11 + 3.3, z / 11) * 5 + vnoise(x / 3.7, z / 3.7 + 8) * 1.6) * sstep(2, 14, d0) : 0); // a ragged sand-to-grass edge wmix(out, WC.burnt, (1 - sstep(10, 45, d)) * .55, out);
     if (H.beach) {
       if (d < 24) { wmix(out, WC.sand, sstep(24, 15, d), out); wmix(out, WC.wet, sstep(5, 1, d), out); wmix(out, WC.shallow, sstep(0, -4, d), out); wmix(out, WC.mid, sstep(-8, -14, d), out); wmix(out, WC.deep, sstep(-22, -30, d), out); }
     } else if (d < 8) { wmix(out, WC.cliff, sstep(8, 3, d), out); wmix(out, WC.deep, sstep(0, -6, d), out); }
@@ -99,7 +99,7 @@ function worldTrees(L, i, j, x0, z0, size) {
   for (let gz = 0; gz < cnt; gz++) for (let gx = 0; gx < cnt; gx++) {
     const x = x0 + (gx + r()) * sp, z = z0 + (gz + r()) * sp, pr = r(), kind = r() < .3 ? 1 : 0, s0 = .8 + r() * .7, tint = .85 + r() * .3, yaw = r() * 6.283;
     if (Math.hypot(Math.max(b.minX - x, 0, x - b.maxX), Math.max(b.minZ - z, 0, z - b.maxZ)) < 160) continue;
-    if (H.coastal && coastX(z) - x < 55) continue;
+    if (H.coastal && seaD(x, z) < 55) continue;
     const gv = groveAt(x, z), p = L === 0 ? .035 + gv * .7 : (gv > .35 ? gv * .8 : 0); if (pr > p) continue;
     const y = heightAt(x, z) - sinks; if (H.coastal && y < H.seaY + 1.5) continue;
     const s = s0 * (L === 0 ? 1 : 2.3), T = WTREE[kind], cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -195,4 +195,4 @@ function worldTreeCollide() { // cart against the instanced trees of the endless
     }
   }
 }
-function farSurf(x, z) { if (H.isle) return heightAt(x, z) < H.seaY ? 'water' : 'rough'; return H.coastal && coastX(z) - x < -2 ? 'water' : 'rough'; } // free drive beyond the hand-made course
+function farSurf(x, z) { if (H.isle) return heightAt(x, z) < H.seaY ? 'water' : 'rough'; return H.coastal && seaD(x, z) < -2 ? 'water' : 'rough'; } // free drive beyond the hand-made course
