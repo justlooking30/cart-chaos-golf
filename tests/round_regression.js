@@ -1,16 +1,17 @@
-// Full-round regression (#45/#44/#47): plays all 3 holes (or 9 with LEN=full9) of a course with REAL swings (swing key / swing button -> power press -> accuracy press),
+// Full-round regression (#45/#44/#47): plays the first 3 holes (or all 9 with LEN=full9) of a nine with REAL swings (swing key / swing button -> power press -> accuracy press),
 // solo or vs Paul, at phone 390x844 touch and desktop 1280x720. A manual requestAnimationFrame pump runs game time faster than real time.
 //   node round_regression.js [coast|parkland] [solo|paul] [phone|desktop]      (no args = every combination)
 // Also exercises the Driving Range and Free Drive. Fails on any JS error, console 'frame' error, or a round that doesn't finish.
 const { chromium, devices } = require('playwright'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..'); let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const DT = 1 / 20;
-const LEN = process.env.LEN === 'full9' ? 'full9' : 'front3', NH = LEN === 'full9' ? 9 : 3; // LEN=full9 plays all nine holes of the front (Parkland) or back (Cliffside) nine (#142, #201)
+const LEN = process.env.LEN === 'full9' ? 'full9' : 'first3', NH = LEN === 'full9' ? 9 : 3; // LEN=full9 plays all nine holes of the front (Parkland) or back (Cliffside) nine (#142, #201)
 async function open(browser, phone) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(); page.setDefaultTimeout(120000); const errs = [];
   page.on('pageerror', e => errs.push(String(e.stack || e))); page.on('console', m => { if (m.type() === 'error' && /^(frame|scorecard)/.test(m.text())) errs.push(m.text()); });
   await page.route('**/*', r => /^https?:/.test(r.request().url()) ? r.abort() : r.continue());
+  if (process.env.Q) await page.addInitScript(q => { try { localStorage.setItem('ccg-quality', q); } catch (e) {} }, process.env.Q); // Q=low|lowest|high forces the graphics tier
   await page.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await page.goto('file://' + ROOT + '/index.html'); await page.waitForFunction(() => window.__golf);
   await page.evaluate(dt => { __golf.renderer.render = () => {}; window.__q = []; window.requestAnimationFrame = cb => { __q.push(cb); return 0; }; clock.getDelta = function () { this.elapsedTime += dt; return dt; }; }, DT);
@@ -44,7 +45,7 @@ async function playRound(S, phone, partner) {
   const [, , cArg, pArg, vArg] = process.argv; const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const phone of vArg ? [vArg === 'phone'] : [true, false]) for (const course of cArg ? [cArg] : ['coast', 'parkland']) for (const partner of pArg ? [pArg] : ['solo', 'paul']) {
     const S = await open(browser, phone), tag = `${phone ? 'phone' : 'desktop'} ${course} ${partner}`;
-    await S.page.evaluate(([c, p, l]) => { G.len = l; G.course = null; syncLen(); document.querySelector(`.partnerBtn[data-partner=${p}]`).click(); document.getElementById('startBtn').click(); }, [course, partner, course === 'coast' ? (LEN === 'full9' ? 'back9' : 'coast3') : (LEN === 'full9' ? 'front9' : 'front3')]); // (the old Front 3 rounds are still there as hidden lengths: Parkland's first three holes, and Cliffside's first three, now holes 10 to 12)
+    await S.page.evaluate(([c, p, l]) => { G.len = l; G.course = null; syncLen(); document.querySelector(`.partnerBtn[data-partner=${p}]`).click(); document.getElementById('startBtn').click(); }, [course, partner, course === 'coast' ? 'back9' : 'front9']); // (the default plays the first three holes of the nine and stops at the card: NH)
     await S.page.waitForFunction(() => G.state === 'aim' || (S => 0)(), null, { timeout: 120000 }).catch(() => {}); await S.frames(20);
     const r = await playRound(S, phone, partner); const total = await S.page.evaluate(() => G.scores.slice());
     const early = !!(r.ms && r.ms.over && total.length < NH); // match decided before the last hole ("2 and 1"): stop at the card, never click Play again

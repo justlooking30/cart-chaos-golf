@@ -89,7 +89,7 @@ function roWham() {
   const e = RO.e, f = cartFwd();
   e.phase = 'wham'; e.t = 0; e.pose = 'limp'; e.speed = 0;
   e.vel.copy(f).multiplyScalar(Math.max(Math.abs(cart.v), 7) * .5).setY(5.6); e.heading = Math.atan2(f.x, f.z); e.pitch = -.1; e.roll = 0; e.bounce = 0;
-  cart.stall = 1.8; cart.v *= .15; sfx.splat(); $('flash').style.opacity = .6; setTimeout(() => $('flash').style.opacity = 0, 260);
+  cart.stall = 1.8; cart.v *= .15; sfx.splat(); $('flash').style.opacity = .6 * flashK(); setTimeout(() => $('flash').style.opacity = 0, 260);
   roPaulSay(RO_LINES.wham, 2.6); roApplyPenalty();
   showMsg('WHAM! 🛺💥', `Daisy ran Paul over · +1 stroke (Paul ${G.pstrokes})`, 2.6);
   e.focusB = cart.pos;

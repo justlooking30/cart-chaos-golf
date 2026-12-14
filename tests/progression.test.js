@@ -42,18 +42,18 @@ async function run(mode, vp) {
   await page.evaluate(() => { G.diff = 'pro'; }); await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))');
   check(await page.evaluate(() => Object.keys(PROG.bests).some(k => /\|pro$/.test(k)) && Object.keys(PROG.bests).some(k => /\|easy$/.test(k))), 'bests are kept per difficulty');
   await page.evaluate(() => { G.diff = 'easy'; G.state = 'title'; });
-  // the old 3-hole round (no longer on the title: "3 holes" in the bests), Front 9 and Full 18 are separate records, keyed by the round setting (G.len); a match that ends early is not a shorter round
-  await page.evaluate(() => { G.len = 'front3'; G.course = null; G.diff = 'easy'; });
-  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /3 holes/.test(html), 'Front 3: New best!');
+  // Back 9, Front 9 and Full 18 are separate records, keyed by the round setting (G.len); a match that ends early is not a shorter round
+  await page.evaluate(() => { setLen('back9'); G.diff = 'easy'; });
+  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Back 9/.test(html), 'Back 9: New best! (its own record)');
   await page.evaluate(() => setLen('full18')); check(await page.evaluate(() => curHoles().length) === 18, 'Full 18 has eighteen holes');
   html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Full 18/.test(html), 'Full 18: New best! (its own record)');
   html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 2 : 0))'); check(!/New best!/.test(html) && /Your best here/.test(html), 'a worse Full 18 keeps the best');
-  const keys = await page.evaluate(() => Object.keys(PROG.bests).filter(k => /\|easy$/.test(k)).sort().join()); check(keys === 'front3|easy,front9|easy,full18|easy', `separate records per round (${keys})`);
+  const keys = await page.evaluate(() => Object.keys(PROG.bests).filter(k => /\|easy$/.test(k)).sort().join()); check(keys === 'back9|easy,front9|easy,full18|easy', `separate records per round (${keys})`);
   const early = await page.evaluate(() => { const before = JSON.stringify(PROG.bests), f = PROG.stats.finished; startGame(); G.vsPaul = true; G.pscores = []; const hs = curHoles(); let n = 0;
     for (let i = 0; i < hs.length; i++) { G.hole = i; G.strokes = hs[i].par - 1; G.pstrokes = hs[i].par + 6; G.holed = true; n++; holeDone(); if (PR.last) break; } G.vsPaul = false;
     return { n, same: JSON.stringify(PROG.bests) === before, fin: PROG.stats.finished - f, win: PROG.stats.mWin }; });
   check(early.n < 18 && early.same && early.fin === 0 && early.win >= 1, `a Full 18 match that ends early (${early.n} holes) counts as a match, not a round or a best`);
-  await page.evaluate(() => { G.len = 'coast3'; G.course = null; G.scores = []; G.pscores = []; });
+  await page.evaluate(() => { setLen('back9'); G.scores = []; G.pscores = []; });
   await page.evaluate(() => { G.diff = 'easy'; G.state = 'title'; });
   // shots: water, longest drive, long putt holed, hole-out from off the green
   const sh = await page.evaluate(() => { startGame(); const before = PROG.stats.water;

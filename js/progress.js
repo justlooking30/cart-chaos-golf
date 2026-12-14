@@ -98,7 +98,7 @@ const progHcText = h => (h.value > 0 ? '' : h.value < 0 ? '+' : '') + Math.abs(h
 const progCourseKey = () => G.course === 'parkland' ? 'parkland' : 'coast';
 const progLenName = len => ({ front9: 'Front 9', back9: 'Back 9', full18: 'Full 18', front3: '3 holes', coast3: '3 holes (Cliffside)' })[len] || len; // bests are keyed by the title's round length (G.len), never by how many scores a round happened to have
 const progBestKey = (len, diff) => `${len}|${diff}`;
-const progLenKey = () => NEW_LENS[G.len] ? G.len : G.len === 'full9' ? (G.course === 'coast' ? 'back9' : 'front9') : (G.course === 'coast' ? 'coast3' : 'front3'); // the round's key in PROG.bests
+const progLenKey = () => NEW_LENS[G.len] ? G.len : G.len === 'full9' ? (G.course === 'coast' ? 'back9' : 'front9') : 'front9'; // the round's key in PROG.bests
 const progCourseName = c => c === 'parkland' ? 'Parkland' : 'Cliffside';
 const PROG_LEN_ORDER = ['front3', 'coast3', 'front9', 'back9', 'full18'];
 function progBestFor(diff) { // every round with a record at this difficulty, shortest first

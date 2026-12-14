@@ -65,13 +65,13 @@ async function onlProbe() {
 const ONL_PV = 2;
 function onlSet(s) {
   if (!onlIsObj(s) || !DIFFS[s.diff]) return null;
+  if (s.len === 'front3' && !s.len2) return null; // an older game's 3-hole match: there is no such round here (the lobby of this game never offers one)
   const len = ROUND_LENS[s.len2] && s.len2 !== 'full9' ? s.len2 : (s.course === 'coast' || s.course === 'parkland') ? lenFromOld(s.len, s.course) : s.len;
   return ROUND_LENS[len] && len !== 'full9' ? { len, diff: s.diff } : null;
 }
 function onlWireSet(set) { // what an older game can read, plus the new form
   const o = onlSet(set); if (!o) return null; const w = { len2: o.len, diff: o.diff };
   if (o.len === 'front9' || o.len === 'back9') { w.course = o.len === 'back9' ? 'coast' : 'parkland'; w.len = 'full9'; }
-  else if (o.len === 'front3' || o.len === 'coast3') { w.course = o.len === 'coast3' ? 'coast' : 'parkland'; w.len = 'front3'; }
   else if (o.len === 'quick' || o.len === 'quickp') { w.course = o.len === 'quickp' ? 'parkland' : 'coast'; w.len = 'quick'; }
   return w;
 }
