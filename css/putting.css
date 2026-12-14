@@ -1,0 +1,12 @@
+/* putts, relief panel and the club chip (js/putting.js) */
+#clubChip { font-weight: 700; color: var(--gold, #ffd54a); }
+#clubChip.diff { opacity: .8; }
+#reliefBar { position: absolute; left: 50%; transform: translateX(-50%); top: max(34%, 230px); max-width: min(92vw, 340px); box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; align-items: stretch; pointer-events: auto; padding: 8px 10px; border-radius: 14px; background: rgba(18,44,30,.88); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0,0,0,.35); color: #fff; font: 600 13px/1.3 var(--body); z-index: 6; }
+#reliefBar.hidden { display: none; }
+#reliefBar .rHead { font: 700 14px var(--display); color: var(--gold, #ffd54a); text-align: center; }
+#reliefBar button { min-height: 36px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.1); color: #fff; font: 700 13px var(--display); padding: 5px 12px; cursor: pointer; }
+body.touch #reliefBar button { min-height: 44px; }
+#reliefBar button.rMain, #reliefBar button.sel { background: var(--gold, #ffd54a); color: #1b2a14; border-color: var(--gold, #ffd54a); }
+#reliefBar button.rOther { font-size: 12px; min-height: 28px; background: transparent; opacity: .85; }
+table.sc td.pt, table.sc th.pt { text-align: center; }
+table.sc sup.gm { font-size: .7em; margin-left: 2px; color: var(--gold, #ffd54a); font-weight: 800; }
