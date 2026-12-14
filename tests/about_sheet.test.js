@@ -22,7 +22,7 @@ async function run(name, opts) {
   check(fit.top >= 0 && fit.bottom <= vp.height && fit.left >= 0 && fit.right <= vp.width, `title fits ${vp.width}x${vp.height} (panel ${Math.round(fit.top)}..${Math.round(fit.bottom)})`);
   check(fit.sw <= vp.width && fit.sh <= vp.height, `no page scroll (${fit.sw}x${fit.sh})`);
   let ok = true; for (let i = 0; i < fit.links.length; i++) { if (fit.links[i][2] !== fit.links[0][2]) ok = false; if (i && fit.links[i][0] < fit.links[i - 1][1]) ok = false; if (fit.links[i][1] > vp.width || fit.links[i][0] < 0) ok = false; }
-  check(ok && fit.n >= 4, `the ${fit.n} title icon buttons sit in one row without overlapping`); // (v82 added the Clubhouse as a fifth)
+  check(ok && fit.n >= 4, `the ${fit.n} title icon buttons sit in one row without overlapping`);
   await p.screenshot({ path: `${SHOTS}/about-${name}-title.png` });
   await p.click('[data-open="aboutSheet"]'); await p.waitForTimeout(400);
   check(await p.evaluate(() => !document.getElementById('aboutSheet').classList.contains('hidden')), 'About opens');

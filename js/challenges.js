@@ -338,15 +338,13 @@ const chFmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:
 function chBoard(track) { return (CHS.tt[track] = CHS.tt[track] || []); }
 function ttLeg(t) { const tr = TRACKS[t.track]; return tr.legs[t.leg || 0]; }
 function ttBuild(track, li = 0) {
-  ttClear(); const leg = TRACKS[track].legs[li]; TT.group = new THREE.Group(); scene.add(TT.group); TT.gates = []; navBuild(leg); hrGuideBuild(leg);
-  const pts = leg.gates; // tee to green: the last gate is the finish of the leg, on the green
-  pts.forEach(([x, z], i) => {
-    const last = i === pts.length - 1, y = heightAt(x, z), nx = pts[last ? i - 1 : i + 1], dir = last ? new V3(x - nx[0], 0, z - nx[1]) : new V3(nx[0] - x, 0, nx[1] - z);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(5.2, .42, 10, 40), new THREE.MeshBasicMaterial({ color: 0x46e0ff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 70, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x46e0ff, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    const g = new THREE.Group(); ring.position.y = 4.4; beam.position.y = 35; g.add(ring, beam); g.position.set(x, y, z); ring.rotation.y = Math.atan2(dir.x, dir.z); // the ring faces along the route
-    TT.group.add(g); TT.gates.push({ x, z, y, g, ring, beam, finish: last, r: last ? leg.r : 9 });
-  });
+  ttClear(); const leg = TRACKS[track].legs[li]; TT.group = new THREE.Group(); scene.add(TT.group); TT.gates = []; navBuild(leg);
+  // a race draws one gate per hole, on the green. The fairway points of the leg stay hidden: they only steer the arrow round water and trees, and are never checkpoints.
+  const [x, z] = leg.gates[leg.gates.length - 1], prev = leg.gates[leg.gates.length - 2] || leg.tee, y = heightAt(x, z), dir = new V3(x - prev[0], 0, z - prev[1]);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(5.2, .42, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 70, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const g = new THREE.Group(); ring.position.y = 4.4; beam.position.y = 35; g.add(ring, beam); g.position.set(x, y, z); ring.rotation.y = Math.atan2(dir.x, dir.z);
+  TT.group.add(g); TT.gates.push({ x, z, y, g, ring, beam, finish: true, r: leg.r });
 }
 function ttClear() { navDispose(); hrGuideClear(); if (TT.group) { scene.remove(TT.group); TT.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); TT.group = null; } TT.gates = []; if (TT.ghost) TT.ghost.visible = false; }
 function ttGhostMake() {
@@ -365,7 +363,7 @@ function ttStart(track) {
   const tr = TRACKS[track]; if (!tr) return; endFishing(); DRV.boat = false;
   hrEnsureWorld(tr.course, tr.legs[0].hole); ttBuild(track, 0); ttPlaceAtLeg(tr.legs[0]);
   const best = chBoard(track)[0];
-  TT.run = { track, leg: 0, gi: 0, next: 0, t: 0, count: 3.2, splits: [], last: null, trace: [], tAcc: 0, best, bestSplits: best && best.splits, delta: null, deltaT: 0, trans: null };
+  TT.run = { track, leg: 0, gi: 0, next: 0, t: 0, count: 3.2, splits: [], last: null, trace: [], tAcc: 0, best, bestSplits: best && Array.isArray(best.splits) && best.splits.length === tr.n ? best.splits : null, delta: null, deltaT: 0, trans: null };
   TT.ghostTrace = CHS.ghost[track] || null; if (TT.ghostTrace) { ttGhostMake(); }
   chEl('chTT').classList.add('on'); showMsg(tr.name, 'Follow the green arrow to the green', 2.6); chFlyStart();
 }
@@ -399,7 +397,7 @@ function ttTick(dt, ej) { // ej: thrown out of the cart: the clock keeps running
   const now = performance.now() / 1000;
   TT.gates.forEach((g, i) => { if (!g.g.visible) return; const nxt = i === t.next, pulse = .7 + .3 * Math.sin(now * 5); g.ring.material.opacity = nxt ? .95 * pulse + .05 : .32; g.beam.visible = nxt || g.finish && t.next > TT.gates.length - 3; g.ring.material.color.setHex(nxt ? (g.finish ? 0xffd24a : 0x7dffb0) : 0x46e0ff); g.beam.material.color.copy(g.ring.material.color); });
   const g = TT.gates[t.next]; if (g) {
-    const dx = g.x - cart.pos.x, dz = g.z - cart.pos.z, rel = wrap(Math.atan2(dx, dz) - cart.h); el.querySelector('.arr').style.transform = `rotate(${-rel * 57.3}deg)`; el.querySelector('.gt').textContent = hrGateLabel(t, g) + Math.round(Math.hypot(dx, dz)) + ' yd';
+    const dx = g.x - cart.pos.x, dz = g.z - cart.pos.z, T = hrNavTarget(t, g), rel = wrap(Math.atan2(T.x - cart.pos.x, T.z - cart.pos.z) - cart.h); el.querySelector('.arr').style.transform = `rotate(${-rel * 57.3}deg)`; el.querySelector('.gt').textContent = hrGateLabel(t, g) + Math.round(Math.hypot(dx, dz)) + ' yd';
   }
   const sp = el.querySelector('.sp'); if (t.deltaT > 0) { t.deltaT -= dt; sp.textContent = t.delta == null ? 'split' : (t.delta <= 0 ? '' : '+') + t.delta.toFixed(1); sp.className = 'sp ' + (t.delta == null ? '' : t.delta <= 0 ? 'good' : 'bad'); } else sp.textContent = '';
   chNav(dt, t);
@@ -457,8 +455,8 @@ const _nm = new THREE.Matrix4(), _nq = new THREE.Quaternion(), _ne = new THREE.E
 function chNav(dt, t) { // called every frame while a trial runs (and during the flyover)
   if (!NAV.built || !t) return;
   const g = TT.gates[t.next], now = performance.now() / 1000; if (!g) return;
-  const dx = g.x - cart.pos.x, dz = g.z - cart.pos.z, dist = Math.hypot(dx, dz), want = Math.atan2(dx, dz), rel = wrap(want - cart.h), ar = Math.abs(rel);
-  // 1. the arrow
+  const T = hrNavTarget(t, g), dx = T.x - cart.pos.x, dz = T.z - cart.pos.z, dist = Math.hypot(dx, dz), want = Math.atan2(dx, dz), rel = wrap(want - cart.h), ar = Math.abs(rel);
+  // 1. the arrow (points at the green gate, or round water and trees along the hidden route)
   NAV.yaw += wrap(want - NAV.yaw) * (1 - Math.exp(-dt * 9)); const seat = DRV.camMode === 'seat', f = cartFwd();
   NAV.arrow.visible = true; NAV.arrow.position.set(cart.pos.x + f.x * (seat ? 3 : .4), cart.pos.y + (seat ? 1.7 : 2.9) + Math.sin(now * 4) * .07, cart.pos.z + f.z * (seat ? 3 : .4)); NAV.arrow.rotation.y = NAV.yaw; NAV.arrow.rotation.x = -.18; NAV.arrow.scale.setScalar(seat ? .5 : 1);
   NAV.arrowMat.color.setHex(ar < .262 ? 0x44ff88 : ar < 1.4 ? 0xffb020 : 0xff5050);
@@ -467,18 +465,8 @@ function chNav(dt, t) { // called every frame while a trial runs (and during the
   const col = g.finish ? 0xffd24a : 0x7dffb0; NAV.beaconMat.color.setHex(col); NAV.beaconMat.opacity = .22 + .2 * pulse; NAV.coreMat.opacity = .4 + .3 * pulse; NAV.beacon.children[0].scale.setScalar(1 + .12 * pulse, 1, 1 + .12 * pulse);
   g.beam.visible = false;
   TT.gates.forEach((q, i) => { if (!q.g.visible) return; const k = i - t.next; if (k === 1 || k === 2) { q.beam.visible = true; q.beam.material.opacity = k === 1 ? .12 : .07; } else if (!q.finish && i !== t.next) q.beam.visible = false; });
-  // 3. the racing line: chevrons marching toward the gate, continuing to the one after
-  const path = [[cart.pos.x, cart.pos.z], [g.x, g.z]], g2 = TT.gates[t.next + 1]; if (g2 && g2.g) path.push([g2.x, g2.z]);
-  let n = 0, travelled = (now * 7) % 5, seg = 0, segLen = Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]), segStart = 0;
-  const maxD = 125;
-  for (let d = travelled + 7; d < maxD && n < NAV.lineN; d += 5) {
-    while (seg < path.length - 2 && d > segStart + segLen) { segStart += segLen; seg++; segLen = Math.hypot(path[seg + 1][0] - path[seg][0], path[seg + 1][1] - path[seg][1]); }
-    if (d > segStart + segLen) break; const u = (d - segStart) / (segLen || 1), A = path[seg], B = path[seg + 1], x = A[0] + (B[0] - A[0]) * u, z = A[1] + (B[1] - A[1]) * u;
-    if (seg === 0 && Math.hypot(x - g.x, z - g.z) < 7) break;
-    const yaw = Math.atan2(B[0] - A[0], B[1] - A[1]), y = heightAt(x, z) + .45, sc = 3 + Math.min(.8, d / 160) * 1;
-    _ne.set(0, yaw, 0); _nq.setFromEuler(_ne); _ns.set(sc, 1, sc); _np.set(x, y, z); _nm.compose(_np, _nq, _ns); NAV.line.setMatrixAt(n, _nm); _ns.set(sc * 1.35, 1, sc * 1.35); _np.y -= .05; _nm.compose(_np, _nq, _ns); NAV.line2.setMatrixAt(n++, _nm);
-  }
-  NAV.line.count = NAV.line2.count = n; NAV.line.instanceMatrix.needsUpdate = NAV.line2.instanceMatrix.needsUpdate = true; NAV.lineMat.opacity = .85 + .15 * pulse;
+  // 3. (no racing line on the ground: nothing is drawn between the tee and the green gate)
+  NAV.line.count = NAV.line2.count = 0;
   // 4. off-screen edge arrow, and a hint if you keep driving away
   const edge = chEl('chEdge'), v = new V3(g.x, g.y + 5, g.z).project(camera), behind = v.z > 1, offscr = behind || Math.abs(v.x) > .9 || Math.abs(v.y) > .86;
   if (offscr && !CH.hold) {
