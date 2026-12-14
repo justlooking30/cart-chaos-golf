@@ -22,7 +22,7 @@ const { launch, shot } = require('./lib'); const { clickMore } = require('./lib'
         const tm = await info('#title .tmain'), btns = {}; for (const b of ['#startBtn', '#moreBtn', '#optBtn', '[data-open=helpSheet]', '[data-open=settingsSheet]']) btns[b] = await info(b);
         ok('title.fitsOneScreen', doc.sh <= doc.ih + 1 && doc.sw <= doc.iw + 1 && tm.inView, { doc, tmain: tm });
         ok('title.buttonsVisibleTappable', Object.values(btns).every(b => b.vis && b.inView && b.tappable), btns);
-        ok('title.cliffsideDefault', doc.course === 'coast' && doc.courseOn.length === 1 && doc.courseOn[0] === 'coast', doc);
+        ok('title.frontNineDefault', doc.course === 'parkland' && doc.courseOn.length === 0, doc); // (one course: no Course chip; the default round is Front 9, which starts on Parkland's first hole)
         if (!desktop) {
           await tap('[data-open=settingsSheet]'); await page.waitForTimeout(300); const ss = await info('#settingsSheet .panel'); await sh('settings');
           const sc = await page.evaluate(() => { const p = document.querySelector('#settingsSheet .panel'); return { sh: p.scrollHeight, ch: p.clientHeight }; });
