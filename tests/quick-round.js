@@ -98,15 +98,16 @@ async function playToCard(page, tag) {
     ok(errs.length === 0, name + ': no JS errors ' + errs.join(' | '));
     await ctx.close();
   }
-  // Full-round regression (desktop): normal Tee off still plays 3 holes with its own scorecards
+  // Full-round regression (desktop): Play on the default round (Front 9, the one course's nine Parkland holes) plays all nine holes, each with its own scorecard
   if (ONLY && ONLY !== 'full') { await browser.close(); srv.close(); console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(fails ? 1 : 0); }
   console.log('\n== full round regression');
   const { page, errs, ctx } = await newPage(browser, {}, { viewport: { width: 1280, height: 720 } });
   await page.goto(url); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(800);
   await page.locator('#startBtn').click(); await page.waitForTimeout(500);
-  for (let h = 0; h < 3; h++) {
+  const NHOLES = await page.evaluate(() => curHoles().length); ok(NHOLES === 9, `full round: Play starts the default Front 9, ${NHOLES} holes`);
+  for (let h = 0; h < NHOLES; h++) {
     await playToCard(page, 'full' + h); await fast(page, false); await page.waitForTimeout(400);
-    const t = await page.locator('#cardBody').innerText(); const last = h === 2;
+    const t = await page.locator('#cardBody').innerText(); const last = h === NHOLES - 1;
     ok(last ? /Round complete/.test(t) : new RegExp('Hole ' + (h + 1) + ' done').test(t), `full round: hole ${h + 1} scorecard`);
     if (h === 1) await page.screenshot({ path: path.join(SHOTS, 'full_round_card2.png') });
     if (!last) { await page.locator('#cardBtn').click(); await page.waitForTimeout(500); }

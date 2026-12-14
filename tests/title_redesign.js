@@ -111,6 +111,12 @@ const playLine = page => page.evaluate(() => document.querySelector('#startBtn .
     ok(!r.small.length, `${tag}: every button is at least 44 x 44 px`, r.small);
     ok(r.overlap === 0, `${tag}: no buttons overlap`, r);
     if (SHOTS && mode === 'chaos') await page.screenshot({ path: path.join(SHOTS, `title-${name}-xl.png`) });
+    if (!withSave) { // the Round options chips show whole words at XL text (Front 9 was "Front" at 375x667)
+      await page.click('#optBtn'); await page.waitForTimeout(300);
+      const ch = await page.evaluate(() => { const bs = [...document.querySelectorAll('#tOptions .seg button')]; const cut = bs.filter(b => b.scrollWidth > b.clientWidth + 1 || [...b.childNodes].some(n => n.nodeType === 1 && n.getBoundingClientRect().right > b.getBoundingClientRect().right + 1)).map(b => b.textContent.trim()); const t = document.querySelector('#title .tmain'); const r = t.getBoundingClientRect(); return { n: bs.length, cut, side: bs.filter(b => { const x = b.getBoundingClientRect(); return x.left < r.left - 1 || x.right > r.right + 1; }).length, small: bs.filter(b => b.getBoundingClientRect().height < 43.5).length, names: bs.slice(0, 4).map(b => b.textContent.trim()) }; });
+      ok(ch.n === 9 && !ch.cut.length && !ch.side && !ch.small && ch.names.join('|') === 'Quick|Front 9|Back 9|Full 18', `${tag}: every Round options chip shows its whole text, inside the panel, 44 px tall`, ch);
+      await page.click('#optBtn');
+    }
     await page.click('#moreBtn'); await page.waitForTimeout(300);
     const sh = await page.evaluate(() => { const p = document.querySelector('#moreSheet .panel').getBoundingClientRect(), b = [...document.querySelectorAll('#moreList button, #moreSheet .sheetClose')].filter(e => e.offsetParent !== null), body = document.querySelector('#moreSheet .sheetBody'); const done = document.querySelector('#moreSheet .sheetClose').getBoundingClientRect(); return { fits: p.top >= -1 && p.bottom <= innerHeight + 1 && p.left >= 0 && p.right <= innerWidth, done: done.bottom <= innerHeight + 1 && done.top >= 0, small: b.filter(e => e.getBoundingClientRect().height < 43.5).length, scrolls: body.scrollHeight > body.clientHeight + 1 }; });
     ok(sh.fits && sh.done && !sh.small, `${tag}: More ways to play fits, Done always visible${sh.scrolls ? ' (the list scrolls)' : ''}, targets 44 px+`, sh);
@@ -130,6 +136,27 @@ const playLine = page => page.evaluate(() => document.querySelector('#startBtn .
     if (name === '640x360') ok(c.scrollH >= 250, `${name}: the scorecard area is ${c.scrollH} px tall (it was 148)`, c);
     if (name === '640x360' && SHOTS) await page.screenshot({ path: path.join(SHOTS, 'scorecard-640x360.png') });
     ok(!s.errs.length, `${name}: no JS errors (scorecard)`); await s.ctx.close();
+  }
+
+  // ---- 8. dialogs: More ways to play traps Tab and gives focus back; so do Stats and Settings ----
+  for (const touch of [false]) {
+    s = await open(browser, [1280, 720, touch], seed(base)); page = s.page;
+    const act = () => page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.className || document.activeElement.tagName));
+    for (const [open, sheet, back, label] of [['#moreBtn', '#moreSheet', 'moreBtn', 'More ways to play'], ['#progLine', '#progSheet', 'progLine', 'Stats'], ['[data-open=settingsSheet]', '#settingsSheet', null, 'Settings']]) {
+      const opener = back || await page.evaluate(sel => document.querySelector(sel).id || (document.querySelector(sel).id = 'opener-settings'), open);
+      await page.click(open); await page.waitForTimeout(300);
+      ok(await page.evaluate(sh => document.getElementById(sh.slice(1)).contains(document.activeElement), sheet), `${label}: focus moves into the sheet when it opens`, await act());
+      // Tab from the last control wraps to the first, Shift+Tab from the first wraps to the last: never to the title behind
+      let escaped = false; for (let i = 0; i < 60 && !escaped; i++) { await page.keyboard.press('Tab'); escaped = await page.evaluate(sh => !document.getElementById(sh.slice(1)).contains(document.activeElement), sheet); }
+      ok(!escaped, `${label}: 60 Tab presses never leave the sheet`, await act());
+      for (let i = 0; i < 3 && !escaped; i++) { await page.keyboard.press('Shift+Tab'); escaped = await page.evaluate(sh => !document.getElementById(sh.slice(1)).contains(document.activeElement), sheet); }
+      ok(!escaped, `${label}: Shift+Tab stays inside too`, await act());
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      ok(await page.evaluate(sh => document.getElementById(sh.slice(1)).classList.contains('hidden'), sheet) && await page.evaluate(id => document.activeElement && document.activeElement.id === id, opener), `${label}: Esc closes it and focus returns to its button`, await act());
+      await page.click(open); await page.waitForTimeout(300); await page.click(`${sheet} .sheetClose`); await page.waitForTimeout(300);
+      ok(await page.evaluate(id => document.activeElement && document.activeElement.id === id, opener), `${label}: Done returns focus to its button too`, await act());
+    }
+    ok(!s.errs.length, 'no JS errors (dialogs)'); await s.ctx.close();
   }
 
   await browser.close();
