@@ -281,7 +281,7 @@ function clubUpdate() { // main.js, every frame: near / far versions by distance
   g.lod.near.forEach(m => { m.visible = k !== 'far'; }); g.lod.hi.forEach(m => { m.visible = k === 'full'; }); g.lod.far.forEach(m => { m.visible = k === 'far'; });
 }
 function clubWanted(i, opts = {}) { // holes with club: 'tee' or 'green' (data.js: the first tee of each nine and the last green of each nine, and the quick Warm-Ups); never Free Drive (it has its own open runway: tests/flight_regression.js drives 120 mph straight back from the start), the range, the island or the secret holes
-  if (opts.range || opts.isle || G.volc || G.secret) return false;
+  if (opts.range || opts.isle || opts.hole || G.volc || G.secret) return false;
   if (opts.drive || !H.club) return false; // (a hole opts in with club: 'tee' | 'green')
   clubPlan(); return true;
 }

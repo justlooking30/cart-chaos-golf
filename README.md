@@ -33,6 +33,13 @@ pontoons and an outboard and becomes a boat (drive back up the beach to roll out
 again when the bobber dunks, then hold F to reel while keeping the line tension out of the red. Ocean and pond fish
 differ, and your catch count and biggest fish are kept. W/S drive, A/D steer, Shift boosts, C switches between the chase and driver's-seat
 cameras and Esc returns to the menu. Airtime and your best jump are tracked.
+Cart Race (on the title screen) puts you in a cart against Paul and Flo for two laps of Paper Clip Park: a 3-2-1 start, six checkpoints a lap,
+your place (1st / 2nd / 3rd), lap and checkpoint on the HUD, and a results screen with places and times. They are bumper carts: carts push and spin each other a little
+(with a bump sound), and the AI drivers follow the racing line, ease off or speed up to stay in the race, nudge you now and then and recover on their own. The carts are
+rigid bodies in the vendored cannon-es physics engine (MIT; fixed 1/60 s step, three RaycastVehicles on a heightfield of the course, static colliders for trees and curbs),
+and the engine decides when one rolls: gentle driving never tips, but BOOST (which lifts the steering assist) with full lock, steep side slopes, curbs and hard side hits can.
+A cart that has rolled shows a cartoon tumble and dizzy stars, then is back on its wheels at its last checkpoint after about 2 seconds. W/S drive, A/D steer, Shift boosts
+(risky), C switches camera, Esc pauses. Family mode makes the bumps gentler and tones the banter down. `node tests/cart_race.js` covers it.
 
 **Damage mode (optional, off by default):** switch "Damage & injuries" on from the title screen and the cart picks up dents, a cracked windshield, smoke and sparks (press R or the Repair button to fix it), while you and Daisy get cartoon bruises, dizzy stars, limps and yelps. Everything is slapstick with no blood, and it is all patched up between holes.
 The world has no visible edge: beyond the hand-made course, rolling California hills, meadows and groves are streamed in as terrain chunks around the camera (three levels of detail out to the horizon, fading into the haze). Free drive has no boundary at all, so you can drive for ever, with the coast and ocean continuing along the east side for beach, boat and fishing anywhere; out-of-bounds stakes still apply in golf.
