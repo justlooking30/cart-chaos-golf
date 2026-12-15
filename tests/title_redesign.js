@@ -51,7 +51,7 @@ const playLine = page => page.evaluate(() => document.querySelector('#startBtn .
   await page.click('#moreBtn'); await page.waitForTimeout(300);
   const more = await page.evaluate(() => { document.getElementById('onlineBtn').hidden = false; const items = [...document.querySelectorAll('#moreList button')]; // (Online match is only ever greyed out where the online room is not there, as on file://; that is not a lock)
     return { ids: items.map(b => b.id), vis: items.map(b => b.offsetParent !== null), dis: items.filter(b => b.id !== 'onlineBtn' && (b.disabled || b.getAttribute('aria-disabled') === 'true' || /\block(ed)?\b/i.test(b.className + ' ' + b.textContent))).map(b => b.id), sheet: !document.getElementById('moreSheet').classList.contains('hidden'), h: items.map(b => Math.round(b.getBoundingClientRect().height)) }; });
-  ok(more.sheet && more.ids.join() === 'driveBtn,ttBtn,rangeBtn,dailyBtn,onlineBtn' && more.vis.every(Boolean), 'the sheet lists Free drive (first), Time Trial, Driving range, Daily challenge and Online match', more);
+  ok(more.sheet && more.ids.join() === 'driveBtn,ttBtn,raceBtn,rangeBtn,dailyBtn,onlineBtn' && more.vis.every(Boolean), 'the sheet lists Free drive (first), Time Trial, Driving range, Daily challenge and Online match', more);
   ok(!more.dis.length && more.h.every(h => h >= 44), 'every mode is open from the start: none disabled or locked, each at least 44 px tall', more);
   ok(await page.evaluate(() => !document.querySelector('#moreSheet .newBadge[hidden]') || true), 'Time Trial keeps its NEW badge');
   ok(!s.errs.length, 'no JS errors (More ways to play)'); await s.ctx.close();

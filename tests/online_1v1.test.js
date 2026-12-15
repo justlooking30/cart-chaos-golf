@@ -302,13 +302,14 @@ async function reload() {
   await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
   await driveUntil(both, async () => E(guest, () => (G.state === 'aim' && G.meter.phase === 0) || G.state === 'onl'), 60000);
   const rejoin = async (p, label) => {
-    const before = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], code: ONL.code, e: ONL.M.e }));
+    // The match record is the truth: its hole, strokes and ball are what a reload must come back to. A player who has just holed out may still be looking at that hole's result card (G.hole one behind) when the record has moved on, so the local hole and strokes are not compared with the reload.
+    const before = await E(p, () => ({ hole: ONL.M.hole, lhole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], sc: JSON.stringify(ONL.M.sc[onlMe()]), code: ONL.code, e: ONL.M.e }));
     await reloadKeepStorage(p.page); await waitF(p, () => window.__golf); await noRender(p.page, true);
     await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(p.page, '#onlineBtn'); await p.page.waitForSelector('#onlRejoin');
     const lbl = await p.page.textContent('#onlRejoin'); ok(`reload: after reloading the ${label} the title offers "${lbl}"`, lbl.includes(before.code), lbl);
     await p.page.click('#onlRejoin'); await waitF(p, () => G.online && G.state !== 'title' && G.state !== 'idle');
-    const after = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], bx: [Math.round(G.ball.x * 100) / 100, Math.round(G.ball.z * 100) / 100], state: G.state, e: ONL.M.e }));
-    ok(`reload: the ${label} is back on the same hole with the same strokes and ball`, after.hole === before.hole && after.mine === before.mine && after.strokes === before.mine && (after.state === 'onl' || near(after.bx, before.ball, .05)) && after.e === before.e, [before, after]);
+    const after = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], bx: [Math.round(G.ball.x * 100) / 100, Math.round(G.ball.z * 100) / 100], sc: JSON.stringify(ONL.M.sc[onlMe()]), state: G.state, e: ONL.M.e }));
+    ok(`reload: the ${label} is back on the match's hole with the same strokes, ball and scores`, after.hole === before.hole && after.mine === before.mine && after.strokes === before.mine && (after.state === 'onl' || near(after.bx, before.ball, .05)) && after.e === before.e && after.sc === before.sc, [before, after]);
   };
   await rejoin(guest, 'guest');
   await driveUntil(both, async () => E(host, () => ONL.M.st.h + ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
@@ -586,13 +587,14 @@ async function spinreach() { // backspin (#179): a big seeded sweep of honest sh
       const sp0 = G.sim.spin; for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
       const sim = G.sim, M = { set: { len: course === 'coast' ? 'back9' : 'front9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
       const to = [r2(G.ball.x), r2(G.ball.z)], pen = cap === 'water' || cap === 'ob' ? 1 : 0;
-      hist.n++; if (sp0 > .3) hist.spun++; if (sim.back > .3) hist.backs++; hist.maxBack = Math.max(hist.maxBack, sim.back || 0);
+      { const bx = to[0] - x, bz = to[1] - z, bd = Math.hypot(bx, bz); if (club !== PUTTER && bd > 12) { const off = Math.abs(((G.aimYaw - yawTo(bx, bz) + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI), k = bd < 30 ? 'lt30' : bd < 60 ? 'lt60' : bd < 120 ? 'lt120' : 'ge120'; hist.off = hist.off || {}; hist.off[k] = Math.max(hist.off[k] || 0, off); } } hist.n++; if (sp0 > .3) hist.spun++; if (sim.back > .3) hist.backs++; hist.maxBack = Math.max(hist.maxBack, sim.back || 0);
       if (!onlShotOk(M, 'h', { hole: hi, n: 0, st: 1 + pen, from: [r2(x), r2(z)], to, end: to, club, pw, yaw: G.aimYaw, res: cap })) bad.push({ c: course[0], d: diff[0], h: hi, club, pw: r2(pw), acc: r2(acc), res: cap, surf: sf, dist: Math.round(Math.hypot(to[0] - x, to[1] - z)) });
       }
     }
     ballStop = savedStop; return { hist, bad: bad.slice(0, 8), nbad: bad.length };
   });
   ok(`spinreach: ${r.hist.n} seeded honest shots (${r.hist.spun} with real spin, ${r.hist.backs} that backed up) all pass the shot check, 0 false rejects`, r.nbad === 0 && r.hist.n > 3500 && r.hist.backs > 20, r);
+  ok(`spinreach: honest shots stay inside the aim-line check with margin (worst off the aim line: ${Object.entries(r.hist.off || {}).map(([k, v]) => k + ' ' + v.toFixed(2)).join(', ')} rad; limits .8 from 60 yd, 1.2 under)`, !!r.hist.off && ['lt120', 'ge120'].every(k => (r.hist.off[k] || 0) < .7) && Math.max(r.hist.off.lt30 || 0, r.hist.off.lt60 || 0) < 1.05, r.hist.off);
   ok(`spinreach: no ball spins back more than the cap (${r.hist.maxBack.toFixed(2)} yd)`, r.hist.maxBack <= 4.5 + 1e-6, r.hist);
   noErr('spinreach', [p]); await closeAll([p]);
 }

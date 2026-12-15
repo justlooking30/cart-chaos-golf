@@ -91,6 +91,8 @@ function frameStep() {
     updatePaul(dt);
   } else if (G.state === 'drive') {
     physSub(dt, updateDrive);
+  } else if (G.state === 'race') {
+    raceFrame(dt); // Cart Race (js/race.js)
   } else if (G.state === 'title') {
     const ct = reduceMotion() ? 0 : typeof ENT !== 'undefined' && ENT.camT != null ? ENT.camT : t; // reduce motion: the title camera does not sweep // Daisy's entrance (js/entrance.js) holds the camera still while she is parked
     if (!clubTitleCam(ct)) { cam.pos.set(Math.sin(ct * .05) * 30, 14, -30); cam.yaw = Math.PI + Math.sin(ct * .05) * .3; cam.pitch = -.12; } // (Cliffside's first hole shows its clubhouse from in front of the tee)
