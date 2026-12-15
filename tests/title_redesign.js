@@ -4,6 +4,7 @@
    no handicap in Family; the title fits one screen at 375x667, 390x844, 844x390 and 1280x720 with Extra large text, every target at least 44 px; and the Full 18 scorecard shows at
    least 4 hole rows above the pinned Out / In / Total at 640x360. */
 const { chromium, devices } = require('playwright'); const path = require('path'), fs = require('fs');
+const { gotoGame } = require('./gotogame');
 const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..'), SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let fails = 0; const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (!c && d !== undefined ? ' ' + JSON.stringify(d) : '')); if (!c) fails++; };
@@ -15,7 +16,7 @@ async function open(browser, [w, h, touch], init) {
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage(); page.setDefaultTimeout(240000); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.route(/^https?:/, r => r.abort());
-  await page.goto('file://' + ROOT + '/index.html'); await page.waitForFunction(() => window.__golf && __golf.G.state === 'title', null, { timeout: 240000 });
+  await gotoGame(page, 'file://' + ROOT + '/index.html', { ready: () => window.__golf && __golf.G.state === 'title' });
   await page.waitForTimeout(400);
   return { page, errs, ctx };
 }

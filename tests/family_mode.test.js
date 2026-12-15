@@ -1,5 +1,6 @@
 /* Family / Classic golf mode, headless Chromium over file://, at phone 390x844 (touch) and desktop 1280x720.
    Run: node tests/family_mode.test.js [phone|desktop]   (no argument = both)   Needs Playwright (require('playwright')); three.js is vendored in vendor/.
+const { gotoGame } = require('./gotogame');
    Checks: the first-launch choice; Family mode (no chase after a forced bad shot, no ejection at 100 mph into a tree, no alcohol or cigars on the menu, Paul vs mode with
    no run-over); the parent hold gate (a short tap does not unlock, 3 seconds does); switching back to Full chaos restores everything; a Full chaos regression (chase,
    ejection, alcohol still there); no JS errors; every Family line has a recorded Kokoro clip and nothing falls back to the browser voice. */
@@ -18,7 +19,7 @@ async function open(browser, profile, mode) { // mode: 'fresh' (nothing stored),
   await page.addInitScript(m => { window.__fallbacks = []; const o = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { window.__fallbacks.push(u.text); return o.apply(this, arguments); };
     try { if (m !== 'fresh' && !localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', m); } catch (e) {} }, mode);
   await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
-  await page.goto(URL, { waitUntil: 'load' }); await page.waitForFunction(() => window.__golf);
+  await gotoGame(page, URL);
   return { ctx, page, errors };
 }
 const wait = (page, fn, arg, ms = 240000) => page.waitForFunction(fn, arg, { timeout: ms });

@@ -1,6 +1,7 @@
 /* About & credits sheet (issue #41): opens and closes on phone and desktop, nothing overlaps or overflows, the title still fits one screen,
    the Privacy text matches PRIVACY.md, no JS errors. Screenshots go to $SHOTS (default /tmp). Run: node tests/about_sheet.test.js [GAME_ROOT] */
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
+const { gotoGame } = require('./gotogame');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const { threePath } = require('./three_path'), SHOTS = process.env.SHOTS || '/tmp';
 let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails++; };
@@ -14,7 +15,7 @@ async function run(name, opts) {
     return u.startsWith('file:') ? r.continue() : r.abort(); });
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
-  await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500);
+  await gotoGame(p, 'file://' + root + '/index.html'); await p.waitForTimeout(2500);
   const vp = p.viewportSize();
   // title fits one screen: the panel and all buttons lie inside the viewport, and nothing scrolls
   const fit = await p.evaluate(() => { const m = document.querySelector('#title .tmain').getBoundingClientRect(), L = [...document.querySelectorAll('#title .tIcons .iconBtn')].map(e => e.getBoundingClientRect());

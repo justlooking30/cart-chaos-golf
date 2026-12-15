@@ -1,5 +1,6 @@
 // Shared harness: headless Chromium. three.js is vendored (vendor/three), so nothing is routed or downloaded: every http(s) request is aborted and logged in log.aborted.
 const { chromium, devices } = require('playwright');
+const { gotoGame } = require('./gotogame');
 const fs = require('fs'), path = require('path');
 const ROOT = process.env.GAME_ROOT || path.resolve(__dirname, '..');
 exports.ROOT = ROOT;
@@ -25,8 +26,7 @@ exports.launch = async (opt = {}) => {
     if ((opt.blockRe ? opt.blockRe.test(u) : (opt.block404 && /\/models\/[^/]*\.glb(\.js)?$/.test(u)))) return r.fulfill({ status: 404, body: 'nf' });
     return r.continue();
   });
-  await page.goto('file://' + ROOT + '/index.html', { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__golf);
+  await gotoGame(page, 'file://' + ROOT + '/index.html');
   const _close = browser.close.bind(browser); browser.close = async () => { if (log.frame.length) { console.log('FRAME_ERRORS ' + JSON.stringify(log.frame)); process.exitCode = 3; } return _close(); };
   return { browser, page, log };
 };
