@@ -3,6 +3,7 @@
    Free drive hole picker and guide, and the old saved records migrating without an error.
    Run: node tests/hole_races.js [GAME_ROOT]. Needs Playwright; three.js comes from vendor/three. */
 const { chromium } = require('playwright'); const path = require('path');
+const { gotoGame } = require('./gotogame');
 const { threePath } = require('./three_path');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); ok ? passes++ : fails++; };
@@ -15,7 +16,7 @@ let fails = 0, passes = 0; const check = (ok, msg) => { console.log((ok ? '  ok 
       return r.abort(); });
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
     await p.addInitScript(() => { try { localStorage.setItem('ccg-quality', 'low'); } catch (e) {} window.__rs = s => { let a = s >>> 0; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }; }); // (__rs(seed): a seeded Math.random for the drives, so wind, Daisy and the rest play out the same every run) // Low graphics (Settings > Graphics): a quarter of the shadow-map work in software GL, which is where a page load and every frame were spending their time. Nothing here depends on the picture.
-    if (init) await p.addInitScript(init, arg); await p.goto('file://' + root + '/index.html'); await p.waitForTimeout(2500); return p; };
+    if (init) await p.addInitScript(init, arg); await gotoGame(p, 'file://' + root + '/index.html'); await p.waitForTimeout(2500); return p; };
 
   // ---- 0. saved records from the retired routes (and junk) load without an error and are dropped
   console.log('saved records');

@@ -6,6 +6,7 @@
    Swing: cancel in the power phase (CANCEL button on touch, Esc and right-click on desktop; a right-click does not swing); a missed third tap says "Too late!".
    Club: on touch the bag (PR #112) reaches any club in either direction.  Flight: the control hint stays about 8 s on each of the first three flights. */
 const { chromium, devices } = require('playwright'); const path = require('path'), fs = require('fs');
+const { gotoGame } = require('./gotogame');
 const ROOT = path.resolve(__dirname, '..'), URL = 'file://' + ROOT + '/index.html';
 const VPS = { p390: [390, 844, 1], p375: [375, 667, 1], l844: [844, 390, 1], d1280: [1280, 720, 0] };
 const SHOTS = process.env.GC_SHOTS || ''; // set to a folder to save screenshots (before / after pairs for the PR)
@@ -20,7 +21,7 @@ async function open(browser, vp, mode, init) {
   const page = await ctx.newPage(); page.setDefaultTimeout(240000);
   const errors = []; page.on('pageerror', e => errors.push(String(e.stack || e))); page.on('console', m => { if (m.type() === 'error' && /^(frame|scorecard)/.test(m.text())) errors.push(m.text()); });
   await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
-  await page.goto(URL, { waitUntil: 'load' }); await page.waitForFunction(() => window.__golf);
+  await gotoGame(page, URL);
   return { ctx, page, errors, touch: !!t };
 }
 const startFull = async page => { await page.evaluate(() => document.getElementById('startBtn').click()); await wait(page, () => G.state === 'aim'); };

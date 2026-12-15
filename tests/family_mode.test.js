@@ -4,6 +4,7 @@
    no run-over); the parent hold gate (a short tap does not unlock, 3 seconds does); switching back to Full chaos restores everything; a Full chaos regression (chase,
    ejection, alcohol still there); no JS errors; every Family line has a recorded Kokoro clip and nothing falls back to the browser voice. */
 const { chromium, devices } = require('playwright'); const path = require('path');
+const { gotoGame } = require('./gotogame');
 const ROOT = path.resolve(__dirname, '..'), URL = 'file://' + ROOT + '/index.html';
 const PROFILES = {
   phone: () => { const { defaultBrowserType, ...d } = devices['iPhone 14']; return { ...d, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }; },
@@ -18,7 +19,7 @@ async function open(browser, profile, mode) { // mode: 'fresh' (nothing stored),
   await page.addInitScript(m => { window.__fallbacks = []; const o = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { window.__fallbacks.push(u.text); return o.apply(this, arguments); };
     try { if (m !== 'fresh' && !localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', m); } catch (e) {} }, mode);
   await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
-  await page.goto(URL, { waitUntil: 'load' }); await page.waitForFunction(() => window.__golf);
+  await gotoGame(page, URL);
   return { ctx, page, errors };
 }
 const wait = (page, fn, arg, ms = 240000) => page.waitForFunction(fn, arg, { timeout: ms });
