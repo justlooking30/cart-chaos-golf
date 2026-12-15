@@ -586,7 +586,7 @@ async function spinreach() { // backspin (#179): a big seeded sweep of honest sh
       const sp0 = G.sim.spin; for (let i = 0; i < 40000 && !cap; i++) stepBall(.0054); if (!cap) continue;
       const sim = G.sim, M = { set: { len: course === 'coast' ? 'back9' : 'front9', diff }, hole: hi, ball: { h: [r2(x), r2(z)], g: [r2(x), r2(z)] }, st: { h: 0, g: 0 } };
       const to = [r2(G.ball.x), r2(G.ball.z)], pen = cap === 'water' || cap === 'ob' ? 1 : 0;
-      hist.n++; if (sp0 > .3) hist.spun++; if (sim.back > .3) hist.backs++; hist.maxBack = Math.max(hist.maxBack, sim.back || 0);
+      { const bx = to[0] - x, bz = to[1] - z, bd = Math.hypot(bx, bz); if (club !== PUTTER && bd > 12) { const off = Math.abs(((G.aimYaw - yawTo(bx, bz) + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI), k = bd < 30 ? 'lt30' : bd < 60 ? 'lt60' : bd < 120 ? 'lt120' : 'ge120'; hist.off = hist.off || {}; hist.off[k] = Math.max(hist.off[k] || 0, off); } } hist.n++; if (sp0 > .3) hist.spun++; if (sim.back > .3) hist.backs++; hist.maxBack = Math.max(hist.maxBack, sim.back || 0);
       if (!onlShotOk(M, 'h', { hole: hi, n: 0, st: 1 + pen, from: [r2(x), r2(z)], to, end: to, club, pw, yaw: G.aimYaw, res: cap })) bad.push({ c: course[0], d: diff[0], h: hi, club, pw: r2(pw), acc: r2(acc), res: cap, surf: sf, dist: Math.round(Math.hypot(to[0] - x, to[1] - z)) });
       }
     }
