@@ -5,8 +5,12 @@
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 /* Graphics quality: Settings > Graphics (Auto / High / Low, saved as ccg-quality). Auto = Low on touch devices, low-memory devices (deviceMemory <= 4)
    or after a slow first few seconds (ccg-autolow, see qualityWatch in main.js). Changing it reloads the page from the title screen, because it sizes the grass, shadows and view distance. */
-const QUALITY = (() => { try { const v = localStorage.getItem('ccg-quality'); return v === 'high' || v === 'low' ? v : 'auto'; } catch (e) { return 'auto'; } })();
-const LOWQ = QUALITY === 'low' || (QUALITY === 'auto' && (matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4) || (() => { try { return localStorage.getItem('ccg-autolow') === '1'; } catch (e) { return false; } })()));
+const QUALITY = (() => { try { const v = localStorage.getItem('ccg-quality'); return v === 'high' || v === 'low' || v === 'lowest' ? v : 'auto'; } catch (e) { return 'auto'; } })();
+/* Lowest: everything Low does, plus no shadows at all, a much shorter view, and far fewer trees, grass and decorations drawn (the trees still collide). Chosen by hand, or by Auto after a second slow start (ccg-autolow = '2').
+   Low and Lowest also draw at most 30 frames a second (FPSCAP in main.js); the physics step stays fixed whatever the frame rate. */
+const AUTOLOW = (() => { try { return localStorage.getItem('ccg-autolow') || ''; } catch (e) { return ''; } })();
+const LOWEST = QUALITY === 'lowest' || (QUALITY === 'auto' && AUTOLOW === '2');
+const LOWQ = LOWEST || QUALITY === 'low' || (QUALITY === 'auto' && (matchMedia('(pointer: coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4) || AUTOLOW === '1'));
 renderer.setPixelRatio(LOWQ ? 1 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
@@ -16,8 +20,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft on phones too (the tight cart box keeps it cheap)
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xbcd3e8, LOWQ ? 0.0013 : 0.0009);
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, LOWQ ? 3500 : 6000);
+scene.fog = new THREE.FogExp2(0xbcd3e8, LOWEST ? 0.0024 : LOWQ ? 0.0013 : 0.0009);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, LOWEST ? 1600 : LOWQ ? 3500 : 6000);
 camera.rotation.order = 'YXZ';
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
@@ -83,6 +87,7 @@ const SHADOW_HALF = 52; // half the width of the shadow box in yards (it was 65)
 { const sc = sun.shadow.camera; sc.left = -SHADOW_HALF; sc.right = SHADOW_HALF; sc.top = SHADOW_HALF; sc.bottom = -SHADOW_HALF; sc.near = 1; sc.far = 600; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
+if (LOWEST) { renderer.shadowMap.enabled = false; sun.castShadow = false; } // Lowest: no shadow map at all
 
 const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o));
 const shadowy = o => { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };

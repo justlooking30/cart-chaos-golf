@@ -16,7 +16,7 @@ async function run(mode, vp) {
   const { browser, page, log } = await launch({ mode }); await page.waitForTimeout(1200);
   const fam = mode === 'family';
   // a fresh install: nothing recorded, one tidy entry point, no extra title buttons
-  check(await page.evaluate(() => document.querySelectorAll('#title .iconBtn').length === 4 && !!document.getElementById('progLine')), 'title has one Stats & goals entry and four icon buttons');
+  check(await page.evaluate(() => document.querySelectorAll('#title .iconBtn').length === 5 && !!document.getElementById('progLine') && !document.querySelector('#title .progLine') && !/Handicap|Goals \d/.test(document.querySelector('#title .tmain').innerText)), 'title has one Stats entry among five icon buttons, and no handicap line or Goals pill (they are on the Stats sheet)');
   const goalsN = await page.evaluate(() => progGoalsNow().length); check(goalsN >= 8 && goalsN <= 12, `${goalsN} golf goals in ${mode}`);
   const ids = await page.evaluate(() => progGoalsNow().map(g => g.id));
   check(fam ? !ids.includes('steal') && !ids.includes('escape3') && !ids.includes('nowham') : ids.includes('steal') && ids.includes('escape3') && ids.includes('nowham'), 'chase goals are Classic only');
@@ -26,7 +26,7 @@ async function run(mode, vp) {
   await page.evaluate(() => { localStorage.setItem('ccg-diff', 'easy'); });
   let html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par : 0).map((p, i) => i === 0 ? p - 1 : p))');
   check(/New best!/.test(html) && /progCard/.test(html), 'first full round: scorecard shows New best!');
-  check(/Hole best|Handicap/.test(html) && /Handicap/.test(html), 'scorecard shows the handicap');
+  check(fam ? !/Handicap/.test(html) : /Hole best|Handicap/.test(html) && /Handicap/.test(html), fam ? 'Family: the scorecard shows no handicap' : 'scorecard shows the handicap');
   check(/Goal:/.test(html) && /First birdie/.test(html), 'scorecard lists the goal reached (first birdie)');
   let P = await page.evaluate(() => JSON.parse(localStorage.getItem('ccg-progress')));
   const bkey = Object.keys(P.bests)[0]; check(P.v === 1 && Object.keys(P.bests).length === 1 && /^(front3|coast3|front9|back9|full18)\|easy$/.test(bkey), `best keyed by round and difficulty (${bkey})`);
@@ -42,18 +42,18 @@ async function run(mode, vp) {
   await page.evaluate(() => { G.diff = 'pro'; }); await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))');
   check(await page.evaluate(() => Object.keys(PROG.bests).some(k => /\|pro$/.test(k)) && Object.keys(PROG.bests).some(k => /\|easy$/.test(k))), 'bests are kept per difficulty');
   await page.evaluate(() => { G.diff = 'easy'; G.state = 'title'; });
-  // Front 3 (the old 3-hole round), Front 9 and Full 18 are separate records, keyed by the round setting (G.len); a match that ends early is not a shorter round
-  await page.evaluate(() => { G.len = 'front3'; G.course = null; G.diff = 'easy'; });
-  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Front 3/.test(html), 'Front 3: New best!');
+  // Back 9, Front 9 and Full 18 are separate records, keyed by the round setting (G.len); a match that ends early is not a shorter round
+  await page.evaluate(() => { setLen('back9'); G.diff = 'easy'; });
+  html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Back 9/.test(html), 'Back 9: New best! (its own record)');
   await page.evaluate(() => setLen('full18')); check(await page.evaluate(() => curHoles().length) === 18, 'Full 18 has eighteen holes');
   html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 1 : 0))'); check(/New best!/.test(html) && /Full 18/.test(html), 'Full 18: New best! (its own record)');
   html = await page.evaluate(PLAY + '(Array(20).fill(null).map((_, i) => curHoles()[i] ? curHoles()[i].par + 2 : 0))'); check(!/New best!/.test(html) && /Your best here/.test(html), 'a worse Full 18 keeps the best');
-  const keys = await page.evaluate(() => Object.keys(PROG.bests).filter(k => /\|easy$/.test(k)).sort().join()); check(keys === 'front3|easy,front9|easy,full18|easy', `separate records per round (${keys})`);
+  const keys = await page.evaluate(() => Object.keys(PROG.bests).filter(k => /\|easy$/.test(k)).sort().join()); check(keys === 'back9|easy,front9|easy,full18|easy', `separate records per round (${keys})`);
   const early = await page.evaluate(() => { const before = JSON.stringify(PROG.bests), f = PROG.stats.finished; startGame(); G.vsPaul = true; G.pscores = []; const hs = curHoles(); let n = 0;
     for (let i = 0; i < hs.length; i++) { G.hole = i; G.strokes = hs[i].par - 1; G.pstrokes = hs[i].par + 6; G.holed = true; n++; holeDone(); if (PR.last) break; } G.vsPaul = false;
     return { n, same: JSON.stringify(PROG.bests) === before, fin: PROG.stats.finished - f, win: PROG.stats.mWin }; });
   check(early.n < 18 && early.same && early.fin === 0 && early.win >= 1, `a Full 18 match that ends early (${early.n} holes) counts as a match, not a round or a best`);
-  await page.evaluate(() => { G.len = 'coast3'; G.course = null; G.scores = []; G.pscores = []; });
+  await page.evaluate(() => { setLen('back9'); G.scores = []; G.pscores = []; });
   await page.evaluate(() => { G.diff = 'easy'; G.state = 'title'; });
   // shots: water, longest drive, long putt holed, hole-out from off the green
   const sh = await page.evaluate(() => { startGame(); const before = PROG.stats.water;
@@ -89,7 +89,7 @@ async function run(mode, vp) {
   }
   await page.click('#progSheet .sheetClose'); check(await page.evaluate(() => document.getElementById('progSheet').classList.contains('hidden')), 'Done closes the sheet');
   // bests under the course picker
-  await page.evaluate(() => { document.getElementById('tOptions').open = true; progTitleRefresh(); }); await page.waitForTimeout(100);
+  await page.evaluate(() => { document.getElementById('tOptions').hidden = false; progTitleRefresh(); }); await page.waitForTimeout(100);
   const pb = await page.evaluate(() => [document.getElementById('progBests').textContent, G.diff, G.course, Object.keys(PROG.bests).join()]); check(/Your best/.test(pb[0]), 'the round picker shows your best' + (/Your best/.test(pb[0]) ? '' : ' ' + JSON.stringify(pb) + ' before reload: ' + pre + ' after: ' + JSON.stringify(post))); await page.screenshot({ path: path.join(SHOTS, `prog-${mode}-${vp.width}x${vp.height}-title.png`) });
   const bad = clean(log); check(!bad.length, 'no errors' + (bad.length ? ': ' + bad[0].slice(0, 200) : '')); await browser.close();
 }
@@ -122,7 +122,9 @@ async function persist() { // goals, unlocks, bests and timestamps earned throug
   check(sorted(after.goals) === sorted(before.goals), 'unlocked goals survive a reload (with their timestamps)');
   check(JSON.stringify(after.bests) === JSON.stringify(before.bests) && Object.values(after.bests).every(b => ts(b.at)), 'bests and their timestamps survive a reload');
   check(JSON.stringify(after.holes) === JSON.stringify(before.holes) && JSON.stringify(after.recent) === JSON.stringify(before.recent) && after.stats === before.stats && after.recent.every(r => ts(r.at)), 'hole bests, recent rounds and stats survive a reload');
-  check(/Goals [1-9]\d*\//.test(after.line), 'the title line still shows the goals (' + after.line + ')');
+  const sumTxt = await page.evaluate(() => { progReload(); progTab = 'goals'; progRender(); return document.querySelector('#progSheet .progSum').textContent; });
+  check(/Goals [1-9]\d*\//.test(sumTxt), 'the Stats sheet still shows the goals (' + sumTxt + ')');
+  { const stats = await page.evaluate(() => { progTab = 'stats'; progRender(); return document.querySelector('#progSheet .progPane').innerText; }); check(/Rounds played/.test(stats) && /Handicap/.test(stats), 'the Stats page still lists the handicap and the career stats after a reload'); }
   check(after.sel.ball === 'sky' && after.ball === 0x6ec6ff && after.flag === 0xffc800, 'unlocked ball colour and golden flag are still applied after a reload');
   const bad = clean(log); check(!bad.length, 'no errors' + (bad.length ? ': ' + bad[0].slice(0, 160) : '')); await browser.close();
 }
@@ -133,7 +135,7 @@ async function corrupt() {
     ['one bad section', JSON.stringify({ v: 1, stats: 'garbage', bests: { 'coast|front3|easy': { s: 11, r: 2, at: 1.7e12 } }, goals: { birdie: 1.7e12 } })]]) {
     const { browser, page, log } = await launch(); await page.context().addInitScript(s => { try { localStorage.setItem('ccg-progress', s); } catch (e) {} }, saved); /* seeded before the game's scripts run on the next load */ await page.reload(); await page.waitForFunction(() => window.__golf); await noRender(page); await page.waitForTimeout(600);
     const r = await page.evaluate(() => { progReload(); progRender(); return { stats: PROG.stats, bests: PROG.bests, goals: PROG.goals, recent: PROG.recent, days: PROG.days, sel: PROG.sel, line: document.getElementById('progLine').textContent }; });
-    let ok = Object.values(r.stats).every(v => typeof v === 'number' && isFinite(v)) && r.sel.ball === 'white' && r.sel.tracer === 'fire' && r.line.length > 3;
+    let ok = Object.values(r.stats).every(v => typeof v === 'number' && isFinite(v)) && r.sel.ball === 'white' && r.sel.tracer === 'fire' && r.line.length > 3 /* ('⛳Stats') */;
     if (name === 'bad sections') ok = ok && r.stats.birdies === 0 && r.stats.water === 0 && r.stats.longDrive === 0 && !r.goals.birdie !== false && r.goals.under === 1.7e12 && r.recent.length === 1 && r.days.length === 1 && Object.keys(r.bests).length === 0;
     if (name === 'one bad section') ok = ok && r.stats.birdies === 0 && (r.bests['coast3|easy'] || {}).s === 11 && r.goals.birdie === 1.7e12;
     if (!ok) console.log(JSON.stringify(r));

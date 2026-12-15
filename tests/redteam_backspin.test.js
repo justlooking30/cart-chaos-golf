@@ -14,7 +14,7 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'PASS ' : 'FAIL ') + m
   const S = await page.evaluate(() => {
     const sO = surfAt, hO = heightAt, rO = Math.random, bO = ballStop, o = { cases: 0, bad: [], rand: 0, rejected: [], maxBack: 0, maxSteps: 0, maxTime: 0, finishFail: 0 };
     const lies = ['tee', 'fairway', 'green', 'fringe', 'rough', 'bunker'], lands = ['green', 'fairway', 'fringe', 'rough', 'bunker', 'water', 'ob'], pws = [0, .02, .3, .6, 1, 1.5, NaN, Infinity, -1], accs = [0, -1, -.6, .3, 1, NaN];
-    const mset = { course: 'parkland', len: 'front3', diff: 'normal' }, M = onlNewM(mset, 1, { h: 'a', g: 'b' });
+    const mset = { len: 'front9', diff: 'normal' }, M = onlNewM(mset, 1, { h: 'a', g: 'b' });
     const finite = v => Number.isFinite(v);
     for (let c = 0; c < PUTTER; c++) for (const lie of lies) for (const land of lands) for (const pw of pws) for (const acc of accs) {
       if (Math.random === rO && 0) continue;

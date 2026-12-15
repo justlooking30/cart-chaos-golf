@@ -206,7 +206,7 @@ function isleBuildScenery() { // called by loadHole() in place of the generic tr
   for (const [x, z] of [[-16, 10], [16, 8], [-12, 44], [13, 46], [-27, 122], [27, 116], [-18, 150], [18, 152], [-6, 166], [8, 168]]) if (onLand(x, z, .5)) torches.push([x, z, 1, 0]); // tiki torches at the tee, along the lagoon and round the green
   for (const [x, z] of torches) solidCircle(x, z, .3, { y0: heightAt(x, z) - 1, y1: heightAt(x, z) + 3, name: 'tiki torch' });
   const tm = isleInstances(grp, torches, 'torch'); SI.torches = torches; SI.flame = tm[2]; SI.flameMat = tm[2] ? tm[2].material : null;
-  for (let n = 0, tries = 0; n < (LOWQ ? 40 : 100) && tries < 1800; tries++) { // low hibiscus and fern bushes
+  for (let n = 0, tries = 0; n < (LOWEST ? 14 : LOWQ ? 40 : 100) && tries < 1800; tries++) { // low hibiscus and fern bushes
     const x = ISLE.cx + (r() * 2 - 1) * (ISLE.ax - 12), z = ISLE.cz + (r() * 2 - 1) * (ISLE.az - 12), e = isleE(x, z);
     if (e > .12 && onLand(x, z, .8) && clear(x, z) && Math.hypot(x, z) > 10) { bushes.push([x, z, .6 + r() * .9, r() * 6]); n++; }
   }

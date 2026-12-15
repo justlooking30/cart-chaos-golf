@@ -24,7 +24,7 @@ function famApply() {
 }
 // first launch: nothing stored yet, so ask before the first game
 {
-  const pick = m => { setMode(m, true); $('modePick').classList.add('hidden'); try { const b = $('quickBtn'); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) {} };
+  const pick = m => { setMode(m, true); $('modePick').classList.add('hidden'); try { const b = $('startBtn'); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) {} };
   $('pickChaos').onclick = () => pick('chaos'); $('pickFamily').onclick = () => pick('family');
   // red team: until a mode is chosen the game defaults to Classic content, so nothing behind the choice may start (Space / Enter used to start a Classic round under the dialog, and Tab could reach the buttons behind it)
   const pickOpen = () => !$('modePick').classList.contains('hidden');
@@ -35,6 +35,6 @@ function famApply() {
   }, true);
   new MutationObserver(pickLock).observe($('modePick'), { attributes: true, attributeFilter: ['class'] });
   const showPick = () => { if (FAMILY.chosen) $('modePick').classList.add('hidden'); else $('modePick').classList.remove('hidden'); pickLock(); };
-  showPick();
+  showPick(); if (pickOpen()) setTimeout(() => { try { $('pickFamily').focus({ preventScroll: true }); } catch (e) {} }, 0); // Family comes first and has the focus (Enter picks it)
 }
 famApply();

@@ -65,9 +65,10 @@ function hrRandomRace(except) { const ks = Object.keys(TRACKS).filter(k => k !==
 function hrLoadWorld(ck, idx) {
   const h = hrCourse(ck).holes[idx], keep = HOLES[0]; HOLES[0] = h; // loadHole() takes a Free Drive hole from HOLES: lend it this one for the call
   try { loadHole(0, { drive: true }); } finally { HOLES[0] = keep; }
+  if (!HR.saved) HR.saved = { course: G.course, len: G.len }; // (the round you picked on the title screen comes back when you leave the drive)
   H.hrKey = ck + ':' + idx; G.course = ck === 'coast' ? 'coast' : 'parkland'; hrSnapLeg(hrLeg(ck, idx));
-  document.querySelectorAll('.courseBtn').forEach(o => { const on = o.dataset.course === G.course; o.classList.toggle('on', on); o.setAttribute('aria-checked', on); });
 }
+{ const baseExit = exitDrive; exitDrive = function () { const r = baseExit.apply(this, arguments); if (HR.saved) { G.course = HR.saved.course; G.len = HR.saved.len; HR.saved = null; syncLen(); } return r; }; } // leaving Free Drive or a trial puts the title back as you had it: the one course, your chosen round
 function hrEnsureWorld(ck, idx) { if (!(H && H.drive && !H.isle && H.hrKey === ck + ':' + idx)) { hrLoadWorld(ck, idx); return true; } return false; }
 function hrFreeSpawn() { // Free drive: on the tee of the chosen hole, pointing down it, with the light guide
   const f = HR.free; if (!f) return; const leg = hrLeg(f.course, f.hole); ttPlaceAtLeg(leg); hrGuideBuild(leg);

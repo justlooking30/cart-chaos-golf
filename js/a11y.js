@@ -2,7 +2,7 @@
 // Accessibility helpers (#140): dialogs take focus when they open and give it back when they close, Tab stays inside an open dialog,
 // the scorecard gets its heading as a name, and pinch zoom is allowed while a title sheet is open (never during play).
 {
-  const DLG = '#modePick, #settingsSheet, #helpSheet, #aboutSheet, #ttSheet, #lbSheet, #premise, #card, #drinkMenu, #cigarAsk, #golfMenu, #progSheet';
+  const DLG = '#modePick, #settingsSheet, #helpSheet, #aboutSheet, #moreSheet, #ttSheet, #lbSheet, #premise, #card, #drinkMenu, #cigarAsk, #golfMenu, #progSheet';
   const FOCUSABLE = 'button:not([disabled]):not([hidden]), a[href], summary, select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
   const shown = el => !!el && !el.hidden && !el.classList.contains('hidden') && el.getClientRects().length > 0;
   const inDlg = el => !!(el && el.closest && el.closest(DLG));

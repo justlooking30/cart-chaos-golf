@@ -65,13 +65,13 @@ async function onlProbe() {
 const ONL_PV = 2;
 function onlSet(s) {
   if (!onlIsObj(s) || !DIFFS[s.diff]) return null;
+  if (s.len === 'front3' && !s.len2) return null; // an older game's 3-hole match: there is no such round here (the lobby of this game never offers one)
   const len = ROUND_LENS[s.len2] && s.len2 !== 'full9' ? s.len2 : (s.course === 'coast' || s.course === 'parkland') ? lenFromOld(s.len, s.course) : s.len;
   return ROUND_LENS[len] && len !== 'full9' ? { len, diff: s.diff } : null;
 }
 function onlWireSet(set) { // what an older game can read, plus the new form
   const o = onlSet(set); if (!o) return null; const w = { len2: o.len, diff: o.diff };
   if (o.len === 'front9' || o.len === 'back9') { w.course = o.len === 'back9' ? 'coast' : 'parkland'; w.len = 'full9'; }
-  else if (o.len === 'front3' || o.len === 'coast3') { w.course = o.len === 'coast3' ? 'coast' : 'parkland'; w.len = 'front3'; }
   else if (o.len === 'quick' || o.len === 'quickp') { w.course = o.len === 'quickp' ? 'parkland' : 'coast'; w.len = 'quick'; }
   return w;
 }
@@ -377,7 +377,7 @@ function onlRenderLobby(panel, status) {
   if (!host && !hp) { const sp = onlEl('div', 'onlWait'); const ring = onlEl('i', 'onlSpin'); ring.id = 'onlSpin'; ring.setAttribute('aria-hidden', 'true'); sp.append(ring, status); main.append(sp); return; } // (looking for the match: a spinner, and the button below says Cancel)
   if (host) { const cp = onlEl('button', 'go alt', 'Copy invite'); cp.type = 'button'; cp.id = 'onlCopy'; cp.onclick = () => onlCopy(cp); foot.append(cp); }
   const list = onlEl('div', 'onlPlayers'); list.id = 'onlPlayers';
-  const row = (p, label, fallback) => { const r = onlEl('div', 'onlPlayer' + (p ? '' : ' empty')); r.append(onlEl('span', 'onlWho', p ? p.name : fallback), onlEl('small', 'onlTag', p ? `${label} · ${p.fam ? 'Family' : 'Classic'}` : ''), onlEl('b', 'onlRdy' + (p && p.ready ? ' on' : ''), p ? (p.ready ? 'Ready ✓' : 'Not ready') : '')); return r; };
+  const row = (p, label, fallback) => { const r = onlEl('div', 'onlPlayer' + (p ? '' : ' empty')); r.append(onlEl('span', 'onlWho', p ? p.name : fallback), onlEl('small', 'onlTag', p ? `${label} · ${p.fam ? 'Family' : 'Full chaos'}` : ''), onlEl('b', 'onlRdy' + (p && p.ready ? ' on' : ''), p ? (p.ready ? 'Ready ✓' : 'Not ready') : '')); return r; };
   const me = onlPres().find(p => p.me); const mine = me || { name: ONL.name, ready: ONL.ready, fam: famOn() };
   list.append(row(host ? mine : hp, 'Host', 'Waiting for the host…'), row(host ? gp : mine, 'Guest', 'Waiting for a friend…')); main.append(list);
   const setRow = (label, key, opts) => { const r = onlEl('div', 'segRow'); r.append(onlEl('span', 'segLabel', label)); const seg = onlEl('div', 'seg'); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', label);

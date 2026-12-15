@@ -28,7 +28,7 @@ const SHORT = ['Dr', '3W', 'Hy', '5i', '6i', '7i', '8i', '9i', 'PW', 'GW', 'SW']
 let bagOpen = false, bagKey = '';
 const bagEl = document.createElement('div'); bagEl.id = 'bagPanel'; bagEl.setAttribute('role', 'dialog'); bagEl.setAttribute('aria-label', 'Club bag'); bagEl.style.display = 'none'; $('hud').appendChild(bagEl);
 const bagBtn = document.createElement('button'); bagBtn.id = 'bagBtn'; bagBtn.type = 'button'; bagBtn.setAttribute('aria-expanded', 'false'); bagBtn.innerHTML = 'Bag <kbd>B</kbd>'; $('tr').appendChild(bagBtn);
-function bagToggle(on) { bagOpen = on === undefined ? !bagOpen : on; bagKey = ''; bagBtn.setAttribute('aria-expanded', bagOpen); bagBtn.classList.toggle('on', bagOpen); if (!bagOpen) bagEl.style.display = 'none'; }
+function bagToggle(on) { bagOpen = on === undefined ? !bagOpen : on; bagKey = ''; document.body.classList.toggle('bagOn', bagOpen); bagBtn.setAttribute('aria-expanded', bagOpen); bagBtn.classList.toggle('on', bagOpen); if (!bagOpen) bagEl.style.display = 'none'; }
 bagBtn.addEventListener('click', e => { e.stopPropagation(); if (G.state === 'aim' && G.meter.phase === 0) bagToggle(); });
 bagEl.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { G.club = +b.dataset.i; bagKey = ''; } else if (e.target.closest('.bagClose')) bagToggle(false); });
 addEventListener('keydown', e => {
@@ -46,8 +46,8 @@ function bagRender(I) {
     h += `<div class="bagBig">${p.text}</div><div class="bagSub">${fmtYd(p.d * BAG_FT)} ft to the cup` + (p.dir !== 'none' ? ` · aim ~${p.aim.toFixed(1)} ft ${p.aimSide} of it` : '') + `</div>`;
   } else {
     h += `<div class="bagBig">Plays like <b>${fmtYd(pl)}</b> yd` + (diff ? ` <span class="bagSub">(pin ${fmtYd(I.d)}${I.drop > 1 ? ', drop −' + fmtYd(I.drop) : ''}${wind.along ? ', wind ' + (wind.along > 0 ? '−' : '+') + Math.abs(Math.round(wind.along)) : ''})</span>` : '') + `</div>`;
-    h += `<div class="bagSub">Suggested: <b>${CLUBS[I.rec].name}</b></div><ul class="bagList">`;
-    for (const c of I.clubs) h += `<li><button type="button" data-i="${c.i}" class="${c.i === I.selected ? 'sel' : ''}${c.i === I.rec ? ' rec' : ''}${c.reaches ? '' : ' short'}" aria-label="${c.name}, carries ${fmtYd(c.carry)} yards${c.i === I.rec ? ', suggested' : ''}${c.reaches ? '' : ', falls short'}"><span>${SHORT[c.i]}</span><b>${fmtYd(c.carry)}</b></button></li>`;
+    h += `<ul class="bagList">`; // (the advice itself is the caddy's line and the chip under the club name: the Bag keeps the carry table)
+    for (const c of I.clubs) h += `<li><button type="button" data-i="${c.i}" class="${c.i === I.selected ? 'sel' : ''}${c.reaches ? '' : ' short'}" aria-label="${c.name}, carries ${fmtYd(c.carry)} yards${c.reaches ? '' : ', falls short'}"><span>${SHORT[c.i]}</span><b>${fmtYd(c.carry)}</b></button></li>`;
     h += `</ul>`;
   }
   h += `<div class="bagSub">${wtxt}${I.lie < 1 ? ` · ${SURF[I.surf].label} lie ×${I.lie}` : ''}</div>`;
@@ -65,7 +65,9 @@ function bagPlace() { // sit under the HUD cards (portrait / desktop) or under t
   const m = R('meterWrap'), tr = $('tr').getBoundingClientRect(), tl = $('tl').getBoundingClientRect(), drinkTop = bagDrinkTop(), topMeter = m && m.top < innerHeight / 2;
   const dmg = $('dmgHud'), dm = dmg && dmg.parentNode === $('hud') && getComputedStyle(dmg).display !== 'none' ? dmg.getBoundingClientRect() : null; // the damage strip (#114) lives top-left
   const pad = 8; let top, left, width, maxH;
-  if (topMeter) { top = m.bottom + 6; left = m.left; width = m.width; maxH = innerHeight - top - pad; }
+  const landPhone = !m && document.body.classList.contains('touch') && innerHeight <= 520 && innerWidth > innerHeight; // landscape phone: the meter steps aside while the bag is open (css/golfmenu.css), so the bag takes the middle column between the two button clusters, top to bottom
+  if (landPhone) { left = Math.ceil(tl.right) + pad; const rightEdge = tr.left - pad; width = Math.max(200, Math.min(300 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1), rightEdge - left)); top = pad; maxH = innerHeight - 2 * pad; }
+  else if (topMeter) { top = m.bottom + 6; left = m.left; width = m.width; maxH = innerHeight - top - pad; }
   else {
     width = Math.min(innerWidth - 2 * pad, 300 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ts')) || 1)); left = innerWidth - pad - width;
     top = Math.max(tr.bottom, tl.bottom, drinkTop ? drinkTop.bottom : 0) + 6; if (dm && dm.right > left - 4) top = Math.max(top, dm.bottom + 6); maxH = Math.min(m ? m.top : innerHeight, ...['tSwing', 'tClub', 'tAimR'].map(id => { const e = $(id), q = e && e.offsetParent !== null ? e.getBoundingClientRect() : null; return q && q.right > left ? q.top : innerHeight; })) - top - 8;

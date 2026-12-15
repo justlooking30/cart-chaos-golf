@@ -57,7 +57,7 @@ async function layout(browser, vp, mode) {
 async function menuTests(browser, vp, mode, kind) { // kind: full | quick | paul
   const { ctx, page, errors, touch } = await open(browser, vp, mode); const tag = `menu ${kind}/${mode}/${vp}`;
   await page.evaluate(() => { const r = __golf.renderer; r.__o = r.render.bind(r); r.render = () => {}; }); // logic only
-  if (kind === 'quick') { await page.evaluate(() => { localStorage.setItem('ccg-quick-done', '1'); document.getElementById('quickBtn').click(); }); await wait(page, () => G.state === 'aim'); }
+  if (kind === 'quick') { await page.evaluate(() => { localStorage.setItem('ccg-quick-done', '1'); (setLen('quick'), document.getElementById('startBtn').click()); }); await wait(page, () => G.state === 'aim'); }
   else { if (kind === 'paul') await page.evaluate(() => document.querySelector('.partnerBtn[data-partner=paul]').click()); await startFull(page); }
   await page.waitForTimeout(500);
   const open_ = async () => { if (touch) await tap(page, 'golfMenuBtn'); else await page.click('#golfMenuBtn'); await wait(page, () => G.paused, null, 20000); };
@@ -148,7 +148,7 @@ async function flightHint(browser) {
   for (let i = 0; i < 4; i++) {
     await page.evaluate(() => { flightReset(); flightStart(); }); await page.waitForTimeout(150);
     const on0 = await page.evaluate(() => document.getElementById('flyHint').classList.contains('on'));
-    let on5 = null, on9 = null; if (i === 0) { await page.waitForTimeout(5500); on5 = await page.evaluate(() => document.getElementById('flyHint').classList.contains('on')); await page.waitForTimeout(3300); on9 = await page.evaluate(() => document.getElementById('flyHint').classList.contains('on')); }
+    let on5 = null, on9 = null; if (i === 0) { await page.evaluate(() => { window.__heightAt = heightAt; heightAt = () => -5000; }); /* hold the flight up: a real flight touches down after about 5.7 s, which folds the wings and hides the hint, and that raced this check. The hint's own 8 s timer is what is measured */ await page.waitForTimeout(5500); on5 = await page.evaluate(() => document.getElementById('flyHint').classList.contains('on')); await page.waitForTimeout(3300); on9 = await page.evaluate(() => document.getElementById('flyHint').classList.contains('on')); await page.evaluate(() => { heightAt = window.__heightAt; }); }
     seq.push({ on0, on5, on9 });
   }
   ok('flight hint: about 8 s on the first flight (still up at 5.5 s, gone by 9 s), shown again on flights 2 and 3, not on the 4th', seq[0].on0 && seq[0].on5 && !seq[0].on9 && seq[1].on0 && seq[2].on0 && !seq[3].on0, seq);

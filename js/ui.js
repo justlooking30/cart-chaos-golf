@@ -32,8 +32,8 @@ function holeDone() {
 const ROUND_KEY = 'ccg-round';
 function roundSave(over) { // course, hole, strokes, scores, level, partner (+ ball, tab, Paul's card); never throws
   try {
-    if (G.quick || G.range || G.pturn || G.online || G.state === 'title') return;
-    const o = Object.assign({ v: 1, len: G.len, course: G.course, hole: G.hole, strokes: G.strokes, scores: G.scores.slice(), diff: G.diff, vsPaul: !!G.vsPaul, tab: G.tab || 0, served: G.served || 0, sv: 2,
+    if (G.quick || G.range || G.pturn || G.online || G.state === 'title' || G.state === 'drive' || (typeof TT !== 'undefined' && TT.run) || (typeof CLUBI !== 'undefined' && CLUBI.on)) return; // (online matches, Time Trial and the other modes are never saved)
+    const o = Object.assign({ v: 1, mode: famOn() ? 'family' : 'chaos', rw: typeof RW !== 'undefined' ? RW : null, len: G.len, course: G.course, hole: G.hole, strokes: G.strokes, scores: G.scores.slice(), diff: G.diff, vsPaul: !!G.vsPaul, tab: G.tab || 0, served: G.served || 0, sv: 2,
       ball: [G.ball.x, G.ball.z], pscores: G.pscores.slice(), pstrokes: G.pstrokes, pball: [G.pball.x, G.pball.z], pdone: !!G.pdone }, over || {});
     localStorage.setItem(ROUND_KEY, JSON.stringify(o));
   } catch (e) {}
@@ -43,7 +43,7 @@ function roundClear() { try { localStorage.removeItem(ROUND_KEY); } catch (e) {}
 function roundLoad() { // a saved round that is still valid, else null
   try {
     const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
-    if (!ROUND_LENS[o.len] || o.len === 'quick' || (o.course != null && o.course !== 'coast' && o.course !== 'parkland')) return null; // (an old save has a course and a length: it becomes a round of the one course, see lenFromOld)
+    if (!(ROUND_LENS[o.len] || o.len === 'front3') || o.len === 'quick' || (o.course != null && o.course !== 'coast' && o.course !== 'parkland')) return null; // (an old save has a course and a length: it becomes a round of the one course, see lenFromOld)
     o.len = lenFromOld(o.len, o.course); const hs = allHoles().slice(roundOff(o.len), roundOff(o.len) + roundCount(o.len));
     if (!hs.length || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= Math.min(hs.length, roundCount(o.len)) || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
@@ -56,42 +56,56 @@ function roundLoad() { // a saved round that is still valid, else null
     const xy = v => Array.isArray(v) && v.length >= 2 && v.slice(0, 2).every(n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 4000);
     if (o.ball != null && !xy(o.ball)) o.ball = null; if (o.pball != null && !xy(o.pball)) o.pball = null;
     if (o.pscores != null && !(Array.isArray(o.pscores) && o.pscores.length <= hs.length && o.pscores.every(sc))) o.pscores = []; if (!(Number.isInteger(o.pstrokes) && o.pstrokes >= 0 && o.pstrokes <= 60)) o.pstrokes = 0;
+    if (o.mode !== 'family' && o.mode !== 'chaos') o.mode = 'chaos';
+    if (typeof rwClean === 'function') o.rw = rwClean(o.rw); else o.rw = null;
     return o;
   } catch (e) { return null; }
 }
 function syncResume() {
-  const b = $('resumeBtn'); if (!b) return; const o = roundLoad();
-  b.hidden = !o; if (o) b.textContent = `Resume round (Hole ${roundOff(o.len) + o.hole + 1})`;
+  const b = $('resumeBtn'); if (!b) return; const o = roundLoad(), row = $('resumeRow');
+  b.hidden = !o; if (row) row.hidden = !o; { const m = document.querySelector('#title .tmain'); if (m) m.classList.toggle('hasResume', !!o); } if (o) b.textContent = `Continue hole ${roundOff(o.len) + o.hole + 1}`; // (the whole "Continue" row, button and discard link, is #resumeRow in index.html: move that one element to move it)
+  const d = $('resumeDiscard'); if (d) { d.textContent = 'Discard'; d.dataset.armed = ''; }
+}
+function discardRound() { // two taps: the first asks, the second throws the saved round away
+  const d = $('resumeDiscard'); if (d && d.dataset.armed !== '1') { d.dataset.armed = '1'; d.textContent = 'Sure?'; return; }
+  roundClear();
 }
 function resumeRound() {
   const o = roundLoad(); if (!o) { syncResume(); return; }
   G.quick = false; audioInit(); document.body.classList.remove('driving'); cart.active = false; cart.group.visible = false; seatGirl();
   G.len = o.len; G.course = null; syncLen(); // (the saved round's own length, already moved to the one course by roundLoad; the title's remembered choice is left alone)
+  if (o.mode === 'family' && !famOn()) setMode('family', true); // a round saved in Family mode never resumes as Classic; a Classic save resumed while Family is on stays Family (the safer of the two)
+  if (typeof rwRestore === 'function') rwRestore(o.rw);
   setDiff(o.diff); setPartner(o.vsPaul ? 'paul' : 'solo'); G.tab = Math.max(0, +o.tab || 0); G.served = Math.max(0, o.served | 0);
   G.hole = o.hole; G.scores = o.scores.slice(); startHole();
   if (o.vsPaul) { G.pscores = Array.isArray(o.pscores) ? o.pscores.slice() : []; G.pstrokes = o.pstrokes | 0; G.pdone = !!o.pdone; }
   if (Array.isArray(o.ball) && Number.isFinite(o.ball[0]) && Number.isFinite(o.ball[1]) && (o.strokes > 0 || o.ball[0] || o.ball[1])) {
-    G.strokes = o.strokes; G.ball.set(o.ball[0], heightAt(o.ball[0], o.ball[1]) + BALL_R, o.ball[1]); enterAim(); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
+    G.strokes = o.strokes; if (typeof rwMid === 'function') rwMid(o.strokes); G.ball.set(o.ball[0], heightAt(o.ball[0], o.ball[1]) + BALL_R, o.ball[1]); enterAim(); Object.assign(cam, aimCamFor(G.ball, G.aimYaw)); cam.roll = 0;
     if (o.vsPaul && o.pball && Number.isFinite(o.pball[0])) { G.pball.set(o.pball[0], heightAt(o.pball[0], o.pball[1]) + BALL_R, o.pball[1]); PAUL.spot.copy(G.pball); }
   }
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); roundSave();
 }
-$('resumeBtn').onclick = resumeRound; syncResume();
+$('resumeBtn').onclick = resumeRound; $('resumeDiscard').onclick = discardRound; syncResume();
 
 /* ---------------- Round on the title screen: Quick (the Warm-Up hole), Front 9, Back 9 or Full 18 of the one course; remembered (ccg-len) ---------------- */
-/* The big title button follows the player's last choice ("Play: Full 18 · vs Paul"); Quick round stays one tap away under it.
-   Until the player has made a choice (no saved round) the big button is still the simple Quick round (#177). */
+/* One big Play button, which remembers and shows what it will start ("Front 9 · Easy", "Full 18 · Normal · vs Paul"); the choices live under Round options. */
 const pickedBefore = () => { try { return !!localStorage.getItem('ccg-len'); } catch (e) { return false; } };
+/* time hints ("about 10 min") for the round buttons, from the number of holes: about 2 min for the one short hole, about 2.8 min a hole after that, in steps of 5.
+   Every element with class timeHint and a data-len gets its text here, wherever the title layout puts it. */
+function timeHint(holes) { const m = holes <= 1 ? 2 : Math.max(5, Math.round(holes * 2.8 / 5) * 5); return `about ${m} min`; }
+function syncTimeHints() { // the hint is the button's data-hint (drawn by CSS, so the button's own text stays its name); the tooltip says it too
+  document.querySelectorAll('.timeHint[data-len]').forEach(e => { const p = e.parentNode, h = timeHint(e.dataset.len === 'quick' ? 1 : roundCount(e.dataset.len)); if (p && p.dataset) { p.dataset.hint = h; p.title = (p.dataset.base || (p.dataset.base = p.title)) + ', ' + h; } });
+}
 function syncLen() {
+  syncTimeHints();
   document.querySelectorAll('.lenBtn').forEach(b => { const on = b.dataset.len === G.len; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  const n = G.len === 'quick' ? 1 : roundCount(), len = ROUND_NAMES[G.len] || 'Front 9', lvl = { easy: 'Easy', normal: 'Normal', pro: 'Pro' }[G.diff] || 'Easy'; // (DIFFS is defined later, in range.js)
+  const len = G.len === 'quick' ? 'Quick round' : (ROUND_NAMES[G.len] || 'Front 9'), lvl = { easy: 'Easy', normal: 'Normal', pro: 'Pro' }[G.diff] || 'Easy'; // (DIFFS is defined later, in range.js)
   const s = $('startBtn');
-  if (s) {
-    s.firstChild.textContent = `Play: ${len}${G.vsPaul ? ' · vs Paul' : ''}`;
-    const sm = s.querySelector('small'); if (sm) sm.textContent = `${n} hole${n === 1 ? '' : 's'} · ${lvl} level`;
-    s.hidden = G.len === 'quick'; // the big Quick round button already is this choice
+  if (s) { // (Quick plays solo on Easy whatever is chosen, so it says so)
+    const line = G.len === 'quick' ? 'Quick round · 1 hole · about 2 minutes' : `${len} · ${lvl}${G.vsPaul ? ' · vs Paul' : ''}`;
+    const sm = s.querySelector('.pMode'); if (sm) sm.textContent = line;
+    s.setAttribute('aria-label', 'Play: ' + line);
   }
-  const m = document.querySelector('#title .tmain'); if (m) m.dataset.primary = G.len !== 'quick' && pickedBefore() ? 'play' : 'quick';
 }
 function titleScene() { // the title backdrop: the first hole of the chosen round (Parkland's first for Front 9 and Full 18, Cliffside's first for Back 9)
   loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
@@ -106,7 +120,6 @@ document.querySelectorAll('.lenBtn').forEach(b => b.onclick = () => setLen(b.dat
 /* ---------------- Quick round: one easy hole, solo, for new players ---------------- */
 const QUICK_KEY = 'ccg-quick-done';
 function quickDoneBefore() { try { return !!localStorage.getItem(QUICK_KEY); } catch (e) { return false; } }
-function syncQuickBadge() { $('quickBadge').hidden = quickDoneBefore(); }
 function quickRestore() { // (G.len is the title's choice and is never changed by a quick round)
   // the quick round borrows the level and partner; give the player's own choices back
   if (G.quickPrev) { G.diff = G.quickPrev.diff; G.vsPaul = G.quickPrev.vsPaul; G.quickPrev = null; }
@@ -131,7 +144,7 @@ function backToTitle() {
   G.state = 'title'; cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl(); bubble.until = 0;
   $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); touchMode('none');
   G.course = null; loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
-  syncQuickBadge(); syncResume();
+  syncResume();
 }
 function quickDone() {
   const h = curHoles()[G.hole], sc = G.scores[G.hole], rel = sc - h.par;
@@ -148,7 +161,7 @@ function quickDone() {
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); quickRestore(); startGame(true); };
   $('cardTitle').onclick = backToTitle;
 }
-$('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQuickBadge();
+$('premiseGo').onclick = quickBegin;
 
 /* ---------------- Input ---------------- */
 function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
@@ -218,7 +231,7 @@ addEventListener('pointerup', e => {
   if (drag && e.pointerId === drag.id) drag = null;
 });
 $('helpPrompt').onclick = () => helpUpPress('Tap'); $('helpSkip').onclick = () => helpUpPress('Escape');
-$('startBtn').onclick = () => startGame(); syncLen();
+$('startBtn').onclick = () => { if (G.len === 'quick') startQuick(); else startGame(); }; syncLen();
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSheet(b.dataset.open));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('#title .sheet').forEach(s => s.addEventListener('pointerdown', e => { if (e.target === s) closeSheets(); }));
@@ -227,7 +240,6 @@ $('driveBtn').onclick = startDrive; $('rangeBtn').onclick = () => startRange(); 
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
 $('cigYes').onclick = () => answerCigar(true); $('cigNo').onclick = () => answerCigar(false);
 $('dMenu').onclick = exitDrive; $('dCam').onclick = () => { DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; };
-$('voiceSel').addEventListener('change', e => { voice = voices.find(v => v.name === e.target.value) || voice; try { localStorage.setItem('ccg-voice', voice.name); } catch (err) {} speak(pick(LINES.good)); });
 $('voiceTest').onclick = () => setDaisyVoice(daisyVoice, true);
 document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => setDaisyVoice(b.dataset.v, true));
 setDaisyVoice(daisyVoice, false);
@@ -235,7 +247,11 @@ document.querySelectorAll('.qBtn').forEach(b => {
   const on = b.dataset.q === QUALITY; b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
   b.onclick = () => { if (b.dataset.q === QUALITY) return; try { localStorage.setItem('ccg-quality', b.dataset.q); localStorage.removeItem('ccg-autolow'); } catch (e) {} location.reload(); };
 });
-addEventListener('keydown', e => { if (e.target && e.target.id === 'voiceSel') e.stopPropagation(); }, true);
+document.querySelectorAll('.rmBtn').forEach(b => { // Reduce motion: Auto follows the OS, On / Off override it (read live by reduceMotion(), so no reload)
+  const sync = () => { const m = motionPref(); document.querySelectorAll('.rmBtn').forEach(x => { const on = x.dataset.rm === m; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); };
+  b.onclick = () => { try { if (b.dataset.rm === 'auto') localStorage.removeItem('ccg-motion'); else localStorage.setItem('ccg-motion', b.dataset.rm); } catch (e) {} sync(); };
+  sync();
+});
 
 // touch controls
 const isTouch = matchMedia('(pointer: coarse)').matches;

@@ -1,9 +1,10 @@
+const { clickMore } = require('./lib');
 /* Online 1v1 (#167). window.claude does not exist under Playwright, so every page gets a fake runtime room (tests/lib_online_room.js) bridged through a Node-side bus.
    Covers: the entry is hidden without window.claude (and explained without the room), lobby (host, code, join, ready, settings follow the host, a third page is told the match is full),
-   Quick and Front 3 matches played with real shots to the final card on both pages with identical scores, turn order (farther plays, ties to the host), the replay ending at the reported spot,
+   Quick and Front 9 matches played with real shots to the final card on both pages with identical scores, turn order (farther plays, ties to the host), the replay ending at the reported spot,
    a chase seen as a caption on the other side, a dropped connection mid-hole (and an expired one) resyncing, a reload rejoining, hostile or malformed messages, Classic and Family,
    progression counting, and the four viewports (375x667, 390x844, 844x390, 1280x720).
-   Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front3 caption drop reload reloadrace reloadrun hostile family rematch redteam layout   (none = all)   Needs Playwright; three.js is vendored. */
+   Run: node tests/online_1v1.test.js [section ...]   sections: entry lobby quick front9 caption drop reload reloadrace reloadrun hostile family rematch redteam layout   (none = all)   Needs Playwright; three.js is vendored. */
 const { chromium, devices } = require('playwright'); const path = require('path'), fs = require('fs');
 const { Bus, attachRoom } = require('./lib_online_room'); const { reloadKeepStorage } = require('./lib');
 const URL = 'file://' + path.resolve(__dirname, '..') + '/index.html', SHOTS = path.resolve(__dirname, '..', 'docs', 'shots', 'online-1v1');
@@ -28,7 +29,7 @@ async function player(bus, tag, o = {}) {
 const noRender = (page, on) => page.evaluate(on => { const r = __golf.renderer; if (!r.__orig) r.__orig = r.render.bind(r); r.render = on ? () => {} : r.__orig; }, on);
 const E = (p, fn, arg) => p.page.evaluate(fn, arg);
 const waitF = (p, fn, arg, t = 60000) => p.page.waitForFunction(fn, arg, { timeout: t });
-async function openLobby(p, name) { await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlSheet:not(.hidden)'); await p.page.fill('#onlName', name); }
+async function openLobby(p, name) { await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(p.page, '#onlineBtn'); await p.page.waitForSelector('#onlSheet:not(.hidden)'); await p.page.fill('#onlName', name); }
 async function hostMatch(p, name) { if (process.env.DBG) console.log('  hosting'); await openLobby(p, name); await E(p, () => { ONL.hostWait = 150; }); await p.page.click('#onlHost'); await p.page.waitForSelector('#onlCodeShown'); return (await p.page.textContent('#onlCodeShown')).trim(); }
 async function joinMatch(p, name, code) { await openLobby(p, name); await p.page.click('#onlJoinGo'); await p.page.fill('#onlCode', code); await p.page.click('#onlJoin'); }
 async function setSettings(host, s) { for (const [k, v] of Object.entries(s)) await host.page.click(`#onlSheet .seg button[data-k="${v}"]`); }
@@ -70,6 +71,8 @@ async function driveTo(ps, pre, maxMs = 240000) { // like driveUntil, but the co
   while (Date.now() - t0 < maxMs) { for (const p of ps) { if (await pre()) return true; await E(p, STEP); } await sleep(40); } // (checked before every single move, so no player plays the state away)
   return false;
 }
+// play a Front 9 match to its second hole (index 1), so the drop / reload below happens after hole 1, as a real match would meet it
+const toHole2 = async both => { const ok2 = await driveUntil(both, async () => E(both[0], () => ONL.M.hole >= 1 && ONL.M.phase === 'play'), 900000); if (!ok2) throw new Error('never reached hole 2'); return ok2; };
 const finalOn = p => E(p, () => !!document.getElementById('cardLeave') && !document.getElementById('card').classList.contains('hidden'));
 const bothFinal = async ps => (await Promise.all(ps.map(finalOn))).every(Boolean);
 const snapM = p => E(p, () => JSON.parse(JSON.stringify(ONL.M)));
@@ -102,7 +105,7 @@ async function lobby() {
   await waitF(host, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2); await waitF(guest, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2);
   const names = async p => E(p, () => [...document.querySelectorAll('#onlPlayers .onlWho')].map(e => e.textContent));
   ok('lobby: both see both nicknames (host first)', JSON.stringify(await names(host)) === '["Sam","Kim"]' && JSON.stringify(await names(guest)) === '["Sam","Kim"]', [await names(host), await names(guest)]);
-  ok('lobby: Classic / Family shows per player', (await E(host, () => document.querySelector('#onlPlayers').textContent)).includes('Classic'), 0);
+  ok('lobby: Full chaos / Family shows per player', (await E(host, () => document.querySelector('#onlPlayers').textContent)).includes('Full chaos'), 0);
   // settings follow the host
   await host.page.click('#onlSheet .seg button[data-k="back9"]'); await host.page.click('#onlSheet .seg button[data-k="pro"]');
   await waitF(guest, () => [...document.querySelectorAll('#onlSheet .seg button.on')].map(b => b.dataset.k).join() === 'back9,pro');
@@ -188,7 +191,7 @@ async function playMatch(label, o) {
 const closeMatch = r => closeAll(r.m.both);
 
 async function caption() {
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
   await instrument(both);
   // host tees off; then it is the guest's turn: the guest taps it a few yards and Daisy comes for them
   await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g' && ONL.M.st.g === 0), 90000);
@@ -228,8 +231,9 @@ async function family() {
 }
 
 async function drop() {
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front9' } }); const { host, guest, both } = m;
   await instrument(both); await E(host, () => { ONL.endMs = 1500; }); await E(guest, () => { ONL.endMs = 1500; });
+  await toHole2(both);
   // 1. the guest's connection drops silently while it shoots: its shot is lost on the way, and resent after the reconnect
   await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g'), 90000);
   bus.setDown(guest.id, true);
@@ -260,14 +264,14 @@ async function drop() {
 
 
 async function reloadrace() { // #196: the host reloads while the guest shoots: the shot is lost, and the guest has to send it again once the host is back
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
   await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
   await driveTo(both, async () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === onlMe() && ONL.M.phase === 'play'), 120000);
   await reloadKeepStorage(host.page); await waitF(host, () => window.__golf); await noRender(host.page, true);
   const shot = await E(guest, STEP); let pend = false;
   for (let k = 0; k < 40 && !pend; k++) { await E(guest, STEP); pend = await E(guest, () => !!ONL.pendingShot); if (!pend) await sleep(250); }
   ok('reloadrace: the guest shot while the host was away (' + shot + ') and has not been acknowledged', pend);
-  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await host.page.click('#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
+  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(host.page, '#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
   const done = await driveUntil(both, bothFinal, 300000);
   const [a, b] = await Promise.all(both.map(snapM));
   ok('reloadrace: the match still finishes (it was stuck for good before the fix) with identical records on both sides', done && a.phase === 'over' && JSON.stringify(a.sc) === JSON.stringify(b.sc) && a.sc.g[0] != null, [a.sc, b.sc]);
@@ -275,13 +279,14 @@ async function reloadrace() { // #196: the host reloads while the guest shoots: 
 }
 
 async function reloadrun() { // #196: the host reloads while the guest gets run over by Daisy (a Classic chase): the lost penalty stroke is sent again as the cue it was, not as the last real shot
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front9' } }); const { host, guest, both } = m;
+  await toHole2(both);
   await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
   await driveTo(both, async () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === onlMe() && ONL.M.phase === 'play' && ONL.M.st.g >= 1 && !!ONL.lastShot), 120000);
   await reloadKeepStorage(host.page); await waitF(host, () => window.__golf); await noRender(host.page, true);
   const g0 = await E(guest, () => { G.strokes = ONL.M.st[onlMe()] + 1; onlSettleEnc(); return { pend: ONL.pendingShot, st: ONL.M.st[onlMe()] }; });
   ok('reloadrun: the guest\'s run-over is pending as a cue (not as a shot)', !!g0.pend && g0.pend.cue === true, g0);
-  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await host.page.click('#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
+  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(host.page, '#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
   const got = await driveTo(both, async () => E(host, st => ONL.M.hole > 0 || ONL.M.st.g >= st, g0.st), 30000);
   ok('reloadrun: the host\'s record gets the lost penalty stroke (resent as the cue)', got, await E(host, () => ONL.M.st));
   const cleared = await waitF(guest, () => !ONL.pendingShot, null, 10000).then(() => true, () => false);
@@ -292,13 +297,14 @@ async function reloadrun() { // #196: the host reloads while the guest gets run 
 }
 
 async function reload() {
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front9' } }); const { host, guest, both } = m;
+  await toHole2(both);
   await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
   await driveUntil(both, async () => E(guest, () => (G.state === 'aim' && G.meter.phase === 0) || G.state === 'onl'), 60000);
   const rejoin = async (p, label) => {
     const before = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], code: ONL.code, e: ONL.M.e }));
     await reloadKeepStorage(p.page); await waitF(p, () => window.__golf); await noRender(p.page, true);
-    await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlRejoin');
+    await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(p.page, '#onlineBtn'); await p.page.waitForSelector('#onlRejoin');
     const lbl = await p.page.textContent('#onlRejoin'); ok(`reload: after reloading the ${label} the title offers "${lbl}"`, lbl.includes(before.code), lbl);
     await p.page.click('#onlRejoin'); await waitF(p, () => G.online && G.state !== 'title' && G.state !== 'idle');
     const after = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], bx: [Math.round(G.ball.x * 100) / 100, Math.round(G.ball.z * 100) / 100], state: G.state, e: ONL.M.e }));
@@ -315,7 +321,7 @@ async function reload() {
 }
 
 async function hostile() {
-  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'front3' } }); const { host, guest, both } = m;
+  const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
   await driveUntil(both, async () => E(guest, () => ONL.M.st.h >= 1), 90000); await driveUntil(both, async () => E(guest, () => G.state === 'onl' || G.state === 'aim'), 30000);
   const room = 'ccg-match-' + m.code.toLowerCase(); const hostSid = await E(host, () => ONL.sid), guestSid = await E(guest, () => ONL.sid);
   const stable = async () => JSON.stringify(await Promise.all(both.map(p => E(p, () => { const M = ONL.M; return [M.seq, M.e, M.hole, M.turn, M.st, M.ball, M.done, M.sc, M.phase]; }))));
@@ -329,14 +335,14 @@ async function hostile() {
   bus.inject(room, 'shot', evil({ hole: 0, n: 0, club: 0, res: 'holed', st: 1, from: [0, 0], to: [0, 380], end: [0, 380] }));
   bus.inject(room, 'shot', evilH({ hole: 0, n: 0, club: 0, res: 'holed', st: 1, from: [0, 0], to: [0, 380], end: [0, 380] }));
   bus.inject(room, 'cue', evil({ k: 'runover', hole: 0, st: 5 })); bus.inject(room, 'cue', evilH({ k: 'left' }));
-  bus.inject(room, 'state', evilH({ m: { e: 99, seq: 9999, phase: 'over', set: { course: 'coast', len: 'front3', diff: 'easy' }, n: 3, hole: 0, st: { h: 1, g: 1 }, ball: { h: [0, 0], g: [0, 0] }, done: { h: true, g: true }, sc: { h: [1, 1, 1], g: [9, 9, 9] }, nm: { h: 'x', g: 'y' } } }));
+  bus.inject(room, 'state', evilH({ m: { e: 99, seq: 9999, phase: 'over', set: { len: 'front9', diff: 'easy' }, n: 9, hole: 0, st: { h: 1, g: 1 }, ball: { h: [0, 0], g: [0, 0] }, done: { h: true, g: true }, sc: { h: [1, 1, 1], g: [9, 9, 9] }, nm: { h: 'x', g: 'y' } } }));
   await settle(); ok('hostile: junk and forged messages from outside the match change nothing', (await stable()) === base, [base, await stable()]);
   // the real players' ids with broken bodies (a buggy or hostile client): rejected one by one, nothing throws
   const sendAs = (p, topic, body) => E(p, ([t, b]) => { onlSend(t, b); }, [topic, body]);
   const bad = [{ hole: 99, n: -3, club: 99, res: 'holed', st: 9999, from: [1e9, 1e9], to: 'x', end: null }, { hole: 'a' }, { hole: 0, n: 0, club: 0, res: 'sky', st: 1, from: [0, 0], to: [0, 1], end: [0, 1] }, { hole: 0, n: 0, club: 0, res: 'rest', st: 1, from: [NaN, 0], to: [0, 1], end: [0, 1] }, { hole: 0, n: 0, club: 'x', res: 'rest', st: 1, from: [0, 0], to: [0, 1], end: [0, 1] }, { hole: 0, n: 0, club: -1, res: 'rest', st: 1, from: [0, 0], to: [0, 1], end: [0, 1] }, { hole: 1.5, n: 0, club: 0, res: 'rest', st: 1, from: [0, 0], to: [0, 1], end: [0, 1] }, { hole: 0, n: 0, club: 0, res: 'rest', st: 'many', from: [0, 0], to: [0, 1], end: [0, 1] }];
   for (const b of bad) { await sendAs(guest, 'shot', b); await sendAs(host, 'shot', b); }
   for (const b of [{ k: 5 }, { k: 'runover', hole: 99, st: 9999 }, { k: 'runover', hole: 0, st: 0 }, { k: 'nope' }]) { await sendAs(guest, 'cue', b); await sendAs(host, 'cue', b); }
-  for (const b of [{ m: null }, { m: 'x' }, { m: { e: 'a' } }, { m: { e: 1e9, seq: 1e9, set: { course: 'x' } } }, { m: { e: 1e9, seq: 1e9, phase: 'play', set: { course: 'coast', len: 'front3', diff: 'easy' }, n: 3, hole: 99, st: {}, ball: {}, done: {}, sc: {}, nm: {} } }, { m: { e: 1e9, seq: 1e9, phase: 'play', set: { course: 'coast', len: 'front3', diff: 'easy' }, n: 3, hole: 1, st: { h: 'a', g: 1e9 }, ball: { h: [1e9, 1e9], g: ['x'] }, done: { h: 1, g: 'yes' }, sc: { h: 'no', g: [{}, [], 'a', 1e9] }, nm: { h: { a: 1 }, g: 5 } } }]) await sendAs(host, 'state', b);
+  for (const b of [{ m: null }, { m: 'x' }, { m: { e: 'a' } }, { m: { e: 1e9, seq: 1e9, set: { course: 'x' } } }, { m: { e: 1e9, seq: 1e9, phase: 'play', set: { len: 'front9', diff: 'easy' }, n: 9, hole: 99, st: {}, ball: {}, done: {}, sc: {}, nm: {} } }, { m: { e: 1e9, seq: 1e9, phase: 'play', set: { len: 'front9', diff: 'easy' }, n: 9, hole: 1, st: { h: 'a', g: 1e9 }, ball: { h: [1e9, 1e9], g: ['x'] }, done: { h: 1, g: 'yes' }, sc: { h: 'no', g: [{}, [], 'a', 1e9] }, nm: { h: { a: 1 }, g: 5 } } }]) await sendAs(host, 'state', b);
   await settle(); const st2 = await stable();
   const grown = JSON.parse(st2).map(x => x[0]); const g0 = JSON.parse(base).map(x => x[0]);
   ok('hostile: broken shots, cues and records from a player\'s own id are rejected (neither player\'s record changes)', st2 === base, [base, st2]);
@@ -610,7 +616,7 @@ async function resync() { // a rejected shot never locks the match: the shooter 
 async function main() {
   browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front3: async () => closeMatch(await playMatch('front3', { settings: { len: 'front3' } })), caption, drop, reload, reloadrace, reloadrun, hostile, family, rematch, redteam, kick, ux, reach, spinreach, resync, layout };
+  const SECTIONS = { entry, lobby, quick: async () => closeMatch(await playMatch('quick', { settings: { len: 'quick' } })), front9: async () => closeMatch(await playMatch('front9', { settings: { len: 'front9' }, maxMs: 2400000 })), caption, drop, reload, reloadrace, reloadrun, hostile, family, rematch, redteam, kick, ux, reach, spinreach, resync, layout };
   const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SECTIONS);
   for (const k of want) { console.log('--- ' + k); try { await SECTIONS[k](); } catch (e) { fails++; console.log('FAIL ' + k + ' threw ' + (e && e.stack || e)); } }
   await browser.close(); console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

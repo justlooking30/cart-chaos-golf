@@ -7,8 +7,8 @@ three-press meter (start, power, accuracy). After a good shot Daisy, the cart gi
 bad one (water, sand, out of bounds, the rough, a shank or a tree) she tries to run you over with her golf cart. You can
 escape by hiding behind a tree trunk until she loses track of you, or by stealing her cart (E) while it is slowed down.
 If she runs you over, you lose your turn (+1 stroke), but she feels bad: she climbs out, helps you up off the ground (Space or tap to take her hand) and drives you to your ball in the cart (Space or Esc skips). V turns her voice off and M mutes all sound.
-Daisy has two natural voices, Heart (warm) and Nicole (soft), picked on the title screen; Browser uses the device's
-built-in speech instead. Her lines are pre-recorded MP3 clips in `voices/voice-heart.js` and `voices/voice-nicole.js`,
+Daisy has two natural voices, Heart (warm) and Nicole (soft), picked in Settings (if the recorded voices cannot load, the device's
+own speech steps in quietly). Her lines are pre-recorded MP3 clips in `voices/voice-heart.js` and `voices/voice-nicole.js`,
 generated with the open-source Kokoro-82M text-to-speech model (Apache-2.0), and only the chosen voice is loaded.
 There is one course of 18 holes (#201): the front nine are the Parkland holes and the back nine the coastal ones (Cliffside). The round is picked under Round options on the title screen and remembered (`ccg-len`): Quick (the one short Warm-Up hole), Front 9 (the default), Back 9 or Full 18; the 18-hole scorecard has Out, In and Total. Older saves are moved over: best scores keep their records (old Cliffside Full 9 -> Back 9, Parkland Full 9 -> Front 9, the old Front 3 rounds stay as their own records), a saved round resumes at the same hole, and an online match from an older game is read as the same holes (a Front 9 or Back 9 is still sent in the old form, Full 18 needs an updated game). Parkland has nine holes (par 35): the three originals, then Lily Pad (an island green), Twin Pines (the fairway splits round a grove and a pond), Over the Top (an uphill par 3 that is blind from the tee), Gambler's Cut (a short risk-reward par 4 over a pond), Timber Run (a tight chute through the trees) and Bogey Falls (a par 5 with a stream across the middle and a pond in front of the green). The scorecard, the HUD counter ("Hole 4 of 9"), resume, match play against Paul (it can end early, "5 and 4") and the tests all follow the round length.
 The front nine, Parkland, has tree-lined holes with a pond and a dogleg, and the back nine, Cliffside
@@ -26,7 +26,7 @@ watermelon, cucumber, honey-lime, a splash of gin and soda, with mint), the Tran
 and lime) and a Virgin Transfusion. She also sells a cigar and a premium cigar from her cedar box and asks whether you'd
 like it lit (Y or N): if you say yes she lights it with her lighter and hands it over trailing a little smoke. Everything
 is on the house. Keys 1 to 9 and 0 pick the first ten menu items; ↑ / ↓ and Enter reach the rest.
-Free drive (on the title screen) skips the golf: you drive Daisy's cart, with her riding shotgun, over a hilly course
+Free drive (under "More ways to play" on the title screen) skips the golf: you drive Daisy's cart, with her riding shotgun, over a hilly course
 with jump ramps down the fairway and bridges to launch off: a broken bridge over the pond (jump the gap), two bridges to
 nowhere and a high viaduct that ends in mid-air. There is no speed limit. A beach runs along the east side of the map: drive into deep water and the cart sprouts
 pontoons and an outboard and becomes a boat (drive back up the beach to roll out). In the boat, F casts a line: press F
@@ -48,7 +48,7 @@ swing meter at 0.65x speed with a much wider white zone, gentler hooks and slice
 on extreme early swings and a slightly longer roll in the rough; Normal is the classic behaviour; Pro is a faster meter
 with a narrow zone and stronger curves. A shot tracer (on by default, switch on the title screen) draws a glowing
 broadcast-style line along the ball's flight and fades a few seconds after it lands.
-Driving range (on the title screen) gives you unlimited balls from a mat: pick any club and the ball resets after every
+Driving range (under "More ways to play") gives you unlimited balls from a mat: pick any club and the ball resets after every
 shot. A wide mowed landing area has yardage target greens with flags at 50, 100, 150, 200 and 250 yds, distance signs and
 trees along the sides. Each shot shows its carry, total distance, offline distance left or right and the nearest
 target, plus a session summary (shots, longest carry, best accuracy) and the last few shots. Daisy never chases you at the
@@ -73,7 +73,7 @@ When Paul hits a bad shot (water, out of bounds, sand, rough, shank or tree), Da
 
 Leaderboard names are filtered (`js/namefilter.js`): on entry (rejected with "Pick another name", or press the dice button for a random preset such as "Cart Crasher") and again when names are read from the shared board, so a name written by another client shows as a stable "Golfer 1234" while the score stays. Names are normalised (case, spaces, punctuation, repeated letters, leetspeak, Unicode lookalikes) and matched as substrings against a small blocklist, with an allowlist for innocent names like "Cassidy" or "Dickens". The blocklist is trimmed from the LDNOOBW "List of Dirty, Naughty, Obscene, and Otherwise Bad Words" (https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words, CC-BY-4.0), plus added slurs, hate terms and impersonation names. Tests: `node tests/namefilter.test.js` and `node tests/leaderboard-filter.test.js` (headless Playwright).
 
-**Progression.** The title screen's "Handicap ... · Goals n/10 · Stats" line opens the Stats & goals sheet: golf goals that unlock ball colours, shot-tracer colours, a golden flag and cart paints (all cosmetic, none change difficulty), career stats, your best round for each course, round length and difficulty, and your best score on each hole. "New best!" shows on the scorecard, and your bests sit under the course picker in Round options. The handicap is your average score to par over your last eight full rounds, scaled to 18 holes. All of it stays in this device's localStorage (`ccg-progress`). See `js/progress.js`.
+**Progression.** The title's Stats button opens the Stats & goals sheet (the handicap and "Goals n/10" line is at its top, and Family mode shows no handicap): golf goals that unlock ball colours, shot-tracer colours, a golden flag and cart paints (all cosmetic, none change difficulty), career stats, your best round for each course, round length and difficulty, and your best score on each hole. "New best!" shows on the scorecard, and your bests sit under the course picker in Round options. The handicap is your average score to par over your last eight full rounds, scaled to 18 holes. All of it stays in this device's localStorage (`ccg-progress`). See `js/progress.js`.
 
 ## CI (optional)
 GitHub Actions smoke tests (`.github/workflows/tests.yml`, Playwright, headless Chromium) are not a required check. Start them from the Actions tab (tests > Run workflow), or add the `needs-ci` label to a pull request that was not tested ahead of time.
@@ -102,3 +102,5 @@ The same credits are in the game: title screen > **About**. Privacy: see [PRIVAC
 **Name filter.** `js/namefilter.js` uses a hand-trimmed subset of the [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) word list (CC-BY-4.0).
 
 The cart, the music and the sound effects are original (generated in code).
+
+**The title screen.** One big **Play** button remembers the round you last chose and shows it on a second line ("Front 9 · Easy", "Full 18 · Normal · vs Paul"). Under it, **More ways to play** opens a sheet with Free drive, Time Trial, Driving range, Daily challenge and Online match (nothing is locked), and **Round options** folds out Round (Quick, Front 9, Back 9, Full 18), Partner and Level. Scores, Stats, Help, Settings and About are the small icons below. The game modes are called **Family** and **Full chaos** everywhere. Tests: `tests/title_redesign.js`.

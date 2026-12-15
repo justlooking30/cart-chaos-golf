@@ -33,7 +33,7 @@ async function titleFits(page, tag) { // everything in the title panel is on scr
     const bs = [...document.querySelectorAll('#title .tmain button')].filter(b => b.offsetParent && !b.closest('details:not([open])')).map(b => ({ id: b.id || b.textContent.trim(), r: b.getBoundingClientRect() }));
     const inside = bs.every(b => b.r.left >= 0 && b.r.right <= vw && b.r.top >= 0 && b.r.bottom <= vh) && p.top >= 0 && p.bottom <= vh;
     let overlap = ''; for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i].r, c = bs[j].r; if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) overlap += bs[i].id + '/' + bs[j].id + ' '; }
-    const bd = document.querySelector('#quickBadge').getBoundingClientRect(), tt = document.querySelector('#title .tHead').getBoundingClientRect();
+    const bd = { left: 0, right: 0, top: 0, bottom: 0 }, tt = document.querySelector('#title .tHead').getBoundingClientRect(); // (the Quick badge is gone: Play shows what it starts)
     return { inside, overlap, noScroll: document.documentElement.scrollHeight <= vh + 1 && document.documentElement.scrollWidth <= vw + 1, badgeInside: bd.left >= 0 && bd.right <= vw && bd.top >= 0, badgeVsHead: bd.top < tt.bottom - 2 && bd.right > tt.left && bd.left < tt.right, panelH: Math.round(p.height), vh };
   });
 }
@@ -62,12 +62,12 @@ async function playToCard(page, tag) {
     const { page, errs, ctx } = await newPage(browser, base, over);
     await page.goto(url); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1200);
     // first launch: badge visible, title fits
-    ok(await page.locator('#quickBadge').isVisible(), name + ': first-launch badge visible');
-    ok(/Quick round/.test(await page.locator('#quickBtn').innerText()), name + ': Quick round entry on title');
+    await page.click('#optBtn'); await page.click('.lenBtn[data-len=quick]'); await page.click('#optBtn');
+    ok(/Quick round/.test(await page.locator('#startBtn .pMode').innerText()), name + ': Play shows the Quick round once it is chosen under Round options');
     let f = await titleFits(page); ok(f.inside && !f.overlap && f.noScroll && f.badgeInside, `${name}: title fits one screen, no overlap/scroll (${JSON.stringify(f)})`);
     await page.screenshot({ path: path.join(SHOTS, name + '_1_title_first_launch.png') });
     // tap Quick round: premise card
-    await page.locator('#quickBtn').tap ? await page.locator('#quickBtn').click() : 0;
+    await page.locator('#startBtn').click();
     ok(await page.locator('#premise').isVisible(), name + ': premise card appears'); ok(/keep Daisy happy/.test(await page.locator('#premiseText').innerText()), name + ': premise text');
     const pb = await page.locator('#premise .panel').boundingBox(); ok(pb.x >= 0 && pb.y >= 0 && pb.x + pb.width <= over.viewport.width && pb.y + pb.height <= over.viewport.height, name + ': premise card on screen');
     await page.screenshot({ path: path.join(SHOTS, name + '_2_premise.png') });
@@ -85,12 +85,11 @@ async function playToCard(page, tag) {
     // Back to title: badge gone, own settings restored
     await page.locator('#cardTitle').click(); await page.waitForTimeout(500);
     ok(await st(page) === 'title' && await page.locator('#title').isVisible(), name + ': Back to title works');
-    ok(!(await page.locator('#quickBadge').isVisible()), name + ': badge gone after first completed quick round');
     f = await titleFits(page); ok(f.inside && !f.overlap && f.noScroll, `${name}: title still fits without the badge`);
     await page.screenshot({ path: path.join(SHOTS, name + '_5_title_after.png') });
     if (name === 'iphoneSE' || name === 'landscape') { ok(errs.length === 0, name + ': no JS errors ' + errs.join(' | ')); await ctx.close(); continue; } // the long second-round check runs on iphone390 and desktop
     // second quick round has no premise card; then Play full round
-    await page.locator('#quickBtn').click(); await page.waitForTimeout(500);
+    await page.locator('#startBtn').click(); await page.waitForTimeout(500);
     ok(!(await page.locator('#premise').isVisible()) && await st(page) === 'aim', name + ': second quick round skips premise');
     await playToCard(page, name); await fast(page, false); await page.waitForTimeout(500);
     await page.locator('#cardBtn').click(); await page.waitForTimeout(600);
@@ -99,15 +98,16 @@ async function playToCard(page, tag) {
     ok(errs.length === 0, name + ': no JS errors ' + errs.join(' | '));
     await ctx.close();
   }
-  // Full-round regression (desktop): normal Tee off still plays 3 holes with its own scorecards
+  // Full-round regression (desktop): Play on the default round (Front 9, the one course's nine Parkland holes) plays all nine holes, each with its own scorecard
   if (ONLY && ONLY !== 'full') { await browser.close(); srv.close(); console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(fails ? 1 : 0); }
   console.log('\n== full round regression');
   const { page, errs, ctx } = await newPage(browser, {}, { viewport: { width: 1280, height: 720 } });
   await page.goto(url); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(800);
   await page.locator('#startBtn').click(); await page.waitForTimeout(500);
-  for (let h = 0; h < 3; h++) {
+  const NHOLES = await page.evaluate(() => curHoles().length); ok(NHOLES === 9, `full round: Play starts the default Front 9, ${NHOLES} holes`);
+  for (let h = 0; h < NHOLES; h++) {
     await playToCard(page, 'full' + h); await fast(page, false); await page.waitForTimeout(400);
-    const t = await page.locator('#cardBody').innerText(); const last = h === 2;
+    const t = await page.locator('#cardBody').innerText(); const last = h === NHOLES - 1;
     ok(last ? /Round complete/.test(t) : new RegExp('Hole ' + (h + 1) + ' done').test(t), `full round: hole ${h + 1} scorecard`);
     if (h === 1) await page.screenshot({ path: path.join(SHOTS, 'full_round_card2.png') });
     if (!last) { await page.locator('#cardBtn').click(); await page.waitForTimeout(500); }

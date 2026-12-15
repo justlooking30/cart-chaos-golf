@@ -166,7 +166,7 @@ function entLoop(now) {
 // any tap or key skips; starting a game mode also hides her (Free drive and Time Trial place the cart themselves)
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => {
   if (ENT.state === 'wait' || ENT.state === 'done') return;
-  const b = e.target && e.target.closest ? e.target.closest('#quickBtn, #startBtn, #resumeBtn, #rangeBtn') : null;
+  const b = e.target && e.target.closest ? e.target.closest('#startBtn, #resumeBtn, #rangeBtn') : null;
   if (e.target && e.target.closest && e.target.closest('#title .tmain .go')) entUnscale(); // starting any mode (Free drive and Time Trial included) gets the cart at full size
   entSkip(!!b || (ev === 'keydown' && (e.code === 'Space' || e.code === 'Enter')));
 }, true));

@@ -36,7 +36,7 @@ body.chasing #golfMenuBtn { display: none !important; }
 #swingTut li.on { display: inline; }
 
 /* Drink button: out of the aim row on phones. It sits above the aim arrows, 10 px clear of them and of every other target. */
-@media (max-width: 520px), (max-height: 520px) {
+@media all { /* every touch screen: on tablets the top-right card is taller than the old spot under it, so the button sits above the aim arrows everywhere */
   html body.touch:not(.driving):not(.ranging):not(.chasing) #drinkBtn { top: auto; right: auto; left: calc(var(--il) + 40px); bottom: calc(var(--iy) + 74px); }
 }
 
@@ -79,3 +79,6 @@ body.touch:not(.ranging):not(.driving):not(.clubbay) #meterWrap { top: auto; lef
 
 /* meter follow-ups: the first-swing card takes the help line's place on every touch layout (landscape XL: the stack no longer reaches the hole card) */
 body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"]) #meterHelp { display: none; }
+
+/* landscape phones: the meter sits over the SWING button, right where the club bag opens, and the needle is idle while a club is picked, so it steps aside while the bag is open */
+@media (orientation: landscape) and (max-height: 520px) { body.touch.bagOn:not(.ranging) #meterWrap { display: none; } }

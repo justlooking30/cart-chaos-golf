@@ -8,13 +8,13 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForFunction(() => window.__golf);
     // 1. the selector: default Front 9; the choice is remembered across a reload
     ok(await page.evaluate(() => G.len === 'front9' && document.querySelector('.lenBtn.on').dataset.len === 'front9' && curHoles().length === 9 && document.querySelectorAll('.courseBtn').length === 0), name + ': default round is Front 9 (nine holes), and there is no Course chip');
-    await page.evaluate(() => { document.getElementById('tOptions').open = true; document.querySelector('.lenBtn[data-len=full18]').click(); });
-    ok(await page.evaluate(() => G.len === 'full18' && localStorage.getItem('ccg-len') === 'full18' && curHoles().length === 18 && /^Play: Full 18/.test(document.getElementById('startBtn').firstChild.textContent)), name + ': choosing Full 18 saves it and the Play button says Play: Full 18');
-    ok(await page.evaluate(() => { document.querySelector('.lenBtn[data-len=back9]').click(); return /^Play: Back 9/.test(document.getElementById('startBtn').firstChild.textContent) && curHoles()[0].name === "Gull's Rest"; }), name + ': Back 9 starts on the coastal nine');
+    await page.evaluate(() => { document.getElementById('tOptions').hidden = false; document.querySelector('.lenBtn[data-len=full18]').click(); });
+    ok(await page.evaluate(() => G.len === 'full18' && localStorage.getItem('ccg-len') === 'full18' && curHoles().length === 18 && /^Full 18/.test(document.querySelector('#startBtn .pMode').textContent)), name + ': choosing Full 18 saves it and the Play button says Play: Full 18');
+    ok(await page.evaluate(() => { document.querySelector('.lenBtn[data-len=back9]').click(); return /^Back 9/.test(document.querySelector('#startBtn .pMode').textContent) && curHoles()[0].name === "Gull's Rest"; }), name + ': Back 9 starts on the coastal nine');
     // (headless Chromium sometimes drops localStorage on a reload, so the saved value is carried over by an init script: this checks the game READS it at load)
     const kept = await page.evaluate(() => localStorage.getItem('ccg-len')); await page.addInitScript(v => { try { localStorage.setItem('ccg-len', v); } catch (e) {} }, kept);
     await page.reload(); await page.waitForFunction(() => window.__golf);
-    ok(await page.evaluate(() => G.len === 'back9' && document.querySelector('.lenBtn.on').dataset.len === 'back9' && /Back 9/.test(document.getElementById('startBtn').firstChild.textContent)), name + ': Back 9 is remembered after a reload and shown on the Play button');
+    ok(await page.evaluate(() => G.len === 'back9' && document.querySelector('.lenBtn.on').dataset.len === 'back9' && /Back 9/.test(document.querySelector('#startBtn .pMode').textContent)), name + ': Back 9 is remembered after a reload and shown on the Play button');
     ok(await page.evaluate(() => { const par = l => { setLen(l); return curHoles().reduce((a, x) => a + x.par, 0); }; const f = par('front9'), b = par('back9'), t = par('full18'); return HOLES.length === 9 && COAST_HOLES.length === 9 && f === 35 && b === 35 && t === 70; }), name + ': the front nine and the back nine are nine holes, par 35 each, and Full 18 is par 70');
     // 2. start a nine-hole round: HUD counter, then resume from hole 5
     await page.evaluate(() => { setLen('front9'); document.getElementById('startBtn').click(); }); await waitState(page, 'aim');
@@ -22,7 +22,7 @@ let fails = 0; const ok = (c, m, i) => { console.log((c ? 'PASS ' : 'FAIL ') + m
     await page.evaluate(() => { const G = __golf.G; G.scores = [4, 3, 5, 4]; G.hole = 4; startHole(); }); await waitState(page, 'aim');
     const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('ccg-round'))); ok(sv && sv.len === 'front9' && sv.hole === 4, name + ': the save carries the round length', sv);
     const round = await page.evaluate(() => localStorage.getItem('ccg-round')); await page.addInitScript(r => { try { localStorage.setItem('ccg-round', r); localStorage.setItem('ccg-len', 'back9'); } catch (e) {} }, round); await page.reload(); await page.waitForFunction(() => window.__golf);
-    ok(await page.$eval('#resumeBtn', b => !b.hidden && b.textContent === 'Resume round (Hole 5)'), name + ': title offers Resume round (Hole 5)');
+    ok(await page.$eval('#resumeBtn', b => !b.hidden && b.textContent === 'Continue hole 5'), name + ': title offers Continue hole 5');
     await page.click('#resumeBtn'); await waitState(page, 'aim');
     ok(await page.evaluate(() => G.hole === 4 && G.len === 'front9' && curHoles().length === 9 && H.name === 'Twin Pines' && G.scores.length === 4), name + ': resumes on hole 5 of the front nine even though the title now says Back 9');
     // 3. the nine-hole card with Paul's column

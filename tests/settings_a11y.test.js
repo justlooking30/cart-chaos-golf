@@ -68,7 +68,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
       // About: the technical list is there, in a closed details, and still matches the keys (about_sheet.test.js checks every key)
       check(await p.evaluate(() => { const d = document.querySelector('#aboutSheet details.privTech'); return !!d && !d.open && /ccg-mode/.test(d.textContent); }), `${tag}: technical key list kept in a collapsed details`);
       if (full && ts === 'xl') { // in-game: HUD text size and labels
-        await p.click('#quickBtn'); await p.waitForTimeout(500);
+        await p.click('#startBtn'); await p.waitForTimeout(500);
         if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) { await p.click('#premiseGo'); }
         await p.waitForFunction(() => window.__golf && window.__golf.G.state === 'aim', null, { timeout: 90000 }).catch(() => {});
         await p.waitForTimeout(800);
@@ -94,7 +94,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
   for (const [vw, vh] of [[375, 667], [390, 844]]) { // putting gardens HUD at XL on a portrait phone: no overlaps, the meter makes room
     const c = await b.newContext({ viewport: { width: vw, height: vh }, isMobile: true, hasTouch: true }); await c.addInitScript(() => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', 'xl'); });
     const p = await c.newPage(); await p.goto('file://' + root + '/index.html', { timeout: 180000 }); await p.waitForTimeout(2200);
-    await p.click('#quickBtn'); await p.waitForTimeout(500); if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) await p.click('#premiseGo');
+    await p.click('#startBtn'); await p.waitForTimeout(500); if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) await p.click('#premiseGo');
     await p.waitForFunction(() => window.__golf && window.__golf.G.state === 'aim', null, { timeout: 90000 }).catch(() => {});
     await p.evaluate(() => volcEnter()); await p.waitForFunction(() => G.volc && H.volcg && G.state === 'aim', null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(1500);
     const ov = await p.evaluate(() => { const R = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return r.width ? r : null; }, bad = [], names = ['#tl', '#tr', '#drinkBtn', '#bagBtn', '#golfMenuBtn', '#meterWrap'], rs = names.map(R);
@@ -107,7 +107,7 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAI
   { // golf Menu (js/golfmenu.js): same dialog semantics and focus handling as the sheets, text scales
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await c.addInitScript(() => { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-textsize', 'xl'); });
     const p = await c.newPage(); await p.goto('file://' + root + '/index.html', { timeout: 180000 }); await p.waitForTimeout(2200);
-    await p.click('#quickBtn'); await p.waitForTimeout(500); if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) await p.click('#premiseGo');
+    await p.click('#startBtn'); await p.waitForTimeout(500); if (await p.evaluate(() => !document.getElementById('premise').classList.contains('hidden'))) await p.click('#premiseGo');
     await p.waitForFunction(() => window.__golf && window.__golf.G.state === 'aim', null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(600);
     await p.click('#golfMenuBtn'); await p.waitForTimeout(300);
     const g = await p.evaluate(() => { const m = document.getElementById('golfMenu'), r = m.querySelector('.panel').getBoundingClientRect(); return { role: m.getAttribute('role'), modal: m.getAttribute('aria-modal'), name: m.getAttribute('aria-label') || m.getAttribute('aria-labelledby'), focusIn: m.contains(document.activeElement), fs: parseFloat(getComputedStyle(m.querySelector('#gmResume')).fontSize), inside: r.top >= 0 && r.bottom <= innerHeight }; });
