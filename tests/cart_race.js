@@ -38,8 +38,9 @@ const HELPERS = `window.__t = {
 
 async function sectionStart(browser) {
   const { page, errors } = await open(browser, 'desktop'); await noRender(page, true);
-  const hasBtn = await page.evaluate(() => { const b = document.getElementById('raceBtn'); return !!b && /Cart Race/.test(b.textContent) && b.offsetParent !== null; });
-  ok('title has a visible Cart Race button next to the other modes', hasBtn);
+  await page.evaluate(() => document.getElementById('moreBtn').click());
+  const hasBtn = await page.evaluate(() => { const b = document.getElementById('raceBtn'); return !!b && /Cart Race/.test(b.textContent) && !!b.closest('#moreList') && b.offsetParent !== null; });
+  ok('the title\'s More ways to play sheet has a visible Cart Race entry next to Free drive and Time Trial', hasBtn);
   await page.evaluate(() => document.getElementById('raceBtn').click()); await page.waitForFunction(() => G.state === 'race');
   const s = await page.evaluate(() => ({ phase: __race.phase, carts: __race.carts.map(c => c.id), bodies: RP.world.bodies.length, vehicles: RP.carts.length, hf: !!RP.hf, cannon: typeof CANNON === 'object' && !!CANNON.RaycastVehicle, hud: !!document.getElementById('raceHud'), laps: __race.laps, cps: __race.cps,
     mass: RP.carts[0].body.mass, step: RPH.STEP, drivers: [!!__race.carts[1].fig, !!__race.carts[2].fig], regAdapter: typeof __race.addColliders === 'function' }));
