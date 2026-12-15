@@ -61,8 +61,11 @@ async function specific(deviceName, land) {
   const dstate = await page.evaluate(() => ({ state: G.state })); ok('drive.resizeReflowNoOverlaps', Object.values(dre).every(x => !x.notInView.length && !x.overlaps.length) && dstate.state === 'drive', dre);
   // joystick still drives after the resizes (the zone moves with the layout)
   const cdp = await page.context().newCDPSession(page); const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
-  const jb = (await rects(['#joyBase']))[0]; const cx = (jb.x + jb.r) / 2, cy = (jb.y + jb.b) / 2; await T('touchStart', [{ x: cx, y: cy, id: 1 }]); await T('touchMove', [{ x: cx, y: cy - 46, id: 1 }]); await page.waitForTimeout(3500); const v = await page.evaluate(() => cart.v); await T('touchEnd', []);
-  ok('drive.joystickWorksAfterResizes', v > 3, { v });
+  const jb = (await rects(['#joyBase']))[0]; const cx = (jb.x + jb.r) / 2, cy = (jb.y + jb.b) / 2; await T('touchStart', [{ x: cx, y: cy, id: 1 }]); await T('touchMove', [{ x: cx, y: cy - 46, id: 1 }]);
+  // Wait for the cart to get going instead of sleeping a fixed 3.5 s: a frame advances game time by at most 0.1 s (main.js), and in software GL a large tablet viewport (712x1138)
+  // renders about 1 frame a second, so a fixed wait measured the renderer, not the joystick (v was 2.788 = four capped frames). A joystick that does nothing never gets there and still fails.
+  const reached = await page.waitForFunction(() => cart.v > 3, null, { timeout: 120000, polling: 100 }).then(() => true, () => false); const v = await page.evaluate(() => cart.v), jy = await page.evaluate(() => joy.y); await T('touchEnd', []);
+  ok('drive.joystickWorksAfterResizes', reached && v > 3 && jy < -0.9, { v, joyY: jy, reached });
   R.errors = log.errors; R.frameErrors = log.frame; R.consoleErr = log.console.filter(c => c.startsWith('error') && !/ERR_FAILED|404/.test(c)); R.warnStuck = log.console.filter(c => /stuck in/.test(c));
   ok('noPageErrors', !R.errors.length && !R.frameErrors.length && !R.consoleErr.length && !R.warnStuck.length, { e: R.errors, f: R.frameErrors, c: R.consoleErr, w: R.warnStuck });
   console.log(JSON.stringify(R)); await browser.close();
