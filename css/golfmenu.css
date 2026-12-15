@@ -82,3 +82,14 @@ body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"])
 
 /* landscape phones: the meter sits over the SWING button, right where the club bag opens, and the needle is idle while a club is picked, so it steps aside while the bag is open */
 @media (orientation: landscape) and (max-height: 520px) { body.touch.bagOn:not(.ranging) #meterWrap { display: none; } }
+
+/* Very short landscape screens (Galaxy S9+: 658x320, or 264 with the URL bar): the first-swing tip no longer stacks above the swing meter (it made the meter box 89 px tall, so it
+   ran up into the club card in the top-right corner and nothing could clear them). It sits beside the meter instead, and the club card is a little more compact.
+   The meter stays directly above the SWING button. */
+@media (orientation: landscape) and (max-height: 340px) {
+  body.touch:not(.ranging):not(.driving):not(.clubbay) #swingTut { position: absolute; right: calc(100% + 8px); bottom: 0; width: 148px; margin: 0; box-sizing: border-box; padding: 4px 8px; text-align: left; font-size: calc(12px * var(--ts, 1)); line-height: 1.25; }
+  body.touch:not(.ranging):not(.driving):not(.clubbay) #swingTut b { display: block; margin: 0 0 1px; font-size: calc(12px * var(--ts, 1)); }
+  body.touch:not(.ranging):not(.driving) #tr { padding: 3px 8px; }
+  body.touch:not(.ranging):not(.driving) #tr #bagBtn { margin-top: 0; }
+  body.touch:not(.ranging):not(.driving) #tr #clubChip { display: none; } /* the advice line: the club name above it already says which club is picked */
+}
