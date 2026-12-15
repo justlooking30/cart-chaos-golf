@@ -119,6 +119,7 @@ function buildBridges() {
 }
 
 function makeHills() { // free-drive only: big rolling hills everywhere, plus a line of jump ramps down the fairway
+  if (H.fixedHills) return H.fixedHills; // Cart Race (js/racedata.js): the circuit's own hills
   if (!H.drive || H.isle) return [];
   const r = rng(H.seed * 13 + 5), out = [], b = H.b;
   const clearOf = (x, z, rad) => (!H.coast || seaD(x, z) > rad + 30) && BRIDGE_SITES.every(([bx, bz, , len]) => Math.hypot(x - bx, z - bz) > rad + len / 2 + 8) && Math.hypot(x, z) > rad + 22 && Math.hypot(x - H.green[0], z - H.green[1]) > rad + H.green[2] + 6 && H.water.every(([wx, wz, wr]) => Math.hypot(x - wx, z - wz) > rad + wr * 1.4 + 4);
@@ -518,7 +519,7 @@ function openSeaView() {
 function loadHole(i, opts = {}) {
   if (holeGroup) { scene.remove(holeGroup); holeGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); if (o.material && o.material.userData && o.material.userData.maskTex) o.material.userData.maskTex.dispose(); }); }
   holeGroup = new THREE.Group(); scene.add(holeGroup); solidReset(); clubDispose(); // (the clubhouse, js/clubhouse.js, is rebuilt below when this hole has one)
-  H = Object.assign({}, opts.range ? RANGE_HOLE : opts.isle ? ISLE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
+  H = Object.assign({}, opts.hole ? opts.hole : opts.range ? RANGE_HOLE : opts.isle ? ISLE_HOLE : opts.drive ? HOLES[i] : curHoles()[i]); H.drive = !!opts.drive;
   if (H.drive) { H.knoll = null; H.dunes = null; } // (Free Drive keeps its own ground: no raised tee, no dunes)
   if (H.shore === 'beach') H.beach = true; // Parkland's gentle shore (data.js, hole option shore: 'beach' | 'bluff'): a sandy beach that slopes into the sea, or a low grassy bluff
   if (H.isle) { H.coast = [[9999, -9999], [9999, 9999]]; H.beach = true; } // secret island (island.js): open sea on every side, so the coast code stays out of the way (the coast is far off)
