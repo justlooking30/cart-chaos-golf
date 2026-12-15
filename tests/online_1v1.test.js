@@ -593,6 +593,7 @@ async function spinreach() { // backspin (#179): a big seeded sweep of honest sh
     ballStop = savedStop; return { hist, bad: bad.slice(0, 8), nbad: bad.length };
   });
   ok(`spinreach: ${r.hist.n} seeded honest shots (${r.hist.spun} with real spin, ${r.hist.backs} that backed up) all pass the shot check, 0 false rejects`, r.nbad === 0 && r.hist.n > 3500 && r.hist.backs > 20, r);
+  ok(`spinreach: honest shots stay inside the aim-line check with margin (worst off the aim line: ${Object.entries(r.hist.off || {}).map(([k, v]) => k + ' ' + v.toFixed(2)).join(', ')} rad; limits .8 from 60 yd, 1.2 under)`, !!r.hist.off && ['lt120', 'ge120'].every(k => (r.hist.off[k] || 0) < .7) && Math.max(r.hist.off.lt30 || 0, r.hist.off.lt60 || 0) < 1.05, r.hist.off);
   ok(`spinreach: no ball spins back more than the cap (${r.hist.maxBack.toFixed(2)} yd)`, r.hist.maxBack <= 4.5 + 1e-6, r.hist);
   noErr('spinreach', [p]); await closeAll([p]);
 }

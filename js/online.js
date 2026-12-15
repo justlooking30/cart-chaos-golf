@@ -111,7 +111,7 @@ function onlShotOk(M, who, s) { // a shot must be possible from the record: it s
   if (s.n < M.st[who] || s.n > M.st[who] + 1 || s.st !== s.n + 1 + pen) return false; // (one missed run-over stroke is allowed for)
   if (onlD(s.from, M.ball[who]) > 8) return false; // (a free drop from a trunk can move the ball a few yards)
   if (onlD(s.from, s.to) > reach || onlD(s.from, s.end) > reach + 10) return false;
-  { /* a putt is exempt: it can curve a long way on a slope */ const dx = s.to[0] - s.from[0], dz = s.to[1] - s.from[1]; if (s.club !== PUTTER && Math.hypot(dx, dz) > 12) { const bearing = yawTo(dx, dz), d = Math.abs(((s.yaw - bearing + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); if (d > .8) return false; } } // the ball goes about where it was aimed (hooks, slices and wind bend it by well under .8 rad)
+  { /* a putt is exempt: it can curve a long way on a slope */ const dx = s.to[0] - s.from[0], dz = s.to[1] - s.from[1]; if (s.club !== PUTTER && Math.hypot(dx, dz) > 12) { const bearing = yawTo(dx, dz), d = Math.abs(((s.yaw - bearing + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI); if (d > (Math.hypot(dx, dz) < 60 ? 1.2 : .8)) return false; } } // the ball goes about where it was aimed: past 60 yd hooks, slices and wind bend it by well under .8 rad (the sweep's worst is .57); a short, soft swing with a big hook or slice ends much farther off the line (worst .86 rad at 40 yd), so under 60 yd the bound is 1.2
   if ((s.res === 'rest' || s.res === 'holed') && onlD(s.to, s.end) > .5) return false;
   if (s.res === 'holed' && (onlD(s.to, h.pin) > 1.5 || onlD(s.end, h.pin) > 1.5)) return false;
   void par; return true;
