@@ -1,3 +1,4 @@
+const { clickMore } = require('./lib');
 // Secret island (issue #70): fly there for real, land, get the welcome and the lei, try to leave (locked), play Lava Lagoon, then fly home.
 //   node tests/secret_island.js            (SHOTS=1 also writes screenshots to docs/shots/secret-island/)
 // Needs Playwright with Chromium. Frames are pumped by hand at a fixed frame time (like tests/flight_regression.js), so game time runs faster than the clock.
@@ -15,7 +16,7 @@ async function session(browser, port, { phone, dt = 1 / 20 }) {
   const page = await ctx.newPage(); page.setDefaultTimeout(180000); const errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/GPU stall|WebGL|favicon/i.test(m.text())) errors.push(m.text()); });
   await page.goto(`http://localhost:${port}/`); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
-  await page.locator('#driveBtn').click(); await page.waitForFunction(() => G.state === 'drive');
+  await clickMore(page, '#driveBtn'); await page.waitForFunction(() => G.state === 'drive');
   await page.evaluate(dt => { window.__realRender = __golf.renderer.render.bind(__golf.renderer); __golf.renderer.render = () => {}; window.__q = []; window.requestAnimationFrame = cb => { __q.push(cb); return 0; }; clock.getDelta = function () { this.elapsedTime += dt; return dt; }; }, dt);
   const frames = s => page.evaluate(n => { for (let i = 0; i < n; i++) __q.splice(0).forEach(cb => cb()); }, Math.round(s / dt));
   const shot = async name => { if (!SHOTS) return; fs.mkdirSync(SHOT_DIR, { recursive: true }); await page.evaluate(() => { __golf.renderer.render = window.__realRender; __q.splice(0).forEach(cb => cb()); __q.splice(0).forEach(cb => cb()); });

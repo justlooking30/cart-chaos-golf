@@ -1,3 +1,4 @@
+const { clickMore } = require('./lib');
 /* Online 1v1 (#167). window.claude does not exist under Playwright, so every page gets a fake runtime room (tests/lib_online_room.js) bridged through a Node-side bus.
    Covers: the entry is hidden without window.claude (and explained without the room), lobby (host, code, join, ready, settings follow the host, a third page is told the match is full),
    Quick and Front 9 matches played with real shots to the final card on both pages with identical scores, turn order (farther plays, ties to the host), the replay ending at the reported spot,
@@ -28,7 +29,7 @@ async function player(bus, tag, o = {}) {
 const noRender = (page, on) => page.evaluate(on => { const r = __golf.renderer; if (!r.__orig) r.__orig = r.render.bind(r); r.render = on ? () => {} : r.__orig; }, on);
 const E = (p, fn, arg) => p.page.evaluate(fn, arg);
 const waitF = (p, fn, arg, t = 60000) => p.page.waitForFunction(fn, arg, { timeout: t });
-async function openLobby(p, name) { await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlSheet:not(.hidden)'); await p.page.fill('#onlName', name); }
+async function openLobby(p, name) { await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(p.page, '#onlineBtn'); await p.page.waitForSelector('#onlSheet:not(.hidden)'); await p.page.fill('#onlName', name); }
 async function hostMatch(p, name) { if (process.env.DBG) console.log('  hosting'); await openLobby(p, name); await E(p, () => { ONL.hostWait = 150; }); await p.page.click('#onlHost'); await p.page.waitForSelector('#onlCodeShown'); return (await p.page.textContent('#onlCodeShown')).trim(); }
 async function joinMatch(p, name, code) { await openLobby(p, name); await p.page.click('#onlJoinGo'); await p.page.fill('#onlCode', code); await p.page.click('#onlJoin'); }
 async function setSettings(host, s) { for (const [k, v] of Object.entries(s)) await host.page.click(`#onlSheet .seg button[data-k="${v}"]`); }
@@ -104,7 +105,7 @@ async function lobby() {
   await waitF(host, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2); await waitF(guest, () => document.querySelectorAll('#onlPlayers .onlPlayer:not(.empty)').length === 2);
   const names = async p => E(p, () => [...document.querySelectorAll('#onlPlayers .onlWho')].map(e => e.textContent));
   ok('lobby: both see both nicknames (host first)', JSON.stringify(await names(host)) === '["Sam","Kim"]' && JSON.stringify(await names(guest)) === '["Sam","Kim"]', [await names(host), await names(guest)]);
-  ok('lobby: Classic / Family shows per player', (await E(host, () => document.querySelector('#onlPlayers').textContent)).includes('Classic'), 0);
+  ok('lobby: Full chaos / Family shows per player', (await E(host, () => document.querySelector('#onlPlayers').textContent)).includes('Full chaos'), 0);
   // settings follow the host
   await host.page.click('#onlSheet .seg button[data-k="back9"]'); await host.page.click('#onlSheet .seg button[data-k="pro"]');
   await waitF(guest, () => [...document.querySelectorAll('#onlSheet .seg button.on')].map(b => b.dataset.k).join() === 'back9,pro');
@@ -270,7 +271,7 @@ async function reloadrace() { // #196: the host reloads while the guest shoots: 
   const shot = await E(guest, STEP); let pend = false;
   for (let k = 0; k < 40 && !pend; k++) { await E(guest, STEP); pend = await E(guest, () => !!ONL.pendingShot); if (!pend) await sleep(250); }
   ok('reloadrace: the guest shot while the host was away (' + shot + ') and has not been acknowledged', pend);
-  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await host.page.click('#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
+  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(host.page, '#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
   const done = await driveUntil(both, bothFinal, 300000);
   const [a, b] = await Promise.all(both.map(snapM));
   ok('reloadrace: the match still finishes (it was stuck for good before the fix) with identical records on both sides', done && a.phase === 'over' && JSON.stringify(a.sc) === JSON.stringify(b.sc) && a.sc.g[0] != null, [a.sc, b.sc]);
@@ -285,7 +286,7 @@ async function reloadrun() { // #196: the host reloads while the guest gets run 
   await reloadKeepStorage(host.page); await waitF(host, () => window.__golf); await noRender(host.page, true);
   const g0 = await E(guest, () => { G.strokes = ONL.M.st[onlMe()] + 1; onlSettleEnc(); return { pend: ONL.pendingShot, st: ONL.M.st[onlMe()] }; });
   ok('reloadrun: the guest\'s run-over is pending as a cue (not as a shot)', !!g0.pend && g0.pend.cue === true, g0);
-  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await host.page.click('#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
+  await waitF(host, () => ONL.avail === 'ok'); if (await E(host, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(host.page, '#onlineBtn'); await host.page.waitForSelector('#onlRejoin'); await host.page.click('#onlRejoin'); await waitF(host, () => G.online && G.state !== 'title' && G.state !== 'idle');
   const got = await driveTo(both, async () => E(host, st => ONL.M.hole > 0 || ONL.M.st.g >= st, g0.st), 30000);
   ok('reloadrun: the host\'s record gets the lost penalty stroke (resent as the cue)', got, await E(host, () => ONL.M.st));
   const cleared = await waitF(guest, () => !ONL.pendingShot, null, 10000).then(() => true, () => false);
@@ -303,7 +304,7 @@ async function reload() {
   const rejoin = async (p, label) => {
     const before = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], code: ONL.code, e: ONL.M.e }));
     await reloadKeepStorage(p.page); await waitF(p, () => window.__golf); await noRender(p.page, true);
-    await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await p.page.click('#onlineBtn'); await p.page.waitForSelector('#onlRejoin');
+    await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(p.page, '#onlineBtn'); await p.page.waitForSelector('#onlRejoin');
     const lbl = await p.page.textContent('#onlRejoin'); ok(`reload: after reloading the ${label} the title offers "${lbl}"`, lbl.includes(before.code), lbl);
     await p.page.click('#onlRejoin'); await waitF(p, () => G.online && G.state !== 'title' && G.state !== 'idle');
     const after = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], bx: [Math.round(G.ball.x * 100) / 100, Math.round(G.ball.z * 100) / 100], state: G.state, e: ONL.M.e }));

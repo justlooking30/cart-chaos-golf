@@ -96,9 +96,9 @@ const progHcText = h => (h.value > 0 ? '' : h.value < 0 ? '+' : '') + Math.abs(h
 
 /* ---------------- Bests ---------------- */
 const progCourseKey = () => G.course === 'parkland' ? 'parkland' : 'coast';
-const progLenName = len => ({ front9: 'Front 9', back9: 'Back 9', full18: 'Full 18', front3: 'Front 3', coast3: 'Cliffside first 3' })[len] || len; // bests are keyed by the title's round length (G.len), never by how many scores a round happened to have
+const progLenName = len => ({ front9: 'Front 9', back9: 'Back 9', full18: 'Full 18', front3: '3 holes', coast3: '3 holes (Cliffside)' })[len] || len; // bests are keyed by the title's round length (G.len), never by how many scores a round happened to have
 const progBestKey = (len, diff) => `${len}|${diff}`;
-const progLenKey = () => NEW_LENS[G.len] ? G.len : G.len === 'full9' ? (G.course === 'coast' ? 'back9' : 'front9') : (G.course === 'coast' ? 'coast3' : 'front3'); // the round's key in PROG.bests
+const progLenKey = () => NEW_LENS[G.len] ? G.len : G.len === 'full9' ? (G.course === 'coast' ? 'back9' : 'front9') : 'front9'; // the round's key in PROG.bests
 const progCourseName = c => c === 'parkland' ? 'Parkland' : 'Cliffside';
 const PROG_LEN_ORDER = ['front3', 'coast3', 'front9', 'back9', 'full18'];
 function progBestFor(diff) { // every round with a record at this difficulty, shortest first
@@ -164,7 +164,7 @@ function progCardNote(hole, round) { // a short block on the scorecard, above th
   if (round && round.isNew) lines.push(`<b class="progNew">🏅 New best!</b> ${progLenName(progLenKey())}, ${G.diff === 'easy' ? 'Easy' : G.diff === 'pro' ? 'Pro' : 'Normal'}: ${round.strokes} (${progRel(round.rel)})${round.prev ? `, was ${round.prev.s}` : ''}`);
   else if (round) { const b = PROG.bests[round.key]; if (b) lines.push(`Your best here: ${b.s} (${progRel(b.r)})`); }
   if (hole && hole.holeBest) lines.push(`<b class="progNew">⭐ Hole best!</b> ${hole.holeBest.s} strokes, was ${hole.holeBest.prev}`);
-  if (round) { const h = progHandicap(); if (h) lines.push(`Handicap <b>${progHcText(h)}</b> · ${progLevel(h)}`); }
+  if (round && !famOn()) { const h = progHandicap(); if (h) lines.push(`Handicap <b>${progHcText(h)}</b> · ${progLevel(h)}`); }
   for (const g of progNewly) lines.push(`${g.icon} <b>Goal:</b> ${g.name} · unlocked ${g.unlock}`); progNewly = [];
   if (!lines.length) return;
   const d = document.createElement('div'); d.className = 'progCard'; d.innerHTML = lines.map(l => `<div>${l}</div>`).join(''); btn.parentNode.insertBefore(d, btn);
@@ -209,8 +209,8 @@ function progStreak(today) { // consecutive UTC days with a Daily Challenge; the
 function progTitleRefresh() {
   try {
     const b = document.getElementById('progLine'); if (b) {
-      const h = progHandicap(), goals = progGoalsNow(), n = goals.filter(g => progHas(g.id)).length;
-      b.textContent = (h ? `⛳ Handicap ${progHcText(h)} · ` : '⛳ ') + `Goals ${n}/${goals.length} · Stats ▸`;
+      const goals = progGoalsNow(), n = goals.filter(g => progHas(g.id)).length; // (the title keeps just the Stats icon; the handicap and the goals count are on the sheet)
+      b.title = `Your stats and goals (${n}/${goals.length}) ${famOn() ? '' : 'and handicap'}`.trim();
     }
     const p = document.getElementById('progBests'); if (p) {
       const rows = progBestFor(G.diff), dn = G.diff === 'easy' ? 'Easy' : G.diff === 'pro' ? 'Pro' : 'Normal';
@@ -232,7 +232,7 @@ function progRows(pairs) { const t = progEl('div', 'progRows'); for (const [k, v
 function progStatsPane() {
   const S = PROG.stats, pane = progEl('div', 'progPane'), st = progStreak(), snack = famOn();
   const avg = S.relRounds ? (S.relSum / S.relRounds) : null, h = progHandicap();
-  const rows = [['Handicap', h ? `${progHcText(h)} · ${progLevel(h)}${h.rounds < 3 ? ' (early days)' : ''}` : 'Finish a round to get one'], ['Rounds played / finished', `${S.started} / ${S.finished}`], ['Average score to par', avg == null ? '–' : progRel(Math.round(avg * 10) / 10) + ' per round'],
+  const rows = [...(famOn() ? [] : [['Handicap', h ? `${progHcText(h)} · ${progLevel(h)}${h.rounds < 3 ? ' (early days)' : ''}` : 'Finish a round to get one']]), ['Rounds played / finished', `${S.started} / ${S.finished}`], ['Average score to par', avg == null ? '–' : progRel(Math.round(avg * 10) / 10) + ' per round'],
     ['Holes played', S.holes], ['Birdies', S.birdies], ['Eagles', S.eagles], ['Holes in one', S.aces], ['Longest drive', S.longDrive ? Math.round(S.longDrive) + ' yds' : '–'], ['Longest putt holed', S.longPutt ? Math.round(S.longPutt) + ' ft' : '–'],
     ['Fairways hit', S.fwAtt ? `${S.fwHit} of ${S.fwAtt}` : '–'], ['Greens in regulation', S.girAtt ? `${S.girHit} of ${S.girAtt}` : '–'], ['Holed from off the green', S.holeouts], ['Balls in the water', S.water]];
   if (!snack || S.chased || S.runover || S.stolen) rows.push(['Chased by Daisy', S.chased], ['Escaped', S.escaped], ['Run over', S.runover], ['Carts stolen', S.stolen]);
@@ -268,7 +268,7 @@ function progRender() {
   const sheet = document.getElementById('progSheet'); if (!sheet) return; const panel = sheet.querySelector('.panel'); panel.textContent = '';
   const goals = progGoalsNow(), n = goals.filter(g => progHas(g.id)).length, h = progHandicap();
   panel.append(progEl('h2', null, '📊 Stats & goals'));
-  panel.append(progEl('p', 'sub progSum', (h ? `Handicap ${progHcText(h)} · ${progLevel(h)} · ` : '') + `Goals ${n}/${goals.length}`));
+  panel.append(progEl('p', 'sub progSum', (h && !famOn() ? `Handicap ${progHcText(h)} · ${progLevel(h)} · ` : '') + `Goals ${n}/${goals.length}`));
   const tabs = progEl('div', 'progTabs'); tabs.setAttribute('role', 'tablist');
   for (const [k, l] of [['goals', 'Goals'], ['stats', 'Stats'], ['bests', 'Bests'], ['extras', 'Extras']]) { const b = progEl('button', progTab === k ? 'on' : '', l); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', progTab === k); b.onclick = () => { progTab = k; progRender(); }; tabs.append(b); }
   panel.append(tabs);

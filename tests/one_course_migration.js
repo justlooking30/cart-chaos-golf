@@ -1,7 +1,7 @@
 // One 18-hole course (#201): nothing saved by the two-course game may be lost. Seeds old-format saves, loads the game and checks them.
 //   node tests/one_course_migration.js     (headless Chromium, software GL; a few minutes)
 // Covered: best scores (course|len|level -> len|level, the better kept when both exist), per-hole bests, stats, goals, cosmetics, a saved round in progress
-// (old Cliffside Full 9 -> Back 9 at the same hole, Front 3 on Cliffside -> the hidden coast3, Parkland Full 9 -> Front 9), the remembered round (ccg-len), online settings from an older game (read, and sent
+// (old Cliffside Full 9 -> Back 9 at the same hole, Front 3 on Cliffside -> Back 9 at the same hole, Front 3 on Parkland and Parkland Full 9 -> Front 9; an older game's online 3-hole match is not a round here), the remembered round (ccg-len), online settings from an older game (read, and sent
 // back out in a form an older game still reads, except Full 18, which has no old form), the title (no Course chip, four round buttons) and the 18-hole scorecard (Out, In, Total).
 const { launch, reloadKeepStorage } = require('./lib');
 let fails = 0; const ok = (c, m, info) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c || info === undefined ? '' : ' ' + JSON.stringify(info))); if (!c) fails++; };
@@ -48,7 +48,7 @@ const OLD_ROUND = (len, course, hole, scores) => ({ v: 1, len, course, hole, str
   ok(!bad().length, 'no errors while migrating progression', bad());
 
   // 2. a saved round in progress: the same hole, in the one course
-  const cases = [['full9', 'coast', 2, [5, 4], 'back9', 'Long Shore', 12], ['front3', 'coast', 1, [5], 'coast3', 'The Leap', 11], ['full9', 'parkland', 4, [4, 3, 5, 4], 'front9', null, 5], ['front3', 'parkland', 2, [4, 4], 'front3', null, 3]];
+  const cases = [['full9', 'coast', 2, [5, 4], 'back9', 'Long Shore', 12], ['front3', 'coast', 1, [5], 'back9', 'The Leap', 11], ['full9', 'parkland', 4, [4, 3, 5, 4], 'front9', null, 5], ['front3', 'parkland', 2, [4, 4], 'front9', null, 3]];
   for (const [len, course, hole, scores, want, name, no] of cases) {
     page = await seed(page0, { 'ccg-round': OLD_ROUND(len, course, hole, scores) });
     const o = await page.evaluate(() => { const b = document.getElementById('resumeBtn'); return { hidden: b.hidden, text: b.textContent }; });
@@ -65,8 +65,8 @@ const OLD_ROUND = (len, course, hole, scores) => ({ v: 1, len, course, hole, str
     page = await seed(page0, stored ? { 'ccg-len': stored } : {}); const t = await page.evaluate(() => ({ len: G.len, on: [...document.querySelectorAll('.lenBtn.on')].map(b => b.dataset.len) }));
     ok(t.len === want && t.on.join() === want, `a remembered "${stored}" starts the title on ${want}`, t);
   }
-  const ti = await page.evaluate(() => ({ chips: document.querySelectorAll('.courseBtn').length, btns: [...document.querySelectorAll('.lenBtn')].map(b => b.textContent), sum: document.getElementById('optSummary').textContent, start: document.getElementById('startBtn').firstChild.textContent.trim() }));
-  ok(ti.chips === 0 && ti.btns.join() === 'Quick,Front 9,Back 9,Full 18' && /^Easy/.test(ti.sum) && ti.start === 'Play: Front 9', 'the title has no Course chip; the Round chip offers Front 9, Back 9 and Full 18', ti);
+  const ti = await page.evaluate(() => ({ chips: document.querySelectorAll('.courseBtn').length, btns: [...document.querySelectorAll('.lenBtn')].map(b => b.textContent), hidden: document.getElementById('tOptions').hidden, start: document.querySelector('#startBtn .pMode').textContent.trim() }));
+  ok(ti.chips === 0 && ti.btns.join() === 'Quick,Front 9,Back 9,Full 18' && ti.hidden && ti.start === 'Front 9 · Easy', 'the title has no Course chip; Round options (folded away) offers Quick, Front 9, Back 9 and Full 18, and Play shows Front 9 · Easy', ti);
   const lens = await page.evaluate(() => { const o = {}; for (const l of ['front9', 'back9', 'full18']) { setLen(l); const h = curHoles(); o[l] = [h.length, h[0].name, h[h.length - 1].name, G.course, $('startBtn').textContent.trim()]; } return o; });
   ok(lens.front9[0] === 9 && lens.front9[1] === 'The Welcome Mat' && lens.front9[2] === 'Bogey Falls' && lens.back9[0] === 9 && lens.back9[1] === "Gull's Rest" && lens.back9[2] === 'Cormorant Bay' && lens.full18[0] === 18 && lens.full18[1] === 'The Welcome Mat' && lens.full18[2] === 'Cormorant Bay', 'Front 9 is Parkland\'s nine, Back 9 the coastal nine, Full 18 both', lens);
 
@@ -92,7 +92,7 @@ const OLD_ROUND = (len, course, hole, scores) => ({ v: 1, len, course, hole, str
     w1: onlWireSet({ len: 'front9', diff: 'easy' }), w2: onlWireSet({ len: 'back9', diff: 'pro' }), w3: onlWireSet({ len: 'full18', diff: 'normal' }),
     holes: ['quick', 'front9', 'back9', 'full18'].map(l => onlHolesOf({ len: l, diff: 'easy' }).length), first: ['front9', 'back9'].map(l => onlHolesOf({ len: l })[0].name), pv: ONL_PV }));
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  ok(eq(on.old1, { len: 'back9', diff: 'easy' }) && eq(on.old2, { len: 'front3', diff: 'normal' }) && eq(on.old3, { len: 'coast3', diff: 'pro' }) && eq(on.old4, { len: 'quickp', diff: 'easy' }) && eq(on.old5, { len: 'quick', diff: 'easy' }), 'online: the settings of an older game are read as the same holes of the one course', on);
+  ok(eq(on.old1, { len: 'back9', diff: 'easy' }) && eq(on.old2, null) && eq(on.old3, null) && eq(on.old4, { len: 'quickp', diff: 'easy' }) && eq(on.old5, { len: 'quick', diff: 'easy' }), 'online: the settings of an older game are read as the same holes of the one course', on);
   ok(eq(on.new1, { len: 'full18', diff: 'easy' }) && eq(on.new2, { len: 'back9', diff: 'easy' }) && on.bad.every(x => x === null), 'online: new settings are read, bad ones are refused (not a crash)', on);
   ok(on.w1.course === 'parkland' && on.w1.len === 'full9' && on.w1.len2 === 'front9' && on.w2.course === 'coast' && on.w2.len === 'full9' && on.w2.len2 === 'back9' && on.w3.len2 === 'full18' && on.w3.course === undefined && on.w3.len === undefined, 'online: Front 9 and Back 9 go out as Parkland / Cliffside Full 9 for an older game, Full 18 only in the new form', { w1: on.w1, w2: on.w2, w3: on.w3 });
   ok(on.q.join() === "Gull's Rest,The Welcome Mat" && on.w4.course === 'parkland' && on.w4.len === 'quick', 'online: Quick is still Cliffside\'s first hole, an older Parkland Quick is Parkland\'s (the same hole on both devices)', { q: on.q, w4: on.w4 });

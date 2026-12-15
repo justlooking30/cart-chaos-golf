@@ -430,12 +430,25 @@ table.sc.dense td:first-child { width: 42%; max-width: 0; overflow: hidden; text
 #card .panel:has(.cardScroll) #cardBtn { position: static; flex: none; margin-top: 8px; box-shadow: 0 4px 0 #b8860b; }
 
 /* the scorecard is solid enough that the message behind it never shows through; its Total row stays in view; a fade shows more rows below (#176) */
-#card .panel { background: #0f2619; }
+#card .panel { background: #0f2619; box-sizing: border-box; } /* (the max-height then includes the padding: the card never leaves the screen) */
 #card .cardScroll table.sc tr:last-child td { position: sticky; bottom: 0; background: #0f2619; box-shadow: 0 -1px 0 var(--line); }
 /* Full 18: Out, In and Total are all pinned at the bottom (fixed row height so they stack), the holes scroll above them */
-#card .cardScroll table.sc tr.foot td { position: sticky; bottom: 0; background: #0f2619; box-shadow: 0 -1px 0 var(--line); height: calc(28px * var(--ts, 1)); box-sizing: border-box; padding-top: 0; padding-bottom: 0; line-height: 1.1; white-space: nowrap; }
+#card .cardScroll table.sc { border-collapse: separate; border-spacing: 0; }
+#card .cardScroll table.sc tr.foot td { position: sticky; z-index: 1; bottom: 0; background: #0f2619; box-shadow: 0 -1px 0 var(--line), 0 1px 0 #0f2619; /* (the second shadow closes the half-pixel the collapsed border leaves, so no hole row shows through between the pinned rows) */ height: calc(28px * var(--ts, 1)); box-sizing: border-box; padding-top: 0; padding-bottom: 0; line-height: 1.1; white-space: nowrap; }
 #card .cardScroll table.sc tr.foot.f1 td { bottom: calc(28px * var(--ts, 1)); }
 #card .cardScroll table.sc tr.foot.f2 td { bottom: calc(56px * var(--ts, 1)); }
+/* short landscape screens (a phone on its side, 640x360): the scorecard takes the right half and the result, goals and button the left, so many hole rows show above the pinned Out, In and Total */
+@media (orientation: landscape) and (max-height: 520px) {
+  #card .panel:has(.cardScroll):not(:has(#cardLeave)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto auto 1fr auto; column-gap: 14px; align-content: stretch; padding: 10px 14px; }
+  #card .panel:has(.cardScroll):not(:has(#cardLeave)) > * { grid-column: 1; min-width: 0; }
+  #card .panel:has(.cardScroll):not(:has(#cardLeave)) > h2 { grid-row: 1; margin: 0 0 4px; font-size: calc(24px * var(--ts, 1)); }
+  #card .panel:has(.cardScroll):not(:has(#cardLeave)) > .cardScroll { grid-column: 2; grid-row: 1 / span 4; max-height: none; align-self: stretch; }
+  #card .panel:has(.cardScroll):not(:has(#cardLeave)) > #cardBtn { grid-row: 4; align-self: end; margin-top: 6px; }
+  #card .cardScroll table.sc tr.foot td { height: calc(24px * var(--ts, 1)); }
+  #card .cardScroll table.sc tr.foot.f1 td { bottom: calc(24px * var(--ts, 1)); }
+  #card .cardScroll table.sc tr.foot.f2 td { bottom: calc(48px * var(--ts, 1)); }
+  #card .cardScroll table.sc.dense td, #card .cardScroll table.sc.dense th { padding-top: 2px; padding-bottom: 2px; }
+}
 #card .cardScroll { background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,0)) 0 0 / 100% 8px no-repeat scroll, linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.45)) 0 100% / 100% 12px no-repeat scroll; }
 @media (orientation: landscape) and (max-height: 520px) { /* online final card: Rematch and Leave side by side, so the table gets the height */
   #card .panel:has(#cardLeave) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; gap: 0 10px; align-content: start; }

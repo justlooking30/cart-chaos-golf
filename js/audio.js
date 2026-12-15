@@ -11,7 +11,7 @@ setAudioVol('music', audioVol.music, false); setAudioVol('fx', audioVol.fx, fals
 document.addEventListener('pointerdown', e => { if (AC && !muted && e.target.closest && e.target.closest('.sheet button, .overlay button, #title button, .panel button') && !e.target.closest('.volBtn')) sfx.tap(); }, true);
 let voice = null, voices = [];
 /* Daisy's recorded voices: one script per voice holds every line as an MP3 clip, keyed by voiceKey(spoken text). */
-let daisyVoice = 'heart'; try { const v = localStorage.getItem('ccg-daisy-voice'); if (v && /^[a-z0-9]{1,16}$/.test(v)) daisyVoice = v; } catch (e) {} // (saved value is a file name part: letters and digits only)
+let daisyVoice = 'heart'; try { const v = localStorage.getItem('ccg-daisy-voice'); if (v && /^[a-z0-9]{1,16}$/.test(v) && v !== 'browser') daisyVoice = v; } catch (e) {} // (the Browser choice is gone from the picker: an old saved one becomes Heart; the device's own voice is only the silent fallback when her recordings cannot load) // (saved value is a file name part: letters and digits only)
 function voiceKey(t) { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
 const voicePacks = {};
 function loadVoicePack(id, done) {
@@ -64,7 +64,6 @@ function setDaisyVoice(id, test) {
   if (id !== daisyVoice && window.DAISY_CLIPS && window.DAISY_CLIPS[daisyVoice]) { delete window.DAISY_CLIPS[daisyVoice]; voicePacks[daisyVoice] = null; } // free the pack we are leaving (a few MB); it reloads if picked again
   daisyVoice = id; try { localStorage.setItem('ccg-daisy-voice', id); } catch (e) {}
   document.querySelectorAll('.vbtn').forEach(b => { b.classList.toggle('on', b.dataset.v === id); b.setAttribute('aria-checked', b.dataset.v === id); });
-  const row = document.getElementById('browserVoiceRow'); if (row) row.hidden = id !== 'browser';
   if (test || LOAD.ready) loadVoicePack(id, test ? () => { voiceOn = true; speak(pick(LINES.good)); } : null); // at start-up the pack waits for the models (LOAD.models)
 }
 // Rank the browser's voices: neural "Natural" voices (Edge), Google and Apple premium/enhanced voices first
@@ -83,7 +82,7 @@ function pickVoice() {
   voices = speechSynthesis.getVoices().filter(v => voiceScore(v) > -100).sort((a, b) => voiceScore(b) - voiceScore(a));
   let saved = null; try { saved = localStorage.getItem('ccg-voice'); } catch (e) {}
   voice = voices.find(v => v.name === saved) || voices[0] || null;
-  const sel = $('voiceSel'); if (!sel) return; sel.textContent = '';
+  const sel = $('voiceSel'); if (!sel) return; sel.textContent = ''; // (no picker any more; kept if a page has one)
   if (!voices.length) { const o = document.createElement('option'); o.textContent = 'No voices available'; sel.appendChild(o); sel.disabled = true; return; }
   sel.disabled = false;
   voices.forEach(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/^Microsoft /, '').replace(/ - English.*$/, '') + (voiceScore(v) >= 100 ? ' ★' : ''); if (voice && v.name === voice.name) o.selected = true; sel.appendChild(o); });
@@ -114,22 +113,22 @@ function speak(text, mood = 'happy', force = false) {
   });
 }
 /* One course of 18 holes (#201): holes 1-9 are Parkland's data (HOLES), holes 10-18 the coastal data (COAST_HOLES). G.len is the round: 'front9', 'back9' or 'full18' (the title's Round
-   chip, saved as ccg-len), 'quick' (the Warm-Up hole), and two legacy lengths kept for old saves and tests: 'front3' (the first three holes) and 'full9' (nine holes of the course G.course names,
+   chip, saved as ccg-len), 'quick' (the Warm-Up hole), and one legacy length kept for old saves and tests: 'full9' (nine holes of the course G.course names,
    which the clubhouse simulator and old saves set). roundOff() is where the round starts in the 18; courseNow() is the hole's style ('parkland' or 'coast'), which the terrain, flag colours, wind
    seeds and progress keys use: derived from the hole being played, unless the legacy lengths (or 'secret') set G.course by hand. */
-const ROUND_LENS = { quick: 1, quickp: 1, front3: 3, coast3: 3, front9: 9, back9: 9, full18: 18, full9: 9 }; // (quick: the first Cliffside hole, quickp: the first Parkland hole, as an older game's online Quick match had them)
-const NEW_LENS = { front3: 1, coast3: 1, front9: 1, back9: 1, full18: 1 }; // rounds whose holes (and style) follow from the length alone
-const ROUND_NAMES = { quick: 'Quick', front3: 'Front 3', coast3: 'Cliffside 3', front9: 'Front 9', back9: 'Back 9', full18: 'Full 18', full9: 'Full 9' };
+const ROUND_LENS = { quick: 1, quickp: 1, front9: 9, back9: 9, full18: 18, full9: 9 }; // (quick: the first Cliffside hole, quickp: the first Parkland hole, as an older game's online Quick match had them)
+const NEW_LENS = { front9: 1, back9: 1, full18: 1 }; // rounds whose holes (and style) follow from the length alone
+const ROUND_NAMES = { quick: 'Quick', front9: 'Front 9', back9: 'Back 9', full18: 'Full 18', full9: 'Full 9' };
 const TITLE_LENS = { quick: 1, front9: 1, back9: 1, full18: 1 }; // what the title's Round chip offers
 const roundCount = (len = G.len) => ROUND_LENS[len] || 9;
 const allHoles = () => HOLES.concat(COAST_HOLES);
-const roundOff = (len = G.len) => len === 'back9' || len === 'coast3' ? HOLES.length : 0;
+const roundOff = (len = G.len) => len === 'back9' ? HOLES.length : 0;
 const holeNo = (i = G.hole) => G.quick ? 1 : roundOff() + i + 1; // the hole's number in the 18 (a Back 9 starts at hole 10)
 const styleOf = abs => abs < HOLES.length ? 'parkland' : 'coast';
-function lenFromOld(len, course) { // an old save's length and course -> a round of the one course. Old Cliffside rounds keep their holes: Full 9 becomes Back 9 and Front 3 becomes the hidden coast3
+function lenFromOld(len, course) { // an old save's length and course -> a round of the one course. Old Cliffside rounds keep their holes: Full 9 and Front 3 become Back 9, Parkland's become Front 9
   if (len === 'quick') return course === 'parkland' ? 'quickp' : 'quick';
   if (len === 'full9') return course === 'coast' ? 'back9' : 'front9';
-  if (len === 'front3') return course === 'coast' ? 'coast3' : 'front3';
+  if (len === 'front3') return course === 'coast' ? 'back9' : 'front9'; // (there is no 3-hole round any more: an old Front 3 becomes the nine it was the start of, at the same hole)
   return ROUND_LENS[len] ? len : 'front9';
 }
 const QUICK_FIRST = { quick: () => COAST_HOLES[0], quickp: () => HOLES[0] };

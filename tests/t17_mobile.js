@@ -1,11 +1,11 @@
 // claude/mobile-controls checks. DEVICE=<playwright device name> (or 'desktop'), FLOWS=title,aim,chase,drive,card,range,dmg,help,eject,desktop
-const { launch, shot } = require('./lib');
+const { launch, shot } = require('./lib'); const { clickMore } = require('./lib');
 (async () => {
   const dn = process.env.DEVICE || 'iPhone 14', flows = (process.env.FLOWS || 'title').split(','), desktop = dn === 'desktop', tag = dn.replace(/\W+/g, '') + (process.env.LAND === '1' ? '_land' : '');
   const { browser, page, log } = await launch(desktop ? {} : { deviceName: dn }), R = { device: dn, checks: {} }, ok = (k, v, info) => { R.checks[k] = { pass: !!v, info }; };
   const sh = n => shot(page, `20_${tag}_${n}`);
   const info = id => page.evaluate(sel => { const e = document.querySelector(sel); if (!e) return { exists: false }; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); const vis = !e.closest('.hidden') && cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > .05 && r.width > 0 && r.height > 0; const cx = r.x + r.width / 2, cy = r.y + r.height / 2, top = document.elementFromPoint(Math.min(Math.max(cx, 0), innerWidth - 1), Math.min(Math.max(cy, 0), innerHeight - 1)); return { exists: true, vis, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), cx, cy, inView: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, tappable: !!top && (e === top || e.contains(top) || top.contains(e)), cls: e.className }; }, id);
-  const tap = async sel => { const i = await info(sel); if (!i.exists || !i.vis) return { ok: false, i }; await page.touchscreen.tap(i.cx, i.cy); return { ok: true, i }; };
+  const tap = async sel => { if (/^#(driveBtn|rangeBtn|dailyBtn|onlineBtn|ttBtn)$/.test(sel)) await require('./lib').openMore(page); const i = await info(sel); if (!i.exists || !i.vis) return { ok: false, i }; await page.touchscreen.tap(i.cx, i.cy); return { ok: true, i }; };
   const cdp = desktop ? null : await page.context().newCDPSession(page);
   const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(p => ({ x: p.x, y: p.y, id: p.id })) });
   if (process.env.LAND === '1' && !desktop) { const v0 = page.viewportSize(); await page.setViewportSize({ width: Math.max(v0.width, v0.height), height: Math.min(v0.width, v0.height) }); await page.waitForTimeout(500); }
@@ -19,10 +19,10 @@ const { launch, shot } = require('./lib');
       if (flow === 'title') {
         await fresh(); await sh('title');
         const doc = await page.evaluate(() => ({ sh: document.scrollingElement.scrollHeight, ih: innerHeight, sw: document.scrollingElement.scrollWidth, iw: innerWidth, course: G.course, courseOn: [...document.querySelectorAll('.courseBtn.on')].map(b => b.dataset.course) }));
-        const tm = await info('#title .tmain'), btns = {}; for (const b of ['#startBtn', '#driveBtn', '#rangeBtn', '[data-open=helpSheet]', '[data-open=settingsSheet]']) btns[b] = await info(b);
+        const tm = await info('#title .tmain'), btns = {}; for (const b of ['#startBtn', '#moreBtn', '#optBtn', '[data-open=helpSheet]', '[data-open=settingsSheet]']) btns[b] = await info(b);
         ok('title.fitsOneScreen', doc.sh <= doc.ih + 1 && doc.sw <= doc.iw + 1 && tm.inView, { doc, tmain: tm });
         ok('title.buttonsVisibleTappable', Object.values(btns).every(b => b.vis && b.inView && b.tappable), btns);
-        ok('title.cliffsideDefault', doc.course === 'coast' && doc.courseOn.length === 1 && doc.courseOn[0] === 'coast', doc);
+        ok('title.frontNineDefault', doc.course === 'parkland' && doc.courseOn.length === 0, doc); // (one course: no Course chip; the default round is Front 9, which starts on Parkland's first hole)
         if (!desktop) {
           await tap('[data-open=settingsSheet]'); await page.waitForTimeout(300); const ss = await info('#settingsSheet .panel'); await sh('settings');
           const sc = await page.evaluate(() => { const p = document.querySelector('#settingsSheet .panel'); return { sh: p.scrollHeight, ch: p.clientHeight }; });
@@ -124,7 +124,7 @@ const { launch, shot } = require('./lib');
         await page.waitForTimeout(500); await sh('aim');
         ok('desktop.keyboardAimAndSwing', !touchShown.vis && y1 !== y0 && ph[0].phase === 1 && ph[1].phase === 2 && /Space|←|swing/i.test(help), { y0, y1, club, ph, help, touchUiVisible: touchShown.vis, touchBody: doc.touchBody });
         // mouse: click the canvas to swing in the range
-        await fresh(); await page.click('#rangeBtn'); await page.waitForFunction(() => G.state === 'aim' && G.range, null, { timeout: 120000 }); await page.waitForTimeout(800); await page.mouse.click(640, 300); await page.waitForTimeout(500); const m = await page.evaluate(() => G.meter.phase);
+        await fresh(); await clickMore(page, '#rangeBtn'); await page.waitForFunction(() => G.state === 'aim' && G.range, null, { timeout: 120000 }); await page.waitForTimeout(800); await page.mouse.click(640, 300); await page.waitForTimeout(500); const m = await page.evaluate(() => G.meter.phase);
         ok('desktop.mouseClickSwingStarts', m === 1, { phase: m });
       }
     } catch (e) { ok(flow + '.EXCEPTION', false, String(e).slice(0, 300)); }

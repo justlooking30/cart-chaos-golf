@@ -10,7 +10,7 @@ Open `audiotest.html` (from disk or the same server as the game), press any key 
 
 ## Volume and mute
 
-Settings has **Music** and **Effects** (Off / Low / High, saved as `ccg-vol-music` and `ccg-vol-fx`; defaults Low and High). Effects also scales the ambience beds and the engine. **M** (or the Sound switch) silences everything. Daisy's voice has its own switch (V). Family and Classic use the same audio.
+Settings has **Music** and **Effects** (Off / Low / High, saved as `ccg-vol-music` and `ccg-vol-fx`; defaults Low and High). Effects also scales the ambience beds and the engine. **M** (or the Sound switch) silences everything. Daisy's voice has its own switch (V). Family and Full chaos use the same audio.
 
 Mix, in `synth.js`: `MUSIC_BASE` (.26) and `AMB_BASE` (.5) set how loud music and ambience are against effects; `VOL_STEPS` sets what Low and High mean ([0, .5, 1]); `master` (.5) sits under a gentle compressor. While a voice line plays, music is ducked to 28 % and ambience to half, then eases back (`audioTick`).
 

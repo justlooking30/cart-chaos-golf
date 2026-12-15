@@ -43,7 +43,7 @@ function roundClear() { try { localStorage.removeItem(ROUND_KEY); } catch (e) {}
 function roundLoad() { // a saved round that is still valid, else null
   try {
     const o = JSON.parse(localStorage.getItem(ROUND_KEY) || 'null'); if (!o || o.v !== 1) return null;
-    if (!ROUND_LENS[o.len] || o.len === 'quick' || (o.course != null && o.course !== 'coast' && o.course !== 'parkland')) return null; // (an old save has a course and a length: it becomes a round of the one course, see lenFromOld)
+    if (!(ROUND_LENS[o.len] || o.len === 'front3') || o.len === 'quick' || (o.course != null && o.course !== 'coast' && o.course !== 'parkland')) return null; // (an old save has a course and a length: it becomes a round of the one course, see lenFromOld)
     o.len = lenFromOld(o.len, o.course); const hs = allHoles().slice(roundOff(o.len), roundOff(o.len) + roundCount(o.len));
     if (!hs.length || !Number.isInteger(o.hole) || o.hole < 0 || o.hole >= Math.min(hs.length, roundCount(o.len)) || !Array.isArray(o.scores) || !Object.prototype.hasOwnProperty.call(DIFFS, o.diff)) return null;
     if (!Number.isInteger(o.strokes) || o.strokes < 0 || o.scores.some(s => s != null && !Number.isFinite(s))) return null;
@@ -88,8 +88,7 @@ function resumeRound() {
 $('resumeBtn').onclick = resumeRound; $('resumeDiscard').onclick = discardRound; syncResume();
 
 /* ---------------- Round on the title screen: Quick (the Warm-Up hole), Front 9, Back 9 or Full 18 of the one course; remembered (ccg-len) ---------------- */
-/* The big title button follows the player's last choice ("Play: Full 18 · vs Paul"); Quick round stays one tap away under it.
-   Until the player has made a choice (no saved round) the big button is still the simple Quick round (#177). */
+/* One big Play button, which remembers and shows what it will start ("Front 9 · Easy", "Full 18 · Normal · vs Paul"); the choices live under Round options. */
 const pickedBefore = () => { try { return !!localStorage.getItem('ccg-len'); } catch (e) { return false; } };
 /* time hints ("about 10 min") for the round buttons, from the number of holes: about 2 min for the one short hole, about 2.8 min a hole after that, in steps of 5.
    Every element with class timeHint and a data-len gets its text here, wherever the title layout puts it. */
@@ -100,14 +99,13 @@ function syncTimeHints() { // the hint is the button's data-hint (drawn by CSS, 
 function syncLen() {
   syncTimeHints();
   document.querySelectorAll('.lenBtn').forEach(b => { const on = b.dataset.len === G.len; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
-  const n = G.len === 'quick' ? 1 : roundCount(), len = ROUND_NAMES[G.len] || 'Front 9', lvl = { easy: 'Easy', normal: 'Normal', pro: 'Pro' }[G.diff] || 'Easy'; // (DIFFS is defined later, in range.js)
+  const len = G.len === 'quick' ? 'Quick round' : (ROUND_NAMES[G.len] || 'Front 9'), lvl = { easy: 'Easy', normal: 'Normal', pro: 'Pro' }[G.diff] || 'Easy'; // (DIFFS is defined later, in range.js)
   const s = $('startBtn');
-  if (s) {
-    s.firstChild.textContent = `Play: ${len}${G.vsPaul ? ' · vs Paul' : ''}`;
-    const sm = s.querySelector('small'); if (sm) sm.textContent = `${n} hole${n === 1 ? '' : 's'} · ${lvl} level`;
-    s.hidden = G.len === 'quick'; // the big Quick round button already is this choice
+  if (s) { // (Quick plays solo on Easy whatever is chosen, so it says so)
+    const line = G.len === 'quick' ? 'Quick round · 1 hole · about 2 minutes' : `${len} · ${lvl}${G.vsPaul ? ' · vs Paul' : ''}`;
+    const sm = s.querySelector('.pMode'); if (sm) sm.textContent = line;
+    s.setAttribute('aria-label', 'Play: ' + line);
   }
-  const m = document.querySelector('#title .tmain'); if (m) m.dataset.primary = G.len !== 'quick' && pickedBefore() ? 'play' : 'quick';
 }
 function titleScene() { // the title backdrop: the first hole of the chosen round (Parkland's first for Front 9 and Full 18, Cliffside's first for Back 9)
   loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
@@ -122,7 +120,6 @@ document.querySelectorAll('.lenBtn').forEach(b => b.onclick = () => setLen(b.dat
 /* ---------------- Quick round: one easy hole, solo, for new players ---------------- */
 const QUICK_KEY = 'ccg-quick-done';
 function quickDoneBefore() { try { return !!localStorage.getItem(QUICK_KEY); } catch (e) { return false; } }
-function syncQuickBadge() { $('quickBadge').hidden = quickDoneBefore(); }
 function quickRestore() { // (G.len is the title's choice and is never changed by a quick round)
   // the quick round borrows the level and partner; give the player's own choices back
   if (G.quickPrev) { G.diff = G.quickPrev.diff; G.vsPaul = G.quickPrev.vsPaul; G.quickPrev = null; }
@@ -147,7 +144,7 @@ function backToTitle() {
   G.state = 'title'; cart.group.visible = false; cart.active = false; cart.v = 0; seatGirl(); bubble.until = 0;
   $('hud').classList.add('hidden'); $('title').classList.remove('hidden'); $('chaseHud').classList.add('hidden'); $('stealPrompt').classList.add('hidden'); touchMode('none');
   G.course = null; loadHole(0); G.ballHidden = false; G.strokes = 0; G.ball.set(0, heightAt(0, 0) + BALL_R, 0); grass.count = CLUMPS; scatterGrass(new V3(1e5, 0, 1e5));
-  syncQuickBadge(); syncResume();
+  syncResume();
 }
 function quickDone() {
   const h = curHoles()[G.hole], sc = G.scores[G.hole], rel = sc - h.par;
@@ -164,7 +161,7 @@ function quickDone() {
   $('cardBtn').onclick = () => { $('card').classList.add('hidden'); quickRestore(); startGame(true); };
   $('cardTitle').onclick = backToTitle;
 }
-$('quickBtn').onclick = startQuick; $('premiseGo').onclick = quickBegin; syncQuickBadge();
+$('premiseGo').onclick = quickBegin;
 
 /* ---------------- Input ---------------- */
 function syncMute() { const b = $('muteBtn'); b.textContent = muted ? 'Off' : 'On'; b.classList.toggle('on', !muted); b.setAttribute('aria-checked', !muted); }
@@ -234,7 +231,7 @@ addEventListener('pointerup', e => {
   if (drag && e.pointerId === drag.id) drag = null;
 });
 $('helpPrompt').onclick = () => helpUpPress('Tap'); $('helpSkip').onclick = () => helpUpPress('Escape');
-$('startBtn').onclick = () => startGame(); syncLen();
+$('startBtn').onclick = () => { if (G.len === 'quick') startQuick(); else startGame(); }; syncLen();
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSheet(b.dataset.open));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
 document.querySelectorAll('#title .sheet').forEach(s => s.addEventListener('pointerdown', e => { if (e.target === s) closeSheets(); }));
@@ -243,7 +240,6 @@ $('driveBtn').onclick = startDrive; $('rangeBtn').onclick = () => startRange(); 
 $('drinkBtn').onclick = () => openDrinks(); $('drinkCancel').onclick = () => cancelDrinks();
 $('cigYes').onclick = () => answerCigar(true); $('cigNo').onclick = () => answerCigar(false);
 $('dMenu').onclick = exitDrive; $('dCam').onclick = () => { DRV.camMode = DRV.camMode === 'chase' ? 'seat' : 'chase'; };
-$('voiceSel').addEventListener('change', e => { voice = voices.find(v => v.name === e.target.value) || voice; try { localStorage.setItem('ccg-voice', voice.name); } catch (err) {} speak(pick(LINES.good)); });
 $('voiceTest').onclick = () => setDaisyVoice(daisyVoice, true);
 document.querySelectorAll('.vbtn').forEach(b => b.onclick = () => setDaisyVoice(b.dataset.v, true));
 setDaisyVoice(daisyVoice, false);
@@ -256,7 +252,6 @@ document.querySelectorAll('.rmBtn').forEach(b => { // Reduce motion: Auto follow
   b.onclick = () => { try { if (b.dataset.rm === 'auto') localStorage.removeItem('ccg-motion'); else localStorage.setItem('ccg-motion', b.dataset.rm); } catch (e) {} sync(); };
   sync();
 });
-addEventListener('keydown', e => { if (e.target && e.target.id === 'voiceSel') e.stopPropagation(); }, true);
 
 // touch controls
 const isTouch = matchMedia('(pointer: coarse)').matches;

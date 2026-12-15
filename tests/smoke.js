@@ -73,7 +73,7 @@ const CHECKS = {
   async titlePixel7({ page, log }) { return titleCheck(page, log); },
 };
 async function titleCheck(page, log) {
-  const r = await page.evaluate(() => { const fit = document.scrollingElement.scrollHeight <= innerHeight + 1 && document.scrollingElement.scrollWidth <= innerWidth + 1; const tap = id => { const e = document.querySelector(id), b = e.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!top && (e === top || e.contains(top)); }; return { fit, w: innerWidth, h: innerHeight, touch: matchMedia('(pointer: coarse)').matches, btns: ['#startBtn', '#driveBtn', '#rangeBtn'].map(tap) }; });
+  const r = await page.evaluate(() => { const fit = document.scrollingElement.scrollHeight <= innerHeight + 1 && document.scrollingElement.scrollWidth <= innerWidth + 1; const tap = id => { const e = document.querySelector(id), b = e.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!top && (e === top || e.contains(top)); }; return { fit, w: innerWidth, h: innerHeight, touch: matchMedia('(pointer: coarse)').matches, btns: ['#startBtn', '#moreBtn', '#optBtn'].map(tap) }; });
   return { pass: r.fit && r.touch && r.btns.every(Boolean) && !bad(log).length, info: { ...r, bad: bad(log) } };
 }
 const OPTS = { glb404: { blockRe: /\/models\/[^/]*\.glb(\.js)?$/ }, titleIphone14: { deviceName: 'iPhone 14' }, titlePixel7: { deviceName: 'Pixel 7' } };

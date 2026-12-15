@@ -8,7 +8,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const { browser, page, log } = await launch({ device: mode === 'iphone' ? 'iphone' : undefined });
   const touch = mode === 'iphone';
   // ---- #52: the HUD shows the same capped count as the scorecard
-  await page.evaluate(() => document.getElementById('quickBtn').click()); await page.waitForTimeout(300);
+  await page.evaluate(() => (setLen('quick'), document.getElementById('startBtn').click())); await page.waitForTimeout(300);
   await page.evaluate(() => { document.getElementById('premiseGo').click(); });
   await page.waitForFunction(() => G.state === 'aim');
   const r = await page.evaluate(async () => {

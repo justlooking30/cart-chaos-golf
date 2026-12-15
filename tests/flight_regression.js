@@ -1,3 +1,4 @@
+const { clickMore } = require('./lib');
 // Flight regression: fly the winged cart like a player does, at a phone-like frame rate, and make sure it never crashes by itself.
 //   node tests/flight_regression.js
 // Needs Playwright with Chromium. three.js is vendored under vendor/three, so nothing needs routing. THREE_DIR (an unpacked three@0.128.0 package) is an optional override.
@@ -31,7 +32,7 @@ async function session(browser, port, { phone, dt, heading = Math.PI, crashesOff
   if (crashesOff) await page.addInitScript(() => { try { localStorage.setItem('ccg-adult-crash', '0'); } catch (e) {} });
   await page.addInitScript(() => { try { if (!localStorage.getItem('ccg-mode')) localStorage.setItem('ccg-mode', 'chaos'); } catch (e) {} }); // #77: skip the first-launch mode choice, these tests run Full chaos
   await page.goto(`http://localhost:${port}/`); await page.waitForFunction(() => window.__golf);
-  await page.locator('#driveBtn').click(); await page.waitForFunction(() => G.state === 'drive');
+  await clickMore(page, '#driveBtn'); await page.waitForFunction(() => G.state === 'drive');
   await page.evaluate(([dt, heading]) => { // fixed frame time, manual frame pump, no drawing
     __golf.renderer.render = () => {}; window.__q = [];
     window.requestAnimationFrame = cb => { __q.push(cb); return 0; };

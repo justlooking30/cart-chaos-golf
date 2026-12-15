@@ -1,3 +1,4 @@
+const { clickMore } = require('./lib');
 // Sunny Hilltop Putting Gardens (issue #120, redesigned in #131, putt-putt holes in #148): fly down into the crater of the secret island's volcano and play 18 putt-putt holes.
 //   node tests/volcano_putting.test.js          (SHOTS=1 also writes screenshots to docs/shots/putting-gardens-v2/)
 // Checks: flying into the crater enters the course, the outer slope still blocks, every one of the 18 holes can be holed with scripted putts (real physics) within par + 3, the ball can never leave a hole's
@@ -20,7 +21,7 @@ async function session(browser, port, { phone, land, mode, dt = 1 / 20 }) {
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/GPU stall|WebGL|favicon/i.test(m.text())) errors.push(m.text()); });
   const reqs = []; page.on('request', r => { const u = r.url(); if (!u.startsWith(`http://localhost:${port}`) && !u.startsWith('data:') && !u.startsWith('blob:')) reqs.push(u); });
   await page.goto(`http://localhost:${port}/`); await page.waitForFunction(() => window.__golf); await page.waitForTimeout(1500);
-  await page.locator('#driveBtn').click(); await page.waitForFunction(() => G.state === 'drive');
+  await clickMore(page, '#driveBtn'); await page.waitForFunction(() => G.state === 'drive');
   await page.evaluate(dt => { window.__realRender = __golf.renderer.render.bind(__golf.renderer); __golf.renderer.render = () => {}; window.__q = []; window.requestAnimationFrame = cb => { __q.push(cb); return 0; }; clock.getDelta = function () { this.elapsedTime += dt; return dt; }; }, dt);
   const frames = s => page.evaluate(n => { for (let i = 0; i < n; i++) __q.splice(0).forEach(cb => cb()); }, Math.max(1, Math.round(s / dt)));
   const shot = async name => { if (!SHOTS) return; fs.mkdirSync(SHOT_DIR, { recursive: true }); await page.evaluate(() => { __golf.renderer.render = window.__realRender; __q.splice(0).forEach(cb => cb()); __q.splice(0).forEach(cb => cb()); });

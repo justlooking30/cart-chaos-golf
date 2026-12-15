@@ -1,3 +1,4 @@
+const { clickMore } = require('./lib');
 /* Daily Challenge (issue #106): seed determinism, date rollover, board save and name filter, finished vs quit, offline local best, title button.
    Run: node tests/daily_challenge.test.js [GAME_ROOT]. Needs Playwright; three.js comes from vendor/three. */
 const assert = require('assert'); const { chromium, devices } = require('playwright'); const path = require('path');
@@ -66,7 +67,7 @@ async function run(name, opts, shared) {
     await throughGates(); await p.waitForTimeout(300); };
   const ui = () => p.evaluate(() => ({ prompt: document.getElementById('chNamePrompt').classList.contains('open'), card: document.getElementById('chFinish').classList.contains('open'), cardText: document.getElementById('chFinish').innerText, store: localStorage.getItem('ccg-daily') }));
   // quit: no prompt, no card, no best
-  await p.click('#dailyBtn'); await p.waitForFunction(() => G.state === 'drive' && TT.run && TT.run.daily, null, { timeout: 20000 });
+  await clickMore(p, '#dailyBtn'); await p.waitForFunction(() => G.state === 'drive' && TT.run && TT.run.daily, null, { timeout: 20000 });
   await p.evaluate(() => { if (CH.hold === 'fly') chFlyEnd(); TT.run.count = 0; }); await p.evaluate(() => chLeaveDrive()); await p.waitForTimeout(300);
   let s = await ui(); check(!s.prompt && !s.card && !s.store, 'quitting a daily run shows no prompt or card and saves no best');
   check(await p.evaluate(() => { if (G.state !== 'title') exitDrive(); return true; }), 'back to the title');

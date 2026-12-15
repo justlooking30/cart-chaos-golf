@@ -358,7 +358,7 @@ function ttPlaceAtLeg(leg) { // the cart on the tee, pointing down the hole
   cart.group.position.copy(cart.pos); cam.pos.copy(cart.pos).addScaledVector(new V3(-Math.sin(cart.h), 0, -Math.cos(cart.h)), 7.5); cam.pos.y += 3.2; cam.yaw = cart.h + Math.PI; cam.pitch = -.15; cam.roll = 0; scatterGrass(cart.pos);
 }
 function ttStart(track, opt) { // opt.retry: the same race again at once (no flyover, a short 3-2-1), against the best run's ghost
-  if (G.state !== 'drive') { showMsg('Start Free Drive first', 'Choose Free Drive on the title screen', 2); return; }
+  if (G.state !== 'drive') { showMsg('Start Free Drive first', 'Choose Free drive under More ways to play', 2); return; }
   chPanelClose(); chFinishClose(); if (DRV.eject) return;
   const tr = TRACKS[track]; if (!tr) return; endFishing(); DRV.boat = false;
   hrEnsureWorld(tr.course, tr.legs[0].hole); ttBuild(track, 0); ttPlaceAtLeg(tr.legs[0]);

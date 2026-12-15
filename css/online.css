@@ -1,8 +1,5 @@
 /* Online 1v1 (#167): the title entry, the lobby sheet, the in-match HUD lines, the opponent's marker and the waiting banner. Sizes follow Text size (--ts). */
-#title .tSecondary #onlineBtn { grid-column: 1 / -1; }
-#title .tSecondary #onlineBtn[hidden] { display: none; }
-#title .tSecondary #onlineBtn small { display: block; font-size: calc(12px * var(--ts, 1)); font-weight: 600; opacity: .8; margin-top: 2px; }
-#title .tSecondary #onlineBtn:disabled { opacity: .6; cursor: default; }
+#title #onlineBtn[hidden] { display: none; }
 
 /* lobby */
 #onlSheet .panel { box-sizing: border-box; max-width: 460px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
