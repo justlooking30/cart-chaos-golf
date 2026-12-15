@@ -302,13 +302,14 @@ async function reload() {
   await driveUntil(both, async () => E(guest, () => ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);
   await driveUntil(both, async () => E(guest, () => (G.state === 'aim' && G.meter.phase === 0) || G.state === 'onl'), 60000);
   const rejoin = async (p, label) => {
-    const before = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], code: ONL.code, e: ONL.M.e }));
+    // The match record is the truth: its hole, strokes and ball are what a reload must come back to. A player who has just holed out may still be looking at that hole's result card (G.hole one behind) when the record has moved on, so the local hole and strokes are not compared with the reload.
+    const before = await E(p, () => ({ hole: ONL.M.hole, lhole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], sc: JSON.stringify(ONL.M.sc[onlMe()]), code: ONL.code, e: ONL.M.e }));
     await reloadKeepStorage(p.page); await waitF(p, () => window.__golf); await noRender(p.page, true);
     await waitF(p, () => ONL.avail === 'ok'); if (await E(p, () => document.getElementById('onlSheet').classList.contains('hidden'))) await clickMore(p.page, '#onlineBtn'); await p.page.waitForSelector('#onlRejoin');
     const lbl = await p.page.textContent('#onlRejoin'); ok(`reload: after reloading the ${label} the title offers "${lbl}"`, lbl.includes(before.code), lbl);
     await p.page.click('#onlRejoin'); await waitF(p, () => G.online && G.state !== 'title' && G.state !== 'idle');
-    const after = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], bx: [Math.round(G.ball.x * 100) / 100, Math.round(G.ball.z * 100) / 100], state: G.state, e: ONL.M.e }));
-    ok(`reload: the ${label} is back on the same hole with the same strokes and ball`, after.hole === before.hole && after.mine === before.mine && after.strokes === before.mine && (after.state === 'onl' || near(after.bx, before.ball, .05)) && after.e === before.e, [before, after]);
+    const after = await E(p, () => ({ hole: G.hole, strokes: G.strokes, mine: ONL.M.st[onlMe()], ball: ONL.M.ball[onlMe()], bx: [Math.round(G.ball.x * 100) / 100, Math.round(G.ball.z * 100) / 100], sc: JSON.stringify(ONL.M.sc[onlMe()]), state: G.state, e: ONL.M.e }));
+    ok(`reload: the ${label} is back on the match's hole with the same strokes, ball and scores`, after.hole === before.hole && after.mine === before.mine && after.strokes === before.mine && (after.state === 'onl' || near(after.bx, before.ball, .05)) && after.e === before.e && after.sc === before.sc, [before, after]);
   };
   await rejoin(guest, 'guest');
   await driveUntil(both, async () => E(host, () => ONL.M.st.h + ONL.M.st.g >= 1 || ONL.M.hole >= 1), 150000);

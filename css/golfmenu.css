@@ -82,3 +82,27 @@ body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"])
 
 /* landscape phones: the meter sits over the SWING button, right where the club bag opens, and the needle is idle while a club is picked, so it steps aside while the bag is open */
 @media (orientation: landscape) and (max-height: 520px) { body.touch.bagOn:not(.ranging) #meterWrap { display: none; } }
+
+/* Very short landscape screens (Galaxy S9+: 658x320, or 264 with the URL bar): the first-swing tip no longer stacks above the swing meter (it made the meter box 89 px tall, so it
+   ran up into the club card in the top-right corner and nothing could clear them). It sits beside the meter instead, and the club card is a little more compact.
+   The meter stays directly above the SWING button. */
+@media (orientation: landscape) and (max-height: 340px) {
+  body.touch:not(.ranging):not(.driving):not(.clubbay) #swingTut { position: absolute; right: calc(100% + 8px); bottom: 0; width: 148px; margin: 0; box-sizing: border-box; padding: 4px 8px; text-align: left; font-size: calc(12px * var(--ts, 1)); line-height: 1.25; }
+  body.touch:not(.ranging):not(.driving):not(.clubbay) #swingTut b { display: block; margin: 0 0 1px; font-size: calc(12px * var(--ts, 1)); }
+  body.touch:not(.ranging):not(.driving) #tr { padding: 3px 8px; }
+  body.touch:not(.ranging):not(.driving) #tr #bagBtn { margin-top: 0; }
+  /* the club card keeps its Advice, compactly: on the Lie row, the word "Advice:" dropped ("Driver ✓", "7 Iron") */
+  body.touch:not(.ranging):not(.driving) #tr { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 8px; }
+  body.touch:not(.ranging):not(.driving) #tr #clubName, body.touch:not(.ranging):not(.driving) #tr .kv, body.touch:not(.ranging):not(.driving) #tr #breakRow { flex: 0 0 100%; order: 0; }
+  body.touch:not(.ranging):not(.driving) #tr #lie { flex: 0 1 auto; order: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.touch:not(.ranging):not(.driving) #tr #clubChip { flex: 1 1 0; order: 2; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+  body.touch:not(.ranging):not(.driving) #tr #clubChip.hidden { display: none; }
+  body.touch:not(.ranging):not(.driving) #tr #clubChip .advLbl { display: none; }
+  body.touch:not(.ranging):not(.driving) #tr #windRow { flex: 1 1 0; order: 4; }
+  body.touch:not(.ranging):not(.driving) #tr #bagBtn { flex: 0 0 auto; order: 5; }
+}
+/* ...and the hole-intro banner moves to the free gap at the top between the hole card and the club card, so it never reaches the meter or the first-swing tip (it used to run into the meter at 264 px tall) */
+@media (orientation: landscape) and (max-height: 340px) and (min-width: 600px) {
+  body.touch:not(.ranging):not(.driving):not(.clubbay) #msg { top: max(8px, var(--sat, 0px)); left: calc(50vw + (var(--il) - var(--ir)) / 2 + 25px); transform: translateX(-50%); max-width: calc(100vw - var(--il) - var(--ir) - 426px); font-size: calc(16px * var(--ts, 1)); padding: 3px 8px 4px; line-height: 1.15; }
+  body.touch:not(.ranging):not(.driving):not(.clubbay) #msg small { font-size: calc(11px * var(--ts, 1)); }
+}
