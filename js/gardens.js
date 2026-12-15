@@ -319,7 +319,8 @@ function gdLoadSisters() {
 }
 function gdSpots() { // where the three stand: beside the first stretch of the hole (in the camera's frame at the tee), outside the rails, never on the line from the camera to the ball or the cup
   const g = gdGeo(), r0 = gdRoute(0, 0, H.pin[0], H.pin[1])[0], yaw = yawTo(r0[0], r0[1]), f = fwdOf(yaw), rt = rightOf(yaw), cam = { x: -f.x * 3, z: -f.z * 3 };
-  const at = (rx, fz) => [rx * rt.x + fz * f.x, rx * rt.z + fz * f.z], out = (H.sis || [[-2.5, 5.8], [2.5, 6.6], [-2.55, 7.6]]).map(p => at(p[0], p[1]));
+  const land = innerWidth > innerHeight && innerHeight <= 520, push = land ? 1.5 : 0; // (a phone on its side: the swing meter's top edge sits level with the front sisters' feet, so they stand a step further back, clear above it)
+  const at = (rx, fz) => [rx * rt.x + (fz + push) * f.x, rx * rt.z + (fz + push) * f.z], out = (H.sis || [[-2.5, 5.8], [2.5, 6.6], [-2.55, 7.6]]).map(p => at(p[0], p[1]));
   const lineD = (p, tx, tz) => gdSegD(p[0], p[1], cam.x, cam.z, tx, tz).d;
   out.forEach((p, i) => {
     const sd = Math.sign(p[0] * rt.x + p[1] * rt.z) || 1;
