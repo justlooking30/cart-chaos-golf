@@ -10,7 +10,7 @@ const RACE_CFG = { laps: 2, cps: 6, half: 6.4 }; // laps, checkpoints per lap (t
 const RACE_HOLE = {
   name: 'Paper Clip Park', par: 4, pin: [96, 118], green: [96, 118, 16], fw: 8.5, seed: 57, tag: 'Two laps. Mind the corners.',
   fairway: RACE_ROUTE.slice(1).concat([RACE_ROUTE[0]]), /* no repeated point: the terrain code divides by segment length */
-  club: 'spot', clubAt: { x: -55, z: 76, rot: 1.82, toX: 0, toZ: 62 }, // the clubhouse (exterior only, js/clubhouse.js) on level ground west of the start: its veranda faces the road, 23+ m clear of the racing line
+  club: 'spot', clubAt: { x: 42, z: 100, rot: -2.38, toX: 0, toZ: 45 }, // the clubhouse (exterior only, js/clubhouse.js) on level ground in the infield, ahead and to the left of the start: its veranda faces the start, 19+ m clear of the racing line
   bunkers: [[60, 110, 7], [128, 130, 6], [70, 160, 5]], water: [[110, 100, 14]],
   fixedHills: [
     [150, 150, 20, 6.5], [60, 40, 18, 5.5], [158, 52, 17, 6], [-30, 110, 24, 7], [40, 150, 14, 5],   // rolling hills round the circuit; the ones by the road are the side slopes
