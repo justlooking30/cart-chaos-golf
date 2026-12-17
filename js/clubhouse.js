@@ -70,6 +70,7 @@ function clubPrism(L, hb, rise) { // a gable: triangle cross-section (half base 
 // is (x, z) inside the clubhouse grounds (building, veranda, lawn, parking, path)? Trees are kept out of this area, with a margin
 function clubPlan() { // where it stands. Hole option club: 'tee' = behind the tee (z about -30), a little way in from the cliff, turned so its veranda and patio face the sea (the ocean lies east, +x, on a hole 1);
   // club: 'green' = beside the green (a nine ends at the clubhouse: #184), on open ground with its veranda facing the green.
+  if (H.club === 'spot' && H.clubAt) { const a = H.clubAt; CLUB.cx = a.x; CLUB.cz = a.z; CLUB.rot = a.rot; return; } // club: 'spot' + clubAt {x, z, rot, toX, toZ}: a given place (the Cart Race, js/racedata.js), exterior only
   if (H.club === 'green') { const p = clubGreenSpot(); if (p) { CLUB.cx = p.x; CLUB.cz = p.z; CLUB.rot = p.rot; return; } }
   CLUB.cz = -30; CLUB.cx = clamp((H.coast && typeof coastX === 'function' ? coastX(CLUB.cz) : 49) - 35, -6, 16); CLUB.rot = 1.1;
 }
@@ -190,7 +191,7 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
   };
   const worldFlat = flat; // (flat meshes are added with o.w = true)
   // (a clubhouse by the green: a short path from its gate towards the cup, not back down the hole to the tee box)
-  const pathPts = []; { const s0 = clubLocal(-12.6, vz1 + 1.2 + 5.7), s1 = { x: 8.5, z: -8.4 }, n = lo ? 6 : 10; if (H.club === 'green') { const gx_ = H.green[0] - s0.x, gz_ = H.green[1] - s0.z, gl = Math.hypot(gx_, gz_) || 1; s1.x = s0.x + gx_ / gl * 18; s1.z = s0.z + gz_ / gl * 18; } for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
+  const pathPts = []; { const s0 = clubLocal(-12.6, vz1 + 1.2 + 5.7), s1 = { x: 8.5, z: -8.4 }, n = lo ? 6 : 10; const tg = H.club === 'green' ? H.green : H.club === 'spot' ? [H.clubAt.toX, H.clubAt.toZ] : null; if (tg) { const gx_ = tg[0] - s0.x, gz_ = tg[1] - s0.z, gl = Math.hypot(gx_, gz_) || 1; s1.x = s0.x + gx_ / gl * 18; s1.z = s0.z + gz_ / gl * 18; } for (let k = 0; k <= n; k++) { const t = k / n; pathPts.push({ x: lerp(s0.x, s1.x, t) + Math.sin(t * Math.PI * 2) * 1.2, z: lerp(s0.z, s1.z, t) }); } }
   CLUB.path = pathPts; // (the cart path from the club's gate to the tee: kept clear of colliders; tests/solid_structures.js drives it)
   worldFlat.add(strip(pathPts, 3.6, 0x8d887a, .05), 0xffffff, { w: true }); worldFlat.add(strip(pathPts, 2.8, 0xbdb9ac, .08), 0xffffff, { w: true });
 
@@ -227,7 +228,8 @@ function clubBuild(parent, opts = {}) { // returns true when built (not if the g
   { const w = clubLocal(fx, fzz); sol(w.x, w.z, .3, 11); const s1 = clubLocal(sgx - 2.6, sgz), s2 = clubLocal(sgx + 2.6, sgz); sol(s1.x, s1.z, .45, 3); sol(s2.x, s2.z, .45, 3); }
   CLUB.solids = S; for (const t of S) { t.boxed = true; trees.push(t); } // (the ball and the chase still use these circles; the cart is stopped by the exact boxes below)
   clubSolidBoxes(pad, hb, hd, vz0, vz1, cartRow, [sgx, sgz], [fx, fzz], lo);
-  { const d = clubLocal(0, hd + .1), gt = clubLocal(-12.6, vz1 + 1.2 + 5.7); // the front door, for the clubhouse interior (#185): in the game's yaw convention; r is how near counts as "at the door" (the patio is solid, so it is measured from the lawn)
+  if (H.club === 'spot') CLUB.gate = clubLocal(-12.6, vz1 + 1.2 + 5.7); // (no door: the race has the outside only, and the interior is gone)
+  else { const d = clubLocal(0, hd + .1), gt = clubLocal(-12.6, vz1 + 1.2 + 5.7); // the front door, for the clubhouse interior (#185): in the game's yaw convention; r is how near counts as "at the door" (the patio is solid, so it is measured from the lawn)
     window.CCG_CLUBHOUSE_DOOR = { x: d.x, z: d.z, yaw: Math.atan2(-Math.sin(CLUB.rot), -Math.cos(CLUB.rot)), r: 24 }; CLUB.gate = gt; }
   clubAttachModel(); // the modelled version replaces the stand-in as soon as it has loaded (it is fetched in the background, after the cart and Daisy)
   if (!CLUB_GLB.scene && !CLUB_GLB.requested) { const go = () => (typeof LOAD !== 'undefined' && !LOAD.ready && performance.now() - LOAD.t0 < 15000) ? setTimeout(go, 600) : clubEnsureModel(); setTimeout(go, 800); }
@@ -281,6 +283,7 @@ function clubUpdate() { // main.js, every frame: near / far versions by distance
   g.lod.near.forEach(m => { m.visible = k !== 'far'; }); g.lod.hi.forEach(m => { m.visible = k === 'full'; }); g.lod.far.forEach(m => { m.visible = k === 'far'; });
 }
 function clubWanted(i, opts = {}) { // holes with club: 'tee' or 'green' (data.js: the first tee of each nine and the last green of each nine, and the quick Warm-Ups); never Free Drive (it has its own open runway: tests/flight_regression.js drives 120 mph straight back from the start), the range, the island or the secret holes
+  if (opts.hole && opts.hole.club === 'spot' && opts.hole.clubAt) { clubPlan(); return true; } // the Cart Race's hole (racedata.js) asks for the building at a fixed spot
   if (opts.range || opts.isle || opts.hole || G.volc || G.secret) return false;
   if (opts.drive || !H.club) return false; // (a hole opts in with club: 'tee' | 'green')
   clubPlan(); return true;
