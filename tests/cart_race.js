@@ -6,7 +6,7 @@
    a phone (390x844 and 844x390), the finish screen fits; every banter line has a recorded clip; no page errors. Reports the frame rate at 390x844. */
 const { chromium, devices } = require('playwright'); const path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '..'), URL = 'file://' + ROOT + '/index.html', SHOTS = process.env.SHOTS;
-const ONLY = (process.env.RACE_ONLY || 'start,solid,ai,bump,tip,gentle,family,hud,voice').split(',');
+const ONLY = (process.env.RACE_ONLY || 'start,solid,ai,bump,tip,respawn,gentle,family,hud,voice').split(',');
 const PROFILES = {
   phone: () => { const { defaultBrowserType, ...d } = devices['iPhone 14']; return { ...d, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }; },
   se: () => { const { defaultBrowserType, ...d } = devices['iPhone 14']; return { ...d, viewport: { width: 375, height: 667 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }; },
@@ -171,6 +171,26 @@ async function sectionHud(browser) {
     ok(`hud ${prof}: no page errors`, errors.length === 0, errors.slice(0, 2)); await page.context().close();
   }
 }
+async function sectionRespawn(browser) { // a respawn puts a racer back at (never ahead of) the last gate it passed: no lap/checkpoint/progress credit appears from nowhere, and a finish needs every gate
+  const { page, errors } = await open(browser, 'desktop'); await noRender(page, true);
+  const run = (period) => page.evaluate(per => { if (G.state === 'race') { __race.stop(false); G.state = 'title'; } __race.start({ auto: true }); const R = __race; R.phase = 'count'; R.count = .1;
+    const prev = new Map(), nxt = new Map(); let n = 0, jumps = [], respawns = 0, idxSeen = new Set(), tick = 0, lateFwd = [];
+    const orig = raceRespawn; const snap = c => ({ lap: c.lap, maxCp: c.maxCp, prog: c.prog });
+    window.raceRespawn = raceRespawn = function (c) { const b = snap(c); orig(c); respawns++; idxSeen.add(Math.floor(c.idx / 20)); const a = { lap: c.lap, prog: raceProg(c) }; if (a.prog > b.prog + .5 || a.lap > b.lap + 0) jumps.push({ k: 'respawn', id: c.id, t: +R.t.toFixed(1), b, a }); };
+    R.fast(500, () => { tick++; for (const c of R.carts) { const p = prev.get(c), now = snap(c);
+        if (p && (now.maxCp - p.maxCp > 1 || now.lap - p.lap > 1 || now.prog - p.prog > 4)) jumps.push({ k: 'step', id: c.id, t: +R.t.toFixed(1), p, now });
+        prev.set(c, now); }
+      if (R.phase === 'go') for (const c of R.carts) { const st = nxt.get(c) ?? (nxt.set(c, R.path.len * per * (R.carts.indexOf(c) + 1) / 3 / 3), nxt.get(c)); if (!c.finished && !c.respawnAt && c.prog >= st) { c.respawnAt = RP.time + .01; nxt.set(c, c.prog + R.path.len * per); } }
+    });
+    raceRespawn = orig; return { jumps: jumps.slice(0, 4), nJumps: jumps.length, respawns, spots: idxSeen.size, fin: R.carts.map(c => ({ id: c.id, t: +c.finishT.toFixed(1), fin: c.finished, maxCp: c.maxCp, resp: c.respawns || 0, need: R.laps * R.cps })) }; }, period);
+  const sparse = await run(.0777), dense = await run(.0313); // a respawn every ~8% / ~3% of a lap, per racer, at different places for each
+  for (const [nm, r] of [['sparse', sparse], ['dense', dense]]) {
+    ok(`respawn (${nm}): ${r.respawns} forced respawns over ${r.spots} stretches of road, for the player and both AI: lap, gate and progress never jump forward`, r.respawns >= 20 && r.spots >= 6 && r.nJumps === 0, r);
+    ok(`respawn (${nm}): nobody finishes without having passed every gate (and not in a lap's time)`, r.fin.every(f => !f.fin || (f.maxCp >= f.need && f.t > 85)), r.fin);
+  }
+  ok('respawn (sparse): the race still gets finished by everyone after respawns', sparse.fin.every(f => f.fin), sparse.fin);
+  ok('respawn: no page errors', errors.length === 0, errors.slice(0, 2)); await page.context().close();
+}
 async function sectionVoice(browser) {
   const { page, errors } = await open(browser, 'desktop'); await noRender(page, true);
   await page.evaluate(() => { const s = document.createElement('script'); s.src = 'voices/voice-race.js'; document.head.appendChild(s); window.__vl = new Promise(r => { s.onload = () => r(true); s.onerror = () => r(false); }); });
@@ -190,7 +210,7 @@ async function fps(browser) { // reported, not asserted: headless Chromium draws
 }
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const secs = { start: sectionStart, solid: sectionSolid, ai: sectionAI, bump: sectionBump, tip: sectionTip, gentle: sectionGentle, family: sectionFamily, hud: sectionHud, voice: sectionVoice };
+  const secs = { start: sectionStart, solid: sectionSolid, ai: sectionAI, bump: sectionBump, tip: sectionTip, respawn: sectionRespawn, gentle: sectionGentle, family: sectionFamily, hud: sectionHud, voice: sectionVoice };
   try { for (const k of ONLY) if (secs[k]) { console.log('--- ' + k); await secs[k](browser); } if (ONLY.includes('hud')) await fps(browser); } finally { await browser.close(); }
   const failed = results.filter(r => !r.pass); console.log(`\n${results.length - failed.length}/${results.length} passed`); process.exit(failed.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
