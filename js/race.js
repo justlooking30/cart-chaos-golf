@@ -132,7 +132,7 @@ function raceNewRacer(id, name, color, isMe) {
 }
 function raceGridPlace(c, slot) { // staggered grid behind the line, facing along the road
   const P = RACE.path, back = Math.round((7 + slot * 4.6) / P.ds), i = (P.n - back) % P.n, lat = slot % 2 ? -2.3 : 2.3, x = P.x[i] + (-P.tz[i]) * lat * -1, z = P.z[i] + P.tx[i] * lat * -1; // (left normal is (-tz, tx); lat > 0 puts the cart to the right of the road's centre)
-  const yaw = Math.atan2(P.tx[i], P.tz[i]); rpPlace(c.cart, x, heightAt(x, z), z, yaw); c.idx = i; c.lap = -1; c.prog = raceProg(c); c.lastP = c.prog; c.maxCp = 0; c.cp = 0; c.lastCp = (P.n - back + P.n) % P.n;
+  const yaw = Math.atan2(P.tx[i], P.tz[i]); rpPlace(c.cart, x, heightAt(x, z), z, yaw); c.idx = i; c.lap = -1; c.prog = raceProg(c); c.lastP = c.prog; c.maxCp = 0; c.cp = 0; c.lastCp = (P.n - back + P.n) % P.n; c.lastLap = -1;
 }
 function raceProg(c) { return c.lap * RACE.path.len + RACE.path.s[c.idx]; }
 
@@ -217,7 +217,7 @@ function raceOnTip(c) {
 }
 function raceRespawn(c) {
   const P = RACE.path, i = c.lastCp, x0 = P.x[i], z0 = P.z[i], yaw = Math.atan2(P.tx[i], P.tz[i]), lat = c.isMe ? 0 : (c.id === 'flo' ? -1.6 : 1.6), x = x0 - P.tz[i] * lat, z = z0 + P.tx[i] * lat;
-  rpPlace(c.cart, x, heightAt(x, z), z, yaw); c.respawns = (c.respawns || 0) + 1; c.ghostT = 1.6; c.cart.body.collisionFilterMask = 1; c.respawnAt = 0; c.tipFx = null; c.stuckT = 0; c.revT = 0; c.idx = i; c.waterT = 0; c.cart.tipped = false; c.cart.tipT = 0;
+  rpPlace(c.cart, x, heightAt(x, z), z, yaw); c.respawns = (c.respawns || 0) + 1; c.ghostT = 1.6; c.cart.body.collisionFilterMask = 1; c.respawnAt = 0; c.tipFx = null; c.stuckT = 0; c.revT = 0; c.idx = i; c.lap = c.lastLap; c.prog = Math.min(c.prog, raceProg(c)); c.waterT = 0; c.cart.tipped = false; c.cart.tipT = 0;
   c.cart.body.velocity.set(0, 0, 0); c.cart.body.angularVelocity.set(0, 0, 0); c.cart.skipSteerLimit = false;
   if (c.isMe) { raceBanner('', '', 0); }
 }
@@ -291,9 +291,9 @@ function racePreStep(dt) { // runs before every physics step
     if (bd > 80 * 80 || RP.time < .1) { for (let i = 0; i < P.n; i += 3) { const d = (P.x[i] - p.x) ** 2 + (P.z[i] - p.z) ** 2; if (d < bd) { bd = d; bi = i; } } }
     const di = rpIdxDist(P, c.idx, bi); if (di > 0 && c.idx + di >= P.n && bi < c.idx) c.lap++; else if (di < 0 && bi > c.idx && c.idx + di < 0) c.lap--; c.idx = bi; c.off = Math.sqrt(bd);
     c.prog = raceProg(c);
-    const cpL = P.len / RACE.cps, cpNow = Math.floor(Math.max(0, c.prog) / cpL); if (cpNow > c.maxCp) { c.maxCp = cpNow; c.lastCp = RACE.cpIdx[cpNow % RACE.cps]; if (c.isMe && !c.finished && cpNow < RACE.laps * RACE.cps) raceCheckpoint(cpNow); }
+    const cpL = P.len / RACE.cps, cpNow = Math.floor(Math.max(0, c.prog) / cpL); if (cpNow > c.maxCp) { c.maxCp++; c.lastCp = RACE.cpIdx[c.maxCp % RACE.cps]; c.lastLap = Math.floor(c.maxCp / RACE.cps); if (c.isMe && !c.finished && c.maxCp < RACE.laps * RACE.cps) raceCheckpoint(c.maxCp); } // (gates are credited one at a time, in order)
     c.cp = cpNow;
-    if (!c.finished && c.prog >= RACE.laps * P.len && RACE.phase !== 'count') raceFinishRacer(c);
+    if (!c.finished && c.prog >= RACE.laps * P.len && c.maxCp >= RACE.laps * RACE.cps && RACE.phase !== 'count') raceFinishRacer(c);
     // tipped for 2 s / stuck on its side / fell out of the world / swam: back on its wheels at the last checkpoint
     if (c.respawnAt && RP.time >= c.respawnAt) raceRespawn(c);
     if (!c.respawnAt && !cr.tipped && cr.upY < .55 && cr.sp < 1.2) { c.sideT = (c.sideT || 0) + dt; if (c.sideT > 2) { c.sideT = 0; c.respawnAt = RP.time + .01; } } else c.sideT = 0;
