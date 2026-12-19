@@ -344,6 +344,11 @@ function racePoseDrivers(dt) {
 }
 
 /* ---------------- Camera ---------------- */
+function raceClubPan(yaw0) { // portrait only (a phone held upright sees about 31 deg across, so the clubhouse beside the start is out of frame): during the countdown the view turns toward it, holds, and is back on the road 1.5 s before GO. Landscape, desktop, reduced motion, a hidden clubhouse and any later phase: 0
+  if (RACE.phase !== 'count' || !CLUB.on || camera.aspect >= 1 || reduceMotion()) return 0;
+  const C = RACE.count, ss = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, w = C > 3.5 ? ss((4.2 - C) / .7) : C > 2.4 ? 1 : ss((C - 1.5) / .9);
+  return w ? clamp(wrap(Math.atan2(-(CLUB.cx - cam.pos.x), -(CLUB.cz - cam.pos.z)) - yaw0), -1.1, 1.1) * w : 0;
+}
 function raceCamera(dt) {
   if (RACE.camOverride) { const o = RACE.camOverride; cam.pos.set(o.x, o.y, o.z); cam.yaw = o.yaw; cam.pitch = o.pitch; cam.roll = 0; return; } // tests and screenshots
   const me = RACE.me, b = me.cart.body, p = b.position; const fwd = _rv.set(0, 0, 1).applyQuaternion(_rq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w)); // heading of the model
@@ -354,7 +359,7 @@ function raceCamera(dt) {
   const bk = 7.2 + clamp(me.cart.sp * .06, 0, .9), want = new V3(p.x - Math.sin(RACE.camYaw) * bk, 0, p.z - Math.cos(RACE.camYaw) * bk); want.y = Math.max(p.y + 3.1, heightAt(want.x, want.z) + 1.6);
   if (RACE.phase === 'count') cam.pos.lerp(want, Math.min(1, dt * 3)); else cam.pos.lerp(want, Math.min(1, dt * 6));
   const look = new V3(p.x, p.y + 1.3, p.z).addScaledVector(new V3(Math.sin(RACE.camYaw), 0, Math.cos(RACE.camYaw)), 4);
-  const dx = look.x - cam.pos.x, dy = look.y - cam.pos.y, dz = look.z - cam.pos.z; cam.yaw = lerpAngle(cam.yaw, Math.atan2(-dx, -dz), Math.min(1, dt * 9)); cam.pitch = Math.atan2(dy, Math.hypot(dx, dz)); cam.roll = 0;
+  const dx = look.x - cam.pos.x, dy = look.y - cam.pos.y, dz = look.z - cam.pos.z; cam.yaw = lerpAngle(cam.yaw, Math.atan2(-dx, -dz) + raceClubPan(Math.atan2(-dx, -dz)), Math.min(1, dt * 9)); cam.pitch = Math.atan2(dy, Math.hypot(dx, dz)); cam.roll = 0;
   if (RACE.shake > 0) { cam.pos.y += (Math.random() - .5) * RACE.shake * .35; cam.pos.x += (Math.random() - .5) * RACE.shake * .25; RACE.shake = Math.max(0, RACE.shake - dt * 1.8); }
   const fovT = 62 + clamp(me.cart.sp - 8, 0, 12) * .7; camera.fov = lerp(camera.fov, fovT, Math.min(1, dt * 3)); camera.updateProjectionMatrix();
 }
