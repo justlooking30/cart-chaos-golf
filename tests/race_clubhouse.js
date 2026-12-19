@@ -33,6 +33,29 @@ const ok = (c, m, i) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' 
   await p.evaluate(() => __race.stop(true)); await p.waitForFunction(() => G.state === 'title');
   await p.evaluate(() => document.getElementById('startBtn').click()); await p.waitForFunction(() => G.state === 'aim'); await glb(); const g2 = await snap();
   ok(g2.on && g2.door && g2.x === golf.x && g2.z === golf.z && g2.nodes === golf.nodes && g2.tris === golf.tris, 'back to golf: the clubhouse is where it was, its door works, one building and one model', { golf, g2 });
+  // the countdown camera: a phone held upright (31 deg across) turns toward the clubhouse and back; landscape and desktop never pan
+  const countdown = async (vw, vh, opts = {}) => {
+    const c2 = await b.newContext({ viewport: { width: vw, height: vh } }); await c2.addInitScript(() => { try { localStorage.setItem('ccg-mode', 'chaos'); localStorage.setItem('ccg-guided', 'done'); } catch (e) {} });
+    if (opts.rm) await c2.addInitScript(() => { try { localStorage.setItem('ccg-motion', 'on'); } catch (e) {} });
+    const q = await c2.newPage(); q.setDefaultTimeout(240000); const e2 = []; q.on('pageerror', e => e2.push(String(e)));
+    await q.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+    await q.goto('file://' + ROOT + '/index.html'); await q.waitForFunction(() => window.__golf && G.state === 'title');
+    await q.evaluate(() => { document.getElementById('moreBtn').click(); document.getElementById('raceBtn').click(); }); await q.waitForFunction(() => G.state === 'race'); await q.waitForFunction(() => CLUB.on && CLUB.glb, null, { timeout: 90000 }).catch(() => {});
+    const rec = await q.evaluate(() => new Promise(done => { RACE.count = 4.2; RACE.phase = 'count'; const r = { inFrame: 0, frames: 0, maxOff: 0, goOff: null, lastCountOff: null, minCountAtOff: 9 };
+      const off = () => { const b = RACE.me.cart.body.position, cy = RACE.camYaw, lx = b.x + Math.sin(cy) * 4, lz = b.z + Math.cos(cy) * 4, ly = b.y + 1.3, dx = lx - cam.pos.x, dz = lz - cam.pos.z; return Math.abs(wrap(cam.yaw - Math.atan2(-dx, -dz))); };
+      const inF = () => { camera.updateMatrixWorld(true); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); let ok = true; for (const [lx, lz, h] of [[-11.6, -5, 0], [11.6, -5, 0], [-11.6, 8.4, 0], [11.6, 8.4, 0], [0, 0, 16]]) { const w = clubLocal(lx, lz), v = new THREE.Vector3(w.x, CLUB.pad + h, w.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1 || v.y < -1 || v.y > 1) ok = false; } return ok; };
+      const tick = () => { if (RACE.phase === 'count') { const o = off(); r.frames++; r.maxOff = Math.max(r.maxOff, o); if (inF()) r.inFrame++; if (RACE.count > 0.5 && RACE.count < 1.45) r.lastCountOff = o; requestAnimationFrame(tick); } else { let n = 0; const fin = () => { if (++n < 3) return requestAnimationFrame(fin); r.goOff = off(); done(r); }; requestAnimationFrame(fin); } };
+      requestAnimationFrame(tick); }));
+    await c2.close(); return { rec, e2 };
+  };
+  const pt = await countdown(390, 844);
+  ok(pt.rec.inFrame > 0 && pt.rec.maxOff > .3, 'portrait countdown: the view turns toward the clubhouse and the whole building is inside the frame at some point', pt.rec);
+  ok(pt.rec.lastCountOff < .02 && pt.rec.goOff < .02, 'portrait countdown: the camera is back on the normal chase view before GO (and at GO)', pt.rec);
+  const ls = await countdown(844, 390), dt = await countdown(640, 360);
+  ok(ls.rec.maxOff < 1e-3 && dt.rec.maxOff < 1e-3, 'landscape and desktop countdowns never pan', { ls: ls.rec, dt: dt.rec });
+  const rm = await countdown(390, 844, { rm: true });
+  ok(rm.rec.maxOff < 1e-3, 'portrait with reduced motion: no pan', rm.rec);
+  ok(pt.e2.length + ls.e2.length + dt.e2.length + rm.e2.length === 0, 'countdown pages: no page errors', [pt.e2, ls.e2, dt.e2, rm.e2]);
   ok(errs.length === 0, 'no page errors', errs.slice(0, 2));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
