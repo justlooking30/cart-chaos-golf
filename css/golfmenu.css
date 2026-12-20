@@ -95,9 +95,14 @@ body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"])
   body.touch:not(.ranging):not(.driving) #tr { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 8px; }
   body.touch:not(.ranging):not(.driving) #tr #clubName, body.touch:not(.ranging):not(.driving) #tr .kv, body.touch:not(.ranging):not(.driving) #tr #breakRow { flex: 0 0 100%; order: 0; }
   body.touch:not(.ranging):not(.driving) #tr #lie { flex: 0 1 auto; order: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.touch:not(.ranging):not(.driving) #tr #clubChip { flex: 1 1 0; order: 2; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+  body.touch:not(.ranging):not(.driving) #tr #clubChip { flex: 1 1 0; order: 2; font-size: calc(12px * var(--ts, 1)); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
   body.touch:not(.ranging):not(.driving) #tr #clubChip.hidden { display: none; }
-  body.touch:not(.ranging):not(.driving) #tr #clubChip .advLbl { display: none; }
+  /* the word "Advice:" is clipped (still read by screen readers as "Advice: 7 Iron") and a short "Try:" stands in for it on screen, so a lone gold club name is not cryptic */
+  body.touch:not(.ranging):not(.driving) #tr #clubChip .advLbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  /* wedges: "PW" / "GW" / "SW" (data-short, set in js/putting.js) so the whole name and its tick fit the narrow chip; the full name stays in the DOM, clipped, for screen readers */
+  body.touch:not(.ranging):not(.driving) #tr #clubChip .advClub[data-short] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  body.touch:not(.ranging):not(.driving) #tr #clubChip:has(.advClub[data-short])::after { content: attr(data-sh) / ""; }
+  body.touch:not(.ranging):not(.driving) #tr #clubChip::before { content: "Try: " / ""; opacity: .75; }
   body.touch:not(.ranging):not(.driving) #tr #windRow { flex: 1 1 0; order: 4; }
   body.touch:not(.ranging):not(.driving) #tr #bagBtn { flex: 0 0 auto; order: 5; }
 }
