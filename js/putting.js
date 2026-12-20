@@ -226,7 +226,7 @@ const chipEl = document.createElement('div'); chipEl.id = 'clubChip'; chipEl.cla
 function clubChipUpdate() {
   const on = !bagOpen && G.state === 'aim' && !G.range && !G.pturn && !!H && !H.drive && G.meter.phase === 0, rec = on ? autoClub() : -1;
   const txt = !on || rec === PUTTER ? '' : `Advice: ${CLUBS[rec].name}${rec === G.club ? ' ✓' : ''}`;
-  if (chipEl.dataset.t !== txt) { chipEl.dataset.t = txt; chipEl.textContent = ''; if (txt) { const l = document.createElement('span'); l.className = 'advLbl'; l.textContent = 'Advice: '; chipEl.append(l, txt.slice(8)); } } // (the label is its own span so a very short screen can drop the word and keep the club: css/golfmenu.css)
+  if (chipEl.dataset.t !== txt) { chipEl.dataset.t = txt; chipEl.textContent = ''; if (txt) { const l = document.createElement('span'); l.className = 'advLbl'; l.textContent = 'Advice: '; const c = document.createElement('span'), nm = txt.slice(8), sh = nm.replace(/^(\w)\w* Wedge/, '$1W'); c.className = 'advClub'; c.textContent = nm; if (sh !== nm) { c.dataset.short = sh; chipEl.dataset.sh = sh; } else delete chipEl.dataset.sh; chipEl.append(l, c); } } // (the label is its own span so a very short screen can drop the word and keep the club: css/golfmenu.css)
   chipEl.classList.toggle('hidden', !txt);
   chipEl.classList.toggle('diff', !!txt && rec !== G.club);
 }
