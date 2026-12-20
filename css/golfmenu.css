@@ -97,7 +97,9 @@ body.touch:not(.ranging):not(.driving) #meterWrap:has(#swingTut[style*="block"])
   body.touch:not(.ranging):not(.driving) #tr #lie { flex: 0 1 auto; order: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.touch:not(.ranging):not(.driving) #tr #clubChip { flex: 1 1 0; order: 2; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
   body.touch:not(.ranging):not(.driving) #tr #clubChip.hidden { display: none; }
-  body.touch:not(.ranging):not(.driving) #tr #clubChip .advLbl { display: none; }
+  /* the word "Advice:" is clipped (still read by screen readers as "Advice: 7 Iron") and a short "Try:" stands in for it on screen, so a lone gold club name is not cryptic */
+  body.touch:not(.ranging):not(.driving) #tr #clubChip .advLbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  body.touch:not(.ranging):not(.driving) #tr #clubChip::before { content: "Try: " / ""; opacity: .75; }
   body.touch:not(.ranging):not(.driving) #tr #windRow { flex: 1 1 0; order: 4; }
   body.touch:not(.ranging):not(.driving) #tr #bagBtn { flex: 0 0 auto; order: 5; }
 }
