@@ -23,6 +23,7 @@ function rpInit() {
   world.addContactMaterial(new C.ContactMaterial(mG, mC, { friction: .45, restitution: .05, contactEquationStiffness: 1e7, contactEquationRelaxation: 4 }));
   world.addContactMaterial(new C.ContactMaterial(mC, mC, { friction: .12, restitution: .42, contactEquationStiffness: 6e6, contactEquationRelaxation: 3 }));
   world.addContactMaterial(new C.ContactMaterial(mS, mC, { friction: .25, restitution: .25, contactEquationStiffness: 1e7, contactEquationRelaxation: 4 }));
+  world.rayTest = function (from, to, result) { this.raycastClosest(from, to, { skipBackfaces: true, collisionFilterMask: ~2 }, result); }; // a wheel's ray sees the ground and the fixed things, never another cart's chassis (group 2): a cart alongside must not act as ground under a wheel
   RP.world = world; RP.mats = { ground: mG, chassis: mC, solid: mS }; RP.carts = []; RP.statics = []; RP.time = 0; RP.acc = 0; RP.hf = null; RP.bumpGentle = false;
   return world;
 }

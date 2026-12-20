@@ -243,7 +243,7 @@ function raceAI(c) {
   let aimMe = false;
   if (!c.isMe && !me.cart.tipped && me.ghostT <= 0 && c.ghostT <= 0 && RACE.phase === 'go') {
     const dx = me.cart.body.position.x - pos.x, dz = me.cart.body.position.z - pos.z, dist = Math.hypot(dx, dz), ahead = dx * fw.x + dz * fw.z;
-    c.bumpCool -= RPH.STEP; if (c.bumpT > 0) { c.bumpT -= RPH.STEP; aimMe = true; if (dist > 14 || c.bumpT <= 0) { aimMe = false; c.bumpT = 0; c.bumpCool = RACE.fam ? 18 : 8 + Math.random() * 6; } }
+    c.bumpCool -= RPH.STEP; if (c.bumpT > 0) { c.bumpT -= RPH.STEP; aimMe = true; if (dist > 14 || ahead < -1 || c.bumpT <= 0) { /* (ahead < -1: they have slipped past, so give up: swinging back round at speed to chase a cart behind is what rolled the bumper) */ aimMe = false; c.bumpT = 0; c.bumpCool = RACE.fam ? 18 : 8 + Math.random() * 6; } }
     else if (c.bumpCool <= 0 && dist < 11 && ahead > -2 && ahead < 10 && Math.random() < c.aggr * .02) { c.bumpT = 2.2; }
   }
   if (aimMe) { const mb = me.cart.body, mv = mb.velocity, mf = mb.quaternion.vmult(new window.CANNON.Vec3(0, 0, 1)); tx = mb.position.x + mv.x * .2 - mf.x * 1.1; tz = mb.position.z + mv.z * .2 - mf.z * 1.1; } // the rear corner: a shove from behind, not a side-on hit
