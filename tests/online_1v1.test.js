@@ -602,13 +602,17 @@ async function spinreach() { // backspin (#179): a big seeded sweep of honest sh
 async function resync() { // a rejected shot never locks the match: the shooter goes back to the last agreed spot and plays on
   for (const side of (process.env.SIDE ? [process.env.SIDE] : ['guest', 'host'])) {
     const bus = new Bus(); const m = await startMatch(bus, { settings: { len: 'quick' } }); const { host, guest, both } = m;
-    await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g' && ONL.M.st.g === 0), 90000);
+    const reached = await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && ONL.M.turn === 'g' && ONL.M.st.g === 0), 900000);
+    ok(`resync (${side} refuses): the guest's first shot of the match is reached`, reached, null);
+    // the rollback is a moment, not a state: the driver plays the shooter on again the instant it is back at aim, so a poll can miss it under load. Latch what the game looks like right after it happens, and wait on that.
+    await E(guest, () => { window.__rb = null; const r = onlRollbackNow; onlRollbackNow = function () { const was = ONL.notes, x = r.apply(this, arguments); if (ONL.notes > was) window.__rb = { strokes: G.strokes, st: ONL.M.st.g, ball: ONL.M.ball.g.slice(), notes: ONL.notes }; return x; }; });
     if (side === 'guest') await E(guest, () => { const o = onlShotOk; onlShotOk = () => { onlShotOk = o; return false; }; });   // my own check refuses my shot
     else await E(host, () => { const o = onlShotOk; onlShotOk = () => { onlShotOk = o; return false; }; });                      // the host refuses the guest's shot
     await E(guest, () => { hit(.8, 0); });
-    await driveTo(both, () => E(guest, () => G.state === 'aim' && G.meter.phase === 0 && G.strokes === 0 && ONL.M.st.g === 0 && ONL.notes >= 1), 90000);
-    const g = await E(guest, () => ({ strokes: G.strokes, st: ONL.M.st.g, ball: ONL.M.ball.g, state: G.state, notes: ONL.notes }));
-    ok(`resync (${side} refuses): the shooter gets the "Shot didn't sync" note and is sent back to the last agreed spot (strokes 0, ball at the tee)`, g.notes >= 1 && g.strokes === 0 && g.st === 0 && Math.abs(g.ball[0]) < 1 && Math.abs(g.ball[1]) < 1, g);
+    const rolled = await driveUntil(both, () => E(guest, () => !!window.__rb), 600000);   // (waits for the rollback event itself; the driver may play on past it, the latch keeps what it looked like)
+    ok(`resync (${side} refuses): the guest rolls back`, rolled, null);
+    const g = await E(guest, () => window.__rb);
+    ok(`resync (${side} refuses): the shooter gets the "Shot didn't sync" note and is sent back to the last agreed spot (strokes 0, ball at the tee)`, !!g && g.notes >= 1 && g.strokes === 0 && g.st === 0 && Math.abs(g.ball[0]) < 1 && Math.abs(g.ball[1]) < 1, g);
     const done = await driveUntil(both, bothFinal, 300000); const [a, b] = await Promise.all(both.map(snapM));
     ok(`resync (${side} refuses): the match carries on to the final card with identical records`, done && JSON.stringify(a.sc) === JSON.stringify(b.sc), [a.sc, b.sc]);
     noErr('resync ' + side, both); await closeAll(both);
