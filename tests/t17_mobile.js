@@ -100,13 +100,14 @@ const { launch, shot } = require('./lib'); const { clickMore } = require('./lib'
         // Progress-based waits. A frame advances game time by at most 0.1 s (main.js) and software GL renders a big tablet viewport at about 1 frame a second, so the whole chase and
         // help-up sequence takes ~355 frames (hunt at ~165) but 350-400 s of wall time there, and more under load. Fixed wall-clock timeouts (150 s, 180 s, 360 s) measured the renderer.
         // Each wait is now bounded in FRAMES (several times what the sequence needs, so a stall inside the game still fails) and a page that stops rendering altogether still fails fast.
-        await page.evaluate(() => { window.__F = 0; const f = () => { window.__F++; requestAnimationFrame(f); }; requestAnimationFrame(f); window.__preds = { chase: () => G.state === 'chase', hunt: () => !!(G.enc && G.enc.phase === 'hunt') }; });
-        const frames = () => page.evaluate(() => __F), HELP_FRAMES = +(process.env.HELP_FRAMES || 900); // (900 frames: ~5x what the sequence needs; HELP_FRAMES=40 is a quick way to see the stall message)
+        // The counter is the game's own per-frame step (main.js frame() calls frameStep() once per game frame, so a frozen loop stops it): wrap the global frameStep, which frame() looks up at call time.
+        await page.evaluate(() => { window.__GF = 0; const step = window.frameStep; window.frameStep = function () { window.__GF++; return step.apply(this, arguments); }; window.__preds = { chase: () => G.state === 'chase', hunt: () => !!(G.enc && G.enc.phase === 'hunt') }; });
+        const frames = () => page.evaluate(() => __GF), HELP_FRAMES = +(process.env.HELP_FRAMES || 900); // (900 frames: ~5x what the sequence needs; HELP_FRAMES=40 is a quick way to see the stall message)
         const waitProgress = async (name, maxFrames, what) => { // resolves when the named condition holds; throws if it does not within maxFrames frames, or if no frame is drawn for 3 minutes
           const F0 = await frames(); let lastF = F0;
           for (;;) {
-            const done = await page.waitForFunction(([n, f0, max]) => __preds[n]() || __F - f0 > max, [name, F0, maxFrames], { timeout: 180000, polling: 250 }).then(() => true, e => { if (!/Timeout/.test(String(e))) throw e; return false; });
-            const s = await page.evaluate(n => ({ ok: __preds[n](), F: __F, st: G.state, ph: G.enc && G.enc.phase, t: G.enc && G.enc.t }), name);
+            const done = await page.waitForFunction(([n, f0, max]) => __preds[n]() || __GF - f0 > max, [name, F0, maxFrames], { timeout: 180000, polling: 250 }).then(() => true, e => { if (!/Timeout/.test(String(e))) throw e; return false; });
+            const s = await page.evaluate(n => ({ ok: __preds[n](), F: __GF, st: G.state, ph: G.enc && G.enc.phase, t: G.enc && G.enc.t }), name);
             if (s.ok) return; if (done || s.F - F0 > maxFrames) throw new Error(`${what}: not reached within ${maxFrames} frames (state ${s.st}, phase ${s.ph}, ${s.F - F0} frames drawn)`);
             if (s.F === lastF) throw new Error(`${what}: no frame drawn for 3 minutes (state ${s.st}, phase ${s.ph})`); lastF = s.F;
           }
@@ -118,7 +119,7 @@ const { launch, shot } = require('./lib'); const { clickMore } = require('./lib'
         const seen = new Set(); const F1 = await frames(); let tapped = false, lay = null, lastF = F1, lastMove = Date.now();
         while ((await frames()) - F1 < 1500) { const fnow = await frames(); if (fnow !== lastF) { lastF = fnow; lastMove = Date.now(); } else if (Date.now() - lastMove > 180000) break; /* no frame drawn for 3 minutes: the assertions below report where it stopped */ const s = await page.evaluate(() => ({ st: G.state, ph: G.enc && G.enc.phase, hand: G.enc && G.enc.handOut })); if (s.ph && !seen.has(s.ph)) { seen.add(s.ph); if (s.ph === 'hu_reach') { await sh('help_reach'); lay = await overlaps(['#helpHud', '#helpPrompt', '#helpSkip', '#joyBase', '#tSprint']); } }
           if (s.ph === 'hu_reach' && s.hand && !tapped) { await page.touchscreen.tap(vp.w / 2, vp.h / 2); tapped = true; } if (s.st === 'aim' && !s.ph) break; await page.waitForTimeout(150); }
-        const res = await page.evaluate(() => ({ seq: __ph, strokes: G.strokes, frames: __F })); await page.evaluate(() => clearInterval(window.__park));
+        const res = await page.evaluate(() => ({ seq: __ph, strokes: G.strokes, frames: __GF })); await page.evaluate(() => clearInterval(window.__park));
         const want = ['splat', 'hu_out', 'hu_walk', 'hu_reach', 'hu_pull', 'hu_hop', 'hu_back', 'hu_board']; const idx = want.map(p => res.seq.indexOf(p));
         ok('help.sequenceAndPenalty', idx.every((v, i) => v >= 0 && (i === 0 || v > idx[i - 1])) && res.seq[res.seq.length - 1] === 'AIM' && res.strokes - before === 2, { seq: res.seq, delta: res.strokes - before, tapped, frames: res.frames, helpLayout: lay });
       }
