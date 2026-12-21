@@ -261,7 +261,7 @@ async function exitTests(S, label, hole, how) {
             const bar = document.getElementById('volcBar').getBoundingClientRect(), me = document.getElementById('msg'), mr = me.textContent && parseFloat(getComputedStyle(me).opacity) > .05 ? R(me) : null, titleHit = !!mr && ([bb, R(document.getElementById('volcBar'))].filter(Boolean).some(x => ov(mr, x)));
             // the top of the cup's beacon on the big-scenery holes, read from the scene (gardens.js builds the pole, pennant and ball on top at the pin): the Box3 of the parts that stand on the pin
             const pinTop = () => { const bx = new THREE.Box3(), parts = holeGroup.children.filter(o => o.isMesh && Math.abs(o.position.x - H.pin[0]) < 1e-6 && Math.abs(o.position.z - H.pin[1]) < 1e-6); parts.forEach(o => bx.expandByObject(o));
-              return parts.some(o => o.geometry.parameters && o.geometry.parameters.height === 8) && !bx.isEmpty() ? bx.max.y : null; };
+              return !bx.isEmpty() && bx.max.y - heightAt(H.pin[0], H.pin[1]) > 3 ? bx.max.y : null; };
             const top = pinTop(), pk = top == null ? null : new V3(H.pin[0], top, H.pin[1]).project(camera), beacon = !H.obs.some(o => o.k === 'mill' || o.k === 'draw' || o.k === 'sun' || o.k === 'cone') || (!!pk && pk.z < 1 && Math.abs(pk.x) < .95 && pk.y < .95);
             return { titleHit, beacon, bubbleHit: bb ? boxes.some(x => ov(bb, x)) : false, sisHit: sis.map(a => boxes.some(x => ov(a, x)) || (bb && ov(a, bb))), barH: bar.height, bubbleIn: !bb || (bb.l >= 0 && bb.r <= innerWidth && bb.b <= innerHeight) }; });
           if (ui.titleHit || !ui.beacon || ui.bubbleHit || ui.sisHit.some(Boolean) || !ui.bubbleIn || (vp === 'phone' && ui.barH > 50)) bad.push(`hole ${i + 1}: HUD overlap ${JSON.stringify(ui)}`); }
