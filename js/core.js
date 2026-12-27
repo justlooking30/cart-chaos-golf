@@ -24,24 +24,39 @@ const flashK = () => reduceMotion() ? .25 : 1;      // how strong a full-screen 
 
 
 
-/* Fast start: the title needs only three.js and the scripts, so #loading hides at the first frame (LOAD.start). The cart and Daisy models (and then her voice pack) load in the
+/* A model wrapper (models/*.glb.js) -> the GLB's ArrayBuffer, or null if it did not arrive. Frees the base64 copy. tools/glb2js.py byte-transposes the vertex and index views so they
+   gzip well, and lists them in asset.extras.ccgShuf; they are put back here. */
+function glbBytes(key) {
+  const b64 = (window.CCG_MODELS || {})[key]; if (!b64) return null; delete window.CCG_MODELS[key];
+  const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const jlen = new DataView(buf.buffer).getUint32(12, true), doc = JSON.parse(new TextDecoder().decode(buf.subarray(20, 20 + jlen)));
+  for (const [n, stride] of (doc.asset.extras || {}).ccgShuf || []) {
+    const v = doc.bufferViews[n], at = 28 + jlen + (v.byteOffset || 0), src = buf.slice(at, at + v.byteLength), count = v.byteLength / stride;
+    for (let k = 0, p = 0; k < stride; k++) for (let i = 0; i < count; i++) buf[at + i * stride + k] = src[p++];
+  }
+  return buf.buffer;
+}
+
+/* Fast start: the title needs only three.js and the scripts, so #loading (the screen in index.html; window.BOOT drives its bar until then) hides once the first frame is drawn (LOAD.start). The cart and Daisy models (and then her voice pack) load in the
    background afterwards. LOAD.ready flips when the models are in (or one fails, or 12 s pass: the game never waits on them for good); Daisy's entrance waits for it.
    A mode tapped before that is held by LOAD.gate(): the overlay comes back ("Getting Daisy ready…") and the tap runs the moment the models are in. */
 const LOAD = {
   need: ['cart', 'daisy'], done: {}, started: false, finished: false, ready: false, t0: performance.now(), startAt: 0, readyAt: 0, q: [], held: [], after: [],
   go(fn) { if (this.started) return true; this.q.push(fn); return false; }, // run fn now if loading has begun, else when it does
   step(k) { if (this.done[k]) return; this.done[k] = 1; this.render(); },
+  bar(f) { const el = document.getElementById('loading'); if (el) el.style.setProperty('--p', f.toFixed(3)); },
   render() {
-    const n = this.need.filter(k => this.done[k]).length, el = document.getElementById('loadBar');
-    if (el && !this.finished) el.style.width = (20 + 80 * n / this.need.length) + '%';
+    const n = this.need.filter(k => this.done[k]).length;
+    if (this.finished && !this.ready) this.bar(.05 + .95 * n / this.need.length); // the screen is back up for an early tap: the bar now counts the models
     if (n === this.need.length) this.models();
   },
   finish() { // the title is usable
     if (this.finished) return; this.finished = true; this.finishedAt = performance.now();
+    if (window.BOOT) { BOOT.set(1); BOOT.done = true; }
     const el = document.getElementById('loading'); if (el) { el.classList.add('done'); el.hidden = true; }
     document.body.classList.remove('loading');
   },
-  start() { // scripts are in and the title is being drawn: fetch the cart and Daisy now, then her voice (the title DOM is already usable, so the overlay hides now)
+  start() { // the first frame of the title is on screen: hide the overlay, fetch the cart and Daisy now, then her voice
     if (this.started) return; this.started = true; this.startAt = performance.now(); this.finish();
     try { if (famOn()) this.need = ['cart', 'daisy_family']; } catch (e) {} // Family mode shows only her Family outfit, so the everyday one waits (LOAD.after)
     this.q.splice(0).forEach(f => { try { f(); } catch (e) {} });
@@ -58,7 +73,7 @@ const LOAD = {
   gate(fn) { // run fn now, or as soon as the models are in
     if (this.ready) { fn(); return; }
     this.held.push(fn); const el = document.getElementById('loading'), sub = el && el.querySelector('.lSub');
-    if (sub) sub.textContent = 'Getting Daisy ready…'; if (el) { el.classList.remove('done'); el.hidden = false; }
+    if (sub) sub.textContent = 'Getting Daisy ready…'; if (el) { el.classList.remove('done'); el.hidden = false; } this.render();
     try { if (typeof daisyVoice !== 'undefined' && daisyVoice !== 'browser') loadVoicePack(daisyVoice); } catch (e) {}
   },
 };

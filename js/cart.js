@@ -375,9 +375,8 @@ function ensureCartModel() {
     if (!THREE.GLTFLoader) { LOAD.step('cart'); return; }
     const s = document.createElement('script'); s.src = 'models/cart.glb.js'; s.onerror = () => LOAD.step('cart');
     s.onload = () => {
-      const b64 = (window.CCG_MODELS || {}).cart; if (!b64) { LOAD.step('cart'); return; }
-      const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS.cart;
-      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { cartAttach(gltf.scene); } catch (e) { console.warn('cart model not used:', e && e.message); } LOAD.step('cart'); }, () => LOAD.step('cart'));
+      const data = glbBytes('cart'); if (!data) { LOAD.step('cart'); return; }
+      new THREE.GLTFLoader().parse(data, '', gltf => { try { cartAttach(gltf.scene); } catch (e) { console.warn('cart model not used:', e && e.message); } LOAD.step('cart'); }, () => LOAD.step('cart'));
     };
     document.head.appendChild(s);
   } catch (e) { LOAD.step('cart'); }

@@ -126,8 +126,8 @@ function siMakeFigs() {
   const load = (fig, cfg, kind) => { // a second copy of the character model, parsed from the same file, then recoloured
     const key = cfg.GLB_URL.replace(/^.*\//, '').replace(/\.glb$/, ''); if (!THREE.GLTFLoader) return;
     const s = document.createElement('script'); s.src = cfg.GLB_URL + '.js';
-    s.onload = () => { const b64 = (window.CCG_MODELS || {})[key]; if (!b64) return; const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS[key];
-      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { glbAttach(fig, cfg, gltf.scene); siRecolour(gltf.scene, kind, true); figs.ready++; } catch (e) { console.warn('island figure model not used:', e && e.message); } }, () => {}); };
+    s.onload = () => { const data = glbBytes(key); if (!data) return;
+      new THREE.GLTFLoader().parse(data, '', gltf => { try { glbAttach(fig, cfg, gltf.scene); siRecolour(gltf.scene, kind, true); figs.ready++; } catch (e) { console.warn('island figure model not used:', e && e.message); } }, () => {}); };
     document.head.appendChild(s);
   };
   load(flo, figs.floCfg, 'flo'); load(ip, figs.ipCfg, 'paul');

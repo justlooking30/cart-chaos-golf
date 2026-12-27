@@ -204,7 +204,9 @@ if (QUALITY === 'auto' && !LOWEST) { // (a first slow start drops to Low; a slow
   setTimeout(() => requestAnimationFrame(watch), 2000);
 }
 loadHole(0); G.ball.set(0, heightAt(0, 0) + BALL_R, 0);
-requestAnimationFrame(frame);
-setTimeout(() => LOAD.start(), 0); // reveal the title now; fetch the cart, Daisy and her voice in the background
+/* The first frame compiles the shaders and uploads the textures, which holds the main thread for a while: let the loading screen say so (and paint) before it, and take it down after. */
+if (window.BOOT) BOOT.set(.85, 'Painting the course…');
+requestAnimationFrame(() => requestAnimationFrame(now => { frame(now); setTimeout(() => LOAD.start(), 0); })); // reveal the title; fetch the cart, Daisy and her voice in the background
+setTimeout(() => LOAD.start(), 25000); // a hidden tab gets no animation frames: don't leave the models unrequested
 // debug/test hook
 window.__golf = { FPSCAP, GFX, G, cart, player, keys, caddy: CADDY, caddySet, hit, swingPress, cam, scene, renderer, W, WLV, worldUpdate, endlessLand };

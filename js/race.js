@@ -37,8 +37,8 @@ function raceLoadFigModel(f) { // a second copy of the character model (the base
   if (f.loading || !THREE.GLTFLoader) return; f.loading = true;
   const key = f.cfg.GLB_URL.replace(/^.*\//, '').replace(/\.glb$/, ''), s = document.createElement('script'); s.src = f.cfg.GLB_URL + '.js';
   s.onload = () => {
-    const b64 = (window.CCG_MODELS || {})[key]; if (!b64) return; const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS[key];
-    new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { try { glbAttach(f.fig, f.cfg, gltf.scene); raceRecolour(gltf.scene, f.id); f.ready = true; } catch (e) { console.warn('race figure model not used:', e && e.message); } }, () => {});
+    const data = glbBytes(key); if (!data) return;
+    new THREE.GLTFLoader().parse(data, '', gltf => { try { glbAttach(f.fig, f.cfg, gltf.scene); raceRecolour(gltf.scene, f.id); f.ready = true; } catch (e) { console.warn('race figure model not used:', e && e.message); } }, () => {});
   };
   document.head.appendChild(s);
 }

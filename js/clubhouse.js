@@ -254,9 +254,8 @@ function clubEnsureModel() {
     if (!THREE.GLTFLoader) { CLUB_GLB.failed = true; return; }
     const sc = document.createElement('script'); sc.src = 'models/clubhouse.glb.js'; sc.onerror = () => { CLUB_GLB.failed = true; };
     sc.onload = () => {
-      const b64 = (window.CCG_MODELS || {}).clubhouse; if (!b64) { CLUB_GLB.failed = true; return; }
-      const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); delete window.CCG_MODELS.clubhouse;
-      new THREE.GLTFLoader().parse(buf.buffer, '', gltf => { CLUB_GLB.scene = gltf.scene; clubAttachModel(); }, () => { CLUB_GLB.failed = true; });
+      const data = glbBytes('clubhouse'); if (!data) { CLUB_GLB.failed = true; return; }
+      new THREE.GLTFLoader().parse(data, '', gltf => { CLUB_GLB.scene = gltf.scene; clubAttachModel(); }, () => { CLUB_GLB.failed = true; });
     };
     document.head.appendChild(sc);
   } catch (e) { CLUB_GLB.failed = true; }

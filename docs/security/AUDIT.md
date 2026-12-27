@@ -21,7 +21,7 @@ No CVE or GHSA affects any shipped code. The three.js r128 build is not affected
 |---|---|---|---|
 | `vendor/three/three.min.js` | three.js r128 | CVE-2020-28496 / GHSA-fq6p-x6j3-cmmq (ReDoS in `Color.setStyle`, fixed in 0.125.0); `npm audit` on `three@0.128.0` | **Not affected.** r128 is above the 0.125.0 fix; `npm audit` reports 0 advisories for 0.128.0. File is byte-identical to the npm tarball (`build/three.min.js`), so no tampering. Kept at r128. |
 | `vendor/three/GLTFLoader.js` | r128 (examples/js) | same package | **Not affected.** Byte-identical to npm `three@0.128.0` `examples/js/loaders/GLTFLoader.js`. Only loads the game's own bundled models; never fetches user-supplied URLs. |
-| `vendor/fonts/*.ttf`, `fonts.css` | Fredoka, Nunito (Google Fonts, OFL) | none (fonts, no code); `fonts.css` has only relative `url()`s | No issue. |
+| `vendor/fonts/*.woff2`, `fonts.css` | Fredoka, Nunito (Google Fonts, OFL) | none (fonts, no code); `fonts.css` has only relative `url()`s | No issue. |
 | `tests/package.json`: `playwright` | `^1.49.0`, resolves to 1.65.2 | CVE-2025-59288 (browser download without cert verification, fixed 1.55.1); `npm audit` | **Not affected** at 1.65.2 (and any `^1.49` install now resolves above the fix). `npm audit`: 0 vulnerabilities (prod and dev). Dev/test only, never shipped. |
 | `tests/package.json`: `three` | `0.128.0` (exact) | as above | Not affected. Test-only copy. |
 | `tests/package-lock.json` | new | n/a | **Added** so CI installs reproducibly (`npm ci`). Previously there was no lockfile, so a compromised newer release would have been pulled silently. |

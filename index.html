@@ -6,9 +6,59 @@
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Cart Chaos Golf</title>
-<script src="vendor/three/three.min.js"></script>
-<script src="vendor/three/GLTFLoader.js"></script>
-<style>#loading{pointer-events:none;position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#14301c;color:#f3ead0;font-family:Georgia,serif}#loading[hidden]{display:none}#loading .lTitle{font-size:28px;letter-spacing:.06em}#loading .lTrack{width:min(260px,70vw);height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}#loadBar{height:100%;width:20%;background:#e8c46a;transition:width .3s}#loading .lSub{font-size:13px;opacity:.7}</style>
+<style>/* First-load screen (#186). Inline so it paints before anything else arrives. --p is the real progress, 0..1 (scripts received, course built, first frame drawn). */
+#loading{--p:.02;pointer-events:none;position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box;background:linear-gradient(#7fd0ff 0%,#cdefff 52%,#6fbf4a 52.2%,#2f7a34 100%);color:#fff;font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif;text-align:center}
+#loading[hidden]{display:none}
+#loading .lTitle{font-size:clamp(30px,7vw,52px);font-weight:700;letter-spacing:.02em;color:#ffd24a;-webkit-text-stroke:6px #1d3b23;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.25)}
+#loading .lScene{width:min(440px,92vw);height:auto;overflow:visible}
+#loading .lTrack{position:relative;width:min(380px,82vw);height:16px;border-radius:9px;background:#2a5a2e;border:3px solid #1d3b23;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#loadBar{height:100%;width:calc(var(--p)*100%);border-radius:6px;background:linear-gradient(#ffe27a,#f0b42a);transition:width .25s}
+#loading .lCart{position:absolute;bottom:8px;left:calc(var(--p)*(100% - 64px));width:64px;transition:left .25s}
+#loading .lSub{font-size:16px;font-weight:500;padding:4px 14px;border-radius:12px;background:rgba(20,48,28,.82)}
+#loading .lBob{animation:lBob .5s ease-in-out infinite alternate}
+#loading .lSpin{transform-box:fill-box;transform-origin:center;animation:lSpin .7s linear infinite}
+#loading .lWave{transform-box:fill-box;transform-origin:left center;animation:lWave .8s ease-in-out infinite alternate}
+#loading .lCloud{animation:lDrift 9s ease-in-out infinite alternate}
+@keyframes lBob{to{transform:translateY(-2px)}}
+@keyframes lSpin{to{transform:rotate(360deg)}}
+@keyframes lWave{to{transform:skewY(7deg) scaleX(.9)}}
+@keyframes lDrift{to{transform:translateX(30px)}}
+@media (prefers-reduced-motion:reduce){#loading:not(.lMove) *{animation:none!important;transition:none!important}}
+#loading.lStill *{animation:none!important;transition:none!important}</style>
+</head>
+<body>
+<div id="loading" role="status" aria-live="polite">
+<div class="lTitle">Cart Chaos Golf</div>
+<svg class="lScene" viewBox="0 0 440 170" aria-hidden="true">
+<circle cx="382" cy="38" r="24" fill="#ffd24a" stroke="#fff3b0" stroke-width="6"/>
+<g class="lCloud" fill="#fff"><ellipse cx="80" cy="42" rx="38" ry="15"/><ellipse cx="100" cy="30" rx="24" ry="17"/><ellipse cx="268" cy="62" rx="30" ry="11"/><ellipse cx="256" cy="54" rx="18" ry="12"/></g>
+<path d="M-10 160C50 90 150 92 220 128C290 82 390 84 450 160Z" fill="#4aa63c"/><ellipse cx="220" cy="150" rx="245" ry="24" fill="#5fc04a"/>
+<ellipse cx="338" cy="142" rx="58" ry="13" fill="#8fdc6a"/><ellipse cx="338" cy="143" rx="10" ry="3.500" fill="#1d3b23"/>
+<path d="M338 143V66" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path class="lWave" d="M340 67L378 78L340 91Z" fill="#ff5fa2"/>
+<g><circle cx="56" cy="104" r="19" fill="#2f7a34"/><circle cx="78" cy="110" r="14" fill="#2f7a34"/><rect x="54" y="118" width="6" height="18" fill="#7a4a24"/></g>
+<ellipse cx="270" cy="151" rx="11" ry="3" fill="rgba(0,0,0,.2)"/><g class="lBob"><circle cx="270" cy="142" r="8" fill="#fff" stroke="#1d3b23" stroke-width="2"/></g>
+</svg>
+<div class="lTrack"><div id="loadBar"></div>
+<svg class="lCart" viewBox="0 0 64 46" aria-hidden="true"><g class="lBob"><path d="M13 6H47" stroke="#1d3b23" stroke-width="7" stroke-linecap="round"/><path d="M13 6H47" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M16 8V28M44 8L48 26" stroke="#1d3b23" stroke-width="3"/><path d="M4 24H20V30H34L40 24H54Q61 26 61 34V37H4Z" fill="#ff5fa2" stroke="#1d3b23" stroke-width="2.500" stroke-linejoin="round"/><path d="M5 24L9 14" stroke="#ffd24a" stroke-width="4" stroke-linecap="round"/></g>
+<g stroke="#1d3b23" stroke-width="3" fill="#eee"><g class="lSpin"><circle cx="17" cy="38" r="6.500"/><path d="M17 32V44"/></g><g class="lSpin"><circle cx="49" cy="38" r="6.500"/><path d="M49 32V44"/></g></g></svg>
+</div>
+<div class="lSub">Loading the game…</div>
+</div>
+<script>
+/* Real progress for the screen above: each script counts as it arrives (data-w = its rough size, else 1) up to 70%; main.js then reports the course and the first frame. */
+(function () {
+  var el = document.getElementById('loading'), got = 0, p = 0, ALL = 78; // (ALL: the data-w total of the script tags at the end of the page)
+  
+  try { var m = localStorage.getItem('ccg-motion'); if (m === 'on') el.className = 'lStill'; else if (m === 'off') el.className = 'lMove'; } catch (e) {}
+  var BOOT = window.BOOT = { done: false, set: function (f, label) { if (BOOT.done) return; p = Math.max(p, f); el.style.setProperty('--p', p.toFixed(3)); if (label) el.querySelector('.lSub').textContent = label; } };
+  var seen = function (e) {
+    var s = e.target; if (BOOT.done || !s || s.tagName !== 'SCRIPT' || !s.src) return;
+    got += +s.getAttribute('data-w') || 1;
+    BOOT.set(.05 + .7 * Math.min(1, got / ALL), got / ALL > .9 ? 'Building the course…' : null);
+  };
+  document.addEventListener('load', seen, true);
+})();
+</script>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hudclean.css">
@@ -20,9 +70,6 @@
 <link rel="stylesheet" href="css/putting.css">
 <link rel="stylesheet" href="css/online.css">
 <link rel="stylesheet" href="css/race.css">
-</head>
-<body>
-<div id="loading" role="status" aria-live="polite"><div class="lTitle">Cart Chaos Golf</div><div class="lTrack"><div id="loadBar"></div></div><div class="lSub">Loading Daisy and the cart…</div></div>
 <div id="hud" class="hidden">
   <div id="tl" class="card" role="group" aria-label="Round info">
     <div class="big" id="holeTitle">Hole 1</div>
@@ -268,12 +315,14 @@
 <div id="card" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Scorecard"><div class="panel" id="cardBody"></div></div>
 
 <!-- Game code: plain scripts sharing one global scope, loaded in this order (see js/README.md) -->
+<script src="vendor/three/three.min.js" data-w="10"></script>
+<script src="vendor/three/GLTFLoader.js" data-w="2"></script>
 <script src="js/core.js"></script>
 <script src="js/adult.js"></script>
 <script src="js/data.js"></script>
 <script src="js/solid.js"></script>
 <script src="js/scene.js"></script>
-<script src="js/oceantex.js"></script>
+<script src="js/oceantex.js" data-w="4"></script>
 <script src="js/ocean.js"></script>
 <script src="js/course.js"></script>
 <script src="js/cliffside.js"></script>
@@ -314,14 +363,14 @@
 <script src="js/progress.js"></script>
 <script src="js/putting.js"></script>
 <script src="js/wrapup.js"></script>
-<script src="js/online.js"></script>
+<script src="js/online.js" data-w="2"></script>
 <script src="js/family.js"></script>
 <script src="js/entrance.js"></script>
 <script src="js/textsize.js"></script>
 <script src="js/titleui.js"></script>
 <script src="js/a11y.js"></script>
 <script src="js/golfmenu.js"></script>
-<script src="js/vendor/cannon-es.js"></script>
+<script src="js/vendor/cannon-es.js" data-w="3"></script>
 <script src="js/racedata.js"></script>
 <script src="js/racephys.js"></script>
 <script src="js/race.js"></script>
