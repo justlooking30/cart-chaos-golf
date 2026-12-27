@@ -12,6 +12,11 @@ async function fresh(opt = {}) {
   await s.page.reload(); await s.page.waitForFunction(() => window.__golf); return s;
 }
 (async () => {
+  { // the preload list in the head matches the script tags, or a script goes back to being fetched on its own
+    const html = require('fs').readFileSync(require('path').join(require('./lib').ROOT, 'index.html'), 'utf8'), all = re => [...html.matchAll(re)].map(m => m[1]);
+    const tags = all(/^<script src="([^"]+)"/gm), pre = all(/^<link rel="preload" as="script" href="([^"]+)">/gm);
+    ok(tags.length > 40 && tags.join() === pre.join(), `every script is preloaded, in order (${pre.length} preloads, ${tags.length} script tags; missing: ${tags.filter(x => !pre.includes(x)).join() || 'none'})`);
+  }
   for (const [mode, device] of [['chaos', 'iphone'], ['family', undefined]]) {
     const s = await fresh({ mode, device }), { page } = s;
     await page.waitForFunction(() => LOAD.finished, null, { timeout: 60000 });

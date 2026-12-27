@@ -6,6 +6,70 @@
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Cart Chaos Golf</title>
+<!-- Fetch every script at once. The CSP above turns off the browser's look-ahead scanner, so without these each script is only asked for after the one before it has run
+     (one round trip each: ~40 s on a slow phone connection). Same list, same order as the script tags at the end of the page: tests/fast_start.test.js checks it. -->
+<link rel="preload" as="script" href="vendor/three/three.min.js">
+<link rel="preload" as="script" href="vendor/three/GLTFLoader.js">
+<link rel="preload" as="script" href="js/core.js">
+<link rel="preload" as="script" href="js/adult.js">
+<link rel="preload" as="script" href="js/data.js">
+<link rel="preload" as="script" href="js/solid.js">
+<link rel="preload" as="script" href="js/scene.js">
+<link rel="preload" as="script" href="js/oceantex.js">
+<link rel="preload" as="script" href="js/ocean.js">
+<link rel="preload" as="script" href="js/course.js">
+<link rel="preload" as="script" href="js/cliffside.js">
+<link rel="preload" as="script" href="js/clubhouse.js">
+<link rel="preload" as="script" href="js/world.js">
+<link rel="preload" as="script" href="js/cart.js">
+<link rel="preload" as="script" href="js/synth.js">
+<link rel="preload" as="script" href="js/audio.js">
+<link rel="preload" as="script" href="js/golf.js">
+<link rel="preload" as="script" href="js/encounters.js">
+<link rel="preload" as="script" href="js/drive.js">
+<link rel="preload" as="script" href="js/drinks.js">
+<link rel="preload" as="script" href="js/fishing.js">
+<link rel="preload" as="script" href="js/ui.js">
+<link rel="preload" as="script" href="js/damage.js">
+<link rel="preload" as="script" href="js/range.js">
+<link rel="preload" as="script" href="js/swingaid.js">
+<link rel="preload" as="script" href="js/paul.js">
+<link rel="preload" as="script" href="js/wind.js">
+<link rel="preload" as="script" href="js/shotfeel.js">
+<link rel="preload" as="script" href="js/flag.js">
+<link rel="preload" as="script" href="js/bag.js">
+<link rel="preload" as="script" href="js/eject.js">
+<link rel="preload" as="script" href="js/flight.js">
+<link rel="preload" as="script" href="js/paulrun.js">
+<link rel="preload" as="script" href="js/namefilter.js">
+<link rel="preload" as="script" href="js/challenges.js">
+<link rel="preload" as="script" href="js/holeraces.js">
+<link rel="preload" as="script" href="js/dailycore.js">
+<link rel="preload" as="script" href="js/daily.js">
+<link rel="preload" as="script" href="js/hudclean.js">
+<link rel="preload" as="script" href="js/island.js">
+<link rel="preload" as="script" href="js/isleplay.js">
+<link rel="preload" as="script" href="js/gardens_data.js">
+<link rel="preload" as="script" href="js/volcano.js">
+<link rel="preload" as="script" href="js/gardens.js">
+<link rel="preload" as="script" href="js/caddy.js">
+<link rel="preload" as="script" href="js/progress.js">
+<link rel="preload" as="script" href="js/putting.js">
+<link rel="preload" as="script" href="js/wrapup.js">
+<link rel="preload" as="script" href="js/online.js">
+<link rel="preload" as="script" href="js/family.js">
+<link rel="preload" as="script" href="js/entrance.js">
+<link rel="preload" as="script" href="js/textsize.js">
+<link rel="preload" as="script" href="js/titleui.js">
+<link rel="preload" as="script" href="js/a11y.js">
+<link rel="preload" as="script" href="js/golfmenu.js">
+<link rel="preload" as="script" href="js/vendor/cannon-es.js">
+<link rel="preload" as="script" href="js/racedata.js">
+<link rel="preload" as="script" href="js/racephys.js">
+<link rel="preload" as="script" href="js/race.js">
+<link rel="preload" as="script" href="js/main.js">
+<link rel="preload" as="script" href="js/guided.js">
+<link rel="preload" as="script" href="js/msgq.js">
 <style>/* First-load screen (#186). Inline so it paints before anything else arrives. --p is the real progress, 0..1 (scripts received, course built, first frame drawn). */
 #loading{--p:.02;pointer-events:none;position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box;background:linear-gradient(#7fd0ff 0%,#cdefff 52%,#6fbf4a 52.2%,#2f7a34 100%);color:#fff;font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif;text-align:center}
 #loading[hidden]{display:none}

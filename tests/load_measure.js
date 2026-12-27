@@ -1,7 +1,7 @@
 // First-load numbers (#186). Run: node tests/load_measure.js [desktop|phone] [fast3g|none] [chaos|family]
 // Serves the repo the way GitHub Pages does (gzip, max-age=600, ETag / 304), loads it cold, then again in the same browser (second visit), and prints one JSON line.
 //   paint_ms     first contentful paint
-//   title_ms     title usable: the loading screen is gone, a frame has been drawn and the main thread answers again
+//   title_ms     title usable: the loading screen is gone, the main loop has drawn a frame and the next animation frame has run
 //   title_kb     bytes over the wire (compressed, with headers) that had finished by then
 //   models_ms    the cart and Daisy are in (LOAD.readyAt)
 //   entrance_kb  total bytes once Daisy's voice pack is in too
@@ -20,12 +20,17 @@ function serve() {
     res.writeHead(200, { ...h, 'content-encoding': 'gzip', 'content-length': body.length }); res.end(body);
   }).listen(0, () => r(s)); });
 }
-const PROBE = () => {
-  const iv = setInterval(() => {
-    const g = window.__golf, el = document.getElementById('loading');
-    if (!g || !el || !el.hidden || g.renderer.info.render.frame < 1) return;
-    clearInterval(iv); requestAnimationFrame(() => setTimeout(() => { window.__titleAt = performance.now(); }, 0));
-  }, 20);
+const PROBE = () => { // (rAF callbacks only, so it is judged the same way whatever else the page has queued)
+  let drawn = false;
+  const tick = () => {
+    const el = document.getElementById('loading');
+    if (drawn) { window.__titleAt = performance.now(); return; }
+    drawn = !!window.__golf && !!el && el.hidden && typeof clock !== 'undefined' && clock.elapsedTime > 0; // the loading screen is gone and the main loop has drawn
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const w = setInterval(() => { if (window.__golf) { window.__golfAt = performance.now(); clearInterval(w); } }, 50);
+  if (window.__CSS) document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = window.__CSS; document.head.appendChild(s); });
 };
 async function visit(ctx, url, net) {
   const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable');
@@ -37,7 +42,7 @@ async function visit(ctx, url, net) {
   const r = await page.evaluate(() => {
     const t = window.__titleAt, all = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')], kb = l => Math.round(l.reduce((a, e) => a + e.transferSize, 0) / 1024);
     const paint = performance.getEntriesByName('first-contentful-paint')[0];
-    return { paint_ms: paint ? Math.round(paint.startTime) : null, title_ms: Math.round(t), title_kb: kb(all.filter(e => e.responseEnd <= t)), models_ms: Math.round(LOAD.readyAt), entrance_kb: kb(all) };
+    return { scripts_ms: Math.round(window.__golfAt), paint_ms: paint ? Math.round(paint.startTime) : null, title_ms: Math.round(t), title_kb: kb(all.filter(e => e.responseEnd <= t)), models_ms: Math.round(LOAD.readyAt), entrance_kb: kb(all) };
   });
   if (errors.length) r.errors = errors;
   await page.close(); return r;
@@ -49,6 +54,7 @@ async function visit(ctx, url, net) {
   const { defaultBrowserType, ...phone } = devices['iPhone 14'];
   const ctx = await br.newContext(dev === 'phone' ? { ...phone, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(m => { try { localStorage.setItem('ccg-mode', m); localStorage.setItem('ccg-quick-done', '1'); } catch (e) {} }, mode);
+  if (process.env.EXTRA_CSS) await ctx.addInitScript(c => { window.__CSS = c; }, process.env.EXTRA_CSS); // (to try the page with a rule added, e.g. the loader's animations off)
   await ctx.addInitScript(PROBE);
   const first = await visit(ctx, url, NET[netName]), second = await visit(ctx, url, NET[netName]);
   console.log(JSON.stringify({ dev, net: netName, mode, first, second }));
