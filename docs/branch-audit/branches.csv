@@ -1,0 +1,217 @@
+name,class,tip_sha,last_commit_date,ahead,behind,non_merge_unique_to_branch,prs_as_head,prs_as_base,note
+claude/audio-preview,KEEP,6f5847d25073818c461b5b29750610e25cc2db57,2026-12-11T11:30:06+00:00,2,513,2,,,2 commits not in main; no PR
+claude/beta,KEEP,f450c181e88b1ff940e65519585fc4634fab0467,2026-12-06T03:58:57+00:00,1,925,1,,,1 commits not in main; no PR
+claude/better-grass,KEEP,406fab6bc9ea1d0013f3171f88e47e0cc08e2fe2,2026-12-13T19:28:57+00:00,12,199,12,#220:merged,,"12 commits not in main; PR #220 was squash-merged (50e8aeb); tip equals the PR head and the squash tree matches it exactly, so the content is in main"
+claude/blender-cart,KEEP,250b413a63a24406888ab43a19ac826798b30084,2026-12-06T03:02:43+00:00,3,929,3,,,3 commits not in main; no PR; merging it into main would change nothing
+claude/ci,KEEP,858aa1f18aa07e8caafbbf12e54469cf88008687,2026-12-06T17:43:03+00:00,6,774,5,,,6 commits not in main; no PR
+claude/daisy-helps-up,KEEP,478370dc09b4cb29f6f9565e368878694a9ff371,2026-12-06T02:23:10+00:00,1,945,1,,,1 commits not in main; no PR
+claude/family-snack-tab,KEEP,d400a6af56c5dd6c1188a215d9c80c7ffb61f229,2026-12-07T23:29:32+00:00,1,593,0,#110:merged,,1 commits not in main; has commits after its merged PR head; every non-merge commit has an equivalent patch in main
+claude/fix-51-52,KEEP,74a855a4041931106ed4005527e2ea2069ccee60,2026-12-06T19:31:52+00:00,3,732,1,#57:merged,,3 commits not in main; has commits after its merged PR head
+claude/flight-sound-preview,KEEP,051aabb613ebc48d271047e12823e7e1e2e6c5b6,2026-12-10T12:15:22+00:00,1,357,1,,,1 commits not in main; no PR
+claude/glb-characters,KEEP,0d557ae5d74c85f540835730ef196a69375d4a13,2026-12-06T02:56:07+00:00,5,930,3,,,5 commits not in main; no PR
+claude/load-186,KEEP,eda80ce51fd90ad31b75356d08366358a25208ec,2026-12-11T19:40:31+00:00,11,338,11,#194:open,,open PR
+claude/nova-3d,KEEP,5c8c17850a5b649b3dba76600e957a744a22acb7,2026-12-06T03:47:12+00:00,5,929,5,,,5 commits not in main; no PR
+claude/nova-3d-hair-wip,KEEP,40f7ef1b56872e92873db1e310705f61fdfb44c8,2026-12-06T03:53:06+00:00,6,929,6,,,6 commits not in main; no PR
+claude/paul-golfer,KEEP,ec00c905ab7a56bb2a4b19389223c7b87ecadacb,2026-12-06T02:26:58+00:00,1,945,1,,,1 commits not in main; no PR
+claude/persona-a,KEEP,5a3bb2b3183fbb554444639b0327001749ec2530,2026-12-06T15:43:26+00:00,3,898,3,,,3 commits not in main; no PR
+claude/persona-b,KEEP,c42ac386ab6682b45b5c610cf67a6cd018c13c44,2026-12-06T15:42:12+00:00,2,898,2,,,2 commits not in main; no PR
+claude/persona-c,KEEP,01bdbdb26c66ef3158b51bc4fae3b9030c2cd67b,2026-12-06T17:11:42+00:00,15,813,3,,,15 commits not in main; no PR
+claude/persona-d,KEEP,49c409d1cbf5c96c872fd7f94fbc1c7f5de765e0,2026-12-06T17:44:34+00:00,15,813,3,,,15 commits not in main; no PR
+claude/persona-e,KEEP,d19b9cd753a3f783098b138ee1dcc73aebb19f66,2026-12-06T17:00:11+00:00,16,813,4,,,16 commits not in main; no PR
+claude/persona-f,KEEP,baf6f1035d54c47e81d3416d3a9adfe26d367d6b,2026-12-06T20:57:03+00:00,2,724,2,,,2 commits not in main; no PR
+claude/persona-g,KEEP,eb5c1389314e5bf990d9eb144bc1e3b8c68299b0,2026-12-06T22:38:00+00:00,5,653,3,,,5 commits not in main; no PR
+claude/persona-h,KEEP,ed85943d062259a41f29cfc5ad61361106ef2459,2026-12-10T19:01:49+00:00,1,343,1,,,1 commits not in main; no PR
+claude/preview,KEEP,a8cd85e5ed393c5b45cef7871f654395d8599b7b,2026-12-06T16:32:55+00:00,14,813,2,,,"14 commits not in main; no PR; combined preview build; no PR; only 2 non-merge commits are its own (merge fixups in js/ui.js, js/hudclean.js)"
+claude/promo,KEEP,6a76c763ac289701fc0ae4c46178555311ffdca3,2026-12-07T22:58:36+00:00,2,720,2,,,2 commits not in main; no PR
+claude/redteam-online,KEEP,092f55c21d5f8aa12547a29f4739b1414259fb3b,2026-12-11T23:42:02+00:00,16,344,10,,,16 commits not in main; no PR
+claude/split-modules-1796522507,KEEP,09114493f0891737becf7f0925304287273937f7,2026-12-06T02:06:31+00:00,1,937,1,,,1 commits not in main; no PR
+claude/taller-trees,KEEP,5a89bd68d123621ace10b52a4e467755a9b0e00e,2026-12-12T21:14:25+00:00,2,294,0,,,2 commits not in main; no PR; every non-merge commit has an equivalent patch in main; merging it into main would change nothing
+claude/tests,KEEP,d9ac5e6f74ea718cffd4a508aed42279ef01778d,2026-12-08T01:05:35+00:00,196,928,196,,#21:closed,196 commits not in main; no PR; test harness and screenshots (773 files under tests/ not in main); no PR of its own; was the base of closed PR #21
+claude/tests-w38,KEEP,1198e4990c5e6c3159a520298f6e5944aed783ad,2026-12-10T00:17:51+00:00,4,510,4,,,4 commits not in main; no PR
+claude/tests-w39,KEEP,36b7eb58a3dba7c7e813d88785155b43b3e95ec4,2026-12-20T19:06:09+00:00,17,492,17,,,17 commits not in main; no PR
+claude/tests-w42-title,KEEP,47fc8b1cbfe884b40b26d426ae335d0d126c598f,2026-12-11T17:08:00+00:00,1,338,1,,,1 commits not in main; no PR
+claude/tests-w45,KEEP,37a829ab86f301e17091cab34ea5bac004e191c9,2026-12-11T21:32:01+00:00,2,323,1,,,2 commits not in main; no PR
+claude/tests-w46,KEEP,cbc1d5e525a0a499a181b50f2adda029d77cf889,2026-12-12T22:45:06+00:00,1,274,1,,,1 commits not in main; no PR
+claude/tests-w51,KEEP,14f4fa6ed935f9ae0dce460c5c7c6c1d7f8d089f,2026-12-13T09:46:12+00:00,3,246,3,,,3 commits not in main; no PR
+claude/tests-w54,KEEP,a87d60fb2db3c1dff00de9f894dc400650403bf6,2026-12-12T22:32:26+00:00,1,274,1,,,1 commits not in main; no PR
+claude/tests-w55,KEEP,672bead9ff63edc6833957eb2d951989ec9235b1,2026-12-12T20:51:28+00:00,1,274,1,,,1 commits not in main; no PR
+claude/tests-w56,KEEP,ffaafe901ecd1c27ff077cfbf8d39744c148d23c,2026-12-12T21:45:16+00:00,1,274,1,,,1 commits not in main; no PR
+claude/tests-w57,KEEP,1966daaec04bf245a7f9d7f67ca630ae39a58b21,2026-12-12T22:01:36+00:00,1,274,1,,,1 commits not in main; no PR
+claude/tests-w6,KEEP,0767acefc2fccedb0ce5509ccdc63248f9e8456d,2026-12-09T11:25:46+00:00,236,928,235,#21:closed,,"236 commits not in main; PR #21 (closed 2026-12-06, base claude/tests) head is d52f94d; 42 commits were pushed after that head"
+claude/tests-w8,KEEP,ee7dc026f3bb31f96c0e0869b51f32f4c12eed85,2026-12-13T08:46:40+00:00,4,274,4,,,4 commits not in main; no PR
+claude/tests-w8-clubhouse,KEEP,0deeb3cfc6c8a55dfab1974819e6789d905ee995,2026-12-12T00:23:32+00:00,4,338,4,,,4 commits not in main; no PR
+claude/tests-w8-flags,KEEP,c195d1702992997a6b18f44bd108b9f998d24c57,2026-12-11T14:42:24+00:00,1,338,1,,,1 commits not in main; no PR
+claude/tests-w8-island,KEEP,ea16c8a40cf5d23ff965c4832ab8017af8a66c21,2026-12-10T22:17:36+00:00,1,343,1,,,1 commits not in main; no PR
+claude/title-tidy,KEEP,3e138aef62ccee7ce8369b522ff738355eed4387,2026-12-06T22:38:57+00:00,2,641,1,#93:merged,,2 commits not in main; has commits after its merged PR head
+claude/ux-review,KEEP,74840cf797f04700593c76057a163f35ebd82e31,2026-12-07T23:31:58+00:00,1,596,1,,,1 commits not in main; no PR
+claude/easier-fishing-w6,SAFE_CLOSED_PR,602fcee94dd71326b8cba52c3118e7aa5436f5e2,2026-12-06T17:17:33+00:00,2,820,0,#20:closed,,only PR closed unmerged over 7 days ago; every non-merge commit is already in main as an equivalent patch (git cherry)
+claude/about-credits,SAFE_MERGED,e2372dd93cff47e4359c2a77a1211eeb8ed41213,2026-12-06T20:26:40+00:00,0,707,0,#66:merged,,tip is an ancestor of main
+claude/adult-menu,SAFE_MERGED,967efaa4ed865d862a89a774b18abec41dda8602,2026-12-06T16:34:28+00:00,0,836,0,#16:merged,,tip is an ancestor of main
+claude/advice-label-short-landscape,SAFE_MERGED,4a0e11938d2feb7496b0de1118e9f86d0de6eaf4,2026-12-20T18:40:03+00:00,0,10,0,#238:merged,,tip is an ancestor of main
+claude/aim-line,SAFE_MERGED,e6c65e641cfa1397c428b4ffbeeb576c6ebc2637,2026-12-06T16:56:46+00:00,0,833,0,#18:merged,,tip is an ancestor of main
+claude/audio-resume,SAFE_MERGED,2ee849f0c0a9954e446f0cce1a8e626038da2252,2026-12-06T19:23:03+00:00,0,735,0,#56:merged,,tip is an ancestor of main
+claude/backspin-179,SAFE_MERGED,50c399c52602ad72cf2ceb7efc5269ae97b37d6c,2026-12-11T15:49:43+00:00,0,335,0,#189:merged,,tip is an ancestor of main
+claude/beta-fixes-1,SAFE_MERGED,415c52ed83e382dc30f6f9d0a9b14f81ba9ae06e,2026-12-06T04:28:45+00:00,0,924,0,,,tip is an ancestor of main
+claude/bundle-local,SAFE_MERGED,42c5e3fc8107c1b40241dd82bcf01c3244292ed2,2026-12-06T17:53:14+00:00,0,768,0,#31:merged,,tip is an ancestor of main
+claude/caddy-mode,SAFE_MERGED,2bc580666bc574448358027a4246d03fb5669671,2026-12-08T00:47:10+00:00,0,565,0,#125:merged,,tip is an ancestor of main
+claude/california-sky,SAFE_MERGED,a05c0b7e1061d541a18ef6adfb54e1025be2f4b2,2026-12-06T01:09:40+00:00,0,944,0,,,tip is an ancestor of main
+claude/cameras,SAFE_MERGED,60973a9518cccb582221d80462fa13072b63601d,2026-12-07T00:16:03+00:00,0,628,0,#102:merged,,tip is an ancestor of main
+claude/cart-flight,SAFE_MERGED,8bdeacd0d515840377fb24d801a32f22579f960d,2026-12-06T17:30:37+00:00,0,775,0,#13:merged,,tip is an ancestor of main
+claude/cart-race-mode,SAFE_MERGED,c8932fd21d15c4fd20a268d02d17bf26d8de85b1,2026-12-15T00:31:20+00:00,0,48,0,#207:merged,,tip is an ancestor of main
+claude/cart-shadow-smooth,SAFE_MERGED,2098a3d34a022483a5bbf58a1785b8ddb9595990,2026-12-13T05:47:27+00:00,0,215,0,#202:merged,,tip is an ancestor of main
+claude/ci-optional,SAFE_MERGED,6d4112980ec428ef9fa5decc999fc512aace7445,2026-12-06T17:49:43+00:00,0,770,0,#30:merged,,tip is an ancestor of main
+claude/cigar-fix,SAFE_MERGED,2521c071c0de587f08e08def81ad33b72eecdf42,2026-12-06T14:12:23+00:00,0,885,0,#9:merged,,tip is an ancestor of main
+claude/cliffside-hideouts,SAFE_MERGED,075986c05784bf01de35a78a61b77dacc1067197,2026-12-09T10:31:28+00:00,0,425,0,#163:merged,,tip is an ancestor of main
+claude/cliffside-nine,SAFE_MERGED,e9b73558b74378543c6ac28f00882ed2aed7f169,2026-12-09T05:54:15+00:00,0,473,0,#151:merged,,tip is an ancestor of main
+claude/club-bag-107,SAFE_MERGED,1ecbb1087effa936f79d95e8675176ecc7bffcaf,2026-12-08T00:58:48+00:00,0,565,0,#112:merged,,tip is an ancestor of main
+claude/club-distances,SAFE_MERGED,cf9b0324bd3b76e2a419004ac410749a1b0417a5,2026-12-06T19:38:36+00:00,0,728,0,#59:merged,,tip is an ancestor of main
+claude/clubhouse-183,SAFE_MERGED,f0044d1708b2b8b52d269330126173e8181637dd,2026-12-11T18:10:43+00:00,0,335,0,#193:merged,,tip is an ancestor of main
+claude/clubhouse-bar-walk,SAFE_MERGED,bda68b77fe8f28ad85909a839cc6a8e5a8179174,2026-12-13T10:05:27+00:00,0,215,0,#213:merged,,tip is an ancestor of main
+claude/clubhouse-interior,SAFE_MERGED,c274045fecce26d71f07f68b6765e51a54b4d865,2026-12-12T00:53:27+00:00,0,314,0,#192:merged,,tip is an ancestor of main
+claude/coastal-courses,SAFE_MERGED,89bce4c15516d67148c67295a49be004e48711d7,2026-12-13T09:40:49+00:00,0,188,0,#195:merged,,tip is an ancestor of main
+claude/daily-best-198,SAFE_MERGED,b4342bf6740b2e7a7b5d701ce87c7d034b65d98e,2026-12-11T21:30:17+00:00,0,325,0,#199:merged,,tip is an ancestor of main
+claude/daily-challenge,SAFE_MERGED,5b5df05118500035a65ddb384f00196af8d2c9e9,2026-12-07T23:25:54+00:00,0,591,0,#117:merged,,tip is an ancestor of main
+claude/daisy-cart-closer,SAFE_MERGED,6f7b3387abb951f2b63ddd451ffa8d89d00480de,2026-12-13T14:23:49+00:00,0,184,0,#215:merged,,tip is an ancestor of main
+claude/daisy-entrance,SAFE_MERGED,60d407409da14ece2ff21187bba3f94fd452b456,2026-12-07T23:34:25+00:00,0,587,0,#121:merged,,tip is an ancestor of main
+claude/daisy-family,SAFE_MERGED,dd2208dfad60fe94fd8b4821b403cfebff6ee6eb,2026-12-06T21:45:38+00:00,0,657,0,#61:merged,,tip is an ancestor of main
+claude/daisy-kokoro-voices,SAFE_MERGED,2ff7743739e3412429414f09ca8238a32cbd7fff,2026-12-06T13:25:53-05:00,0,739,0,#2:merged,#3:merged #4:merged #5:merged #6:merged #7:merged #8:merged #9:merged #10:merged #11:merged #12:merged #13:merged #14:merged #15:merged #16:merged #17:merged #18:merged #19:merged #20:closed #22:merged #23:merged #24:merged #25:merged #26:merged #27:merged #28:merged #29:merged #30:merged #31:merged #32:merged #33:merged,tip is an ancestor of main; PR #2 merged; base of 30 closed or merged PRs
+claude/daisy-proportions,SAFE_MERGED,032d5b1fe036b78ddd8005db49c780305136630e,2026-12-06T04:47:04+00:00,0,911,0,,,tip is an ancestor of main
+claude/daisy-serve,SAFE_MERGED,7e15216e5e1d7c75f707a80f2958d1cc3ce404bb,2026-12-06T06:29:10+00:00,0,888,0,,,tip is an ancestor of main
+claude/damage-hud,SAFE_MERGED,2bdb0f0367aa7504acbc963c83af653edcef57b9,2026-12-06T17:42:23+00:00,0,764,0,#26:merged,,tip is an ancestor of main
+claude/damage-hud-114,SAFE_MERGED,25a45139cd6f3b696c5a11be7162bc611c2d8a56,2026-12-08T02:14:37+00:00,0,536,0,#124:merged,,tip is an ancestor of main
+claude/damage-mode,SAFE_MERGED,c9d209396993fa5b6f2320eca1d19148c3b12177,2026-12-06T01:46:49+00:00,0,944,0,,,tip is an ancestor of main
+claude/drink-btn-320,SAFE_MERGED,7856fbd5efbb19a6218bded0ab72e7d45c13c81c,2026-12-06T17:48:18+00:00,0,773,0,#29:merged,,tip is an ancestor of main
+claude/drinks-cart,SAFE_MERGED,e27b7dcb74985c8f26c276fc8abceffb61e8da3b,2026-12-06T01:57:13+00:00,0,944,0,#3:merged,,tip is an ancestor of main
+claude/drive-challenges,SAFE_MERGED,2b949922f71921dfe8595db9f44dd383d56218fb,2026-12-06T15:55:32+00:00,0,864,0,#10:merged,,tip is an ancestor of main
+claude/driving-range,SAFE_MERGED,e2bee356a2cf888e512cfc06014ea2c306047660,2026-12-06T02:08:18+00:00,0,941,0,,,tip is an ancestor of main
+claude/easier-fishing,SAFE_MERGED,d652b66b888d8c5ae54dcc68f91e2d9d4092bba2,2026-12-06T15:09:25+00:00,0,861,0,#12:merged,,tip is an ancestor of main
+claude/eject-crawl,SAFE_MERGED,fc66426186a5cd7a87589d1babe603f00fd12ebf,2026-12-06T15:04:00+00:00,0,860,0,#11:merged,,tip is an ancestor of main
+claude/entrance-polish,SAFE_MERGED,761ffc76651328aba4a43e208e542ec2820ffc61,2026-12-09T00:02:59+00:00,0,509,0,#128:merged,,tip is an ancestor of main
+claude/esc-menu,SAFE_MERGED,b99401af41b17c362dd4eba1d6f611b63960cfde,2026-12-06T18:35:25+00:00,0,738,0,#35:merged,,tip is an ancestor of main
+claude/family-mode,SAFE_MERGED,9071b2feecbe3e4da54e24051775f4bf6eec5c84,2026-12-06T21:40:18+00:00,0,662,0,#77:merged,,tip is an ancestor of main
+claude/family-virgin,SAFE_MERGED,d6ca075f07b7ea6d28279d95a5b0c589776b58da,2026-12-07T23:55:40+00:00,0,589,0,#122:merged,,tip is an ancestor of main
+claude/first-swing-178,SAFE_MERGED,06ab58f6c287a21f56ecb3b573b8f178292c2935,2026-12-12T15:30:38+00:00,0,275,0,#197:merged,,tip is an ancestor of main
+claude/fix-bag-meter-landscape,SAFE_MERGED,1114ab07e3411d498803db4bd8037042d73dab6f,2026-12-14T01:42:18+00:00,0,109,0,#223:merged,,tip is an ancestor of main
+claude/fix-drinks-landscape,SAFE_MERGED,b0a80fe9c21c5675f48894e2fe84ea92f8387da9,2026-12-13T11:43:56+00:00,0,200,0,#217:merged,,tip is an ancestor of main
+claude/fix-family-outfit-check,SAFE_MERGED,2336a6107c060422505689d7bf3e14bcf6952503,2026-12-09T04:46:43+00:00,0,491,0,#159:merged,,tip is an ancestor of main
+claude/fix-flight-hint-test,SAFE_MERGED,a840f4039e49ad4b13a137c13c82999a2bf2a8cf,2026-12-14T14:45:35+00:00,0,83,0,#226:merged,,tip is an ancestor of main
+claude/fix-online-reload,SAFE_MERGED,c283364b73baab17ad788ee8117c8cc735811cb4,2026-12-15T05:44:55+00:00,0,45,0,#230:merged,,tip is an ancestor of main
+claude/fix-online-resync-flake,SAFE_MERGED,de6fe00c9fe98bb721f1fa3c5bee1f4945971b49,2026-12-20T18:00:25+00:00,0,11,0,#241:merged,,tip is an ancestor of main
+claude/fix-online-spinreach,SAFE_MERGED,e77c59636d8d858ec437b85f6f91810c877e7265,2026-12-15T01:59:51+00:00,0,56,0,#229:merged,,tip is an ancestor of main
+claude/fix-race-respawn-skip,SAFE_MERGED,58a9ef2cf545dc6174408ec125b4937e58dca6b5,2026-12-19T02:20:09+00:00,0,15,0,#236:merged,,tip is an ancestor of main
+claude/fix-s9-landscape,SAFE_MERGED,44b3c1d82a3ea32c45f95aacbf37fa539f03807a,2026-12-15T05:11:55+00:00,0,43,0,#228:merged,,tip is an ancestor of main
+claude/fix-secret-island,SAFE_MERGED,e8abbcd08a1a649abbf50d118b0625f2889c51f3,2026-12-14T00:56:32+00:00,0,107,0,#218:merged,,tip is an ancestor of main
+claude/fix-tablet-help-timeout,SAFE_MERGED,3a4b0657cac1a0e1a80d2a8da0bc856fdae283a7,2026-12-15T12:58:36+00:00,0,29,0,#232:merged,,tip is an ancestor of main
+claude/fix-tablet-joystick,SAFE_MERGED,c3a4b06102f99b72c2fd6940a95a41dac0c633db,2026-12-15T10:49:16+00:00,0,31,0,#231:merged,,tip is an ancestor of main
+claude/fix-tests-one-course,SAFE_MERGED,61eb3f0da92d8867f1f9c597a7339d3fa7fdd28d,2026-12-14T08:14:52+00:00,0,96,0,#225:merged,,tip is an ancestor of main
+claude/fix-total-hud,SAFE_MERGED,f554ca28d5600534ceb27a38ba1139ad126e6eaf,2026-12-06T19:32:33+00:00,0,731,0,#58:merged,,tip is an ancestor of main
+claude/fix-volcano-hud,SAFE_MERGED,f8d37a8e3d26f1238a97f2ed1c4416f1b6273fa4,2026-12-15T02:18:58+00:00,0,56,0,#227:merged,,tip is an ancestor of main
+claude/flag-78,SAFE_MERGED,9e0b9c48ff5f2b666382e6172ce0b5751f57022d,2026-12-06T23:44:44+00:00,0,622,0,#88:merged,,tip is an ancestor of main
+claude/flag-proportion-181,SAFE_MERGED,8017567b3ab86f2d2e46149e43ec3ff08990337a,2026-12-11T15:31:35+00:00,0,334,0,#187:merged,,tip is an ancestor of main
+claude/flaky-dive-69,SAFE_MERGED,465d7aa7435545a34ccbe049983f30cad87b4d66,2026-12-06T20:13:08+00:00,0,713,0,#71:merged,,tip is an ancestor of main
+claude/flatter-fairways,SAFE_MERGED,41cba491c53b7a9c2adfd922fd829a4525a9b7f7,2026-12-06T17:00:58+00:00,0,830,0,#19:merged,,tip is an ancestor of main
+claude/flight-pitch-water,SAFE_MERGED,6252549ec8c623d61b0735072b5d82955ca02ca8,2026-12-06T21:01:48+00:00,0,700,0,#75:merged,,tip is an ancestor of main
+claude/fog-horizon,SAFE_MERGED,334f7c67a483c0c6aa2a393662bb701d85162023,2026-12-06T22:54:17+00:00,0,630,0,#99:merged,,tip is an ancestor of main
+claude/free-food-drink,SAFE_MERGED,f1c7375863e05ad8df41f2408ca4211cf0387504,2026-12-12T22:49:39+00:00,0,241,0,#209:merged,,tip is an ancestor of main
+claude/gallant-wright-ckuwtl,SAFE_MERGED,afab4494a5f21230c6826b8962657d1f841473be,2026-12-05T23:16:22+00:00,0,947,0,#1:merged,,tip is an ancestor of main
+claude/gardens-tuning,SAFE_MERGED,8c83473418b3d1a050d8b3a917a6394f61a8cc76,2026-12-10T00:20:59+00:00,0,377,0,#166:merged,,tip is an ancestor of main
+claude/golf-progression,SAFE_MERGED,2718196334439483ec81070daca9f83e7d79a2aa,2026-12-09T08:55:56+00:00,0,436,0,#155:merged,,tip is an ancestor of main
+claude/grand-clubhouse,SAFE_MERGED,62fdda091b722ba91e63ebee4781b0a3f1a9fe7a,2026-12-13T00:38:11+00:00,0,238,0,#205:merged,,tip is an ancestor of main
+claude/guided-first-hole,SAFE_MERGED,5125c8ef3b8537a7a8e96e0222a592ed78c14426,2026-12-09T06:21:36+00:00,0,475,0,#154:merged,,tip is an ancestor of main
+claude/hand-grip,SAFE_MERGED,0784a32328d62deccdee01fc8b5ee5cb8320d6f0,2026-12-07T01:03:36+00:00,0,624,0,#103:merged,,tip is an ancestor of main
+claude/high-speed-eject,SAFE_MERGED,b17f0752fbcc5ea9e0e04e44bb133b8ebbd75c0c,2026-12-06T05:29:43+00:00,0,904,0,,,tip is an ancestor of main
+claude/hole-path-races,SAFE_MERGED,90d8c7a5791f90d19f5ac2436ec1376c6760ab4e,2026-12-12T23:36:05+00:00,0,238,0,#208:merged,,tip is an ancestor of main
+claude/horizon-haze,SAFE_MERGED,e34c6404d9fa75caed6f1183cf52c63b95cea3f2,2026-12-06T22:45:59+00:00,0,632,0,#98:merged,,tip is an ancestor of main
+claude/hud-cleanup,SAFE_MERGED,6514bcd7df34c681b6a1a2024d906750e7fd7342,2026-12-06T17:24:08+00:00,0,794,0,#17:merged,,tip is an ancestor of main
+claude/hud-fixes-81,SAFE_MERGED,263c55a26273548202fd0d7a41abd5bd51ed3b1c,2026-12-06T21:10:57+00:00,0,676,0,#87:merged,,tip is an ancestor of main
+claude/island-flyhome-fallback,SAFE_MERGED,77a878d57a5afe0a1f6d3b95a92e9d8d5c6c523c,2026-12-08T07:45:37+00:00,0,520,0,#136:merged,,tip is an ancestor of main
+claude/island-hud-overlap,SAFE_MERGED,61348032976fbf5a3e5e170f1a3011b8a65c17c3,2026-12-08T02:47:13+00:00,0,528,0,#133:merged,,tip is an ancestor of main
+claude/island-hud-phone,SAFE_MERGED,f5a4471ee3c8ab67d461a9c14688543b5508513a,2026-12-07T00:06:37+00:00,0,611,0,#101:merged,,tip is an ancestor of main
+claude/island-intro,SAFE_MERGED,cf953fe7d79c198c9be39d6b9aca70c4bf223f60,2026-12-09T01:17:47+00:00,0,509,0,#137:merged,,tip is an ancestor of main
+claude/island-look,SAFE_MERGED,fe62945016fb58d9c3cc4983f5623499364795fb,2026-12-10T17:38:13+00:00,0,354,0,#175:merged,,tip is an ancestor of main
+claude/island-palms,SAFE_MERGED,0ae4c3272b5c36f385f919f98954886e0a6d2975,2026-12-11T12:29:13+00:00,0,336,0,#188:merged,,tip is an ancestor of main
+claude/island-paul-framing,SAFE_MERGED,c2c70f579a0bbd7ab04c09b74c7e1478706eb77e,2026-12-08T05:37:24+00:00,0,522,0,#135:merged,,tip is an ancestor of main
+claude/island-welcome,SAFE_MERGED,d77a8bc4f38d95988df72f6b06f63daf6d657fbe,2026-12-08T04:01:12+00:00,0,524,0,#134:merged,,tip is an ancestor of main
+claude/lb-name-field,SAFE_MERGED,35d3a3bf9b3da9b9f5d31bd30cf44b757ee0a418,2026-12-06T21:37:58+00:00,0,672,0,#90:merged,,tip is an ancestor of main
+claude/lb-profanity,SAFE_MERGED,923db5c464640c31de8272014af71179457562ea,2026-12-06T17:09:18+00:00,0,831,0,#23:merged,,tip is an ancestor of main
+claude/lb-profanity-2,SAFE_MERGED,2e2a36adbb46f9b8134ac10910ab4a9aec46cbb7,2026-12-06T17:17:52+00:00,0,823,0,#24:merged,,tip is an ancestor of main
+claude/lb-profanity-3,SAFE_MERGED,7552cf39aaf23d1f9749f1008b4323a1c6d2b0f9,2026-12-06T17:18:52+00:00,0,818,0,#25:merged,,tip is an ancestor of main
+claude/leap-142,SAFE_MERGED,180313240b2b7c444edc7f0a360cacbe51c09455,2026-12-06T18:23:14+00:00,0,744,0,#33:merged,,tip is an ancestor of main
+claude/leap-hunt,SAFE_MERGED,01b8d5297e67dd7ad02a84d3b4d12b4aef3ebe39,2026-12-06T22:03:32+00:00,0,686,0,#91:merged,,tip is an ancestor of main
+claude/limitless-world,SAFE_MERGED,f52b1fb865249f36fb29bd8e10755a7f0cfa782c,2026-12-06T01:48:17+00:00,0,941,0,,,tip is an ancestor of main
+claude/matchplay,SAFE_MERGED,4d4230dc23b401d2c408d6f014ad2afb2819475e,2026-12-07T22:46:16+00:00,0,597,0,#111:merged,,tip is an ancestor of main
+claude/message-queue,SAFE_MERGED,14c97b1da16ecfdb8e4564c8bb0e60d4bfbec9b0,2026-12-10T01:56:15+00:00,0,370,0,#169:merged,,tip is an ancestor of main
+claude/meter-landscape-xl,SAFE_MERGED,46b31ad88a99acb9ac23fb217ed78024d0a60084,2026-12-13T17:29:25+00:00,0,159,0,#221:merged,,tip is an ancestor of main
+claude/mobile-controls,SAFE_MERGED,fafb4c38ee012e45685c3eefeca83c9140a17474,2026-12-06T06:02:14+00:00,0,894,0,,,tip is an ancestor of main
+claude/mobile-hud-compact,SAFE_MERGED,06e0306d669ba4a87607bfe3c96af2068a29900a,2026-12-06T14:26:10+00:00,0,884,0,#8:merged,,tip is an ancestor of main
+claude/motion-lowest,SAFE_MERGED,fa36df17ea2243cdb3c66bab9f8a92f7b522a4b6,2026-12-14T00:14:04+00:00,0,102,0,#211:merged,,tip is an ancestor of main
+claude/no-opt-paths,SAFE_MERGED,d623adb20a5813d657ad0aebdcfebcbfbc5f03bf,2026-12-06T21:14:27+00:00,0,675,0,#89:merged,,tip is an ancestor of main
+claude/ocean-76,SAFE_MERGED,cad29629a087d052f6477727987eb39896025e9c,2026-12-06T22:21:43+00:00,0,647,0,#96:merged,,tip is an ancestor of main
+claude/ocean-hole,SAFE_MERGED,92bed60d9e9c7c0d4e42ba792c737766e15ba7e8,2026-12-06T14:18:01+00:00,0,895,0,#6:merged,,tip is an ancestor of main
+claude/one-course-18,SAFE_MERGED,a1a032216512cdf07e5b7dd79185c5d0b1b5aff9,2026-12-13T22:47:47+00:00,0,127,0,#204:merged,,tip is an ancestor of main
+claude/online-1v1,SAFE_MERGED,da831cb7522ef52c9d8fc9dfe0d29c254ab67c09,2026-12-10T14:19:37+00:00,0,344,0,#171:merged,,tip is an ancestor of main
+claude/online-landscape,SAFE_MERGED,a0620f58e072f17532b1808dbf8901258e6c72af,2026-12-12T00:36:31+00:00,0,326,0,#191:merged,,tip is an ancestor of main
+claude/online-reload-196,SAFE_MERGED,855a2e3368f58459419896aa0945af321ee749c7,2026-12-11T23:48:49+00:00,0,317,0,#200:merged,,tip is an ancestor of main
+claude/parkland-nine,SAFE_MERGED,a3104cb640520666c11d24c5dd1cdfff144b8b7b,2026-12-09T02:19:53+00:00,0,495,0,#157:merged,,tip is an ancestor of main
+claude/parkland-nine-followup,SAFE_MERGED,e7dbc1b69cd46d9ffe75e46113f016b8dbab243c,2026-12-09T10:08:52+00:00,0,429,0,#161:merged,,tip is an ancestor of main
+claude/paul-british-voice,SAFE_MERGED,411c928a69d76bc2e686a79a57286cff3c3abdaf,2026-12-06T03:41:51+00:00,0,923,0,,,tip is an ancestor of main
+claude/paul-cap,SAFE_MERGED,3466814802cccd6aa6885116998b02f890758860,2026-12-06T06:18:03+00:00,0,896,0,#4:merged,,tip is an ancestor of main
+claude/paul-runover,SAFE_MERGED,52815edd084d5ef9af820a81b8fffe07d4139d24,2026-12-06T13:46:39+00:00,0,895,0,#5:merged,,tip is an ancestor of main
+claude/paul-swing,SAFE_MERGED,f740f03fd8db49af9b5e2a1b567f2b673b9fdb08,2026-12-06T04:18:25+00:00,0,924,0,,,tip is an ancestor of main
+claude/perf,SAFE_MERGED,9e7fc87cbb86946310bf1b66f4a48fe1f3cbe771,2026-12-06T19:51:09+00:00,0,735,0,#65:merged,,tip is an ancestor of main
+claude/polish-54,SAFE_MERGED,62c77203a1481f80b33f616d0feb349634c214f6,2026-12-06T19:54:57+00:00,0,721,0,#60:merged,,tip is an ancestor of main
+claude/popstar,SAFE_MERGED,27f4fb5a320c9f38e84b623ab69e4aa3dfde178d,2026-12-06T02:03:43+00:00,0,941,0,,,tip is an ancestor of main
+claude/port-helpup-paul,SAFE_MERGED,162c7518881dba3bb65cd5fa383ec2902ab5afff,2026-12-06T02:59:06+00:00,0,925,0,,,tip is an ancestor of main
+claude/privacy-keys,SAFE_MERGED,4fb37fc1472c0151dce75d7e37313f9d70bb40b2,2026-12-06T21:13:14+00:00,0,677,0,#85:merged,,tip is an ancestor of main
+claude/privacy-swing-keys,SAFE_MERGED,b4c6bbb9b2dd1a9e7718effd652872869dbeb813,2026-12-13T21:43:38+00:00,0,136,0,#222:merged,,tip is an ancestor of main
+claude/putting-gardens-v2,SAFE_MERGED,6525ece31f9c40b99d39302ba5e5fb04b57044f3,2026-12-09T04:40:22+00:00,0,482,0,#156:merged,,tip is an ancestor of main
+claude/putting-relief-markers,SAFE_MERGED,e3418837e9bddbf41d6508cd01e0e17a45ba3933,2026-12-14T06:09:49+00:00,0,78,0,#210:merged,,tip is an ancestor of main
+claude/quick-round,SAFE_MERGED,b4b2e01db952f6c17a88b3fabcbb68fae53c0bea,2026-12-06T18:04:59+00:00,0,746,0,#28:merged,,tip is an ancestor of main
+claude/race-clubhouse,SAFE_MERGED,afd691100b3764497c695fdad32b25bb403c8351,2026-12-17T03:58:25+00:00,0,21,0,#234:merged,,tip is an ancestor of main
+claude/race-clubhouse-portrait,SAFE_MERGED,d8c719d21b086fa88b3a94a87b1e65b5cdeebb68,2026-12-19T21:19:02+00:00,0,15,0,#237:merged,,tip is an ancestor of main
+claude/race-clubhouse-view,SAFE_MERGED,fe79184d531e56f947dd3024bb5d97175e6eb42e,2026-12-17T05:43:42+00:00,0,17,0,#235:merged,,tip is an ancestor of main
+claude/race-green-gates-only,SAFE_MERGED,26e1cb11600d7104f2ae7e22f238bbefabcc8b27,2026-12-13T18:32:15+00:00,0,149,0,#212:merged,,tip is an ancestor of main
+claude/race-tip-hotspot,SAFE_MERGED,8b4958ed01fd3aa2431970efbee0d26d4a296221,2026-12-20T17:49:12+00:00,0,11,0,#239:merged,,tip is an ancestor of main
+claude/range-hud-compact,SAFE_MERGED,9d92f9dd5ac3c2e39077d83ec05f53b46dfdc963,2026-12-06T16:37:45+00:00,0,860,0,#14:merged,,tip is an ancestor of main
+claude/readability,SAFE_MERGED,95d1f0c93808dff539aa2f8870d1f8d2dffa7bfa,2026-12-06T21:05:03+00:00,0,679,0,#74:merged,,tip is an ancestor of main
+claude/redteam,SAFE_MERGED,f5e6a541332d7af1c8d0e81d317a412441417074,2026-12-10T03:47:22+00:00,0,372,0,#170:merged,,tip is an ancestor of main
+claude/redteam-followups,SAFE_MERGED,70eb2ad6e3625e44b5aa2a975950941a249adef7,2026-12-10T05:52:30+00:00,0,370,0,#172:merged,,tip is an ancestor of main
+claude/remove-clubhouse-interior,SAFE_MERGED,04dc05cfd7c38ad49fa81059b23905ebdf0bd34d,2026-12-13T16:08:55+00:00,0,166,0,#219:merged,,tip is an ancestor of main
+claude/resume-flight-wait,SAFE_MERGED,e325c473aeb7c2258fe584d12ee53947edeb29d6,2026-12-09T07:11:53+00:00,0,454,0,#162:merged,,tip is an ancestor of main
+claude/resume-round-48,SAFE_MERGED,7e0047f5460f429de6cdd585685e114e22d32275,2026-12-06T20:33:26+00:00,0,697,0,#64:merged,,tip is an ancestor of main
+claude/resume-wrapup-retry,SAFE_MERGED,7beb6bd0edfa39d0991732f79b69ac9f752ae6b1,2026-12-14T01:54:07+00:00,0,106,0,#214:merged,,tip is an ancestor of main
+claude/resync-check-gaps,SAFE_MERGED,2768061b13a636475193c8fa7f05320328833668,2026-12-20T21:10:39+00:00,0,4,0,#242:merged,,tip is an ancestor of main
+claude/ride-with-daisy,SAFE_MERGED,8f7065058ed84f753fc17abe6bee4968b276dd03,2026-12-06T04:50:38+00:00,0,903,0,,,tip is an ancestor of main
+claude/rr-matchplay-fix-2,SAFE_MERGED,f107115f5642cdf92bf8025c8ec37297e481e18a,2026-12-09T00:57:20+00:00,0,511,0,#150:merged,,tip is an ancestor of main
+claude/runover-polish,SAFE_MERGED,4224e2292edcac81d172e92a83dbb12b1ce40caf,2026-12-06T14:11:00+00:00,0,902,0,#7:merged,,tip is an ancestor of main
+claude/secret-island,SAFE_MERGED,8706849613b50ddcc84fe0589e106f91fc52ba88,2026-12-06T23:57:20+00:00,0,621,0,#94:merged,,tip is an ancestor of main
+claude/security-audit,SAFE_MERGED,6bc401125ce64c7ff85d00b50a2dac8d234c8e31,2026-12-08T00:28:19+00:00,0,574,0,#126:merged,,tip is an ancestor of main
+claude/serve-scale,SAFE_MERGED,2026571761850ac20b22ceb7d2588aa66e1ef290,2026-12-07T23:43:39+00:00,0,595,0,#123:merged,,tip is an ancestor of main
+claude/shot-feedback,SAFE_MERGED,63223a27878ca19b00fc239eaa2f4fa94899cf25,2026-12-06T20:14:28+00:00,0,711,0,#68:merged,,tip is an ancestor of main
+claude/softer-flight,SAFE_MERGED,c39b6ef4bb77387e4993e40594cea249a166354d,2026-12-12T19:53:08+00:00,0,268,0,#174:merged,,tip is an ancestor of main
+claude/solid-structures,SAFE_MERGED,675cd39d5df6bc26bfd891990fb71b4a78901fd7,2026-12-12T22:38:12+00:00,0,243,0,#203:merged,,tip is an ancestor of main
+claude/sound-pass,SAFE_MERGED,6fef43d9e201ecd560fa8f265ccf7f2b5beb0cf5,2026-12-09T00:39:09+00:00,0,509,0,#152:merged,,tip is an ancestor of main
+claude/static-grass,SAFE_MERGED,273dd966d0907987890d77176e79c3d4d5a53c97,2026-12-06T17:21:57+00:00,0,810,0,#22:merged,,tip is an ancestor of main
+claude/swing-feedback-aids,SAFE_MERGED,77bf1940a57e3e7f7ee1d9bc0d52bd182df11aef,2026-12-13T10:23:48+00:00,0,211,0,#216:merged,,tip is an ancestor of main
+claude/taller-trees-v2,SAFE_MERGED,5e5f296285738d83f017fdd4ebd2c448bec56acb,2026-12-12T21:24:06+00:00,0,250,0,#206:merged,,tip is an ancestor of main
+claude/tap-steal-wording,SAFE_MERGED,864108121f9f19a7f03578fee75365786e6ab4f0,2026-12-06T15:33:09+00:00,0,857,0,#15:merged,,tip is an ancestor of main
+claude/test-flakes,SAFE_MERGED,b9d9d25face37eb95f8e6649dcab000c44382911,2026-12-09T05:51:59+00:00,0,485,0,#160:merged,,tip is an ancestor of main
+claude/test-load-timeouts,SAFE_MERGED,3879dccb6097200c7528201174f4971337ee2d08,2026-12-15T14:17:33+00:00,0,23,0,#233:merged,,tip is an ancestor of main
+claude/test-tidyups,SAFE_MERGED,c582df1c8ba49ecc9934b3535154a58489eef6b9,2026-12-21T00:44:34+00:00,0,10,0,#240:merged,,tip is an ancestor of main
+claude/tests-reliable-53,SAFE_MERGED,3306b36cebad32a9d5d0cb9273b74ce57253bdc3,2026-12-06T19:42:53+00:00,0,725,0,#62:merged,,tip is an ancestor of main
+claude/tests-update,SAFE_MERGED,9e8b6c53c8fb8b3a5d0e351c420dad7483874b2b,2026-12-06T18:19:51+00:00,0,744,0,#32:merged,,tip is an ancestor of main
+claude/title-redesign,SAFE_MERGED,fcef328ad154aaf043d0f6bcafd92ac311f07cb9,2026-12-14T21:57:42+00:00,0,59,0,#224:merged,,tip is an ancestor of main
+claude/title-settings-177,SAFE_MERGED,5ee32fce9306a208347dbe21715ae7290135a9e1,2026-12-12T18:00:03+00:00,0,280,0,#190:merged,,tip is an ancestor of main
+claude/tree-gap-fix,SAFE_MERGED,877b365f29b8c1e28873a4837c6b8edd1ffa6bc5,2026-12-12T20:29:24+00:00,0,293,0,#201:merged,,tip is an ancestor of main
+claude/tt-name-prompt,SAFE_MERGED,29c6ef41ca1024839dfc2530293b46fce4709cb4,2026-12-06T22:03:01+00:00,0,660,0,#95:merged,,tip is an ancestor of main
+claude/ui-polish-50,SAFE_MERGED,2644d05c8a0be09b11ef65fa1d65cb404b5a52bf,2026-12-06T20:35:21+00:00,0,692,0,#67:merged,,tip is an ancestor of main
+claude/ux-drive-hud,SAFE_MERGED,3ff725ca462ad834f735e6547901dfac9ea0e00b,2026-12-08T23:59:58+00:00,0,514,0,#147:merged,,tip is an ancestor of main
+claude/ux-fast-start,SAFE_MERGED,843dd11e33a3c8a2633069f54a0244110e868e13,2026-12-09T02:20:47+00:00,0,496,0,#149:merged,,tip is an ancestor of main
+claude/ux-golf-controls,SAFE_MERGED,ca0ac77d0579959f3a9452ff2eeaaeee81bc274a,2026-12-09T00:39:32+00:00,0,511,0,#153:merged,,tip is an ancestor of main
+claude/ux-settings-a11y,SAFE_MERGED,fa75a215f14ed28a45610c31d691f19cc938b296,2026-12-09T14:51:30+00:00,0,381,0,#158:merged,,tip is an ancestor of main
+claude/voice-refresh,SAFE_MERGED,9b0fbae9026d20bc5c4910b315831e615b5575ba,2026-12-06T17:51:52+00:00,0,753,0,#27:merged,,tip is an ancestor of main
+claude/voice-static,SAFE_MERGED,2986abb6f9cc7e03be5b986d825e87a7d6033e84,2026-12-06T21:01:49+00:00,0,685,0,#82:merged,,tip is an ancestor of main
+claude/volcano-calm,SAFE_MERGED,adaefc972b3d776c22252eb676969e64d053da66,2026-12-08T00:49:20+00:00,0,571,0,#130:merged,,tip is an ancestor of main
+claude/volcano-gardens,SAFE_MERGED,e6a6bc67801b8b433776229b719cb231f604b86e,2026-12-08T01:21:41+00:00,0,556,0,#132:merged,,tip is an ancestor of main
+claude/volcano-putting,SAFE_MERGED,a37a5fefd1eb8a0435cd54efdb18409a19b21b7c,2026-12-08T00:22:51+00:00,0,577,0,#127:merged,,tip is an ancestor of main
+claude/wind-putt-break,SAFE_MERGED,7f291936a9ff0868b52bd9d0eb600833969b242c,2026-12-06T19:56:48+00:00,0,717,0,#63:merged,,tip is an ancestor of main
