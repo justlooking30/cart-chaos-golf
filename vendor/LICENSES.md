@@ -28,7 +28,7 @@ Source: npm package three@0.128.0 (build/three.min.js, examples/js/loaders/GLTFL
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
-## Fredoka (vendor/fonts/Fredoka-*.ttf)
+## Fredoka (vendor/fonts/Fredoka-*.woff2, converted losslessly from the TTF)
 
 Source: Google Fonts. SIL Open Font License 1.1:
 
@@ -126,7 +126,7 @@ Source: Google Fonts. SIL Open Font License 1.1:
     FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
     OTHER DEALINGS IN THE FONT SOFTWARE.
 
-## Nunito (vendor/fonts/Nunito-*.ttf)
+## Nunito (vendor/fonts/Nunito-*.woff2, converted losslessly from the TTF)
 
 Source: Google Fonts. SIL Open Font License 1.1:
 
